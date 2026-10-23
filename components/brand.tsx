@@ -1,0 +1,11 @@
+import Link from "next/link";
+import { Layers2 } from "lucide-react";
+
+export function Brand() {
+  return (
+    <Link href="/" className="brand" aria-label="모아 메인 페이지">
+      <span className="brand-mark"><Layers2 size={21} strokeWidth={2.1} aria-hidden="true" /></span>
+      모아<span className="brand-dot">.</span>
+    </Link>
+  );
+}
