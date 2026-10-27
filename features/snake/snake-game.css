@@ -1,63 +1,334 @@
-.snake-main { flex: 1; width: min(calc(100% - 64px), 960px); margin: 28px auto 0; }
-.snake-heading { margin-bottom: 32px; }
-.snake-heading h1 { font-size: clamp(42px, 6vw, 62px); line-height: 1.2; font-weight: 750; letter-spacing: -3px; margin-top: 12px; }
-.snake-heading h1 span { color: var(--perabel-blue); }
-.snake-heading p { font-size: 14px; color: var(--perabel-muted); margin-top: 12px; word-break: keep-all; }
-.snake-layout { display: grid; grid-template-columns: minmax(0, 570px) minmax(0, 1fr); gap: 54px; align-items: start; }
-.snake-gameCard { border-radius: 22px; padding: 26px; background: var(--neu-surface); box-shadow: 10px 10px 24px var(--neu-shadow), -10px -10px 24px var(--neu-light); }
-.snake-scoreboard { display: flex; align-items: center; gap: 32px; padding: 0 4px 22px; }
-.snake-scoreboard > div { display: flex; flex-direction: column; gap: 5px; }
-.snake-scoreboard span { font-size: 10px; color: var(--perabel-muted); display: inline-flex; align-items: center; gap: 5px; }
-.snake-scoreboard strong { font-size: 30px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
-.snake-scoreboard .snake-level { margin-left: auto; color: var(--perabel-blue); font-size: 9px; font-weight: 700; letter-spacing: 1px; background: #e3e9f6; border-radius: 20px; padding: 8px 12px; white-space: nowrap; }
-.snake-board { position: relative; border-radius: 12px; background: #e4ecee; padding: 8px; box-shadow: inset 4px 4px 8px #cdd7df, inset -4px -4px 8px #fafcfc; }
-.snake-board:focus-visible { outline: 2px solid var(--perabel-blue); outline-offset: 5px; }
-.snake-board > svg { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; }
-.snake-overlay { position: absolute; inset: 8px; z-index: 1; border-radius: 6px; background: #ecf0f3eb; backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 20px; }
-.snake-overlayIcon { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 20px; color: var(--perabel-blue); box-shadow: 6px 6px 12px var(--neu-shadow), -6px -6px 12px var(--neu-light); margin-bottom: 24px; }
-.snake-overlay h2 { font-size: clamp(20px, 3vw, 26px); font-weight: 700; letter-spacing: -.8px; }
-.snake-overlay p { max-width: 250px; font-size: 12px; color: var(--perabel-muted); margin-top: 12px; line-height: 1.8; word-break: keep-all; }
-.snake-overlay button { margin-top: 26px; box-shadow: 6px 6px 12px var(--neu-shadow), -6px -6px 12px var(--neu-light); }
-.snake-finalScore { color: var(--perabel-blue); font-size: 23px; margin-top: 10px; }
-.snake-toolbar { display: flex; align-items: center; gap: 10px; padding-top: 20px; }
-.snake-status { margin-right: auto; color: var(--perabel-muted); font-size: 11px; }
-.snake-iconButton, .snake-direction { display: grid; place-items: center; background: var(--neu-surface); color: var(--perabel-blue); border-radius: 12px; box-shadow: 4px 4px 8px var(--neu-shadow), -4px -4px 8px var(--neu-light); cursor: pointer; touch-action: manipulation; }
-.snake-iconButton { width: 42px; height: 42px; }
-.snake-iconButton:active:not(:disabled), .snake-direction:active:not(:disabled) { box-shadow: inset 3px 3px 6px var(--neu-shadow), inset -3px -3px 6px var(--neu-light); }
-.snake-iconButton:disabled, .snake-direction:disabled { opacity: .4; cursor: default; }
-.snake-side { padding-top: 14px; }
-.snake-instructions h2 { font-size: 27px; font-weight: 650; line-height: 1.5; letter-spacing: -.8px; margin-top: 16px; }
-.snake-instructions ol { list-style: none; padding: 0; display: grid; gap: 22px; margin-top: 28px; }
-.snake-instructions li { display: flex; gap: 12px; }
-.snake-instructions li > span { color: var(--perabel-blue); font-size: 10px; padding-top: 3px; }
-.snake-instructions li p { font-size: 12px; line-height: 1.85; color: var(--perabel-muted); word-break: keep-all; }
-.snake-instructions li strong { color: var(--perabel-blue); font-weight: 650; }
-.snake-keyHint { font-size: 11px; color: var(--perabel-muted); line-height: 2.6; margin-top: 24px; }
-.snake-keyHint kbd { background: #e1e7eb; border-radius: 4px; padding: 3px 7px; font-size: 10px; }
-.snake-controller { display: flex; align-items: center; gap: 24px; margin-top: 25px; }
-.snake-controller > span { font-size: 11px; color: var(--perabel-muted); }
-.snake-dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 8px; }
-.snake-up { grid-column: 2; grid-row: 1; }
-.snake-left { grid-column: 1; grid-row: 2; }
-.snake-down { grid-column: 2; grid-row: 2; }
-.snake-right { grid-column: 3; grid-row: 2; }
-.snake-note { margin-top: 24px; color: var(--perabel-muted); font-size: 10px; line-height: 1.8; }
+.snake-main {
+  flex: 1;
+  width: min(calc(100% - 64px), 570px);
+  margin: 28px auto 0;
+}
+.snake-heading {
+  margin-bottom: 32px;
+}
+.snake-heading h1 {
+  font-size: clamp(42px, 6vw, 62px);
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -3px;
+  margin-top: 12px;
+}
+.snake-heading h1 span {
+  color: var(--perabel-blue);
+}
+.snake-heading p {
+  font-size: 14px;
+  color: var(--perabel-muted);
+  margin-top: 12px;
+  word-break: keep-all;
+}
+.snake-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.snake-gameCard {
+  border-radius: 22px;
+  padding: 26px;
+  background: var(--neu-surface);
+  box-shadow:
+    10px 10px 24px var(--neu-shadow),
+    -10px -10px 24px var(--neu-light);
+}
+.snake-scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 4px 22px;
+}
+.snake-scoreboard > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.snake-scoreboard span {
+  font-size: 10px;
+  color: var(--perabel-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.snake-scoreboard strong {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+.snake-board {
+  position: relative;
+  border-radius: 12px;
+  background: #e4ecee;
+  padding: 8px;
+  box-shadow:
+    inset 4px 4px 8px #cdd7df,
+    inset -4px -4px 8px #fafcfc;
+}
+.snake-board:focus-visible {
+  outline: 2px solid var(--perabel-blue);
+  outline-offset: 5px;
+}
+.snake-board > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.snake-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 1;
+  border-radius: 6px;
+  background: #ecf0f3eb;
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 20px;
+}
+.snake-overlayIcon {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  color: var(--perabel-blue);
+  box-shadow:
+    6px 6px 12px var(--neu-shadow),
+    -6px -6px 12px var(--neu-light);
+  margin-bottom: 24px;
+}
+.snake-overlay h2 {
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+.snake-overlay p {
+  max-width: 250px;
+  font-size: 12px;
+  color: var(--perabel-muted);
+  margin-top: 12px;
+  line-height: 1.8;
+  word-break: keep-all;
+}
+.snake-overlay button {
+  margin-top: 26px;
+  box-shadow:
+    6px 6px 12px var(--neu-shadow),
+    -6px -6px 12px var(--neu-light);
+}
+.snake-finalScore {
+  color: var(--perabel-blue);
+  font-size: 23px;
+  margin-top: 10px;
+}
+.snake-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 20px;
+}
+.snake-status {
+  margin-right: auto;
+  color: var(--perabel-muted);
+  font-size: 11px;
+}
+.snake-iconButton {
+  display: grid;
+  place-items: center;
+  background: var(--neu-surface);
+  color: var(--perabel-blue);
+  border-radius: 12px;
+  box-shadow:
+    4px 4px 8px var(--neu-shadow),
+    -4px -4px 8px var(--neu-light);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.snake-iconButton {
+  width: 42px;
+  height: 42px;
+}
+.snake-iconButton:active:not(:disabled) {
+  box-shadow:
+    inset 3px 3px 6px var(--neu-shadow),
+    inset -3px -3px 6px var(--neu-light);
+}
+.snake-iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 @media (max-width: 760px) {
-  .snake-main { width: calc(100% - 40px); max-width: 520px; margin-top: 24px; }
-  .snake-heading { margin-bottom: 24px; }
-  .snake-layout { grid-template-columns: 1fr; gap: 28px; }
-  .snake-gameCard { padding: 18px; border-radius: 18px; }
-  .snake-scoreboard { gap: 22px; padding-bottom: 18px; }
-  .snake-scoreboard strong { font-size: 26px; }
-  .snake-side { display: flex; flex-direction: column; padding-top: 0; }
-  .snake-controller { order: -1; justify-content: center; margin: 0 0 28px; }
-  .snake-dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 48px); }
-  .snake-instructions { padding: 12px 8px; }
-  .snake-instructions h2 br { display: none; }
-  .snake-note { padding: 0 8px; }
-  .snake-overlay { padding: 16px; }
-  .snake-overlayIcon { width: 42px; height: 42px; border-radius: 14px; margin-bottom: 14px; }
-  .snake-overlay p { margin-top: 8px; font-size: 11px; }
-  .snake-overlay button { margin-top: 16px; min-height: 44px; padding: 10px 20px; }
-  .snake-finalScore { font-size: 18px; margin-top: 5px; }
+  .snake-main {
+    width: calc(100% - 40px);
+    max-width: 520px;
+    margin-top: 24px;
+  }
+  .snake-heading {
+    margin-bottom: 24px;
+  }
+  .snake-layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .snake-gameCard {
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .snake-scoreboard {
+    gap: 22px;
+    padding-bottom: 18px;
+  }
+  .snake-scoreboard strong {
+    font-size: 26px;
+  }
+  .snake-overlay {
+    padding: 16px;
+  }
+  .snake-overlayIcon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+  .snake-overlay p {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+  .snake-overlay button {
+    margin-top: 16px;
+    min-height: 44px;
+    padding: 10px 20px;
+  }
+  .snake-finalScore {
+    font-size: 18px;
+    margin-top: 5px;
+  }
+}
+
+.snake-main--settings {
+  width: min(calc(100% - 64px), 940px);
+}
+.snake-main--settings .snake-layout {
+  grid-template-columns: minmax(0, 570px) minmax(260px, 1fr);
+}
+.snake-playArea {
+  min-width: 0;
+}
+.snake-time {
+  margin-left: auto;
+}
+.snake-controls {
+  margin: 24px 0;
+  font-size: 12px;
+  line-height: 2;
+  color: var(--perabel-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+.snake-controls kbd {
+  font: inherit;
+  font-weight: 650;
+}
+.snake-settingsToggle,
+.snake-exportActions button {
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--neu-surface);
+  color: var(--perabel-blue);
+  box-shadow:
+    3px 3px 7px var(--neu-shadow),
+    -3px -3px 7px var(--neu-light);
+  cursor: pointer;
+  font-size: 12px;
+}
+.snake-settingsToggle {
+  display: block;
+  margin: 24px auto 0;
+}
+.snake-settings {
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--neu-surface);
+  box-shadow:
+    6px 6px 16px var(--neu-shadow),
+    -6px -6px 16px var(--neu-light);
+  min-width: 0;
+}
+.snake-settings h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.snake-settings p,
+.snake-settings small {
+  color: var(--perabel-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.snake-settings p {
+  margin: 10px 0 20px;
+}
+.snake-settings form {
+  display: grid;
+  gap: 22px;
+}
+.snake-settings label {
+  display: block;
+  font-size: 13px;
+}
+.snake-settings output {
+  float: right;
+  color: var(--perabel-blue);
+  font-variant-numeric: tabular-nums;
+}
+.snake-settings input {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  accent-color: var(--perabel-blue);
+}
+.snake-settings .primary-button {
+  font-size: 12px;
+  justify-content: center;
+}
+.snake-export {
+  border-top: 1px solid var(--neu-shadow);
+  margin-top: 26px;
+  padding-top: 22px;
+}
+.snake-export h3 {
+  font-size: 14px;
+  font-weight: 650;
+}
+.snake-export textarea {
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: #e4ecee;
+  resize: vertical;
+}
+@media (max-width: 760px) {
+  .snake-main--settings {
+    width: calc(100% - 40px);
+  }
+  .snake-main--settings .snake-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .snake-scoreboard {
+    gap: 12px;
+  }
+  .snake-scoreboard strong {
+    font-size: clamp(18px, 5vw, 26px);
+  }
 }

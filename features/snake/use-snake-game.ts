@@ -1,56 +1,74 @@
 "use client";
 
-import { useEffect, useReducer, useRef, type KeyboardEvent } from "react";
-import { createGame, gameReducer, type Direction } from "./snake-engine";
+import { useEffect, useLayoutEffect, useReducer, useRef, type KeyboardEvent } from "react";
+import { createGame, gameReducer, getGameSnapshot, serializeGameState, type GameState, type GameSettings, type Direction } from "./snake-engine";
+
+declare global {
+  interface Window {
+    snakeEngine?: {
+      getState: () => GameState & { schemaVersion: number };
+      getStateJSON: () => string;
+    };
+  }
+}
 
 const keys: Record<string, Direction> = {
   ArrowUp: "up",
   w: "up",
+  ㅈ: "up",
   ArrowRight: "right",
   d: "right",
+  ㅇ: "right",
   ArrowDown: "down",
   s: "down",
+  ㄴ: "down",
   ArrowLeft: "left",
   a: "left",
+  ㅁ: "left",
 };
 export function useSnakeGame() {
   const [game, dispatch] = useReducer(gameReducer, undefined, () => createGame());
   const board = useRef<HTMLDivElement>(null);
   const running = game.status === "running";
-  const interval = Math.max(85, 180 - Math.floor(game.score / 30) * 10);
-  const level = Math.floor((180 - interval) / 10) + 1;
+  useLayoutEffect(() => {
+    const api = {
+      getState: () => getGameSnapshot(game),
+      getStateJSON: () => serializeGameState(game),
+    };
+    window.snakeEngine = api;
+    return () => {
+      if (window.snakeEngine === api) delete window.snakeEngine;
+    };
+  }, [game]);
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => dispatch({ type: "tick", random: Math.random() }), interval);
+    const startedAt = performance.now();
+    const timer = window.setInterval(
+      () =>
+        dispatch({
+          type: "tick",
+          random: Math.random(),
+          elapsedMs: performance.now() - startedAt,
+        }),
+      game.settings.tickMs,
+    );
     return () => window.clearInterval(timer);
-  }, [running, interval]);
+  }, [running, game.settings]);
 
-  useEffect(() => {
-    const pause = () => dispatch({ type: "pause" });
-    const onVisibility = () => {
-      if (document.hidden) pause();
-    };
-    window.addEventListener("blur", pause);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("blur", pause);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
-
-  function startOrResume() {
-    dispatch({ type: game.status === "paused" ? "resume" : "start" });
-    board.current?.focus({ preventScroll: true });
-  }
-
-  function turn(direction: Direction) {
-    dispatch({ type: "turn", direction });
-    board.current?.focus({ preventScroll: true });
+  function configure(settings: GameSettings) {
+    dispatch({ type: "configure", settings, random: Math.random() });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.target instanceof HTMLElement && event.target.closest("input, select, textarea, [contenteditable]")) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key.toLowerCase() === "r") {
+      event.preventDefault();
+      if (!event.repeat) start();
+      return;
+    }
+    if (event.target instanceof HTMLElement && event.target.closest("button")) return;
     const direction = keys[event.key] ?? keys[event.key.toLowerCase()];
     if (direction) {
       event.preventDefault();
@@ -58,20 +76,14 @@ export function useSnakeGame() {
     } else if (event.key === " " && event.target === board.current) {
       event.preventDefault();
       if (event.repeat) return;
-      if (running) dispatch({ type: "pause" });
-      else startOrResume();
+      if (!running) start();
     }
   }
 
-  function restart() {
-    dispatch({ type: "start" });
+  function start() {
+    dispatch({ type: "start", random: Math.random() });
     board.current?.focus({ preventScroll: true });
   }
 
-  function togglePause() {
-    if (running) dispatch({ type: "pause" });
-    else startOrResume();
-  }
-
-  return { game, board, running, level, startOrResume, turn, onKeyDown, restart, togglePause };
+  return { game, board, running, configure, start, onKeyDown };
 }
