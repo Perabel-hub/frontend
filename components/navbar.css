@@ -1,10 +1,10 @@
-.perabel-header {
+.perabel-navbar {
   width: 100%;
   background: var(--neu-surface);
   border-bottom: 1px solid #d8e0e7;
   box-shadow: 0 1px 0 var(--neu-light);
 }
-.perabel-header-inner {
+.perabel-navbar-inner {
   display: flex;
   align-items: center;
   gap: 40px;
@@ -13,7 +13,7 @@
   margin: auto;
   padding: 20px 32px;
 }
-.perabel-header-inner > .brand {
+.perabel-navbar-inner > .brand {
   flex-shrink: 0;
 }
 .perabel-navigation {
@@ -61,14 +61,14 @@
   outline: 2px solid var(--perabel-blue);
   outline-offset: 3px;
 }
-.perabel-header-actions {
+.perabel-navbar-actions {
   flex-shrink: 0;
   margin-left: auto;
   color: var(--perabel-muted);
   font-size: 11px;
 }
 @media (max-width: 760px) {
-  .perabel-header-inner {
+  .perabel-navbar-inner {
     flex-wrap: wrap;
     gap: 18px 12px;
     padding: 20px;

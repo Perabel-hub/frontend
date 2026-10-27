@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Trophy } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { Navbar } from "@/components/navbar";
 import { BOARD_SIZE, createGame, gameReducer, type Direction } from "@/lib/snake";
 import "./snake-game.css";
 
@@ -84,7 +84,7 @@ export function SnakeGame() {
 
   return (
     <div className="snake-page">
-      <SiteHeader />
+      <Navbar />
       <main className="snake-main" onKeyDown={onKeyDown}>
         <div className="snake-heading">
           <span className="eyebrow">PERABEL PLAY / 01</span>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Gamepad2, House } from "lucide-react";
 import { Brand } from "@/components/brand";
-import "./site-header.css";
+import "./navbar.css";
 
 // Add new pages here to include them in the shared top navigation.
 const menuItems = [
@@ -13,12 +13,12 @@ const menuItems = [
   { href: "/snake", label: "스네이크 게임", Icon: Gamepad2 },
 ];
 
-export function SiteHeader({ children }: { children?: ReactNode }) {
+export function Navbar({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <header className="perabel-header">
-      <div className="perabel-header-inner">
+    <header className="perabel-navbar">
+      <div className="perabel-navbar-inner">
         <Brand />
         <nav className="perabel-navigation" aria-label="메인 메뉴">
           <ul>
@@ -35,7 +35,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
             })}
           </ul>
         </nav>
-        {children && <div className="perabel-header-actions">{children}</div>}
+        {children && <div className="perabel-navbar-actions">{children}</div>}
       </div>
     </header>
   );

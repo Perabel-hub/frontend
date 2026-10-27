@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, Check, Gamepad2, LogOut } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { Navbar } from "@/components/navbar";
 import { authRequest, useAuthSession } from "@/lib/auth-session";
 
 export default function Home() {
@@ -29,7 +29,7 @@ export default function Home() {
 
   return (
     <div className="main-page">
-      <SiteHeader>
+      <Navbar>
         {!ready ? <span role="status">로그인 상태 확인 중...</span> : authenticated ? (
           <button className="text-button" onClick={logout} disabled={pending}>
             {pending ? "로그아웃 중..." : "로그아웃"} <LogOut size={16} aria-hidden="true" />
@@ -37,7 +37,7 @@ export default function Home() {
         ) : (
           <Link className="text-button" href="/login">로그인 <ArrowRight size={16} aria-hidden="true" /></Link>
         )}
-      </SiteHeader>
+      </Navbar>
       <main className="home-content">
         <span className="eyebrow">YOUR NEXT CHAPTER</span>
         {ready && authenticated && <span className="welcome-badge"><Check size={15} aria-hidden="true" /> 로그인되었습니다</span>}
