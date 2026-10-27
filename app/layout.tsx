@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "모아 | 새로운 시작",
-  description: "작은 시작, 새로운 가능성. 모아에서 함께 시작하세요.",
+  title: "Perabel | 새로운 시작",
+  description: "작은 시작, 새로운 가능성. Perabel에서 함께 시작하세요.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

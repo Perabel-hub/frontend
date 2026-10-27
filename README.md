@@ -39,7 +39,11 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 - `/login`: ID and password.
 - `/signup`: ID, password, and password confirmation.
-- Both forms validate required fields and navigate to `/` on completion.
-- Signup rejects mismatched passwords. The main page displays the entered ID and provides logout.
-
-These are frontend demo flows. No authentication API or account database is configured, so login does not verify credentials and signup does not create an account. Only the entered ID is kept in an in-memory Zustand store; passwords are never stored, and refreshing clears the demo session. Connect the authentication API in `components/auth-form.tsx` before using this flow for real authentication.
+- Both forms POST `{ id, password }` through `/api/auth/login` or `/api/auth/signup` to `https://api.perabel.xyz/auth/login` or `/auth/signup`.
+- Set `AUTH_API_URL=https://api.perabel.xyz` in `.env.local` to use the remote backend. Restart the development server after changing this setting; configure the same environment variable on your hosting platform for deployment.
+- Browser requests still use the frontend origin (for example, `http://localhost:3000/api/auth/login`). The Next.js route forwards them to `https://api.perabel.xyz/auth/login` on the server and manages HttpOnly session cookies.
+- Login expects a nonempty `refreshToken` at the JSON root or under `data`. Confirm this response shape against the backend. Tokens and passwords are never returned to the browser JavaScript or stored in localStorage.
+- The refresh token is stored in an HttpOnly, SameSite=Lax session cookie (Secure in production). Refreshing the page restores the logged-in UI via `/api/auth/session`; the main page displays the submitted ID and logout button. Browser restart persistence is not guaranteed for session cookies.
+- Signup rejects mismatched passwords. Successful signup always redirects to `/login` without creating a session, even if the API returns tokens.
+- Logout sends `{ refreshToken }` to `/auth/logout` and clears cookies on success or HTTP 401. Other failures retain the session and show a retryable error.
+- Login state reflects refresh-token presence, as requested. This is a UI state check, not token validation or authorization. No refresh/validation endpoint or expiry contract was supplied; protected API calls must still be authenticated by the backend.
