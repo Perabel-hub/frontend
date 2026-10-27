@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const exports = {};
 vm.runInNewContext(ts.transpileModule(
-  readFileSync(new URL("../lib/snake.ts", import.meta.url), "utf8"),
+  readFileSync(new URL("../features/snake/snake-engine.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText, { exports });
 const { createGame, gameReducer: reduce, placeFood, BOARD_SIZE } = exports;

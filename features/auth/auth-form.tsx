@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { authRequest, useAuthSession } from "@/lib/auth-session";
+import { authRequest } from "./auth-api";
+import { useAuthSession } from "./use-auth-session";
+import "./auth.css";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";

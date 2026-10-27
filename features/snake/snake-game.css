@@ -1,5 +1,4 @@
-.snake-page { min-height: 100svh; background: var(--neu-surface); color: var(--perabel-ink); }
-.snake-main { width: min(calc(100% - 64px), 960px); margin: 28px auto 0; }
+.snake-main { flex: 1; width: min(calc(100% - 64px), 960px); margin: 28px auto 0; }
 .snake-heading { margin-bottom: 32px; }
 .snake-heading h1 { font-size: clamp(42px, 6vw, 62px); line-height: 1.2; font-weight: 750; letter-spacing: -3px; margin-top: 12px; }
 .snake-heading h1 span { color: var(--perabel-blue); }
@@ -43,7 +42,6 @@
 .snake-down { grid-column: 2; grid-row: 2; }
 .snake-right { grid-column: 3; grid-row: 2; }
 .snake-note { margin-top: 24px; color: var(--perabel-muted); font-size: 10px; line-height: 1.8; }
-.snake-footer { padding: 40px 0 24px; text-align: center; color: var(--perabel-muted); font-size: 9px; letter-spacing: 2px; }
 @media (max-width: 760px) {
   .snake-main { width: calc(100% - 40px); max-width: 520px; margin-top: 24px; }
   .snake-heading { margin-bottom: 24px; }

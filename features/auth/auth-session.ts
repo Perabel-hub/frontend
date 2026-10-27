@@ -1,0 +1,54 @@
+import { createStore } from "zustand/vanilla";
+import type { Session } from "./types";
+
+type SessionState = Session & {
+  ready: boolean;
+  update: (session: Session) => void;
+};
+
+// Every provider owns a separate store, including during server rendering.
+export function createSessionStore() {
+  return createStore<SessionState>()((set) => ({
+    authenticated: false,
+    userId: null,
+    ready: false,
+    update: (session) => set({ ...session, ready: true }),
+  }));
+}
+
+export type SessionStore = ReturnType<typeof createSessionStore>;
+
+export function createSessionSync(store: SessionStore, request: typeof fetch = fetch) {
+  let active = true;
+  let pending: Promise<void> | null = null;
+  const controller = new AbortController();
+
+  function refresh(): Promise<void> {
+    if (!active) return Promise.resolve();
+    if (pending) return pending;
+    const previous = store.getState();
+    pending = (async () => {
+      try {
+        const response = await request("/api/auth/session", {
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+        });
+        if (!response.ok) throw new Error("Session unavailable");
+        const session: Session = await response.json();
+        // Discard stale responses after a newer login/logout has updated state.
+        if (active && store.getState() === previous) previous.update(session);
+      } catch {
+        if (active && store.getState() === previous) store.setState({ ready: true });
+      }
+    })().finally(() => { pending = null; });
+    return pending;
+  }
+
+  return {
+    refresh,
+    dispose() {
+      active = false;
+      controller.abort();
+    },
+  };
+}

@@ -3,15 +3,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Gamepad2, House } from "lucide-react";
+import { isActiveRoute, navigationItems } from "@/config/navigation";
 import { Brand } from "@/components/brand";
 import "./navbar.css";
-
-// Add new pages here to include them in the shared top navigation.
-const menuItems = [
-  { href: "/", label: "홈", Icon: House },
-  { href: "/snake", label: "스네이크 게임", Icon: Gamepad2 },
-];
 
 export function Navbar({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
@@ -19,11 +13,11 @@ export function Navbar({ children }: { children?: ReactNode }) {
   return (
     <header className="perabel-navbar">
       <div className="perabel-navbar-inner">
-        <Brand />
+        <Brand showIcon={false} />
         <nav className="perabel-navigation" aria-label="메인 메뉴">
           <ul>
-            {menuItems.map(({ href, label, Icon }) => {
-              const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+            {navigationItems.map(({ href, label, Icon }) => {
+              const active = isActiveRoute(pathname, href);
               return (
                 <li key={href}>
                   <Link href={href} aria-current={active ? "page" : undefined} className="perabel-menu-link">

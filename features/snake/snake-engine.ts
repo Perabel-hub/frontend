@@ -10,24 +10,29 @@ export type GameState = {
   score: number;
   best: number;
 };
-export type GameAction =
-  | { type: "start" }
-  | { type: "turn"; direction: Direction }
-  | { type: "tick"; random: number }
-  | { type: "pause" }
-  | { type: "resume" };
+export type GameAction = { type: "start" } | { type: "turn"; direction: Direction } | { type: "tick"; random: number } | { type: "pause" } | { type: "resume" };
 
 const vectors: Record<Direction, Point> = {
-  up: { x: 0, y: -1 }, right: { x: 1, y: 0 },
-  down: { x: 0, y: 1 }, left: { x: -1, y: 0 },
+  up: { x: 0, y: -1 },
+  right: { x: 1, y: 0 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
 };
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
 export function createGame(best = 0): GameState {
   return {
-    snake: [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }],
-    food: { x: 13, y: 10 }, direction: "right", queuedDirection: null,
-    status: "ready", score: 0, best,
+    snake: [
+      { x: 8, y: 10 },
+      { x: 7, y: 10 },
+      { x: 6, y: 10 },
+    ],
+    food: { x: 13, y: 10 },
+    direction: "right",
+    queuedDirection: null,
+    status: "ready",
+    score: 0,
+    best,
   };
 }
 
@@ -52,8 +57,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     // Accept one turn per tick, so quick key presses cannot reverse into the body.
     const current = vectors[state.direction];
     const next = vectors[action.direction];
-    if (state.queuedDirection || action.direction === state.direction ||
-      (current.x + next.x === 0 && current.y + next.y === 0)) return state;
+    if (state.queuedDirection || action.direction === state.direction || (current.x + next.x === 0 && current.y + next.y === 0)) return state;
     return { ...state, queuedDirection: action.direction };
   }
   const direction = state.queuedDirection ?? state.direction;
@@ -62,12 +66,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const eating = state.food !== null && same(head, state.food);
   // The old tail is free on this tick unless eating keeps it in place.
   const body = eating ? state.snake : state.snake.slice(0, -1);
-  if (head.x < 0 || head.x >= BOARD_SIZE || head.y < 0 || head.y >= BOARD_SIZE || body.some(p => same(p, head))) {
+  if (head.x < 0 || head.x >= BOARD_SIZE || head.y < 0 || head.y >= BOARD_SIZE || body.some((p) => same(p, head))) {
     return { ...state, status: "over", queuedDirection: null };
   }
   const snake = [head, ...body];
   const score = state.score + (eating ? 10 : 0);
   const food = eating ? placeFood(snake, action.random) : state.food;
-  return { ...state, snake, food, direction, queuedDirection: null, score,
-    best: Math.max(state.best, score), status: food ? "running" : "won" };
+  return { ...state, snake, food, direction, queuedDirection: null, score, best: Math.max(state.best, score), status: food ? "running" : "won" };
 }
