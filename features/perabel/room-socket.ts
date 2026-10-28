@@ -1,0 +1,276 @@
+import { io, type Socket } from "socket.io-client";
+import {
+  isGameRoom,
+  isRoomList,
+  validateRoomInput,
+  type ConnectionStatus,
+  type CreateRoomInput,
+  type GameRoom,
+} from "./types";
+
+export const gameServerUrl =
+  process.env.NEXT_PUBLIC_PERABEL_SERVER_URL || "http://localhost:4000";
+type Snapshot = {
+  rooms: GameRoom[];
+  room: GameRoom | null;
+  viewerId: string;
+  status: ConnectionStatus;
+  loading: boolean;
+  pending: boolean;
+  error: string;
+};
+
+export function createGameClient(
+  socket: Socket = io(gameServerUrl, {
+    autoConnect: false,
+    reconnectionAttempts: 5,
+    timeout: 10_000,
+  }),
+) {
+  let snapshot: Snapshot = {
+    rooms: [],
+    room: null,
+    viewerId: "",
+    status: "connecting",
+    loading: true,
+    pending: false,
+    error: "",
+  };
+  const initialSnapshot = snapshot;
+  const listeners = new Set<() => void>();
+  let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+  let started = false;
+  let active = false;
+  let listVersion = 0;
+  let connectionVersion = 0;
+  let desiredRoomId: string | null = null;
+
+  function update(next: Partial<Snapshot>) {
+    snapshot = { ...snapshot, ...next };
+    listeners.forEach((listener) => listener());
+  }
+
+  async function request(event: string, payload?: unknown): Promise<unknown> {
+    if (!socket.connected) throw new Error("게임 서버 연결을 기다려 주세요.");
+    const version = connectionVersion;
+    try {
+      const response: unknown =
+        payload === undefined
+          ? await socket.timeout(10_000).emitWithAck(event)
+          : await socket.timeout(10_000).emitWithAck(event, payload);
+      if (version !== connectionVersion || !active)
+        throw new Error("연결이 변경되었습니다. 최신 상태를 확인해 주세요.");
+      if (
+        response &&
+        typeof response === "object" &&
+        "success" in response &&
+        response.success === false
+      ) {
+        throw new Error(
+          "message" in response && typeof response.message === "string"
+            ? response.message
+            : "요청이 거절되었습니다.",
+        );
+      }
+      return response;
+    } catch (cause) {
+      if (!socket.connected)
+        throw new Error("서버 연결이 끊어졌습니다. 다시 연결해 주세요.");
+      if (cause instanceof Error && cause.message.includes("timed out")) {
+        throw new Error(
+          "서버 응답이 지연되고 있습니다. 중복 요청 전에 방 목록에서 처리 결과를 확인해 주세요.",
+        );
+      }
+      throw cause instanceof Error
+        ? cause
+        : new Error("서버 응답을 확인할 수 없습니다.");
+    }
+  }
+
+  function readRoom(response: unknown): GameRoom {
+    if (
+      !response ||
+      typeof response !== "object" ||
+      !("success" in response) ||
+      response.success !== true ||
+      !("room" in response) ||
+      !isGameRoom(response.room) ||
+      !response.room.players.includes(socket.id ?? "")
+    ) {
+      throw new Error("게임방 응답 형식을 확인해 주세요.");
+    }
+    return response.room;
+  }
+
+  async function refresh() {
+    const version = listVersion;
+    update({ loading: true, error: "" });
+    try {
+      const response = await request("room:list");
+      if (!isRoomList(response))
+        throw new Error("방 목록 응답 형식을 확인해 주세요.");
+      if (version === listVersion) update({ rooms: response });
+    } catch (cause) {
+      update({
+        error:
+          cause instanceof Error
+            ? cause.message
+            : "방 목록을 불러오지 못했습니다.",
+      });
+    } finally {
+      update({ loading: false });
+    }
+  }
+
+  async function mutate<T>(action: () => Promise<T>): Promise<T> {
+    if (snapshot.pending) throw new Error("이전 요청이 처리 중입니다.");
+    update({ pending: true, error: "" });
+    try {
+      return await action();
+    } catch (cause) {
+      update({
+        error:
+          cause instanceof Error
+            ? cause.message
+            : "요청을 처리하지 못했습니다.",
+      });
+      throw cause;
+    } finally {
+      update({ pending: false });
+    }
+  }
+
+  async function join(roomId: string) {
+    if (
+      snapshot.room?.id === roomId &&
+      snapshot.room.players.includes(socket.id ?? "")
+    )
+      return snapshot.room;
+    return mutate(async () => {
+      if (snapshot.room)
+        throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
+      const room = readRoom(await request("room:join", { roomId }));
+      if (room.id !== roomId)
+        throw new Error("입장한 방 정보를 확인해 주세요.");
+      desiredRoomId = room.id;
+      update({ room });
+      return room;
+    });
+  }
+
+  socket.on("connect", () => {
+    connectionVersion++;
+    update({
+      status: "connected",
+      viewerId: socket.id ?? "",
+      room: null,
+      error: "",
+    });
+    void refresh();
+    if (desiredRoomId) void join(desiredRoomId).catch(() => {});
+  });
+  socket.on("disconnect", () => {
+    connectionVersion++;
+    update({
+      status: socket.active ? "reconnecting" : "closed",
+      loading: false,
+    });
+  });
+  socket.on("connect_error", () =>
+    update({
+      status: socket.active ? "reconnecting" : "closed",
+      loading: false,
+      error:
+        "게임 서버에 연결할 수 없습니다. 서버 주소와 CORS 설정을 확인해 주세요.",
+    }),
+  );
+  socket.io.on("reconnect_failed", () =>
+    update({ status: "closed", loading: false }),
+  );
+  socket.on("room:list", (rooms: unknown) => {
+    if (!isRoomList(rooms)) {
+      update({ error: "방 목록 응답 형식을 확인해 주세요." });
+      return;
+    }
+    listVersion++;
+    update({ rooms, loading: false });
+  });
+  socket.on("room:update", (room: unknown) => {
+    if (!isGameRoom(room)) {
+      update({ error: "게임방 응답 형식을 확인해 주세요." });
+      return;
+    }
+    if (room.id === snapshot.room?.id && room.players.includes(socket.id ?? ""))
+      update({ room });
+  });
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot: () => snapshot,
+    getServerSnapshot: () => initialSnapshot,
+    start() {
+      clearTimeout(cleanupTimer);
+      active = true;
+      if (!started) {
+        started = true;
+        socket.connect();
+      }
+    },
+    stop() {
+      // Do not create a second player during React Strict Mode's effect replay.
+      cleanupTimer = setTimeout(() => {
+        active = false;
+        started = false;
+        desiredRoomId = null;
+        if (socket.connected && snapshot.room) {
+          socket.timeout(1500).emit("room:leave", () => socket.disconnect());
+        } else socket.disconnect();
+      }, 0);
+    },
+    refresh,
+    join,
+    create(input: CreateRoomInput) {
+      return mutate(async () => {
+        const settings = validateRoomInput(input);
+        if (snapshot.room)
+          throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
+        const room = readRoom(await request("room:create", settings));
+        desiredRoomId = room.id;
+        update({ room });
+        return room;
+      });
+    },
+    leave() {
+      return mutate(async () => {
+        const response = await request("room:leave");
+        if (
+          !response ||
+          typeof response !== "object" ||
+          !("success" in response) ||
+          response.success !== true
+        ) {
+          throw new Error("방 퇴장 응답을 확인해 주세요.");
+        }
+        desiredRoomId = null;
+        update({ room: null });
+        // Current server leaves client.data.roomId set. Rotate the connection
+        // after successful leave so another create/join can be accepted.
+        socket.disconnect();
+        socket.connect();
+      });
+    },
+    reconnect() {
+      socket.connect();
+    },
+    pageLeave() {
+      if (socket.connected && snapshot.room) socket.emit("room:leave");
+    },
+  };
+}
+
+export type GameClient = ReturnType<typeof createGameClient>;

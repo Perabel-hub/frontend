@@ -1,5 +1,7 @@
 # Perabel Frontend
 
+Perabel 온라인 보드게임의 `/perabel` 로비, 방 생성, 실시간 대기방, 게임 화면 구조를 추가했습니다. 기본 게임 서버는 `http://localhost:4000`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+
 Next.js App Router 기반의 사이트입니다. 기존 주소 `/`, `/snake`, `/login`, `/signup`을 유지하면서 공통 레이아웃과 기능 코드를 분리했습니다.
 
 ## 실행
@@ -16,6 +18,41 @@ npm run dev
 ```env
 AUTH_API_URL=https://api.perabel.xyz
 ```
+
+## Docker 실행
+
+Docker Engine 또는 Docker Desktop(Linux 컨테이너 모드)과 Compose v2가 필요합니다. 프로젝트 폴더에서 실행하세요.
+
+```bash
+docker compose up --build -d
+```
+
+[http://localhost:3000/perabel](http://localhost:3000/perabel)에서 접속합니다. 현재 3000번 포트에 실행 중인 `npm run dev`가 있다면 먼저 종료하세요. 기본 설정은 프런트엔드만 컨테이너로 실행하며, 게임 서버는 기존처럼 호스트에서 4000번 포트로 실행합니다.
+
+```bash
+docker compose logs -f frontend
+docker compose down
+```
+
+주소나 포트를 변경하려면 `.env.docker.example`을 `.env.docker`로 복사하고 값을 수정한 뒤 실행하세요.
+
+```bash
+docker compose --env-file .env.docker up --build -d
+```
+
+이 경우 로그·종료 명령에도 같은 `--env-file .env.docker` 옵션을 사용하세요.
+
+| 변수 | 기본값 | 적용 시점 |
+| --- | --- | --- |
+| `FRONTEND_PORT` | `3000` | 호스트에 공개하는 포트 |
+| `NEXT_PUBLIC_PERABEL_SERVER_URL` | `http://localhost:4000` | 이미지 빌드 시 브라우저 코드에 포함 |
+| `AUTH_API_URL` | `https://api.perabel.xyz` | 컨테이너 실행 시 인증 프록시에 적용 |
+
+게임 서버에는 브라우저가 직접 연결하므로 공개 주소를 사용해야 합니다. 로컬 브라우저는 `localhost:4000`으로 접속하며, 다른 PC에서 접속하거나 배포할 때는 게임 서버의 실제 공개 주소로 바꾸고 다시 빌드하세요. 게임 서버 CORS에도 실제 프런트엔드 origin을 허용해야 합니다. Next.js 서버에서 호스트의 인증 백엔드로 연결할 경우에는 `AUTH_API_URL=http://host.docker.internal:<포트>`를 사용합니다.
+
+`.env.local` 등 로컬 환경변수 파일은 이미지에 복사하지 않습니다. Compose의 변수 입력 파일은 기본 `.env` 또는 명시한 `--env-file`입니다. 의존성 설치와 기존 Google Fonts 처리를 위해 이미지 빌드 중 인터넷 연결이 필요합니다.
+
+실행 이미지는 Node.js 24와 Next.js standalone 출력물을 사용하며 일반 사용자 `node`로 실행합니다. `Dockerfile`은 의존성 설치·빌드·실행 단계를 나눴습니다. 관련 방식은 [Docker 멀티 스테이지 빌드 문서](https://docs.docker.com/build/building/multi-stage/)를 참고하세요.
 
 ## 구조
 
