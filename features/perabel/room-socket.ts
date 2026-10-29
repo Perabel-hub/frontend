@@ -1,15 +1,7 @@
 import { io, type Socket } from "socket.io-client";
-import {
-  isGameRoom,
-  isRoomList,
-  validateRoomInput,
-  type ConnectionStatus,
-  type CreateRoomInput,
-  type GameRoom,
-} from "./types";
+import { isGameRoom, isRoomList, validateRoomInput, type ConnectionStatus, type CreateRoomInput, type GameRoom } from "./types";
 
-export const gameServerUrl =
-  process.env.NEXT_PUBLIC_PERABEL_SERVER_URL || "http://localhost:4000";
+export const gameServerUrl = process.env.NEXT_PUBLIC_PERABEL_SERVER_URL || "game.perabel.xyz";
 type Snapshot = {
   rooms: GameRoom[];
   room: GameRoom | null;
@@ -54,36 +46,18 @@ export function createGameClient(
     if (!socket.connected) throw new Error("게임 서버 연결을 기다려 주세요.");
     const version = connectionVersion;
     try {
-      const response: unknown =
-        payload === undefined
-          ? await socket.timeout(10_000).emitWithAck(event)
-          : await socket.timeout(10_000).emitWithAck(event, payload);
-      if (version !== connectionVersion || !active)
-        throw new Error("연결이 변경되었습니다. 최신 상태를 확인해 주세요.");
-      if (
-        response &&
-        typeof response === "object" &&
-        "success" in response &&
-        response.success === false
-      ) {
-        throw new Error(
-          "message" in response && typeof response.message === "string"
-            ? response.message
-            : "요청이 거절되었습니다.",
-        );
+      const response: unknown = payload === undefined ? await socket.timeout(10_000).emitWithAck(event) : await socket.timeout(10_000).emitWithAck(event, payload);
+      if (version !== connectionVersion || !active) throw new Error("연결이 변경되었습니다. 최신 상태를 확인해 주세요.");
+      if (response && typeof response === "object" && "success" in response && response.success === false) {
+        throw new Error("message" in response && typeof response.message === "string" ? response.message : "요청이 거절되었습니다.");
       }
       return response;
     } catch (cause) {
-      if (!socket.connected)
-        throw new Error("서버 연결이 끊어졌습니다. 다시 연결해 주세요.");
+      if (!socket.connected) throw new Error("서버 연결이 끊어졌습니다. 다시 연결해 주세요.");
       if (cause instanceof Error && cause.message.includes("timed out")) {
-        throw new Error(
-          "서버 응답이 지연되고 있습니다. 중복 요청 전에 방 목록에서 처리 결과를 확인해 주세요.",
-        );
+        throw new Error("서버 응답이 지연되고 있습니다. 중복 요청 전에 방 목록에서 처리 결과를 확인해 주세요.");
       }
-      throw cause instanceof Error
-        ? cause
-        : new Error("서버 응답을 확인할 수 없습니다.");
+      throw cause instanceof Error ? cause : new Error("서버 응답을 확인할 수 없습니다.");
     }
   }
 
@@ -107,15 +81,11 @@ export function createGameClient(
     update({ loading: true, error: "" });
     try {
       const response = await request("room:list");
-      if (!isRoomList(response))
-        throw new Error("방 목록 응답 형식을 확인해 주세요.");
+      if (!isRoomList(response)) throw new Error("방 목록 응답 형식을 확인해 주세요.");
       if (version === listVersion) update({ rooms: response });
     } catch (cause) {
       update({
-        error:
-          cause instanceof Error
-            ? cause.message
-            : "방 목록을 불러오지 못했습니다.",
+        error: cause instanceof Error ? cause.message : "방 목록을 불러오지 못했습니다.",
       });
     } finally {
       update({ loading: false });
@@ -129,10 +99,7 @@ export function createGameClient(
       return await action();
     } catch (cause) {
       update({
-        error:
-          cause instanceof Error
-            ? cause.message
-            : "요청을 처리하지 못했습니다.",
+        error: cause instanceof Error ? cause.message : "요청을 처리하지 못했습니다.",
       });
       throw cause;
     } finally {
@@ -141,17 +108,11 @@ export function createGameClient(
   }
 
   async function join(roomId: string) {
-    if (
-      snapshot.room?.id === roomId &&
-      snapshot.room.players.includes(socket.id ?? "")
-    )
-      return snapshot.room;
+    if (snapshot.room?.id === roomId && snapshot.room.players.includes(socket.id ?? "")) return snapshot.room;
     return mutate(async () => {
-      if (snapshot.room)
-        throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
+      if (snapshot.room) throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
       const room = readRoom(await request("room:join", { roomId }));
-      if (room.id !== roomId)
-        throw new Error("입장한 방 정보를 확인해 주세요.");
+      if (room.id !== roomId) throw new Error("입장한 방 정보를 확인해 주세요.");
       desiredRoomId = room.id;
       update({ room });
       return room;
@@ -180,13 +141,10 @@ export function createGameClient(
     update({
       status: socket.active ? "reconnecting" : "closed",
       loading: false,
-      error:
-        "게임 서버에 연결할 수 없습니다. 서버 주소와 CORS 설정을 확인해 주세요.",
+      error: "게임 서버에 연결할 수 없습니다. 서버 주소와 CORS 설정을 확인해 주세요.",
     }),
   );
-  socket.io.on("reconnect_failed", () =>
-    update({ status: "closed", loading: false }),
-  );
+  socket.io.on("reconnect_failed", () => update({ status: "closed", loading: false }));
   socket.on("room:list", (rooms: unknown) => {
     if (!isRoomList(rooms)) {
       update({ error: "방 목록 응답 형식을 확인해 주세요." });
@@ -200,8 +158,7 @@ export function createGameClient(
       update({ error: "게임방 응답 형식을 확인해 주세요." });
       return;
     }
-    if (room.id === snapshot.room?.id && room.players.includes(socket.id ?? ""))
-      update({ room });
+    if (room.id === snapshot.room?.id && room.players.includes(socket.id ?? "")) update({ room });
   });
 
   return {
@@ -237,8 +194,7 @@ export function createGameClient(
     create(input: CreateRoomInput) {
       return mutate(async () => {
         const settings = validateRoomInput(input);
-        if (snapshot.room)
-          throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
+        if (snapshot.room) throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
         const room = readRoom(await request("room:create", settings));
         desiredRoomId = room.id;
         update({ room });
@@ -248,12 +204,7 @@ export function createGameClient(
     leave() {
       return mutate(async () => {
         const response = await request("room:leave");
-        if (
-          !response ||
-          typeof response !== "object" ||
-          !("success" in response) ||
-          response.success !== true
-        ) {
+        if (!response || typeof response !== "object" || !("success" in response) || response.success !== true) {
           throw new Error("방 퇴장 응답을 확인해 주세요.");
         }
         desiredRoomId = null;
