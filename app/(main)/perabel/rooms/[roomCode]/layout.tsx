@@ -1,13 +1,17 @@
 import { Suspense, type ReactNode } from "react";
 import { RoomEntry } from "@/features/perabel/room-provider";
+import { notFound, redirect } from "next/navigation";
 
 type Props = {
-  children: ReactNode; params: Promise<{ roomId: string }>;
+  children: ReactNode; params: Promise<{ roomCode: string }>;
 };
 
 async function ConnectedRoom({ children, params }: Props) {
-  const { roomId } = await params;
-  return <RoomEntry key={roomId} roomId={roomId}>{children}</RoomEntry>;
+  const { roomCode } = await params;
+  const code = roomCode.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) notFound();
+  if (roomCode !== code) redirect(`/perabel/rooms/${encodeURIComponent(code)}`);
+  return <RoomEntry key={roomCode} roomCode={roomCode}>{children}</RoomEntry>;
 }
 
 export default function RoomLayout(props: Props) {

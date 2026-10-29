@@ -22,7 +22,7 @@ const clientModule = load("../features/perabel/room-socket.ts", {
   process: { env: {} },
 }, { "./types": types, "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } } });
 const room = (change = {}) => ({
-  id: "table", name: "함께 즐겨요", hostId: "host", maxPlayer: 4,
+  id: "internal-id", roomCode: "ABC123", name: "함께 즐겨요", hostId: "host", maxPlayer: 4,
   players: ["host"], status: "watting", ...change,
 });
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -54,7 +54,7 @@ test("GameRoom validates the actual server contract, including watting and maxPl
   assert.equal(types.isGameRoom(room({ maxPlayer: 16 })), true);
   for (const value of [null, {}, room({ status: "waiting" }), room({ maxPlayer: 17 }),
     room({ players: ["host", "host"] }), room({ players: ["guest"] }),
-    room({ maxPlayer: 2, players: ["host", "two", "three"] }), room({ name: " " }),
+    room({ maxPlayer: 2, players: ["host", "two", "three"] }), room({ name: " " }), room({ roomCode: undefined }), room({ roomCode: "abc123" }), room({ roomCode: "ABCDE" }),
   ]) assert.equal(types.isGameRoom(value), false);
   assert.equal(types.isRoomList([room(), room()]), false);
   assert.equal(types.isRoomList([]), true);
@@ -79,7 +79,7 @@ test("create emits maxPlayers, preserves the socket and avoids duplicate joins a
   const call = h.calls.find(call => call.name === "room:create");
   assert.equal(call.payload.name, "새 방"); assert.equal(call.payload.maxPlayers, 4);
   assert.equal("maxPlayer" in call.payload, false);
-  await h.client.join(created.id);
+  await h.client.join(created.roomCode);
   assert.equal(h.calls.filter(call => call.name === "room:join").length, 0);
   h.push("room:update", room({ players: ["host", "guest"] }));
   assert.equal(h.client.getSnapshot().room.players.length, 2);
@@ -101,42 +101,45 @@ test("list broadcasts cannot be overwritten by a late list acknowledgment", asyn
   h.client.stop(); await tick();
 });
 
-test("join uses roomId and displays server rejections without inventing membership", async () => {
+test("join uses roomCode and displays server rejections without inventing membership", async () => {
   const h = harness(); await tick();
   h.replies.set("room:join", payload => {
-    assert.equal(payload.roomId, "table");
+    assert.equal(payload.roomCode, "ABC123");
+    assert.equal("roomId" in payload, false);
     return { success: false, message: "The room is completely full" };
   });
-  await assert.rejects(h.client.join("table"), /completely full/);
+  await assert.rejects(h.client.join(" abc123 "), /completely full/);
   assert.equal(h.client.getSnapshot().room, null);
   h.replies.set("room:join", () => ({ success: true, room: room() }));
-  await h.client.join("table");
-  assert.equal(h.client.getSnapshot().room.id, "table");
+  await h.client.join("ABC123");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.client.stop(); await tick();
 });
 
-test("leave waits for ack, clears membership and rotates the connection for the next room", async () => {
+test("leave waits for ack, clears membership and permits joining the next room", async () => {
   const h = harness(); await tick();
   h.replies.set("room:join", () => ({ success: true, room: room() }));
   h.replies.set("room:leave", () => ({ success: false, message: "leave rejected" }));
-  await h.client.join("table");
+  await h.client.join("ABC123");
   await assert.rejects(h.client.leave(), /leave rejected/);
-  assert.equal(h.client.getSnapshot().room.id, "table");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.replies.set("room:leave", () => ({ success: true }));
   await h.client.leave();
   assert.equal(h.client.getSnapshot().room, null);
   assert.equal(h.socket.connected, true);
+  await h.client.join("ABC123");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.client.stop(); await tick();
 });
 
 test("Strict Mode effect replay uses one connection and does not leave an active room", async () => {
   const h = harness(); await tick();
   h.replies.set("room:join", () => ({ success: true, room: room() }));
-  await h.client.join("table");
+  await h.client.join("ABC123");
   h.client.stop(); h.client.start();
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(h.calls.some(call => call.name === "room:leave"), false);
-  assert.equal(h.client.getSnapshot().room.id, "table");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.client.stop();
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(h.calls.filter(call => call.name === "room:leave").length, 1);
@@ -147,7 +150,7 @@ test("a response from a disconnected socket cannot restore stale membership", as
   const h = harness(); await tick();
   let resolve;
   h.replies.set("room:join", () => new Promise(done => { resolve = done; }));
-  const joining = h.client.join("table");
+  const joining = h.client.join("ABC123");
   h.socket.disconnect();
   resolve({ success: true, room: room() });
   await assert.rejects(joining, /연결/);
@@ -155,3 +158,29 @@ test("a response from a disconnected socket cannot restore stale membership", as
   h.client.stop(); await tick();
 });
 
+
+test("invalid codes fail before emitting and mismatched codes cannot establish membership", async () => {
+  const h = harness(); await tick();
+  for (const code of ["", "abc", "ABC12!", "ABC1234", "한글코드입력"]) {
+    await assert.rejects(h.client.join(code), /6자리/);
+  }
+  assert.equal(h.calls.some(call => call.name === "room:join"), false);
+  h.replies.set("room:join", () => ({ success: true, room: room({ roomCode: "XYZ789" }) }));
+  await assert.rejects(h.client.join("ABC123"), /입장한 방 정보/);
+  assert.equal(h.client.getSnapshot().room, null);
+  h.client.stop(); await tick();
+});
+
+test("reconnection rejoins using the room code and ignores updates for other codes", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  h.push("room:update", room({ roomCode: "XYZ789", players: ["host", "guest"] }));
+  assert.equal(h.client.getSnapshot().room.players.length, 1);
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  const joins = h.calls.filter(call => call.name === "room:join");
+  assert.equal(joins.length, 2);
+  assert.equal(joins[1].payload.roomCode, "ABC123");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  h.client.stop(); await tick();
+});

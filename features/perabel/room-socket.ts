@@ -1,5 +1,5 @@
 import { io, type Socket } from "socket.io-client";
-import { isGameRoom, isRoomList, validateRoomInput, type ConnectionStatus, type CreateRoomInput, type GameRoom } from "./types";
+import { isGameRoom, isRoomList, normalizeRoomCode, validateRoomInput, type ConnectionStatus, type CreateRoomInput, type GameRoom } from "./types";
 
 export const gameServerUrl = process.env.NEXT_PUBLIC_PERABEL_SERVER_URL || "game.perabel.xyz";
 type Snapshot = {
@@ -12,13 +12,7 @@ type Snapshot = {
   error: string;
 };
 
-export function createGameClient(
-  socket: Socket = io(gameServerUrl, {
-    autoConnect: false,
-    reconnectionAttempts: 5,
-    timeout: 10_000,
-  }),
-) {
+export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnect: false, reconnectionAttempts: 5, timeout: 10_000 })) {
   let snapshot: Snapshot = {
     rooms: [],
     room: null,
@@ -35,7 +29,7 @@ export function createGameClient(
   let active = false;
   let listVersion = 0;
   let connectionVersion = 0;
-  let desiredRoomId: string | null = null;
+  let desiredRoomCode: string | null = null;
 
   function update(next: Partial<Snapshot>) {
     snapshot = { ...snapshot, ...next };
@@ -107,13 +101,14 @@ export function createGameClient(
     }
   }
 
-  async function join(roomId: string) {
-    if (snapshot.room?.id === roomId && snapshot.room.players.includes(socket.id ?? "")) return snapshot.room;
+  async function join(value: string) {
     return mutate(async () => {
+      const roomCode = normalizeRoomCode(value);
+      if (snapshot.room?.roomCode === roomCode && snapshot.room.players.includes(socket.id ?? "")) return snapshot.room;
       if (snapshot.room) throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
-      const room = readRoom(await request("room:join", { roomId }));
-      if (room.id !== roomId) throw new Error("입장한 방 정보를 확인해 주세요.");
-      desiredRoomId = room.id;
+      const room = readRoom(await request("room:join", { roomCode }));
+      if (room.roomCode !== roomCode) throw new Error("입장한 방 정보를 확인해 주세요.");
+      desiredRoomCode = room.roomCode;
       update({ room });
       return room;
     });
@@ -128,7 +123,7 @@ export function createGameClient(
       error: "",
     });
     void refresh();
-    if (desiredRoomId) void join(desiredRoomId).catch(() => {});
+    if (desiredRoomCode) void join(desiredRoomCode).catch(() => {});
   });
   socket.on("disconnect", () => {
     connectionVersion++;
@@ -158,7 +153,7 @@ export function createGameClient(
       update({ error: "게임방 응답 형식을 확인해 주세요." });
       return;
     }
-    if (room.id === snapshot.room?.id && room.players.includes(socket.id ?? "")) update({ room });
+    if (room.roomCode === snapshot.room?.roomCode && room.players.includes(socket.id ?? "")) update({ room });
   });
 
   return {
@@ -183,7 +178,7 @@ export function createGameClient(
       cleanupTimer = setTimeout(() => {
         active = false;
         started = false;
-        desiredRoomId = null;
+        desiredRoomCode = null;
         if (socket.connected && snapshot.room) {
           socket.timeout(1500).emit("room:leave", () => socket.disconnect());
         } else socket.disconnect();
@@ -196,7 +191,7 @@ export function createGameClient(
         const settings = validateRoomInput(input);
         if (snapshot.room) throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
         const room = readRoom(await request("room:create", settings));
-        desiredRoomId = room.id;
+        desiredRoomCode = room.roomCode;
         update({ room });
         return room;
       });
@@ -207,12 +202,8 @@ export function createGameClient(
         if (!response || typeof response !== "object" || !("success" in response) || response.success !== true) {
           throw new Error("방 퇴장 응답을 확인해 주세요.");
         }
-        desiredRoomId = null;
+        desiredRoomCode = null;
         update({ room: null });
-        // Current server leaves client.data.roomId set. Rotate the connection
-        // after successful leave so another create/join can be accepted.
-        socket.disconnect();
-        socket.connect();
       });
     },
     reconnect() {

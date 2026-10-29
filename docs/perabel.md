@@ -4,10 +4,12 @@
 
 ## 화면 흐름
 
-- `/perabel`: 실시간 방 목록, 검색, 참가 가능 필터, 새로고침, 방 생성.
+- `/perabel/lobby`: 실시간 방 목록, 검색, 참가 가능 필터, 새로고침, 방 생성, 코드 입력 입장.
+- `/perabel`, `/perabel/robby`: `/perabel/lobby`로 이동.
+- `/perabel/ABC123`: `/perabel/rooms/ABC123`으로 이동 후 서버 연결 시 자동 입장. 코드 입력과 URL 모두 앞뒤 공백을 제거하고 대문자로 정규화하며 영문·숫자 6자리만 허용합니다.
 - 방 생성: 방 이름(공백 제외 1~50자)과 최대 인원(2~16명, 기본 4명)을 입력 → 서버의 성공 ack 확인 → 생성한 방으로 이동.
-- `/perabel/rooms/[roomId]`: 참가자 목록·방장·본인 표시, 실시간 입장/퇴장 반영, 방 나가기.
-- `/perabel/rooms/[roomId]/game`: 게임 화면의 뼈대. 서버의 상태가 `playing`일 때 이동.
+- `/perabel/rooms/[roomCode]`: 참가자 목록·방장·본인 표시, 실시간 입장/퇴장 반영, 방 나가기.
+- `/perabel/rooms/[roomCode]/game`: 게임 화면의 뼈대. 서버의 상태가 `playing`일 때 이동.
 - 브라우저 뒤로가기로 로비에 돌아와도 참여 중인 방은 유지합니다. 로비 배너에서 대기방 복귀 또는 명시적 퇴장이 가능합니다.
 
 현재 서버는 레디·게임 시작 이벤트를 제공하지 않으므로 해당 버튼을 비활성화하고 연동 예정으로 표시합니다. 준비 상태나 닉네임을 임의로 만들어서 표시하지 않습니다.
@@ -27,6 +29,7 @@ NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:4000
 ```ts
 interface GameRoom {
   id: string;
+  roomCode: string; // 영문 대문자·숫자 6자리
   name: string;
   hostId: string;
   maxPlayer: number;
@@ -35,13 +38,15 @@ interface GameRoom {
 }
 ```
 
+방 입장·라우팅·재접속·실시간 갱신은 `roomCode`를 기준으로 처리합니다. `id`는 서버 응답에 남아 있는 내부 식별자입니다.
+
 서버의 `watting` 철자와 `maxPlayer` 필드를 그대로 처리합니다. 생성 요청에만 복수형 `maxPlayers`를 사용합니다. `players`와 `hostId`는 현재 로그인 ID가 아닌 Socket.IO 소켓 ID입니다.
 
 | 방향 | 이벤트 | 입력 / 응답 |
 | --- | --- | --- |
 | 클라이언트 → 서버 | `room:create` | `{ name, maxPlayers }` → ack `{ success: true, room }` |
 | 클라이언트 → 서버 | `room:list` | 입력 없음 → ack `GameRoom[]` |
-| 클라이언트 → 서버 | `room:join` | `{ roomId }` → ack `{ success: true, room }` |
+| 클라이언트 → 서버 | `room:join` | `{ roomCode }` → ack `{ success: true, room }` |
 | 클라이언트 → 서버 | `room:leave` | 입력 없음 → ack `{ success: true }` |
 | 서버 → 전체 연결 | `room:list` | `GameRoom[]` |
 | 서버 → 해당 방 | `room:update` | `GameRoom` |
@@ -63,10 +68,10 @@ interface GameRoom {
 
 현재 서버 소스는 읽기만 했으며 수정하지 않았습니다.
 
-1. `room:leave` 처리 후 `client.data.roomId`를 비워야 합니다. 현재 프런트엔드는 퇴장 성공 후 연결을 새로 맺어 같은 브라우저에서 다음 방 생성·입장이 가능하도록 처리합니다.
-2. `handleDisconnect`가 비어 있어 갑자기 닫힌 연결의 참가자가 남을 수 있습니다. 명시적 방 나가기와 페이지 이탈 시 best-effort 퇴장 이벤트를 전송하지만, 브라우저 강제 종료·새로고침·네트워크 단절에서 전달을 보장하지 못합니다. 서버에서 disconnect 시 방 정리·방장 위임을 수행해야 합니다. 재연결은 새 소켓 ID이므로 기존 참가자를 복원하는 인증 세션/재접속 계약도 별도로 필요합니다.
-3. 레디·게임 시작 이벤트와 준비 상태 필드가 추가되어야 초기 목표의 전체 게임 시작 흐름이 동작합니다.
-4. 기존 프런트엔드 로그인과 게임 서버 인증은 아직 연결되지 않았습니다.
+서버는 퇴장 시 `client.data.roomCode`를 지우고 연결 종료 시 참가자를 정리하므로, 퇴장 후 같은 연결에서 다음 방에 입장할 수 있습니다.
+
+1. 레디·게임 시작 이벤트와 준비 상태 필드가 추가되어야 전체 게임 시작 흐름이 동작합니다.
+2. 기존 프런트엔드 로그인과 게임 서버 인증은 아직 연결되지 않았습니다. 재연결 시 새 소켓 ID로 코드 기반 재입장을 시도하며, 방이 삭제되었거나 인원이 찼다면 서버 오류를 표시합니다.
 
 ## 검증
 
@@ -83,5 +88,4 @@ npm run build
 npm run test:perabel:live
 ```
 
-통합 검증은 두 소켓으로 임시 방 생성 → 목록 수신 → 참가 → 인원 갱신 → 퇴장 → 빈방 삭제 → 다시 방 생성을 확인합니다. 테스트에서 만든 방만 퇴장으로 정리합니다. 테스트 실패나 서버 강제 종료로 정리가 실패하면 서버의 disconnect 정리가 없는 상태에서 잔여 참가자가 생길 수 있습니다.
-
+통합 검증은 두 소켓으로 임시 방 생성 → 목록 수신 → 참가 → 인원 갱신 → 퇴장 → 빈방 삭제 → 다시 방 생성을 확인합니다. 테스트에서 만든 방만 퇴장으로 정리합니다.

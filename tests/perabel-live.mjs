@@ -41,17 +41,17 @@ try {
   assert.ok(created);
   assert.equal(created.hostId, host.getSnapshot().viewerId);
   assert.equal(created.maxPlayer, 2);
-  await until(guest, state => state.rooms.some(room => room.id === created.id));
-  await guest.join(created.id);
+  await until(guest, state => state.rooms.some(room => room.roomCode === created.roomCode));
+  await guest.join(created.roomCode);
   await until(host, state => state.room?.players.length === 2);
   await guest.leave();
   await until(host, state => state.room?.players.length === 1);
   await host.leave();
-  await until(host, state => state.status === "connected" && !state.loading && !state.rooms.some(room => room.id === created.id));
+  await until(host, state => state.status === "connected" && !state.loading && !state.rooms.some(room => room.roomCode === created.roomCode));
   const next = await host.create({ name: `Frontend reentry ${Date.now()}`, maxPlayers: 4 });
   assert.ok(next);
   await host.leave();
-  await until(host, state => state.status === "connected" && !state.loading && !state.rooms.some(room => room.id === next.id));
+  await until(host, state => state.status === "connected" && !state.loading && !state.rooms.some(room => room.roomCode === next.roomCode));
   console.log(`PASS: ${gameServerUrl} create → list broadcast → join → participant update → leave → room removal → create again`);
 } finally {
   for (const client of clients) {

@@ -7,10 +7,10 @@ import { ArrowLeft, Crown, Layers3, Users } from "lucide-react";
 import { useGameClient } from "./room-provider";
 
 export function PerabelRoom({
-  roomId,
+  roomCode,
   game = false,
 }: {
-  roomId: string;
+  roomCode: string;
   game?: boolean;
 }) {
   const {
@@ -22,9 +22,9 @@ export function PerabelRoom({
     client,
   } = useGameClient();
   const router = useRouter();
-  const roomPath = `/perabel/rooms/${encodeURIComponent(roomId)}`;
+  const roomPath = `/perabel/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
-  const room = currentRoom?.id === roomId ? currentRoom : null;
+  const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
 
   useEffect(() => {
     if (!connected || !room) return;
@@ -35,7 +35,7 @@ export function PerabelRoom({
   async function leave() {
     try {
       await client.leave();
-      router.push("/perabel");
+      router.push("/perabel/lobby");
     } catch {
       /* The shared client displays the server error. */
     }
@@ -53,7 +53,7 @@ export function PerabelRoom({
             <ArrowLeft size={16} />방 나가기 · 로비로
           </button>
         ) : (
-          <Link href="/perabel" className="text-button">
+          <Link href="/perabel/lobby" className="text-button">
             <ArrowLeft size={16} />
             로비로 돌아가기
           </Link>
@@ -92,7 +92,7 @@ export function PerabelRoom({
           {connected && !pending && (
             <button
               className="secondary-button"
-              onClick={() => void client.join(roomId).catch(() => {})}
+              onClick={() => void client.join(roomCode).catch(() => {})}
             >
               입장 다시 시도
             </button>
@@ -107,6 +107,7 @@ export function PerabelRoom({
                 : "WAITING ROOM"}
             </p>
             <h1>{room.name}</h1>
+            <p className="pb-room-meta">초대할 친구에게 방 코드를 알려주세요: <strong>{room.roomCode}</strong></p>
             <p className="pb-description">함께할 플레이어를 기다려주세요.</p>
           </header>
           <div className="pb-table-layout">

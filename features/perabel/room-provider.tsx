@@ -25,15 +25,20 @@ export function useGameClient() {
   return { ...state, client };
 }
 
-export function RoomEntry({ roomId, children }: { roomId: string; children: ReactNode }) {
+export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
   const { client, status, viewerId, room, pending } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {
-    const key = `${viewerId}:${roomId}`;
-    if (status !== "connected" || pending || room?.id === roomId || attempted.current === key) return;
+    const key = `${viewerId}:${roomCode}`;
+    if (status !== "connected" || pending) return;
+    if (room?.roomCode === roomCode) {
+      attempted.current = key;
+      return;
+    }
+    if (attempted.current === key) return;
     attempted.current = key;
-    void client.join(roomId).catch(() => {});
-  }, [client, status, viewerId, roomId, room?.id, pending]);
+    void client.join(roomCode).catch(() => {});
+  }, [client, status, viewerId, roomCode, room?.roomCode, pending]);
   return children;
 }
 
