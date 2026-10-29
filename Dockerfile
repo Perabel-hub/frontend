@@ -12,7 +12,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
 # NEXT_PUBLIC_* is embedded in browser JavaScript during the build.
-ARG NEXT_PUBLIC_PERABEL_SERVER_URL=http://game.perabel.xyz
+ARG NEXT_PUBLIC_PERABEL_SERVER_URL=https://game.perabel.xyz
 ENV NEXT_PUBLIC_PERABEL_SERVER_URL=$NEXT_PUBLIC_PERABEL_SERVER_URL
 RUN npm run build
 
