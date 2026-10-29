@@ -42,7 +42,7 @@ jobs:
               "$GCP_USER@$GCP_HOST" 'bash -se' <<'EOF'
             set -euo pipefail
 
-            cd ~/Frontend
+            cd ~/frontend
 
             git fetch origin master
             git reset --hard origin/master
