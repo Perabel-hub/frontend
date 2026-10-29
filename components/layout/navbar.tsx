@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isActiveRoute, navigationItems } from "@/config/navigation";
@@ -8,8 +8,20 @@ import { Brand } from "@/components/brand";
 import "./navbar.css";
 
 export function Navbar({ children }: { children?: ReactNode }) {
+  return (
+    <Suspense fallback={<NavbarContent>{children}</NavbarContent>}>
+      <NavbarWithPathname>{children}</NavbarWithPathname>
+    </Suspense>
+  );
+}
+
+function NavbarWithPathname({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
 
+  return <NavbarContent pathname={pathname}>{children}</NavbarContent>;
+}
+
+function NavbarContent({ children, pathname = "" }: { children?: ReactNode; pathname?: string }) {
   return (
     <header className="perabel-navbar">
       <div className="perabel-navbar-inner">
