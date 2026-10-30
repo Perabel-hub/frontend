@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ArrowLeft, Crown, Layers3, Users } from "lucide-react";
 import { useGameClient } from "./room-provider";
+import { DrawingGame } from "./drawing-game";
 
 export function PerabelRoom({
   roomCode,
@@ -42,7 +43,9 @@ export function PerabelRoom({
   }
 
   return (
-    <main className="pb-page">
+    <main
+      className={`pb-page ${room?.status === "playing" ? "pb-game-page" : ""}`}
+    >
       <div className="pb-room-navigation">
         {room ? (
           <button
@@ -107,91 +110,150 @@ export function PerabelRoom({
                 : "WAITING ROOM"}
             </p>
             <h1>{room.name}</h1>
-            <p className="pb-room-meta">초대할 친구에게 방 코드를 알려주세요: <strong>{room.roomCode}</strong></p>
-            <p className="pb-description">함께할 플레이어를 기다려주세요.</p>
+            <p className="pb-room-meta">
+              초대할 친구에게 방 코드를 알려주세요:{" "}
+              <strong>{room.roomCode}</strong>
+            </p>
+            <p className="pb-description">
+              {room.status === "playing"
+                ? "한 명씩 그리고, 나머지 플레이어는 정답을 맞혀요."
+                : "모두 준비를 마치면 방장이 게임을 시작할 수 있어요."}
+            </p>
           </header>
-          <div className="pb-table-layout">
-            <section className="pb-panel" aria-labelledby="pb-players-title">
-              <div className="pb-section-heading">
-                <h2 id="pb-players-title">테이블의 플레이어</h2>
-                <span className="pb-room-meta">
-                  <Users size={16} />
-                  {room.players.length} / {room.maxPlayer}
-                </span>
-              </div>
-              <ul className="pb-seats">
-                {Array.from({ length: room.maxPlayer }, (_, index) => {
-                  const playerId = room.players[index];
-                  return (
-                    <li
-                      key={playerId ?? `empty-${index}`}
-                      className={`pb-seat ${playerId ? "" : "pb-seat-empty"}`}
-                    >
-                      <div className="pb-avatar" aria-hidden="true">
-                        {playerId ? index + 1 : <Users size={24} />}
-                      </div>
-                      {playerId ? (
-                        <>
-                          <h3>
-                            {playerId === viewerId
-                              ? "나"
-                              : `플레이어 ${index + 1}`}
-                          </h3>
-                          <p className="pb-seat-role">
-                            {playerId === room.hostId ? (
-                              <>
-                                <Crown size={13} />
-                                방장
-                              </>
-                            ) : (
-                              "플레이어"
-                            )}
-                          </p>
-                          <p className="pb-player-id" title={playerId}>
-                            {playerId}
-                          </p>
-                          <span className="pb-badge pb-badge-green">
-                            참여 중
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <h3>빈자리</h3>
-                          <p>다음 플레이어를 기다려요</p>
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {game && room.status === "playing" && (
-                <div className="pb-game-table">
-                  <Layers3 size={42} />
-                  <h2>Perabel 게임 테이블</h2>
-                  <p>게임 규칙·턴·보드 UI를 이 영역에 연결하면 됩니다.</p>
+          {room.status === "playing" && room.game && (
+            <DrawingGame key={room.game.turnId} room={room} game={room.game} />
+          )}
+          {room.status === "watting" && (
+            <div className="pb-table-layout">
+              <section className="pb-panel" aria-labelledby="pb-players-title">
+                <div className="pb-section-heading">
+                  <h2 id="pb-players-title">테이블의 플레이어</h2>
+                  <span className="pb-room-meta">
+                    <Users size={16} />
+                    {room.players.length} / {room.maxPlayer}
+                  </span>
                 </div>
-              )}
-            </section>
-            <aside className="pb-panel pb-ready-panel">
-              <p className="pb-eyebrow">YOUR TABLE</p>
-              <h2>함께 시작할 준비</h2>
-              <p>
-                참가자 {room.players.length} / {room.maxPlayer}명
-              </p>
-              <p className="pb-ready-help">
-                현재 서버는 방 생성·조회·입장·퇴장을 지원합니다. 레디와 게임
-                시작은 서버 이벤트가 추가되면 연결됩니다.
-              </p>
-              <button className="secondary-button" disabled>
-                준비 완료 · 연동 예정
-              </button>
-              {room.hostId === viewerId && (
-                <button className="primary-button" disabled>
-                  게임 시작 · 연동 예정
-                </button>
-              )}
-            </aside>
-          </div>
+                <ul className="pb-seats">
+                  {Array.from({ length: room.maxPlayer }, (_, index) => {
+                    const playerId = room.players[index];
+                    return (
+                      <li
+                        key={playerId ?? `empty-${index}`}
+                        className={`pb-seat ${!playerId ? "pb-seat-empty" : room.readyPlayerIds?.includes(playerId) ? "pb-seat-ready" : ""}`}
+                      >
+                        <div className="pb-avatar" aria-hidden="true">
+                          {playerId ? index + 1 : <Users size={24} />}
+                        </div>
+                        {playerId ? (
+                          <>
+                            <h3>
+                              {playerId === viewerId
+                                ? "나"
+                                : `플레이어 ${index + 1}`}
+                            </h3>
+                            <p className="pb-seat-role">
+                              {playerId === room.hostId ? (
+                                <>
+                                  <Crown size={13} />
+                                  방장
+                                </>
+                              ) : (
+                                "플레이어"
+                              )}
+                            </p>
+                            <span className="pb-badge pb-badge-green">
+                              {room.readyPlayerIds?.includes(playerId)
+                                ? "준비 완료"
+                                : "준비 중"}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <h3>빈자리</h3>
+                            <p>다음 플레이어를 기다려요</p>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+              <aside className="pb-panel pb-ready-panel">
+                <p className="pb-eyebrow">YOUR TABLE</p>
+                <h2>함께 시작할 준비</h2>
+                <p>
+                  참가자 {room.players.length} / {room.maxPlayer}명 · 준비{" "}
+                  {room.readyPlayerIds?.length ?? 0}명
+                </p>
+                <progress
+                  value={room.readyPlayerIds?.length ?? 0}
+                  max={room.players.length}
+                  aria-label="준비 완료한 참가자 비율"
+                />
+                <p className="pb-ready-help">
+                  최소 2명, 방장을 포함한 전원이 준비하면 시작할 수 있어요. 한
+                  사람당 60초씩, 입장 순서대로 한 번씩 그립니다.
+                </p>
+                {room.readyPlayerIds === undefined && (
+                  <p role="alert" className="pb-alert">
+                    게임 서버 업데이트가 필요합니다. 최신 게임 서버를 실행해
+                    주세요.
+                  </p>
+                )}
+                {room.status === "watting" && (
+                  <>
+                    <button
+                      className={
+                        room.readyPlayerIds?.includes(viewerId)
+                          ? "secondary-button"
+                          : "primary-button"
+                      }
+                      aria-pressed={
+                        room.readyPlayerIds?.includes(viewerId) ?? false
+                      }
+                      disabled={!connected || pending || !room.readyPlayerIds}
+                      onClick={() =>
+                        void client
+                          .ready(!room.readyPlayerIds?.includes(viewerId))
+                          .catch(() => {})
+                      }
+                    >
+                      {room.readyPlayerIds?.includes(viewerId)
+                        ? "준비 취소"
+                        : "준비 완료"}
+                    </button>
+                    {room.hostId === viewerId && (
+                      <button
+                        className="primary-button"
+                        disabled={
+                          !connected ||
+                          pending ||
+                          room.players.length < 2 ||
+                          !room.players.every((id) =>
+                            room.readyPlayerIds?.includes(id),
+                          )
+                        }
+                        onClick={() => void client.startGame().catch(() => {})}
+                      >
+                        게임 시작
+                      </button>
+                    )}
+                    <p className="pb-ready-help" role="status">
+                      {room.players.length < 2
+                        ? "함께할 친구가 한 명 더 필요해요."
+                        : room.players.every((id) =>
+                              room.readyPlayerIds?.includes(id),
+                            )
+                          ? room.hostId === viewerId
+                            ? "모두 준비됐어요. 게임을 시작해 주세요!"
+                            : "모두 준비됐어요. 방장의 시작을 기다리고 있어요."
+                          : "아직 준비하지 않은 플레이어를 기다리고 있어요."}
+                    </p>
+                  </>
+                )}
+              </aside>
+            </div>
+          )}
         </>
       )}
     </main>

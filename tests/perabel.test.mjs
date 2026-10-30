@@ -184,3 +184,60 @@ test("reconnection rejoins using the room code and ignores updates for other cod
   assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.client.stop(); await tick();
 });
+
+test("game actions follow server broadcasts and strokes ignore stale turns and cleared canvases", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  h.replies.set("room:ready", ({ ready }) => {
+    h.push("room:update", room({ readyPlayerIds: ready ? ["host"] : [] }));
+    return { success: true };
+  });
+  await h.client.ready(true);
+  assert.equal(h.client.getSnapshot().room.readyPlayerIds[0], "host");
+  const game = { turnId: "turn-1", order: ["host", "guest"], turn: 0, drawerId: "host", phase: "drawing", endsAt: 99_999,
+    word: "고양이", strokes: [], canvasVersion: 0, guessed: [], scores: { host: 0, guest: 0 }, messages: [], result: "" };
+  h.replies.set("game:start", () => {
+    h.push("room:update", room({ status: "playing", players: ["host", "guest"], game }));
+    return { success: true };
+  });
+  await h.client.startGame();
+  const stroke = { x1: 0, y1: 0, x2: 10, y2: 20, color: "#243248", width: 6 };
+  const event = { roomCode: "ABC123", turnId: "turn-1", canvasVersion: 0, stroke };
+  h.push("game:stroke", event);
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 1);
+  for (const change of [{ roomCode: "XYZ789" }, { turnId: "turn-old" }, { canvasVersion: 1 }, { stroke: { ...stroke, x2: Infinity } }]) h.push("game:stroke", { ...event, ...change });
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 1);
+  h.replies.set("game:clear", () => {
+    h.push("room:update", room({ status: "playing", players: ["host", "guest"], game: { ...game, strokes: [], canvasVersion: 1 } }));
+    return { success: true };
+  });
+  await h.client.clearCanvas("turn-1");
+  h.push("game:stroke", event);
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 0);
+  h.push("game:stroke", { ...event, canvasVersion: 1 });
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 1);
+  let finish;
+  h.replies.set("game:draw", () => new Promise(resolve => { finish = resolve; }));
+  const drawing = h.client.draw("turn-1", 1, stroke);
+  assert.equal(h.client.getSnapshot().pending, false);
+  finish({ success: true }); await drawing;
+  h.replies.set("game:guess", () => ({ success: false, message: "지금은 정답을 제출할 수 없어요." }));
+  await assert.rejects(h.client.guess("turn-1", "고양이"), /정답/);
+  assert.equal(h.client.getSnapshot().room.game.scores.host, 0);
+  h.client.stop(); await tick();
+});
+
+test("drawing reports rejected and malformed acknowledgements so previews can be discarded", async () => {
+  const h = harness(); await tick();
+  const stroke = { x1: 1, y1: 2, x2: 3, y2: 4, color: "#243248", width: 6 };
+  h.replies.set("game:draw", () => ({ success: false, message: "출제자만 그릴 수 있어요." }));
+  assert.equal(await h.client.draw("turn-1", 0, stroke), false);
+  assert.match(h.client.getSnapshot().error, /출제자/);
+  h.replies.set("game:draw", () => ({}));
+  assert.equal(await h.client.draw("turn-1", 0, stroke), false);
+  assert.match(h.client.getSnapshot().error, /응답/);
+  h.replies.set("game:draw", () => ({ success: true }));
+  assert.equal(await h.client.draw("turn-1", 0, stroke), true);
+  h.client.stop(); await tick();
+});

@@ -1,6 +1,6 @@
 # Perabel Frontend
 
-Perabel 온라인 보드게임의 `/perabel` 로비, 방 생성, 실시간 대기방, 게임 화면 구조를 추가했습니다. 기본 게임 서버는 `http://localhost:4000`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel 온라인 보드게임의 `/perabel` 로비, 방 생성, 실시간 대기방, 레디, 순서제 멀티 그림 맞히기를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 기존 주소 `/`, `/snake`, `/login`, `/signup`을 유지하면서 공통 레이아웃과 기능 코드를 분리했습니다.
 

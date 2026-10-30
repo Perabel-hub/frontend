@@ -4,8 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GameRoom } from "./types";
 import { useGameClient } from "./room-provider";
 
-export function CreateRoomForm({ onClose, onCreated }: {
-  onClose: () => void; onCreated: (room: GameRoom) => void;
+export function CreateRoomForm({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (room: GameRoom) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { client, pending, status } = useGameClient();
@@ -25,26 +29,78 @@ export function CreateRoomForm({ onClose, onCreated }: {
     try {
       const room = await client.create({ name, maxPlayers });
       if (room) onCreated(room);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "방을 만들지 못했습니다."); }
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "방을 만들지 못했습니다.",
+      );
+    }
   }
 
-  return <dialog ref={dialog} className="pb-create-dialog" aria-labelledby="pb-create-title" onCancel={event => {
-    event.preventDefault();
-    if (!pending) onClose();
-  }}>
-    <form onSubmit={submit} className="pb-create-form">
-      <p className="pb-eyebrow">NEW TABLE</p><h2 id="pb-create-title">새 게임방 만들기</h2>
-      <p>방 이름과 최대 인원을 정하고 친구들을 기다려보세요.</p>
-      <label htmlFor="pb-room-name">방 이름</label>
-      <input id="pb-room-name" name="name" value={name} onChange={event => setName(event.target.value)} required maxLength={50} placeholder="함께 즐겨요" disabled={pending} />
-      <label htmlFor="pb-room-capacity">최대 인원</label>
-      <select id="pb-room-capacity" name="maxPlayers" value={maxPlayers} onChange={event => setMaxPlayers(Number(event.target.value))} disabled={pending}>
-        {Array.from({ length: 15 }, (_, index) => index + 2).map(count => <option key={count} value={count}>{count}명</option>)}
-      </select>
-      <p className="pb-form-hint">2~16명 · 방 이름 최대 50자 · 생성한 사람이 방장이 됩니다.</p>
-      {error && <p className="pb-alert" role="alert">{error}</p>}
-      <div className="pb-form-actions"><button type="button" className="secondary-button" disabled={pending} onClick={onClose}>취소</button>
-        <button type="submit" className="primary-button" disabled={pending || status !== "connected" || !name.trim()}>{pending ? "방 만드는 중…" : "방 만들고 입장"}</button></div>
-    </form>
-  </dialog>;
+  return (
+    <dialog
+      ref={dialog}
+      className="pb-create-dialog"
+      aria-labelledby="pb-create-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!pending) onClose();
+      }}
+    >
+      <form onSubmit={submit} className="pb-create-form">
+        <p className="pb-eyebrow">NEW TABLE</p>
+        <h2 id="pb-create-title">새 게임방 만들기</h2>
+        <p>방 이름과 최대 인원을 정하고 친구들을 기다려보세요.</p>
+        <label htmlFor="pb-room-name">방 이름</label>
+        <input
+          id="pb-room-name"
+          name="name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          required
+          maxLength={20}
+          placeholder="함께 즐겨요"
+          disabled={pending}
+        />
+        <label htmlFor="pb-room-capacity">최대 인원</label>
+        <select
+          id="pb-room-capacity"
+          name="maxPlayers"
+          value={maxPlayers}
+          onChange={(event) => setMaxPlayers(Number(event.target.value))}
+          disabled={pending}
+        >
+          {Array.from({ length: 15 }, (_, index) => index + 2).map((count) => (
+            <option key={count} value={count}>
+              {count}명
+            </option>
+          ))}
+        </select>
+        <p className="pb-form-hint">
+          2~16명 · 방 이름 최대 20자 · 생성한 사람이 방장이 됩니다.
+        </p>
+        {error && (
+          <p className="pb-alert" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="pb-form-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={pending}
+            onClick={onClose}
+          >
+            취소
+          </button>
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={pending || status !== "connected" || !name.trim()}
+          >
+            {pending ? "방 만드는 중…" : "방 만들고 입장"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
 }

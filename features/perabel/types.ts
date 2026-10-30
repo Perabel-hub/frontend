@@ -1,3 +1,84 @@
+export interface Stroke {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  width: number;
+}
+export interface DrawingGame {
+  turnId: string;
+  order: string[];
+  turn: number;
+  drawerId: string;
+  phase: "drawing" | "reveal" | "finished";
+  endsAt: number;
+  word: string | null;
+  strokes: Stroke[];
+  canvasVersion: number;
+  guessed: string[];
+  scores: Record<string, number>;
+  messages: { playerId: string; text: string; correct: boolean }[];
+  result: string;
+}
+
+export function isStroke(value: unknown): value is Stroke {
+  if (!value || typeof value !== "object") return false;
+  const s = value as Stroke;
+  return (
+    [s.x1, s.y1, s.x2, s.y2, s.width].every(Number.isFinite) &&
+    s.x1 >= 0 &&
+    s.x1 <= 1000 &&
+    s.x2 >= 0 &&
+    s.x2 <= 1000 &&
+    s.y1 >= 0 &&
+    s.y1 <= 650 &&
+    s.y2 >= 0 &&
+    s.y2 <= 650 &&
+    s.width >= 1 &&
+    s.width <= 40 &&
+    typeof s.color === "string" &&
+    /^#[0-9a-f]{6}$/i.test(s.color)
+  );
+}
+
+function isDrawingGame(value: unknown): value is DrawingGame {
+  if (!value || typeof value !== "object") return false;
+  const g = value as DrawingGame;
+  return (
+    typeof g.turnId === "string" &&
+    typeof g.drawerId === "string" &&
+    ["drawing", "reveal", "finished"].includes(g.phase) &&
+    Number.isFinite(g.endsAt) &&
+    Number.isInteger(g.turn) &&
+    g.turn >= 0 &&
+    Number.isInteger(g.canvasVersion) &&
+    g.canvasVersion >= 0 &&
+    (g.word === null || typeof g.word === "string") &&
+    typeof g.result === "string" &&
+    Array.isArray(g.order) &&
+    g.order.every((id) => typeof id === "string") &&
+    Array.isArray(g.guessed) &&
+    g.guessed.every((id) => typeof id === "string") &&
+    Array.isArray(g.strokes) &&
+    g.strokes.length <= 12000 &&
+    g.strokes.every(isStroke) &&
+    !!g.scores &&
+    typeof g.scores === "object" &&
+    Object.values(g.scores).every(
+      (score) => Number.isFinite(score) && score >= 0,
+    ) &&
+    Array.isArray(g.messages) &&
+    g.messages.every(
+      (m) =>
+        m &&
+        typeof m.playerId === "string" &&
+        typeof m.text === "string" &&
+        typeof m.correct === "boolean",
+    )
+  );
+}
+
 // Keep the server's spelling and singular maxPlayer field at the boundary.
 export interface GameRoom {
   id: string;
@@ -7,9 +88,12 @@ export interface GameRoom {
   maxPlayer: number;
   players: string[];
   status: "watting" | "playing";
+  readyPlayerIds?: string[];
+  game?: DrawingGame | null;
 }
 export type CreateRoomInput = { name: string; maxPlayers: number };
-export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "closed";
+export type ConnectionStatus =
+  "connecting" | "connected" | "reconnecting" | "closed";
 
 export function isGameRoom(value: unknown): value is GameRoom {
   if (!value || typeof value !== "object") {
@@ -35,12 +119,21 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.players.length <= room.maxPlayer &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
-    room.players.includes(room.hostId)
+    room.players.includes(room.hostId) &&
+    (room.readyPlayerIds === undefined ||
+      (Array.isArray(room.readyPlayerIds) &&
+        room.readyPlayerIds.every((id) => room.players.includes(id)) &&
+        new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
+    (room.game == null || isDrawingGame(room.game))
   );
 }
 
 export function isRoomList(value: unknown): value is GameRoom[] {
-  return Array.isArray(value) && value.every(isGameRoom) && new Set(value.map((room) => room.roomCode)).size === value.length;
+  return (
+    Array.isArray(value) &&
+    value.every(isGameRoom) &&
+    new Set(value.map((room) => room.roomCode)).size === value.length
+  );
 }
 
 export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
@@ -48,7 +141,11 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
   if (!name || name.length > 20) {
     throw new Error("방 이름은 1~20자로 입력해 주세요.");
   }
-  if (!Number.isInteger(input.maxPlayers) || input.maxPlayers < 2 || input.maxPlayers > 16) {
+  if (
+    !Number.isInteger(input.maxPlayers) ||
+    input.maxPlayers < 2 ||
+    input.maxPlayers > 16
+  ) {
     throw new Error("최대 인원은 2~16명으로 선택해 주세요.");
   }
   return { name, maxPlayers: input.maxPlayers };
