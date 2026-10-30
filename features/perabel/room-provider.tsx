@@ -20,7 +20,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
 export function useGameClient() {
   const client = useContext(GameContext);
-  if (!client) throw new Error("useGameClient requires GameProvider");
+  if (!client) {
+    throw new Error("useGameClient requires GameProvider");
+  }
+
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
   return { ...state, client };
 }
@@ -41,4 +44,3 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
   }, [client, status, viewerId, roomCode, room?.roomCode, pending]);
   return children;
 }
-

@@ -12,7 +12,10 @@ export type CreateRoomInput = { name: string; maxPlayers: number };
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "closed";
 
 export function isGameRoom(value: unknown): value is GameRoom {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
   const room = value as GameRoom;
   return (
     typeof room.id === "string" &&
@@ -42,7 +45,9 @@ export function isRoomList(value: unknown): value is GameRoom[] {
 
 export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
   const name = input.name.trim();
-  if (!name || name.length > 50) throw new Error("방 이름은 1~50자로 입력해 주세요.");
+  if (!name || name.length > 20) {
+    throw new Error("방 이름은 1~20자로 입력해 주세요.");
+  }
   if (!Number.isInteger(input.maxPlayers) || input.maxPlayers < 2 || input.maxPlayers > 16) {
     throw new Error("최대 인원은 2~16명으로 선택해 주세요.");
   }

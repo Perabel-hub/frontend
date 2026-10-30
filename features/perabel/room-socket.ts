@@ -37,20 +37,31 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
   }
 
   async function request(event: string, payload?: unknown): Promise<unknown> {
-    if (!socket.connected) throw new Error("게임 서버 연결을 기다려 주세요.");
+    if (!socket.connected) {
+      throw new Error("게임 서버 연결을 기다려 주세요.");
+    }
     const version = connectionVersion;
     try {
       const response: unknown = payload === undefined ? await socket.timeout(10_000).emitWithAck(event) : await socket.timeout(10_000).emitWithAck(event, payload);
-      if (version !== connectionVersion || !active) throw new Error("연결이 변경되었습니다. 최신 상태를 확인해 주세요.");
+
+      if (version !== connectionVersion || !active) {
+        throw new Error("연결이 변경되었습니다. 최신 상태를 확인해 주세요.");
+      }
+
       if (response && typeof response === "object" && "success" in response && response.success === false) {
         throw new Error("message" in response && typeof response.message === "string" ? response.message : "요청이 거절되었습니다.");
       }
+
       return response;
     } catch (cause) {
-      if (!socket.connected) throw new Error("서버 연결이 끊어졌습니다. 다시 연결해 주세요.");
+      if (!socket.connected) {
+        throw new Error("서버 연결이 끊어졌습니다. 다시 연결해 주세요.");
+      }
+
       if (cause instanceof Error && cause.message.includes("timed out")) {
         throw new Error("서버 응답이 지연되고 있습니다. 중복 요청 전에 방 목록에서 처리 결과를 확인해 주세요.");
       }
+
       throw cause instanceof Error ? cause : new Error("서버 응답을 확인할 수 없습니다.");
     }
   }
@@ -75,8 +86,13 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
     update({ loading: true, error: "" });
     try {
       const response = await request("room:list");
-      if (!isRoomList(response)) throw new Error("방 목록 응답 형식을 확인해 주세요.");
-      if (version === listVersion) update({ rooms: response });
+      if (!isRoomList(response)) {
+        throw new Error("방 목록 응답 형식을 확인해 주세요.");
+      }
+
+      if (version === listVersion) {
+        update({ rooms: response });
+      }
     } catch (cause) {
       update({
         error: cause instanceof Error ? cause.message : "방 목록을 불러오지 못했습니다.",
@@ -87,8 +103,11 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
   }
 
   async function mutate<T>(action: () => Promise<T>): Promise<T> {
-    if (snapshot.pending) throw new Error("이전 요청이 처리 중입니다.");
+    if (snapshot.pending) {
+      throw new Error("이전 요청이 처리 중입니다.");
+    }
     update({ pending: true, error: "" });
+
     try {
       return await action();
     } catch (cause) {
@@ -104,10 +123,19 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
   async function join(value: string) {
     return mutate(async () => {
       const roomCode = normalizeRoomCode(value);
-      if (snapshot.room?.roomCode === roomCode && snapshot.room.players.includes(socket.id ?? "")) return snapshot.room;
-      if (snapshot.room) throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
+      if (snapshot.room?.roomCode === roomCode && snapshot.room.players.includes(socket.id ?? "")) {
+        return snapshot.room;
+      }
+
+      if (snapshot.room) {
+        throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
+      }
+
       const room = readRoom(await request("room:join", { roomCode }));
-      if (room.roomCode !== roomCode) throw new Error("입장한 방 정보를 확인해 주세요.");
+      if (room.roomCode !== roomCode) {
+        throw new Error("입장한 방 정보를 확인해 주세요.");
+      }
+
       desiredRoomCode = room.roomCode;
       update({ room });
       return room;
@@ -122,9 +150,13 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
       room: null,
       error: "",
     });
+
     void refresh();
-    if (desiredRoomCode) void join(desiredRoomCode).catch(() => {});
+    if (desiredRoomCode) {
+      void join(desiredRoomCode).catch(() => {});
+    }
   });
+
   socket.on("disconnect", () => {
     connectionVersion++;
     update({
@@ -132,6 +164,7 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
       loading: false,
     });
   });
+
   socket.on("connect_error", () =>
     update({
       status: socket.active ? "reconnecting" : "closed",
@@ -139,7 +172,9 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
       error: "게임 서버에 연결할 수 없습니다. 서버 주소와 CORS 설정을 확인해 주세요.",
     }),
   );
+
   socket.io.on("reconnect_failed", () => update({ status: "closed", loading: false }));
+
   socket.on("room:list", (rooms: unknown) => {
     if (!isRoomList(rooms)) {
       update({ error: "방 목록 응답 형식을 확인해 주세요." });
@@ -148,12 +183,15 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
     listVersion++;
     update({ rooms, loading: false });
   });
+
   socket.on("room:update", (room: unknown) => {
     if (!isGameRoom(room)) {
       update({ error: "게임방 응답 형식을 확인해 주세요." });
       return;
     }
-    if (room.roomCode === snapshot.room?.roomCode && room.players.includes(socket.id ?? "")) update({ room });
+    if (room.roomCode === snapshot.room?.roomCode && room.players.includes(socket.id ?? "")) {
+      update({ room });
+    }
   });
 
   return {
@@ -181,7 +219,9 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
         desiredRoomCode = null;
         if (socket.connected && snapshot.room) {
           socket.timeout(1500).emit("room:leave", () => socket.disconnect());
-        } else socket.disconnect();
+        } else {
+          socket.disconnect();
+        }
       }, 0);
     },
     refresh,
@@ -189,7 +229,9 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
     create(input: CreateRoomInput) {
       return mutate(async () => {
         const settings = validateRoomInput(input);
-        if (snapshot.room) throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
+        if (snapshot.room) {
+          throw new Error("현재 방에서 나간 뒤 새 방을 만들어 주세요.");
+        }
         const room = readRoom(await request("room:create", settings));
         desiredRoomCode = room.roomCode;
         update({ room });
@@ -210,7 +252,9 @@ export function createGameClient(socket: Socket = io(gameServerUrl, { autoConnec
       socket.connect();
     },
     pageLeave() {
-      if (socket.connected && snapshot.room) socket.emit("room:leave");
+      if (socket.connected && snapshot.room) {
+        socket.emit("room:leave");
+      }
     },
   };
 }
