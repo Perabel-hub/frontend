@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Layers3, Plus, RefreshCw, Search, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Layers3,
+  Plus,
+  RefreshCw,
+  Search,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGameClient } from "./room-provider";
@@ -9,18 +16,32 @@ import { CreateRoomForm } from "./create-room-form";
 import { normalizeRoomCode } from "./types";
 
 export function PerabelLobby() {
-  const { rooms, room: currentRoom, client, loading, error, status, pending } = useGameClient();
+  const {
+    rooms,
+    room: currentRoom,
+    client,
+    loading,
+    error,
+    status,
+    pending,
+  } = useGameClient();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
-  const available = rooms.filter((room) => room.status === "watting" && room.players.length < room.maxPlayer);
-  const filtered = rooms.filter((room) => room.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (!availableOnly || available.includes(room)));
+  const available = rooms.filter(
+    (room) => room.status === "watting" && room.players.length < room.maxPlayer,
+  );
+  const filtered = rooms.filter(
+    (room) =>
+      room.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
+      (!availableOnly || available.includes(room)),
+  );
 
   return (
-    <main className="pb-page">
+    <main className="pb-page pb-lobby-page">
       {creating && (
         <CreateRoomForm
           onClose={() => setCreating(false)}
@@ -30,27 +51,11 @@ export function PerabelLobby() {
           }}
         />
       )}
-      <header className="pb-hero">
-        <div>
-          <p className="pb-eyebrow">PLAY TOGETHER · PERABEL</p>
-          <h1>같은 테이블, 새로운 이야기.</h1>
-          <p className="pb-description">
-            마음에 드는 방을 찾아 함께할 플레이어를 만나보세요.
-            <br />
-            모두 준비되면, 우리의 게임이 시작됩니다.
-          </p>
-          <div className="pb-steps">
-            <span>01 방 선택</span>
-            <ArrowRight size={14} />
-            <span>02 함께 준비</span>
-            <ArrowRight size={14} />
-            <span>03 게임 시작</span>
-          </div>
-        </div>
-        <div className="pb-hero-mark" aria-hidden="true">
-          <Layers3 size={72} strokeWidth={1} />
-          <span>YOUR NEXT TABLE</span>
-        </div>
+      <header className="pb-finder-heading">
+        <Link href="/" className="pb-brand">
+          Perabel<span>.</span>
+        </Link>
+        <span>방 찾기</span>
       </header>
       <section aria-labelledby="pb-lobby-title" className="pb-panel">
         <div className="pb-section-heading">
@@ -61,11 +66,19 @@ export function PerabelLobby() {
             </h2>
           </div>
           <div className="pb-lobby-actions">
-            <button className="secondary-button" disabled={loading || status !== "connected"} onClick={() => void client.refresh()}>
+            <button
+              className="secondary-button"
+              disabled={loading || status !== "connected"}
+              onClick={() => void client.refresh()}
+            >
               <RefreshCw size={15} />
               새로고침
             </button>
-            <button className="primary-button" disabled={status !== "connected" || pending || !!currentRoom} onClick={() => setCreating(true)}>
+            <button
+              className="primary-button"
+              disabled={status !== "connected" || pending || !!currentRoom}
+              onClick={() => setCreating(true)}
+            >
               <Plus size={16} />방 생성
             </button>
           </div>
@@ -73,45 +86,96 @@ export function PerabelLobby() {
         {currentRoom && (
           <div className="pb-current-room">
             <span>현재 참여 중: {currentRoom.name}</span>
-            <Link className="text-button" href={`/perabel/rooms/${encodeURIComponent(currentRoom.roomCode)}`}>
+            <Link
+              className="text-button"
+              href={`/perabel/rooms/${encodeURIComponent(currentRoom.roomCode)}`}
+            >
               대기방으로 돌아가기
             </Link>
-            <button className="text-button" disabled={pending || status !== "connected"} onClick={() => void client.leave().catch(() => {})}>
+            <button
+              className="text-button"
+              disabled={pending || status !== "connected"}
+              onClick={() => void client.leave().catch(() => {})}
+            >
               방 나가기
             </button>
           </div>
         )}
-        <form className="pb-code-form" onSubmit={(event) => {
-          event.preventDefault();
-          if (status !== "connected" || pending || currentRoom) return;
-          try {
-            const code = normalizeRoomCode(roomCode);
-            setCodeError("");
-            router.push(`/perabel/rooms/${encodeURIComponent(code)}`);
-          } catch (cause) {
-            setCodeError(cause instanceof Error ? cause.message : "방 코드를 확인해 주세요.");
-          }
-        }}>
+        <form
+          className="pb-code-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (status !== "connected" || pending || currentRoom) return;
+            try {
+              const code = normalizeRoomCode(roomCode);
+              setCodeError("");
+              router.push(`/perabel/rooms/${encodeURIComponent(code)}`);
+            } catch (cause) {
+              setCodeError(
+                cause instanceof Error
+                  ? cause.message
+                  : "방 코드를 확인해 주세요.",
+              );
+            }
+          }}
+        >
           <label htmlFor="pb-room-code">방 코드로 입장</label>
           <div className="pb-code-controls">
-            <input id="pb-room-code" name="roomCode" placeholder="예: ABC123" value={roomCode}
-              onChange={(event) => { setRoomCode(event.target.value.toUpperCase()); setCodeError(""); }}
-              required autoCapitalize="characters" autoComplete="off" spellCheck={false}
-              aria-invalid={!!codeError} aria-describedby={codeError ? "pb-code-error" : "pb-code-hint"} />
-            <button className="primary-button" type="submit" disabled={status !== "connected" || pending || !!currentRoom || !roomCode.trim()}>
-              코드로 입장<ArrowRight size={16} />
+            <input
+              id="pb-room-code"
+              name="roomCode"
+              placeholder="예: ABC123"
+              value={roomCode}
+              onChange={(event) => {
+                setRoomCode(event.target.value.toUpperCase());
+                setCodeError("");
+              }}
+              required
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!codeError}
+              aria-describedby={codeError ? "pb-code-error" : "pb-code-hint"}
+            />
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={
+                status !== "connected" ||
+                pending ||
+                !!currentRoom ||
+                !roomCode.trim()
+              }
+            >
+              코드로 입장
+              <ArrowRight size={16} />
             </button>
           </div>
-          <p id="pb-code-hint">공유받은 영문·숫자 6자리 방 코드를 입력해 주세요.</p>
-          {codeError && <p id="pb-code-error" role="alert">{codeError}</p>}
+          <p id="pb-code-hint">
+            공유받은 영문·숫자 6자리 방 코드를 입력해 주세요.
+          </p>
+          {codeError && (
+            <p id="pb-code-error" role="alert">
+              {codeError}
+            </p>
+          )}
         </form>
         <div className="pb-toolbar">
           <label className="pb-search">
             <Search size={18} />
-            <input aria-label="게임방 이름 검색" placeholder="어떤 방을 찾고 있나요?" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input
+              aria-label="게임방 이름 검색"
+              placeholder="어떤 방을 찾고 있나요?"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
           </label>
           <label className="pb-filter">
-            <input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={availableOnly}
+              onChange={(event) => setAvailableOnly(event.target.checked)}
+            />
             입장 가능한 방만
           </label>
         </div>
@@ -126,7 +190,14 @@ export function PerabelLobby() {
               <Layers3 size={32} />
               <h3>잠시 연결을 확인해 주세요</h3>
               <p role="alert">{error}</p>
-              <button className="text-button" onClick={() => (status === "connected" ? void client.refresh() : client.reconnect())}>
+              <button
+                className="text-button"
+                onClick={() =>
+                  status === "connected"
+                    ? void client.refresh()
+                    : client.reconnect()
+                }
+              >
                 다시 시도
                 <ArrowRight size={15} />
               </button>
@@ -134,28 +205,57 @@ export function PerabelLobby() {
           ) : filtered.length === 0 ? (
             <div className="pb-empty">
               <Users size={32} />
-              <h3>{rooms.length ? "조건에 맞는 방이 없어요" : "아직 열린 게임방이 없어요"}</h3>
-              <p>{rooms.length ? "검색 조건을 바꾸거나 새 방을 만들어보세요." : "방 생성 버튼으로 첫 테이블을 열어보세요."}</p>
+              <h3>
+                {rooms.length
+                  ? "조건에 맞는 방이 없어요"
+                  : "아직 열린 게임방이 없어요"}
+              </h3>
+              <p>
+                {rooms.length
+                  ? "검색 조건을 바꾸거나 새 방을 만들어보세요."
+                  : "방 생성 버튼으로 첫 테이블을 열어보세요."}
+              </p>
             </div>
           ) : (
             <ul className="pb-room-grid">
               {filtered.map((room) => {
-                const joinable = room.status === "watting" && room.players.length < room.maxPlayer;
-                const canEnter = status === "connected" && !pending && (!currentRoom || currentRoom.roomCode === room.roomCode) && joinable;
+                const joinable =
+                  room.status === "watting" &&
+                  room.players.length < room.maxPlayer;
+                const canEnter =
+                  status === "connected" &&
+                  !pending &&
+                  (!currentRoom || currentRoom.roomCode === room.roomCode) &&
+                  joinable;
                 return (
                   <li className="pb-room-card" key={room.roomCode}>
                     <div className="pb-room-top">
-                      <span className={`pb-badge ${joinable ? "pb-badge-green" : ""}`}>{room.status === "playing" ? "게임 중" : joinable ? "참가자 모집 중" : "인원 마감"}</span>
-                      <Layers3 size={22} />
+                      <span
+                        className={`pb-badge ${joinable ? "pb-badge-green" : ""}`}
+                      >
+                        {room.status === "playing"
+                          ? "게임 중"
+                          : joinable
+                            ? "참가자 모집 중"
+                            : "인원 마감"}
+                      </span>
+                      <span className="pb-room-kind">
+                        {room.gameType === "gomoku" ? "오목" : "그림 맞히기"}
+                      </span>
                     </div>
                     <h3>{room.name}</h3>
-                    <p className="pb-room-meta">방 코드 <strong>{room.roomCode}</strong></p>
+                    <p className="pb-room-meta">
+                      방 코드 <strong>{room.roomCode}</strong>
+                    </p>
                     <p className="pb-room-meta">
                       <Users size={15} />
                       {room.players.length} / {room.maxPlayer}명
                     </p>
                     {canEnter ? (
-                      <Link className="pb-join" href={`/perabel/rooms/${encodeURIComponent(room.roomCode)}`}>
+                      <Link
+                        className="pb-join"
+                        href={`/perabel/rooms/${encodeURIComponent(room.roomCode)}`}
+                      >
                         테이블에 참여하기
                         <ArrowRight size={17} />
                       </Link>
@@ -177,7 +277,6 @@ export function PerabelLobby() {
           )}
         </div>
       </section>
-      <p className="pb-footnote">새 방을 만들거나 열린 테이블에 참여해보세요. 참가자 목록은 실시간으로 갱신됩니다.</p>
     </main>
   );
 }

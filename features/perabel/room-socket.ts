@@ -376,6 +376,10 @@ export function createGameClient(
   }
 
   return {
+    configureDrawing: (settings: import("./types").DrawingSettings) =>
+      gameAction("drawing:settings", { settings }),
+    chooseWord: (turnId: string, text: string) =>
+      gameAction("drawing:word", { turnId, text }),
     selectGame: (gameType: "drawing" | "gomoku") =>
       gameAction("room:game", { gameType }),
     move: (matchId: string, x: number, y: number) =>

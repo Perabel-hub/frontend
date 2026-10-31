@@ -2,7 +2,7 @@
 
 Perabel 온라인 보드게임의 `/perabel` 로비, 방 생성, 실시간 대기방, 레디, 순서제 멀티 그림 맞히기를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
-Next.js App Router 기반의 사이트입니다. 기존 주소 `/`, `/snake`, `/login`, `/signup`을 유지하면서 공통 레이아웃과 기능 코드를 분리했습니다.
+Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
 ## 실행
 
@@ -63,7 +63,6 @@ app/
   (main)/                    # Navbar, 계정 메뉴, footer 공유
     layout.tsx
     page.tsx
-    snake/page.tsx
   (auth)/                    # 메인 Navbar 없이 인증 화면 표시
     login/page.tsx
     signup/page.tsx
@@ -75,7 +74,6 @@ components/
 features/
   auth/                      # 폼, 계정 메뉴, API, 세션 동기화
   home/                      # 홈 화면과 게임 목록
-  snake/                     # 화면, 조작 훅, 게임판, 게임 규칙
 config/
   games.ts                   # 게임 목록: 홈과 메뉴가 함께 사용
   navigation.ts              # 메뉴 구성과 활성 경로 판정

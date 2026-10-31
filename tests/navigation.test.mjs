@@ -24,10 +24,10 @@ const { isActiveRoute, navigationItems } = load("../config/navigation.ts", { "./
 
 test("active navigation respects segment boundaries", () => {
   assert.equal(isActiveRoute("/", "/"), true);
-  assert.equal(isActiveRoute("/snake", "/"), false);
-  assert.equal(isActiveRoute("/snake", "/snake"), true);
-  assert.equal(isActiveRoute("/snake/scores", "/snake"), true);
-  assert.equal(isActiveRoute("/snake-other", "/snake"), false);
+  assert.equal(isActiveRoute("/perabel", "/"), false);
+  assert.equal(isActiveRoute("/perabel", "/perabel"), true);
+  assert.equal(isActiveRoute("/perabel/scores", "/perabel"), true);
+  assert.equal(isActiveRoute("/perabel-other", "/perabel"), false);
 });
 
 test("registered games have unique identities, working route files, and one menu entry", () => {
@@ -39,3 +39,5 @@ test("registered games have unique identities, working route files, and one menu
     assert.equal(navigationItems.filter(item => item.href === game.href).length, 1);
   }
 });
+
+ test("snake is removed from the game catalog", () => { assert.equal(gamesModule.games.some(game => game.id === "snake"), false); });

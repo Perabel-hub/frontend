@@ -280,3 +280,22 @@ test("region fill respects boundaries, canvas edges and no-op colors", () => {
   floodFill(context, 5, 5, "#0000ff");
   assert.deepEqual(Array.from(data.slice(24 * 4, 25 * 4)), [0, 0, 255, 255]);
 });
+
+test("custom drawing settings and word-entry phase follow shared server state", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:create", () => ({ success: true, room: room() }));
+  await h.client.create({ name: "settings", maxPlayers: 4 });
+  const settings = { rounds: 2, drawSeconds: 90, wordSeconds: 30 };
+  h.replies.set("drawing:settings", payload => { h.push("room:update", room({ drawingSettings: payload.settings, readyPlayerIds: [] })); return { success: true }; });
+  await h.client.configureDrawing(settings);
+  assert.equal(h.client.getSnapshot().room.drawingSettings.drawSeconds, 90);
+  const game = { turnId: "word-turn", order: ["host", "guest", "host", "guest"], turn: 0, drawerId: "host", phase: "choosing", endsAt: 99_999, word: "", strokes: [], canvasVersion: 0, guessed: [], scores: { host: 0, guest: 0 }, messages: [], result: "" };
+  const started = room({ players: ["host", "guest"], status: "playing", drawingSettings: settings, game });
+  assert.equal(types.isGameRoom(started), true);
+  assert.equal(types.isGameRoom({ ...started, drawingSettings: { ...settings, wordSeconds: 0 } }), false);
+  h.push("room:update", started);
+  h.replies.set("drawing:word", payload => { assert.equal(payload.text, "우주선"); h.push("room:update", { ...started, game: { ...game, phase: "drawing", word: payload.text } }); return { success: true }; });
+  await h.client.chooseWord("word-turn", "우주선");
+  assert.equal(h.client.getSnapshot().room.game.phase, "drawing");
+  h.client.stop(); await tick();
+});

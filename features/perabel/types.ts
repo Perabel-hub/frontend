@@ -12,7 +12,7 @@ export interface DrawingGame {
   order: string[];
   turn: number;
   drawerId: string;
-  phase: "drawing" | "reveal" | "finished";
+  phase: "choosing" | "drawing" | "reveal" | "finished";
   endsAt: number;
   word: string | null;
   strokes: Stroke[];
@@ -51,7 +51,7 @@ function isDrawingGame(value: unknown): value is DrawingGame {
   return (
     typeof g.turnId === "string" &&
     typeof g.drawerId === "string" &&
-    ["drawing", "reveal", "finished"].includes(g.phase) &&
+    ["choosing", "drawing", "reveal", "finished"].includes(g.phase) &&
     Number.isFinite(g.endsAt) &&
     Number.isInteger(g.turn) &&
     g.turn >= 0 &&
@@ -114,7 +114,33 @@ function isGomoku(value: unknown): value is GomokuState {
       (Number.isInteger(g.lastMove) && g.lastMove >= 0 && g.lastMove < 225))
   );
 }
+export interface DrawingSettings {
+  rounds: number;
+  drawSeconds: number;
+  wordSeconds: number;
+}
+export const defaultDrawingSettings: DrawingSettings = {
+  rounds: 3,
+  drawSeconds: 60,
+  wordSeconds: 20,
+};
+function isDrawingSettings(value: unknown): value is DrawingSettings {
+  if (!value || typeof value !== "object") return false;
+  const s = value as DrawingSettings;
+  return (
+    Number.isInteger(s.rounds) &&
+    s.rounds >= 1 &&
+    s.rounds <= 10 &&
+    Number.isInteger(s.drawSeconds) &&
+    s.drawSeconds >= 15 &&
+    s.drawSeconds <= 180 &&
+    Number.isInteger(s.wordSeconds) &&
+    s.wordSeconds >= 5 &&
+    s.wordSeconds <= 60
+  );
+}
 export interface GameRoom {
+  drawingSettings?: DrawingSettings;
   gameType?: GameType;
   gomoku?: GomokuState | null;
   id: string;
@@ -160,6 +186,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
+    (room.drawingSettings === undefined ||
+      isDrawingSettings(room.drawingSettings)) &&
     (room.gameType === undefined ||
       room.gameType === "drawing" ||
       room.gameType === "gomoku") &&

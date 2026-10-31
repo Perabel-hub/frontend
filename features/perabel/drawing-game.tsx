@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Pencil, Send, Trash2, Trophy } from "lucide-react";
+import { Check, Send, Trash2, Trophy } from "lucide-react";
+import { DrawingSettingsDialog } from "./drawing-settings";
+import { defaultDrawingSettings } from "./types";
 import { DrawingBoard } from "./drawing-board";
 import { useGameClient } from "./room-provider";
 import type { DrawingGame as Game, GameRoom } from "./types";
@@ -20,6 +22,7 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
   const [color, setColor] = useState(COLORS[0].value);
   const [tool, setTool] = useState<"pen" | "brush" | "eraser" | "fill">("pen");
   const [width, setWidth] = useState(6);
+  const [word, setWord] = useState("");
   const [guess, setGuess] = useState("");
   const [now, setNow] = useState(0);
   const log = useRef<HTMLDivElement>(null);
@@ -33,30 +36,24 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
   const canGuess = connected && drawing && !drawer && !guessed;
   const label = (id: string) =>
     id === viewerId ? "나" : `플레이어 ${game.order.indexOf(id) + 1}`;
-  const seconds = now
-    ? Math.min(
-        drawing ? 60 : 5,
-        Math.max(0, Math.ceil((game.endsAt - now) / 1000)),
-      )
+  const settings = room.drawingSettings ?? defaultDrawingSettings;
+  const choosing = game.phase === "choosing";
+  const players = [...new Set(game.order)];
+  const round = Math.floor(game.turn / players.length) + 1;
+  const duration = choosing
+    ? settings.wordSeconds
     : drawing
-      ? 60
+      ? settings.drawSeconds
       : 5;
-  const ranking = [...game.order].sort(
-    (a, b) => game.scores[b] - game.scores[a],
-  );
+  const seconds = now
+    ? Math.min(duration, Math.max(0, Math.ceil((game.endsAt - now) / 1000)))
+    : duration;
+  const ranking = [...players].sort((a, b) => game.scores[b] - game.scores[a]);
   const bestScore = game.scores[ranking[0]];
   const winners = ranking
     .filter((id) => game.scores[id] === bestScore)
     .map(label)
     .join(", ");
-  const title = finished
-    ? "게임이 끝났어요!"
-    : game.phase === "reveal"
-      ? game.result
-      : drawer
-        ? "내가 그릴 차례예요"
-        : `${label(game.drawerId)}의 그림을 맞혀보세요`;
-
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(timer);
@@ -67,75 +64,34 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
 
   return (
     <section className="pb-drawing-game" aria-label="그림 맞히기 게임">
-      <header className="pb-turn-heading">
-        <div aria-live="polite">
-          <p className="pb-eyebrow">
-            {finished
-              ? "FINAL RESULT"
-              : `TURN ${game.turn + 1} / ${game.order.length}`}
-          </p>
-          <h2>{title}</h2>
-          <p className="pb-turn-description">
-            {finished
-              ? game.result
-              : drawing
-                ? drawer
-                  ? "제시어를 글자 없이 그림으로 설명해 주세요."
-                  : "출제자만 그림을 그릴 수 있어요. 정답 입력란에 답을 적어 주세요."
-                : "잠시 후 다음 플레이어의 차례가 시작돼요."}
-          </p>
-        </div>
-        {!finished && (
-          <div
-            className={`pb-timer ${drawing && seconds <= 10 ? "pb-timer-urgent" : ""}`}
-            role="timer"
-            aria-label="남은 시간"
-          >
-            <strong>{seconds}</strong>
-            <span>초 남음</span>
-          </div>
-        )}
-      </header>
-      <ol className="pb-turn-order" aria-label="그리는 순서">
-        {game.order.map((id, i) => (
-          <li
-            key={id}
-            className={
-              id === game.drawerId && !finished ? "pb-turn-current" : ""
-            }
-          >
-            <span>{i + 1}</span>
-            {label(id)}
-            {!room.players.includes(id) ? (
-              " · 퇴장"
-            ) : i < game.turn || finished ? (
-              <Check size={13} aria-label="차례 완료" />
-            ) : id === game.drawerId ? (
-              <Pencil size={13} aria-label="현재 차례" />
-            ) : null}
-          </li>
-        ))}
-      </ol>
       <div className="pb-play-layout">
         <div className="pb-board-panel">
-          <div className="pb-word-card" aria-live="polite">
-            <span>
-              {game.word
-                ? drawing
-                  ? "나만 보는 제시어"
-                  : "이번 정답"
-                : "그림 속 정답은?"}
+          <div className="pb-canvas-toolbar">
+            <span className="pb-round-badge">
+              {Math.min(round, settings.rounds)} / {settings.rounds} 라운드
             </span>
-            <strong>{game.word ?? "? ? ?"}</strong>
-            <span>
-              {drawing
-                ? `${game.guessed.length}명 정답`
-                : finished
-                  ? "모든 차례 완료"
-                  : "정답 공개"}
-            </span>
+            <strong className="pb-compact-word">
+              {finished
+                ? "게임 종료"
+                : choosing
+                  ? "제시어 입력"
+                  : game.word || "???"}
+            </strong>
+            {!finished && (
+              <div
+                className={`pb-compact-timer ${seconds <= 10 ? "pb-timer-urgent" : ""}`}
+                role="timer"
+                aria-label="남은 시간"
+              >
+                {seconds}
+                <small>초</small>
+              </div>
+            )}
+            <DrawingSettingsDialog room={room} />
           </div>
-          <div className="pb-draw-tools">
+          <div
+            className={`pb-draw-tools ${drawer && drawing ? "" : "pb-tools-hidden"}`}
+          >
             {drawer && drawing ? (
               <>
                 <div className="pb-colors" aria-label="펜 색상">
@@ -210,37 +166,58 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
                   전체 지우기
                 </button>
               </>
-            ) : (
-              <p>
-                <Pencil size={15} />
-                {drawing
-                  ? `${label(game.drawerId)}님이 그림을 그리고 있어요`
-                  : "이번 차례의 그림"}
-              </p>
+            ) : null}
+          </div>
+          <div className="pb-canvas-stage">
+            <DrawingBoard
+              key={game.turnId}
+              game={game}
+              enabled={canDraw}
+              color={color}
+              tool={tool}
+              width={width}
+              client={client}
+            />
+            {choosing && (
+              <div className="pb-word-overlay">
+                {drawer ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!connected || pending || !word.trim()) return;
+                      try {
+                        await client.chooseWord(game.turnId, word);
+                      } catch {
+                        /* Shared error banner. */
+                      }
+                    }}
+                  >
+                    <label htmlFor="pb-word-input">무엇을 그릴까요?</label>
+                    <div>
+                      <input
+                        id="pb-word-input"
+                        value={word}
+                        onChange={(e) => setWord(e.target.value)}
+                        maxLength={30}
+                        required
+                        autoComplete="off"
+                        disabled={!connected || pending}
+                        placeholder="제시어 직접 입력"
+                      />
+                      <button
+                        className="primary-button"
+                        disabled={!connected || pending || !word.trim()}
+                      >
+                        그리기 시작
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p role="status">출제자가 제시어를 입력 중입니다.</p>
+                )}
+              </div>
             )}
           </div>
-          <DrawingBoard
-            key={game.turnId}
-            game={game}
-            enabled={canDraw}
-            color={color}
-            tool={tool}
-            width={width}
-            client={client}
-          />
-          <p className="pb-draw-hint" role="status">
-            {!connected
-              ? "서버 연결이 끊어져 입력이 중지됐어요."
-              : finished
-                ? `최고 점수 ${bestScore}점 · ${winners}`
-                : !drawing
-                  ? `정답은 ${game.word}!`
-                  : drawer
-                    ? "마우스·터치로 그리면 모두의 그림판에 실시간으로 보여요."
-                    : guessed
-                      ? "정답이에요! 다른 플레이어를 기다려 주세요."
-                      : "정답 100점 · 출제자는 정답자 한 명당 50점"}
-          </p>
         </div>
         <aside className="pb-game-sidebar">
           <section
@@ -255,8 +232,11 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
               {ranking.map((id) => (
                 <li
                   key={id}
-                  className={
-                    game.guessed.includes(id) ? "pb-score-correct" : ""
+                  className={`${game.guessed.includes(id) ? "pb-score-correct" : ""} ${id === game.drawerId && !finished ? "pb-score-drawer" : ""}`}
+                  style={
+                    {
+                      "--player-color": `hsl(${(players.indexOf(id) * 137.508) % 360} 60% 45%)`,
+                    } as import("react").CSSProperties
                   }
                 >
                   <span className="pb-rank">
@@ -269,8 +249,10 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
                     <small>
                       {!room.players.includes(id)
                         ? "퇴장"
-                        : id === game.drawerId && drawing
-                          ? "그리는 중"
+                        : id === game.drawerId && !finished
+                          ? choosing
+                            ? "제시어 입력 중"
+                            : "그리는 중"
                           : game.guessed.includes(id)
                             ? "정답 완료"
                             : finished
@@ -295,13 +277,6 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
               aria-label="정답 제출 기록"
               aria-live="polite"
             >
-              {game.messages.length === 0 && (
-                <p className="pb-chat-empty">
-                  {drawer
-                    ? "친구들이 제출한 정답이 여기에 보여요."
-                    : "떠오르는 정답을 입력해 보세요."}
-                </p>
-              )}
               {game.messages.map((m, i) => (
                 <p key={i} className={m.correct ? "pb-correct" : ""}>
                   <strong>{label(m.playerId)}</strong>
@@ -326,14 +301,8 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
                 }
               }}
             >
-              <label htmlFor="pb-guess">
-                {!drawing
-                  ? "이번 차례가 끝났어요"
-                  : drawer
-                    ? "출제자는 정답을 제출할 수 없어요"
-                    : guessed
-                      ? "정답을 맞혔어요!"
-                      : "내가 생각한 정답"}
+              <label className="pb-sr-only" htmlFor="pb-guess">
+                정답 입력
               </label>
               <div>
                 <input
@@ -356,6 +325,13 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
               </div>
             </form>
           </section>
+          {finished && (
+            <p className="pb-final-result" role="status">
+              최고 점수 {bestScore}점 · {winners}
+              <br />
+              {game.result}
+            </p>
+          )}
           {finished &&
             (viewerId === room.hostId ? (
               <button

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { ArrowLeft, Crown, Layers3, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Copy, Crown, Layers3, Users } from "lucide-react";
 import { useGameClient } from "./room-provider";
 import { GomokuGame } from "./gomoku-game";
+import { DrawingSettingsDialog } from "./drawing-settings";
 import { DrawingGame } from "./drawing-game";
 
 export function PerabelRoom({
@@ -24,6 +25,7 @@ export function PerabelRoom({
     client,
   } = useGameClient();
   const router = useRouter();
+  const [copyStatus, setCopyStatus] = useState("");
   const roomPath = `/perabel/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
@@ -37,7 +39,7 @@ export function PerabelRoom({
   async function leave() {
     try {
       await client.leave();
-      router.push("/perabel/lobby");
+      router.push("/");
     } catch {
       /* The shared client displays the server error. */
     }
@@ -45,46 +47,56 @@ export function PerabelRoom({
 
   return (
     <main
-      className={`pb-page ${room?.status === "playing" ? "pb-game-page" : ""}`}
+      className={`pb-page pb-room-page ${room?.status === "playing" ? "pb-game-page" : ""}`}
     >
-      <div className="pb-room-navigation">
-        {room ? (
-          <button
-            className="text-button"
-            disabled={pending || !connected}
-            onClick={() => void leave()}
-          >
-            <ArrowLeft size={16} />방 나가기 · 로비로
-          </button>
-        ) : (
-          <Link href="/perabel/lobby" className="text-button">
-            <ArrowLeft size={16} />
-            로비로 돌아가기
-          </Link>
-        )}
-        {room?.status === "playing" && room.hostId === viewerId && (
-          <button
-            className="text-button"
-            disabled={pending || !connected}
-            onClick={() => void client.stopGame().catch(() => {})}
-          >
-            게임 종료 · 게임 선택으로
-          </button>
-        )}
-        <span
-          className={`pb-badge ${connected ? "pb-badge-green" : ""}`}
-          role="status"
-        >
-          {
-            {
-              connecting: "방에 연결 중",
-              connected: "실시간 연결됨",
-              reconnecting: "재연결 중 · 조작 일시 중지",
-              closed: "연결 종료",
-            }[status]
-          }
-        </span>
-      </div>
+      {room?.status !== "playing" && (
+        <header className="pb-room-topbar">
+          {room ? (
+            <button
+              className="pb-icon-button"
+              aria-label="방 나가기"
+              disabled={pending || !connected}
+              onClick={() => void leave()}
+            >
+              <ArrowLeft size={20} />
+            </button>
+          ) : (
+            <Link href="/" aria-label="방 찾기로">
+              <ArrowLeft size={20} />
+            </Link>
+          )}
+          {room && (
+            <div className="pb-invite">
+              <button
+                className="pb-room-code-copy"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      new URL(roomPath, window.location.origin).href,
+                    );
+                    setCopyStatus("방 링크 복사됨");
+                  } catch {
+                    setCopyStatus("복사하지 못했어요. 다시 시도해 주세요.");
+                  }
+                }}
+                aria-label={`방 코드 ${room.roomCode}, 방 링크 복사`}
+              >
+                <span>ROOM CODE</span>
+                <strong>{room.roomCode}</strong>
+                <Copy size={16} />
+              </button>
+              <span className="pb-copy-status" role="status">
+                {copyStatus}
+              </span>
+            </div>
+          )}
+          {room?.gameType === "drawing" ? (
+            <DrawingSettingsDialog room={room} />
+          ) : (
+            <span />
+          )}
+        </header>
+      )}
       {error && (
         <div className="pb-alert" role="alert">
           {error}
@@ -113,25 +125,11 @@ export function PerabelRoom({
         </section>
       ) : (
         <>
-          <header className="pb-room-heading">
-            <p className="pb-eyebrow">
-              {game && room.status === "playing"
-                ? "GAME TABLE"
-                : "WAITING ROOM"}
-            </p>
-            <h1>{room.name}</h1>
-            <p className="pb-room-meta">
-              초대할 친구에게 방 코드를 알려주세요:{" "}
-              <strong>{room.roomCode}</strong>
-            </p>
-            <p className="pb-description">
-              {room.status === "playing"
-                ? room.gameType === "gomoku"
-                  ? "다섯 돌을 먼저 연결해 보세요."
-                  : "한 명씩 그리고, 나머지 플레이어는 정답을 맞혀요."
-                : "모두 준비를 마치면 방장이 게임을 시작할 수 있어요."}
-            </p>
-          </header>
+          {room.status === "watting" && (
+            <header className="pb-room-heading">
+              <h1>{room.name}</h1>
+            </header>
+          )}
           {room.status === "playing" && room.gomoku && (
             <GomokuGame room={room} game={room.gomoku} />
           )}
@@ -161,7 +159,7 @@ export function PerabelRoom({
                         "✎",
                         "그림 맞히기",
                         "모두 함께 그리고 맞혀요",
-                        "2–16명 · 차례당 60초",
+                        "2–16명 · 직접 제시어 입력",
                       ],
                       [
                         "gomoku",
@@ -265,11 +263,6 @@ export function PerabelRoom({
                     max={room.players.length}
                     aria-label="준비 완료한 참가자 비율"
                   />
-                  <p className="pb-ready-help">
-                    {room.gameType === "gomoku"
-                      ? "전원이 준비하면 시작해요. 먼저 입장한 두 명이 흑·백을 맡고 나머지는 관전합니다."
-                      : "최소 2명, 방장을 포함한 전원이 준비하면 시작해요. 한 사람당 60초씩, 입장 순서대로 그립니다."}
-                  </p>
                   {room.readyPlayerIds === undefined && (
                     <p role="alert" className="pb-alert">
                       게임 서버 업데이트가 필요합니다. 최신 게임 서버를 실행해
