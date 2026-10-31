@@ -46,6 +46,49 @@ export function createGameClient(
   let active = false;
   let listVersion = 0;
   let connectionVersion = 0;
+  let drawTimer: ReturnType<typeof setTimeout> | undefined;
+  let drawQueue: {
+    turnId: string;
+    canvasVersion: number;
+    stroke: Stroke;
+    resolve: (ok: boolean) => void;
+  }[] = [];
+  async function flushDraws() {
+    drawTimer = undefined;
+    const items = drawQueue;
+    drawQueue = [];
+    if (!items.length) return;
+    const first = items[0];
+    const batch = items.filter(
+      (item) =>
+        item.turnId === first.turnId &&
+        item.canvasVersion === first.canvasVersion,
+    );
+    items
+      .filter((item) => !batch.includes(item))
+      .forEach((item) => item.resolve(false));
+    try {
+      const response = await request("game:draw-batch", {
+        turnId: first.turnId,
+        canvasVersion: first.canvasVersion,
+        strokes: batch.map((item) => item.stroke),
+      });
+      if (
+        !response ||
+        typeof response !== "object" ||
+        !("success" in response) ||
+        response.success !== true
+      )
+        throw new Error("그림 전송 응답을 확인해 주세요.");
+      batch.forEach((item) => item.resolve(true));
+    } catch (cause) {
+      batch.forEach((item) => item.resolve(false));
+      update({
+        error:
+          cause instanceof Error ? cause.message : "그림 전송에 실패했어요.",
+      });
+    }
+  }
   let desiredRoomCode: string | null = null;
 
   function update(next: Partial<Snapshot>) {
@@ -201,6 +244,10 @@ export function createGameClient(
 
   socket.on("disconnect", () => {
     connectionVersion++;
+    clearTimeout(drawTimer);
+    drawTimer = undefined;
+    drawQueue.forEach((item) => item.resolve(false));
+    drawQueue = [];
     update({
       status: socket.active ? "reconnecting" : "closed",
       loading: false,
@@ -229,6 +276,51 @@ export function createGameClient(
     update({ rooms, loading: false });
   });
 
+  socket.on("room:state", (value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const partial = value as GameRoom;
+    const current = snapshot.room;
+    if (!current || partial.roomCode !== current.roomCode || !partial.game)
+      return;
+    const old = current.game;
+    const strokes =
+      old &&
+      old.turnId === partial.game.turnId &&
+      old.canvasVersion === partial.game.canvasVersion
+        ? old.strokes
+        : [];
+    const room = { ...partial, game: { ...partial.game, strokes } };
+    if (isGameRoom(room) && room.players.includes(socket.id ?? ""))
+      update({ room });
+  });
+  socket.on("game:strokes", (value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const event = value as {
+      roomCode: string;
+      turnId: string;
+      canvasVersion: number;
+      strokes: Stroke[];
+    };
+    const room = snapshot.room,
+      game = room?.game;
+    if (
+      !room ||
+      !game ||
+      room.roomCode !== event.roomCode ||
+      game.turnId !== event.turnId ||
+      game.canvasVersion !== event.canvasVersion ||
+      !Array.isArray(event.strokes) ||
+      event.strokes.length > 16 ||
+      !event.strokes.every(isStroke)
+    )
+      return;
+    update({
+      room: {
+        ...room,
+        game: { ...game, strokes: [...game.strokes, ...event.strokes] },
+      },
+    });
+  });
   socket.on("room:update", (room: unknown) => {
     if (!isGameRoom(room)) {
       update({ error: "게임방 응답 형식을 확인해 주세요." });
@@ -284,36 +376,27 @@ export function createGameClient(
   }
 
   return {
+    selectGame: (gameType: "drawing" | "gomoku") =>
+      gameAction("room:game", { gameType }),
+    move: (matchId: string, x: number, y: number) =>
+      gameAction("gomoku:move", { matchId, x, y }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
     startGame: () => gameAction("game:start"),
+    stopGame: () => gameAction("game:stop"),
     resetGame: () => gameAction("game:reset"),
     guess: (turnId: string, text: string) =>
       gameAction("game:guess", { turnId, text }),
     clearCanvas: (turnId: string) => gameAction("game:clear", { turnId }),
-    async draw(turnId: string, canvasVersion: number, stroke: Stroke) {
-      try {
-        const response = await request("game:draw", {
-          turnId,
-          canvasVersion,
-          stroke,
-        });
-        if (
-          !response ||
-          typeof response !== "object" ||
-          !("success" in response) ||
-          response.success !== true
-        )
-          throw new Error("그림 전송 응답을 확인해 주세요.");
-        return true;
-      } catch (cause) {
-        update({
-          error:
-            cause instanceof Error
-              ? cause.message
-              : "그림을 전송하지 못했어요.",
-        });
-        return false;
-      }
+    draw(
+      turnId: string,
+      canvasVersion: number,
+      stroke: Stroke,
+    ): Promise<boolean> {
+      if (drawQueue.length >= 16) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        drawQueue.push({ turnId, canvasVersion, stroke, resolve });
+        drawTimer ??= setTimeout(() => void flushDraws(), 40);
+      });
     },
     subscribe(listener: () => void) {
       listeners.add(listener);

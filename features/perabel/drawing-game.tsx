@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Eraser, Pencil, Send, Trash2, Trophy } from "lucide-react";
+import { Check, Pencil, Send, Trash2, Trophy } from "lucide-react";
 import { DrawingBoard } from "./drawing-board";
 import { useGameClient } from "./room-provider";
 import type { DrawingGame as Game, GameRoom } from "./types";
@@ -18,7 +18,7 @@ const COLORS = [
 export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
   const { viewerId, status, pending, client } = useGameClient();
   const [color, setColor] = useState(COLORS[0].value);
-  const [eraser, setEraser] = useState(false);
+  const [tool, setTool] = useState<"pen" | "brush" | "eraser" | "fill">("pen");
   const [width, setWidth] = useState(6);
   const [guess, setGuess] = useState("");
   const [now, setNow] = useState(0);
@@ -144,38 +144,59 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
                       key={c.value}
                       type="button"
                       aria-label={`${c.name} 펜`}
-                      aria-pressed={!eraser && color === c.value}
+                      aria-pressed={color === c.value}
                       disabled={!canDraw}
                       style={{ background: c.value }}
                       onClick={() => {
                         setColor(c.value);
-                        setEraser(false);
                       }}
                     />
                   ))}
                 </div>
-                <button
-                  className={`pb-tool ${eraser ? "pb-tool-selected" : ""}`}
-                  type="button"
-                  aria-label="지우개"
-                  aria-pressed={eraser}
-                  disabled={!canDraw}
-                  onClick={() => setEraser((value) => !value)}
-                >
-                  <Eraser size={17} />
-                </button>
+                <label className="pb-custom-color">
+                  색상 팔레트
+                  <input
+                    type="color"
+                    aria-label="자유 색상 팔레트"
+                    value={color}
+                    disabled={!canDraw}
+                    onChange={(e) => setColor(e.target.value)}
+                  />
+                </label>
+                <div className="pb-tool-options" aria-label="그리기 도구">
+                  {(
+                    [
+                      ["pen", "펜"],
+                      ["brush", "붓"],
+                      ["eraser", "지우개"],
+                      ["fill", "채우기"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      className={`pb-tool ${tool === value ? "pb-tool-selected" : ""}`}
+                      type="button"
+                      aria-pressed={tool === value}
+                      disabled={!canDraw}
+                      onClick={() => setTool(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <label className="pb-pen-width">
                   굵기
-                  <select
+                  <input
+                    type="range"
+                    aria-label="펜 굵기"
+                    min={1}
+                    max={40}
+                    step={1}
                     value={width}
                     disabled={!canDraw}
                     onChange={(e) => setWidth(Number(e.target.value))}
-                  >
-                    <option value={3}>가는 펜</option>
-                    <option value={6}>보통 펜</option>
-                    <option value={14}>굵은 펜</option>
-                    <option value={30}>아주 굵게</option>
-                  </select>
+                  />
+                  <output>{width}px</output>
                 </label>
                 <button
                   className="pb-tool"
@@ -202,8 +223,9 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
             key={game.turnId}
             game={game}
             enabled={canDraw}
-            color={eraser ? "#ffffff" : color}
-            width={eraser ? Math.max(20, width) : width}
+            color={color}
+            tool={tool}
+            width={width}
             client={client}
           />
           <p className="pb-draw-hint" role="status">

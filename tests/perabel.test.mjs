@@ -218,9 +218,10 @@ test("game actions follow server broadcasts and strokes ignore stale turns and c
   h.push("game:stroke", { ...event, canvasVersion: 1 });
   assert.equal(h.client.getSnapshot().room.game.strokes.length, 1);
   let finish;
-  h.replies.set("game:draw", () => new Promise(resolve => { finish = resolve; }));
+  h.replies.set("game:draw-batch", () => new Promise(resolve => { finish = resolve; }));
   const drawing = h.client.draw("turn-1", 1, stroke);
   assert.equal(h.client.getSnapshot().pending, false);
+  await new Promise(resolve => setTimeout(resolve, 60));
   finish({ success: true }); await drawing;
   h.replies.set("game:guess", () => ({ success: false, message: "지금은 정답을 제출할 수 없어요." }));
   await assert.rejects(h.client.guess("turn-1", "고양이"), /정답/);
@@ -231,13 +232,51 @@ test("game actions follow server broadcasts and strokes ignore stale turns and c
 test("drawing reports rejected and malformed acknowledgements so previews can be discarded", async () => {
   const h = harness(); await tick();
   const stroke = { x1: 1, y1: 2, x2: 3, y2: 4, color: "#243248", width: 6 };
-  h.replies.set("game:draw", () => ({ success: false, message: "출제자만 그릴 수 있어요." }));
+  h.replies.set("game:draw-batch", () => ({ success: false, message: "출제자만 그릴 수 있어요." }));
   assert.equal(await h.client.draw("turn-1", 0, stroke), false);
   assert.match(h.client.getSnapshot().error, /출제자/);
-  h.replies.set("game:draw", () => ({}));
+  h.replies.set("game:draw-batch", () => ({}));
   assert.equal(await h.client.draw("turn-1", 0, stroke), false);
   assert.match(h.client.getSnapshot().error, /응답/);
-  h.replies.set("game:draw", () => ({ success: true }));
+  h.replies.set("game:draw-batch", () => ({ success: true }));
   assert.equal(await h.client.draw("turn-1", 0, stroke), true);
   h.client.stop(); await tick();
+});
+
+test("drawing batches strokes and metadata updates preserve the current canvas", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:create", () => ({ success: true, room: room() })); await h.client.create({ name: "batch", maxPlayers: 4 });
+  const game = { turnId: "batch-turn", order: ["host", "guest"], turn: 0, drawerId: "host", phase: "drawing", endsAt: 99_999,
+    word: "cat", strokes: [], canvasVersion: 0, guessed: [], scores: { host: 0, guest: 0 }, messages: [], result: "" };
+  h.push("room:update", room({ status: "playing", players: ["host", "guest"], game }));
+  const stroke = { x1: 1, y1: 2, x2: 3, y2: 4, color: "#123456", width: 8, tool: "fill" };
+  h.replies.set("game:draw-batch", () => ({ success: true }));
+  await Promise.all([h.client.draw("batch-turn", 0, stroke), h.client.draw("batch-turn", 0, stroke)]);
+  assert.equal(h.calls.filter(call => call.name === "game:draw-batch").length, 1);
+  assert.equal(h.calls.find(call => call.name === "game:draw-batch").payload.strokes.length, 2);
+  const update = { roomCode: "ABC123", turnId: "batch-turn", canvasVersion: 0, strokes: [stroke, stroke] };
+  h.push("game:strokes", update);
+  const metadata = { ...game };
+  delete metadata.strokes;
+  h.push("room:state", room({ status: "playing", players: ["host", "guest"], game: { ...metadata, scores: { host: 50, guest: 100 } } }));
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 2);
+  assert.equal(h.client.getSnapshot().room.game.scores.guest, 100);
+  h.push("game:strokes", { ...update, canvasVersion: 99 });
+  assert.equal(h.client.getSnapshot().room.game.strokes.length, 2);
+  h.client.stop(); await tick();
+});
+
+test("region fill respects boundaries, canvas edges and no-op colors", () => {
+  const { floodFill } = load("../features/perabel/canvas-paint.ts");
+  const data = new Uint8ClampedArray(5 * 5 * 4).fill(255);
+  for (let y = 0; y < 5; y++) { const i = (y * 5 + 2) * 4; data[i] = data[i + 1] = data[i + 2] = 0; }
+  let writes = 0;
+  const context = { canvas: { width: 5, height: 5 }, getImageData: () => ({ data }), putImageData: () => writes++ };
+  floodFill(context, 0, 0, "#ff0000");
+  assert.deepEqual(Array.from(data.slice(0, 4)), [255, 0, 0, 255]);
+  assert.deepEqual(Array.from(data.slice(2 * 4, 3 * 4)), [0, 0, 0, 255]);
+  assert.deepEqual(Array.from(data.slice(4 * 4, 5 * 4)), [255, 255, 255, 255]);
+  floodFill(context, 0, 0, "#ff0000"); assert.equal(writes, 1);
+  floodFill(context, 5, 5, "#0000ff");
+  assert.deepEqual(Array.from(data.slice(24 * 4, 25 * 4)), [0, 0, 255, 255]);
 });

@@ -4,23 +4,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import type { GameClient } from "./room-socket";
 import type { DrawingGame, Stroke } from "./types";
 
-function paint(context: CanvasRenderingContext2D, stroke: Stroke) {
-  context.strokeStyle = stroke.color;
-  context.fillStyle = stroke.color;
-  context.lineWidth = stroke.width;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.beginPath();
-  // Explicit dots also work for taps and clicks without pointer movement.
-  if (stroke.x1 === stroke.x2 && stroke.y1 === stroke.y2) {
-    context.arc(stroke.x1, stroke.y1, stroke.width / 2, 0, Math.PI * 2);
-    context.fill();
-  } else {
-    context.moveTo(stroke.x1, stroke.y1);
-    context.lineTo(stroke.x2, stroke.y2);
-    context.stroke();
-  }
-}
+import { paint } from "./canvas-paint";
 
 type Preview = { id: number; version: number; stroke: Stroke };
 
@@ -29,12 +13,14 @@ export function DrawingBoard({
   enabled,
   color,
   width,
+  tool,
   client,
 }: {
   game: DrawingGame;
   enabled: boolean;
   color: string;
   width: number;
+  tool: NonNullable<Stroke["tool"]>;
   client: GameClient;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -59,7 +45,8 @@ export function DrawingBoard({
       last.version !== game.canvasVersion ||
       last.count > game.strokes.length;
     if (reset) {
-      context.clearRect(0, 0, 1000, 650);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, 1000, 650);
       last.count = 0;
     }
     for (let i = last.count; i < game.strokes.length; i++)
@@ -75,11 +62,13 @@ export function DrawingBoard({
     const context = overlay.current?.getContext("2d");
     if (!context) return;
     context.clearRect(0, 0, 1000, 650);
-    if (enabled)
+    if (enabled && previews.length && canvas.current) {
+      context.drawImage(canvas.current, 0, 0);
       previews
         .filter((p) => p.version === game.canvasVersion)
         .forEach((p) => paint(context, p.stroke));
-  }, [previews, enabled, game.canvasVersion]);
+    }
+  }, [previews, enabled, game.canvasVersion, game.strokes]);
 
   function point(event: PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -114,13 +103,17 @@ export function DrawingBoard({
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const p = point(event);
+    if (tool === "fill") {
+      send({ x1: p.x, y1: p.y, x2: p.x, y2: p.y, color, width, tool });
+      return;
+    }
     previous.current = {
       ...p,
       time: performance.now(),
       pointerId: event.pointerId,
       version: game.canvasVersion,
     };
-    send({ x1: p.x, y1: p.y, x2: p.x, y2: p.y, color, width });
+    send({ x1: p.x, y1: p.y, x2: p.x, y2: p.y, color, width, tool });
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>, finish = false) {
@@ -134,7 +127,7 @@ export function DrawingBoard({
     if (!finish && time - last.time < 20) return;
     const p = point(event);
     if (p.x !== last.x || p.y !== last.y)
-      send({ x1: last.x, y1: last.y, x2: p.x, y2: p.y, color, width });
+      send({ x1: last.x, y1: last.y, x2: p.x, y2: p.y, color, width, tool });
     previous.current = finish ? null : { ...last, ...p, time };
   }
 

@@ -5,6 +5,7 @@ export interface Stroke {
   y2: number;
   color: string;
   width: number;
+  tool?: "pen" | "brush" | "eraser" | "fill";
 }
 export interface DrawingGame {
   turnId: string;
@@ -38,7 +39,9 @@ export function isStroke(value: unknown): value is Stroke {
     s.width >= 1 &&
     s.width <= 40 &&
     typeof s.color === "string" &&
-    /^#[0-9a-f]{6}$/i.test(s.color)
+    /^#[0-9a-f]{6}$/i.test(s.color) &&
+    (s.tool === undefined ||
+      ["pen", "brush", "eraser", "fill"].includes(s.tool))
   );
 }
 
@@ -80,7 +83,40 @@ function isDrawingGame(value: unknown): value is DrawingGame {
 }
 
 // Keep the server's spelling and singular maxPlayer field at the boundary.
+export type GameType = "drawing" | "gomoku";
+export interface GomokuState {
+  matchId: string;
+  players: string[];
+  board: number[];
+  turn: number;
+  phase: "playing" | "finished";
+  winnerId: string | null;
+  lastMove: number | null;
+  result: string;
+}
+function isGomoku(value: unknown): value is GomokuState {
+  if (!value || typeof value !== "object") return false;
+  const g = value as GomokuState;
+  return (
+    typeof g.matchId === "string" &&
+    Array.isArray(g.players) &&
+    g.players.length === 2 &&
+    g.players.every((id) => typeof id === "string") &&
+    new Set(g.players).size === 2 &&
+    Array.isArray(g.board) &&
+    g.board.length === 225 &&
+    g.board.every((n) => n === 0 || n === 1 || n === 2) &&
+    (g.turn === 0 || g.turn === 1) &&
+    ["playing", "finished"].includes(g.phase) &&
+    (g.winnerId === null || g.players.includes(g.winnerId)) &&
+    typeof g.result === "string" &&
+    (g.lastMove === null ||
+      (Number.isInteger(g.lastMove) && g.lastMove >= 0 && g.lastMove < 225))
+  );
+}
 export interface GameRoom {
+  gameType?: GameType;
+  gomoku?: GomokuState | null;
   id: string;
   roomCode: string;
   name: string;
@@ -124,6 +160,10 @@ export function isGameRoom(value: unknown): value is GameRoom {
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
+    (room.gameType === undefined ||
+      room.gameType === "drawing" ||
+      room.gameType === "gomoku") &&
+    (room.gomoku == null || isGomoku(room.gomoku)) &&
     (room.game == null || isDrawingGame(room.game))
   );
 }
