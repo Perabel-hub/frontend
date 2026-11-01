@@ -18,7 +18,7 @@ export function GomokuGame({
     !finished &&
     game.players[game.turn] === viewerId;
   const label = (id: string) =>
-    id === viewerId ? "나" : `플레이어 ${room.players.indexOf(id) + 1}`;
+    id === viewerId ? "나" : `플레이어 ${game.players.indexOf(id) + 1}`;
   return (
     <section className="pb-gomoku" aria-label="오목 게임">
       <div className="pb-gomoku-main">
@@ -80,8 +80,7 @@ export function GomokuGame({
           먼저 시작하며 금수는 없는 자유룰입니다.
         </p>
         <p>
-          입장 순서대로 두 명이 대국해요. 관전{" "}
-          {Math.max(0, room.players.length - 2)}명
+          관전 {room.spectatorIds?.length ?? 0}명
         </p>
         {!game.players.includes(viewerId) && (
           <p role="status">관전 중이에요.</p>

@@ -1,6 +1,6 @@
 # Perabel Frontend
 
-Perabel 온라인 보드게임의 `/perabel` 로비, 방 생성, 실시간 대기방, 레디, 순서제 멀티 그림 맞히기를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel 온라인 보드게임의 `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전, 방장 관리, 그림 맞히기와 오목를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
@@ -27,7 +27,7 @@ Docker Engine 또는 Docker Desktop(Linux 컨테이너 모드)과 Compose v2가 
 docker compose up --build -d
 ```
 
-[http://localhost:3000/perabel](http://localhost:3000/perabel)에서 접속합니다. 현재 3000번 포트에 실행 중인 `npm run dev`가 있다면 먼저 종료하세요. 기본 설정은 프런트엔드만 컨테이너로 실행하며, 게임 서버는 기존처럼 호스트에서 4000번 포트로 실행합니다.
+[http://localhost:3000/](http://localhost:3000/)에서 접속합니다. 현재 3000번 포트에 실행 중인 `npm run dev`가 있다면 먼저 종료하세요. 기본 설정은 프런트엔드만 컨테이너로 실행하며, 게임 서버는 기존처럼 호스트에서 4000번 포트로 실행합니다.
 
 ```bash
 docker compose logs -f frontend
@@ -107,3 +107,5 @@ npm run start
 - Signup rejects mismatched passwords. Successful signup always redirects to `/login` without creating a session, even if the API returns tokens.
 - Logout sends `{ refreshToken }` to `/auth/logout` and clears cookies on success or HTTP 401. Other failures retain the session and show a retryable error.
 - Login state reflects refresh-token presence, as requested. This is a UI state check, not token validation or authorization. No refresh/validation endpoint or expiry contract was supplied; protected API calls must still be authenticated by the backend.
+
+대기방은 게임 선택 / 참가·관전 / 현재 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 오목은 참가자 2명, 초과 인원은 관전으로 전환됩니다. 역할 변경은 대기방에서 가능하며 진행 중 입장은 관전입니다. 프런트엔드와 게임 서버를 함께 업데이트해야 합니다.

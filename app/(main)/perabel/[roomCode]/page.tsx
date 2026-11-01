@@ -5,7 +5,7 @@ async function RoomShortcut({ params }: { params: Promise<{ roomCode: string }> 
   const { roomCode } = await params;
   const code = roomCode.trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) notFound();
-  return redirect(`/perabel/rooms/${encodeURIComponent(code)}`);
+  return redirect(`/rooms/${encodeURIComponent(code)}`);
 }
 
 export default function RoomShortcutPage(props: { params: Promise<{ roomCode: string }> }) {

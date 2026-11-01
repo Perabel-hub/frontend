@@ -140,6 +140,7 @@ function isDrawingSettings(value: unknown): value is DrawingSettings {
   );
 }
 export interface GameRoom {
+  spectatorIds?: string[];
   drawingSettings?: DrawingSettings;
   gameType?: GameType;
   gomoku?: GomokuState | null;
@@ -177,11 +178,18 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length > 0 &&
     room.players.length <= room.maxPlayer &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
-    room.players.includes(room.hostId) &&
+    (room.spectatorIds === undefined ||
+      (Array.isArray(room.spectatorIds) &&
+        room.spectatorIds.every(
+          (id) => typeof id === "string" && id.length > 0,
+        ))) &&
+    roomMembers(room).length <= 32 &&
+    new Set(roomMembers(room)).size === roomMembers(room).length &&
+    roomMembers(room).includes(room.hostId) &&
+    (room.gameType !== "gomoku" || room.players.length <= 2) &&
     (room.readyPlayerIds === undefined ||
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
@@ -225,4 +233,8 @@ export function normalizeRoomCode(value: string): string {
     throw new Error("방 코드는 영문·숫자 6자리로 입력해 주세요.");
   }
   return roomCode;
+}
+
+export function roomMembers(room: GameRoom) {
+  return [...room.players, ...(room.spectatorIds ?? [])];
 }

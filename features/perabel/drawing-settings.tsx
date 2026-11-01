@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Settings, X } from "lucide-react";
 import { useGameClient } from "./room-provider";
 import { defaultDrawingSettings, type GameRoom } from "./types";
 
 export function DrawingSettingsDialog({ room }: { room: GameRoom }) {
+  const titleId = useId();
   const { viewerId, status, pending, client } = useGameClient();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,10 +32,10 @@ export function DrawingSettingsDialog({ room }: { room: GameRoom }) {
         ref={dialog}
         className="pb-settings-dialog"
         onCancel={() => setOpen(false)}
-        aria-labelledby="drawing-settings-title"
+        aria-labelledby={titleId}
       >
         <header>
-          <h2 id="drawing-settings-title">그림 게임 설정</h2>
+          <h2 id={titleId}>그림 게임 설정</h2>
           <button
             className="pb-icon-button"
             aria-label="설정 닫기"

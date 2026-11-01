@@ -299,3 +299,22 @@ test("custom drawing settings and word-entry phase follow shared server state", 
   assert.equal(h.client.getSnapshot().room.game.phase, "drawing");
   h.client.stop(); await tick();
 });
+
+test("spectator membership accepts updates and kick clears automatic reconnect intent", async () => {
+  const h = harness(); await tick();
+  const watching = room({ players: ["guest", "other"], spectatorIds: ["host"], gameType: "gomoku" });
+  assert.equal(types.isGameRoom(watching), true);
+  assert.equal(types.isGameRoom(room({players:[], spectatorIds:["host"]})), true);
+  assert.equal(types.isGameRoom(room({spectatorIds:["host"]})), false);
+  assert.equal(types.isGameRoom(room({spectatorIds:["a","a"]})), false);
+  h.replies.set("room:join", () => ({success:true,room:watching}));
+  await h.client.join("ABC123");
+  h.push("room:update", {...watching, hostId:"guest"});
+  assert.equal(h.client.getSnapshot().room.hostId,"guest");
+  h.push("room:kicked", {roomCode:"ABC123"});
+  assert.equal(h.client.getSnapshot().room,null);
+  assert.match(h.client.getSnapshot().error,/퇴장/);
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  assert.equal(h.calls.filter(c=>c.name === "room:join").length,1);
+  h.client.stop(); await tick();
+});

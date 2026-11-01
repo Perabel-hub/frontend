@@ -32,7 +32,7 @@ export function PerabelLobby() {
   const [codeError, setCodeError] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const available = rooms.filter(
-    (room) => room.status === "watting" && room.players.length < room.maxPlayer,
+    (room) => room.players.length + (room.spectatorIds?.length ?? 0) < 32,
   );
   const filtered = rooms.filter(
     (room) =>
@@ -47,7 +47,7 @@ export function PerabelLobby() {
           onClose={() => setCreating(false)}
           onCreated={(room) => {
             setCreating(false);
-            router.push(`/perabel/rooms/${encodeURIComponent(room.roomCode)}`);
+            router.push(`/rooms/${encodeURIComponent(room.roomCode)}`);
           }}
         />
       )}
@@ -88,7 +88,7 @@ export function PerabelLobby() {
             <span>현재 참여 중: {currentRoom.name}</span>
             <Link
               className="text-button"
-              href={`/perabel/rooms/${encodeURIComponent(currentRoom.roomCode)}`}
+              href={`/rooms/${encodeURIComponent(currentRoom.roomCode)}`}
             >
               대기방으로 돌아가기
             </Link>
@@ -109,7 +109,7 @@ export function PerabelLobby() {
             try {
               const code = normalizeRoomCode(roomCode);
               setCodeError("");
-              router.push(`/perabel/rooms/${encodeURIComponent(code)}`);
+              router.push(`/rooms/${encodeURIComponent(code)}`);
             } catch (cause) {
               setCodeError(
                 cause instanceof Error
@@ -220,8 +220,7 @@ export function PerabelLobby() {
             <ul className="pb-room-grid">
               {filtered.map((room) => {
                 const joinable =
-                  room.status === "watting" &&
-                  room.players.length < room.maxPlayer;
+                  room.players.length + (room.spectatorIds?.length ?? 0) < 32;
                 const canEnter =
                   status === "connected" &&
                   !pending &&
@@ -249,14 +248,20 @@ export function PerabelLobby() {
                     </p>
                     <p className="pb-room-meta">
                       <Users size={15} />
-                      {room.players.length} / {room.maxPlayer}명
+                      {room.players.length} /{" "}
+                      {room.gameType === "gomoku" ? 2 : room.maxPlayer}명 · 관전{" "}
+                      {room.spectatorIds?.length ?? 0}
                     </p>
                     {canEnter ? (
                       <Link
                         className="pb-join"
-                        href={`/perabel/rooms/${encodeURIComponent(room.roomCode)}`}
+                        href={`/rooms/${encodeURIComponent(room.roomCode)}`}
                       >
-                        테이블에 참여하기
+                        {room.status === "playing" ||
+                        room.players.length >=
+                          (room.gameType === "gomoku" ? 2 : room.maxPlayer)
+                          ? "관전하기"
+                          : "참가하기"}
                         <ArrowRight size={17} />
                       </Link>
                     ) : (

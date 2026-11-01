@@ -1,0 +1,317 @@
+/* Shared game surfaces and interaction rhythm, based on the waiting room. */
+.main-shell {
+  --game-bg: #0b101a;
+  --game-panel: #111c2c;
+  --game-raised: #19273b;
+  --game-line: #2c3d55;
+  --game-text: #edf5ff;
+  --game-muted: #9daec5;
+  --game-accent: #9af6d3;
+  background: var(--game-bg);
+  color: var(--game-text);
+}
+.activity-shell {
+  flex: 1;
+  min-width: 0;
+}
+.pb-page {
+  color: var(--game-text);
+}
+.pb-page.pb-lobby-page,
+.pb-page.pb-game-page {
+  background:
+    radial-gradient(ellipse at 80% 0%, #182e42 0, transparent 55%),
+    var(--game-bg);
+  color: var(--game-text);
+}
+.pb-page
+  :is(
+    .pb-panel,
+    .pb-room-card,
+    .pb-scoreboard,
+    .pb-guess-panel,
+    .pb-current-room,
+    .pb-code-form
+  ) {
+  background: var(--game-panel);
+  border: 1px solid var(--game-line);
+  box-shadow: 0 12px 40px #0002;
+  color: var(--game-text);
+}
+.pb-page :is(h1, h2, h3, .pb-scoreboard strong, .pb-lobby-heading) {
+  color: var(--game-text);
+}
+.pb-page
+  :is(
+    .pb-room-meta,
+    .pb-description,
+    .pb-empty p,
+    .pb-filter,
+    .pb-code-form p,
+    .pb-eyebrow,
+    .pb-draw-hint,
+    .pb-gomoku-info > p,
+    .pb-search,
+    .pb-score-name small,
+    .pb-guesses strong,
+    .pb-chat-empty
+  ) {
+  color: var(--game-muted);
+}
+.pb-page :is(.primary-button, .arena-start-button) {
+  background: var(--game-accent);
+  color: #102e2c;
+  border: 1px solid var(--game-accent);
+  box-shadow: 0 0 24px #9af6d30d;
+}
+.pb-page :is(.secondary-button, .pb-tool, .pb-settings-button, .pb-icon-button),
+.pb-page .pb-search {
+  background: var(--game-raised);
+  border: 1px solid var(--game-line);
+  color: var(--game-text);
+  box-shadow: none;
+}
+.pb-page :is(.text-button, .pb-join) {
+  color: var(--game-accent);
+}
+.pb-page .pb-join {
+  border-color: var(--game-line);
+}
+.pb-page
+  :is(
+    input:not([type="color"]):not([type="range"]):not([type="checkbox"]),
+    select
+  ) {
+  background: #0e1725;
+  border: 1px solid #3a4d68;
+  color: var(--game-text);
+  color-scheme: dark;
+}
+.pb-page input::placeholder {
+  color: #8093ad;
+}
+.pb-page :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--game-accent);
+  outline-offset: 4px;
+}
+.pb-page :is(input[type="range"], input[type="checkbox"]) {
+  accent-color: var(--game-accent);
+}
+.pb-page .pb-badge {
+  background: #223248;
+  color: #afc2d9;
+  border-color: #34485f;
+}
+.pb-page .pb-badge-green {
+  background: #193c37;
+  color: #a0f3d5;
+}
+.pb-page :is(.pb-count, .pb-rank, .pb-round-badge) {
+  background: #203349;
+  color: #adc9dc;
+}
+.pb-page .pb-compact-word,
+.pb-page .pb-compact-timer {
+  color: var(--game-accent);
+}
+.pb-page .pb-timer-urgent {
+  color: #ff9bab;
+  background: #4b2431;
+}
+.pb-page .pb-scoreboard li {
+  border-color: #2c3d55;
+}
+.pb-page .pb-score-drawer {
+  background: #203a45;
+}
+.pb-page .pb-guesses p > span {
+  background: #25354c;
+  color: var(--game-text);
+}
+.pb-page .pb-guesses .pb-correct > span {
+  background: #20473b;
+  color: #a0f3d5;
+}
+.pb-page .pb-tool-selected {
+  background: #20453f;
+  border-color: #70dbc2;
+  color: var(--game-accent);
+}
+.pb-page .pb-alert {
+  background: #3f2433;
+  color: #ffbdcb;
+  border-color: #824355;
+}
+.pb-page .pb-word-overlay {
+  background: #0b1426cf;
+  backdrop-filter: blur(8px);
+  color: var(--game-text);
+}
+.pb-page .pb-word-overlay form {
+  background: var(--game-panel);
+  border-color: var(--game-line);
+  box-shadow: 0 24px 80px #0005;
+}
+.pb-create-dialog,
+.pb-settings-dialog {
+  background: #111c2c;
+  color: #edf5ff;
+  border: 1px solid #3a4d68;
+  box-shadow: 0 30px 100px #0008;
+  color-scheme: dark;
+}
+.pb-page .pb-create-form :is(h2, label),
+.pb-page .pb-settings-dialog h2 {
+  color: #edf5ff;
+}
+.pb-page :is(.pb-create-form > p, .pb-form-hint, .pb-settings-dialog p) {
+  color: #9daec5;
+}
+.pb-page .pb-settings-dialog header {
+  border-color: #2c3d55;
+}
+.pb-page .pb-settings-dialog input {
+  background: #0e1725;
+  color: #edf5ff;
+  border-color: #3a4d68;
+}
+.pb-create-dialog::backdrop,
+.pb-settings-dialog::backdrop {
+  background: #030914b8;
+  backdrop-filter: blur(7px);
+}
+/* The drawing canvas stays white; stone colors and board geometry retain game meaning. */
+.pb-page .pb-board {
+  border-color: #3d536b;
+  box-shadow: 0 12px 32px #0003;
+}
+.pb-page .pb-gomoku-info .pb-active-player {
+  background: #203e42;
+  border-color: #6cd9bf;
+  color: #b5ffe4;
+}
+.pb-page :is(button, a, summary) {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    translate 180ms ease;
+}
+.pb-page :is(.pb-room-card, .arena-member) {
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .pb-page button:not(:disabled):hover,
+  .pb-page a:hover {
+    filter: brightness(1.1);
+  }
+  .pb-page :is(.pb-room-card, .arena-member):hover {
+    border-color: #54758d;
+  }
+  .pb-page :is(.primary-button, .arena-start-button):not(:disabled):hover {
+    box-shadow: 0 5px 28px #9af6d326;
+    translate: 0 -2px;
+  }
+  .arena-game-list > button:not(:disabled):hover {
+    translate: 3px 0;
+  }
+}
+@keyframes game-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes game-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes stone-place {
+  from {
+    opacity: 0.3;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes turn-alert {
+  50% {
+    box-shadow: 0 0 0 4px #9af6d320;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pb-lobby-page > .pb-panel,
+  .arena-title,
+  .arena-panel {
+    animation: game-enter 380ms ease-out backwards;
+  }
+  .arena-center {
+    animation-delay: 50ms;
+  }
+  .arena-config {
+    animation-delay: 100ms;
+  }
+  .pb-room-card,
+  .arena-member {
+    animation: game-enter 260ms ease-out backwards;
+  }
+  .pb-create-dialog[open],
+  .pb-settings-dialog[open],
+  .pb-word-overlay form,
+  .arena-live-menu[open] > div,
+  .arena-member-menu[open] > div {
+    animation: game-pop 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .pb-game-page .pb-play-layout,
+  .pb-gomoku,
+  .arena-settings {
+    animation: game-enter 320ms ease-out;
+  }
+  .pb-guesses p,
+  .pb-final-result {
+    animation: game-enter 220ms ease-out;
+  }
+  .pb-last-move::after {
+    animation: stone-place 240ms ease-out;
+  }
+  .arena-game-list > button[aria-pressed="true"] {
+    animation: turn-alert 420ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-shell *,
+  .activity-shell *::before,
+  .activity-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.pb-page .pb-settings-dialog {
+  color: var(--game-text);
+}
+.pb-page .pb-brand {
+  color: var(--game-text);
+}
+.pb-page .pb-brand span {
+  color: var(--game-accent);
+}
+.pb-page .pb-finder-heading > span {
+  color: var(--game-muted);
+}

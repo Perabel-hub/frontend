@@ -33,7 +33,12 @@ export function DrawingGame({ room, game }: { room: GameRoom; game: Game }) {
   const finished = game.phase === "finished";
   const guessed = game.guessed.includes(viewerId);
   const canDraw = connected && drawing && drawer && !pending;
-  const canGuess = connected && drawing && !drawer && !guessed;
+  const canGuess =
+    connected &&
+    room.players.includes(viewerId) &&
+    drawing &&
+    !drawer &&
+    !guessed;
   const label = (id: string) =>
     id === viewerId ? "나" : `플레이어 ${game.order.indexOf(id) + 1}`;
   const settings = room.drawingSettings ?? defaultDrawingSettings;

@@ -8,7 +8,7 @@ export type GameDefinition = {
 // One registry drives both the home catalog and the navigation.
 export const perabelGame = {
   id: "perabel",
-  href: "/perabel",
+  href: "/",
   title: "Perabel",
   description: "한 테이블에 모여, 함께 시작하는 온라인 보드게임.",
 } as const satisfies GameDefinition;

@@ -1,6 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import {
   isStroke,
+  roomMembers,
   type Stroke,
   isGameRoom,
   isRoomList,
@@ -150,7 +151,7 @@ export function createGameClient(
       response.success !== true ||
       !("room" in response) ||
       !isGameRoom(response.room) ||
-      !response.room.players.includes(socket.id ?? "")
+      !roomMembers(response.room).includes(socket.id ?? "")
     ) {
       throw new Error("게임방 응답 형식을 확인해 주세요.");
     }
@@ -207,7 +208,7 @@ export function createGameClient(
       const roomCode = normalizeRoomCode(value);
       if (
         snapshot.room?.roomCode === roomCode &&
-        snapshot.room.players.includes(socket.id ?? "")
+        roomMembers(snapshot.room).includes(socket.id ?? "")
       ) {
         return snapshot.room;
       }
@@ -276,6 +277,11 @@ export function createGameClient(
     update({ rooms, loading: false });
   });
 
+  socket.on("room:kicked", (data: { roomCode?: string }) => {
+    if (data?.roomCode !== snapshot.room?.roomCode) return;
+    desiredRoomCode = null;
+    update({ room: null, error: "방장에 의해 퇴장했어요." });
+  });
   socket.on("room:state", (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const partial = value as GameRoom;
@@ -290,7 +296,7 @@ export function createGameClient(
         ? old.strokes
         : [];
     const room = { ...partial, game: { ...partial.game, strokes } };
-    if (isGameRoom(room) && room.players.includes(socket.id ?? ""))
+    if (isGameRoom(room) && roomMembers(room).includes(socket.id ?? ""))
       update({ room });
   });
   socket.on("game:strokes", (value: unknown) => {
@@ -328,7 +334,7 @@ export function createGameClient(
     }
     if (
       room.roomCode === snapshot.room?.roomCode &&
-      room.players.includes(socket.id ?? "")
+      roomMembers(room).includes(socket.id ?? "")
     ) {
       update({ room });
     }
@@ -376,6 +382,10 @@ export function createGameClient(
   }
 
   return {
+    changeRole: (role: "player" | "spectator") =>
+      gameAction("room:role", { role }),
+    transferHost: (playerId: string) => gameAction("room:host", { playerId }),
+    kick: (playerId: string) => gameAction("room:kick", { playerId }),
     configureDrawing: (settings: import("./types").DrawingSettings) =>
       gameAction("drawing:settings", { settings }),
     chooseWord: (turnId: string, text: string) =>

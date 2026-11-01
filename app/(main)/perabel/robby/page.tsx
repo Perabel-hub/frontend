@@ -1,5 +1,2 @@
 import { redirect } from "next/navigation";
-
-export default function RobbyPage() {
-  redirect("/perabel/lobby");
-}
+export default function Page() { redirect("/"); }
