@@ -1,5 +1,6 @@
 "use client";
 
+import { animate, MotionConfig } from "motion/react";
 import { usePathname } from "next/navigation";
 import {
   Suspense,
@@ -15,39 +16,41 @@ function RouteMotion({ root }: { root: RefObject<HTMLDivElement | null> }) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const page = root.current?.querySelector("main");
-    const animation = page?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 280,
-      easing: "ease-out",
-    });
-    return () => animation?.cancel();
-  }, [pathname]);
+    const animation = page
+      ? animate(page, { opacity: [0, 1] }, { duration: 0.28, ease: "easeOut" })
+      : undefined;
+    return () => animation?.stop();
+  }, [pathname, root]);
   return null;
 }
 
 export function ActivityMotion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   return (
-    <div
-      ref={root}
-      className="activity-shell"
-      onClickCapture={(event) => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          return;
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-        const button = target.closest<HTMLButtonElement>("button");
-        if (!button || button.disabled || button.closest(".pb-gomoku-board"))
-          return;
-        button.animate([{ scale: "1" }, { scale: ".96" }, { scale: "1" }], {
-          duration: 220,
-          easing: "cubic-bezier(.2,.8,.2,1)",
-        });
-      }}
-    >
-      <Suspense fallback={null}>
-        <RouteMotion root={root} />
-      </Suspense>
-      {children}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div
+        ref={root}
+        className="activity-shell"
+        onClickCapture={(event) => {
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+            return;
+          const target = event.target;
+          if (!(target instanceof Element)) return;
+          const button = target.closest<HTMLButtonElement>("button");
+          if (!button || button.disabled || button.closest(".pb-gomoku-board"))
+            return;
+          animate(
+            button,
+            { scale: [1, 0.96, 1] },
+            { duration: 0.22, ease: "easeOut" },
+          );
+        }}
+      >
+        <Suspense fallback={null}>
+          <RouteMotion root={root} />
+        </Suspense>
+        {children}
+      </div>
+    </MotionConfig>
   );
 }

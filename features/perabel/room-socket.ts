@@ -1,6 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import {
   isStroke,
+  isRoomMessage,
   roomMembers,
   type Stroke,
   isGameRoom,
@@ -282,6 +283,25 @@ export function createGameClient(
     desiredRoomCode = null;
     update({ room: null, error: "방장에 의해 퇴장했어요." });
   });
+  socket.on("room:chat", (value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const event = value as { roomCode?: string; message?: unknown };
+    const room = snapshot.room;
+    if (
+      !room ||
+      event.roomCode !== room.roomCode ||
+      !isRoomMessage(event.message)
+    )
+      return;
+    const message = event.message;
+    if (room.chat?.some((m) => m.id === message.id)) return;
+    update({
+      room: {
+        ...room,
+        chat: [...(room.chat ?? []), event.message].slice(-100),
+      },
+    });
+  });
   socket.on("room:state", (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const partial = value as GameRoom;
@@ -382,15 +402,20 @@ export function createGameClient(
   }
 
   return {
-    changeRole: (role: "player" | "spectator") =>
-      gameAction("room:role", { role }),
+    configureRoom: (settings: { name: string; maxPlayers: number }) =>
+      gameAction("room:settings", { settings }),
+    pokerAction: (id: string, action: "fold" | "call" | "raise") =>
+      gameAction("poker:action", { id, action }),
+    sendChat: (text: string) => gameAction("room:chat", { text }),
+    changeRole: (role: "player" | "spectator", playerId?: string) =>
+      gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     configureDrawing: (settings: import("./types").DrawingSettings) =>
       gameAction("drawing:settings", { settings }),
     chooseWord: (turnId: string, text: string) =>
       gameAction("drawing:word", { turnId, text }),
-    selectGame: (gameType: "drawing" | "gomoku") =>
+    selectGame: (gameType: "drawing" | "gomoku" | "poker") =>
       gameAction("room:game", { gameType }),
     move: (matchId: string, x: number, y: number) =>
       gameAction("gomoku:move", { matchId, x, y }),

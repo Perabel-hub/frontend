@@ -109,3 +109,5 @@ npm run start
 - Login state reflects refresh-token presence, as requested. This is a UI state check, not token validation or authorization. No refresh/validation endpoint or expiry contract was supplied; protected API calls must still be authenticated by the backend.
 
 대기방은 게임 선택 / 참가·관전 / 현재 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 오목은 참가자 2명, 초과 인원은 관전으로 전환됩니다. 역할 변경은 대기방에서 가능하며 진행 중 입장은 관전입니다. 프런트엔드와 게임 서버를 함께 업데이트해야 합니다.
+
+디자인은 Tailwind CSS + shadcn/ui(Button) + Lucide React로 구성하며 Motion으로 화면·카드·드래그 반응을 처리합니다. React Konva는 그림 표시 레이어를 담당하고 기존 래스터 연산은 채우기·지우개와 서버 동기화에 유지합니다. 방 목록은 Socket.IO 구독으로 자동 갱신되고 재연결 시 목록을 다시 가져옵니다. 방장은 대기방에서 참가자 카드의 손잡이를 참가·관전 영역으로 드래그하거나 카드 메뉴로 역할을 변경할 수 있습니다.

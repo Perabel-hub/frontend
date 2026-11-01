@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
   Layers3,
@@ -26,13 +28,15 @@ export function PerabelLobby() {
     pending,
   } = useGameClient();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const available = rooms.filter(
-    (room) => room.players.length + (room.spectatorIds?.length ?? 0) < 32,
+    (room) =>
+      room.players.length + (room.spectatorIds?.length ?? 0) < room.maxPlayer,
   );
   const filtered = rooms.filter(
     (room) =>
@@ -55,32 +59,22 @@ export function PerabelLobby() {
         <Link href="/" className="pb-brand">
           Perabel<span>.</span>
         </Link>
-        <span>방 찾기</span>
       </header>
       <section aria-labelledby="pb-lobby-title" className="pb-panel">
         <div className="pb-section-heading">
           <div>
-            <p className="pb-eyebrow">LOBBY</p>
             <h2 id="pb-lobby-title">
-              게임방 둘러보기 <span className="pb-count">{rooms.length}</span>
+              Lobby <span className="pb-count">{rooms.length}</span>
             </h2>
           </div>
           <div className="pb-lobby-actions">
-            <button
-              className="secondary-button"
-              disabled={loading || status !== "connected"}
-              onClick={() => void client.refresh()}
-            >
-              <RefreshCw size={15} />
-              새로고침
-            </button>
-            <button
+            <Button
               className="primary-button"
               disabled={status !== "connected" || pending || !!currentRoom}
               onClick={() => setCreating(true)}
             >
               <Plus size={16} />방 생성
-            </button>
+            </Button>
           </div>
         </div>
         {currentRoom && (
@@ -135,7 +129,7 @@ export function PerabelLobby() {
               autoComplete="off"
               spellCheck={false}
               aria-invalid={!!codeError}
-              aria-describedby={codeError ? "pb-code-error" : "pb-code-hint"}
+              aria-describedby={codeError ? "pb-code-error" : undefined}
             />
             <button
               className="primary-button"
@@ -151,9 +145,6 @@ export function PerabelLobby() {
               <ArrowRight size={16} />
             </button>
           </div>
-          <p id="pb-code-hint">
-            공유받은 영문·숫자 6자리 방 코드를 입력해 주세요.
-          </p>
           {codeError && (
             <p id="pb-code-error" role="alert">
               {codeError}
@@ -165,7 +156,7 @@ export function PerabelLobby() {
             <Search size={18} />
             <input
               aria-label="게임방 이름 검색"
-              placeholder="어떤 방을 찾고 있나요?"
+              placeholder="방 검색"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -218,66 +209,85 @@ export function PerabelLobby() {
             </div>
           ) : (
             <ul className="pb-room-grid">
-              {filtered.map((room) => {
-                const joinable =
-                  room.players.length + (room.spectatorIds?.length ?? 0) < 32;
-                const canEnter =
-                  status === "connected" &&
-                  !pending &&
-                  (!currentRoom || currentRoom.roomCode === room.roomCode) &&
-                  joinable;
-                return (
-                  <li className="pb-room-card" key={room.roomCode}>
-                    <div className="pb-room-top">
-                      <span
-                        className={`pb-badge ${joinable ? "pb-badge-green" : ""}`}
-                      >
-                        {room.status === "playing"
-                          ? "게임 중"
-                          : joinable
-                            ? "참가자 모집 중"
-                            : "인원 마감"}
-                      </span>
-                      <span className="pb-room-kind">
-                        {room.gameType === "gomoku" ? "오목" : "그림 맞히기"}
-                      </span>
-                    </div>
-                    <h3>{room.name}</h3>
-                    <p className="pb-room-meta">
-                      방 코드 <strong>{room.roomCode}</strong>
-                    </p>
-                    <p className="pb-room-meta">
-                      <Users size={15} />
-                      {room.players.length} /{" "}
-                      {room.gameType === "gomoku" ? 2 : room.maxPlayer}명 · 관전{" "}
-                      {room.spectatorIds?.length ?? 0}
-                    </p>
-                    {canEnter ? (
-                      <Link
-                        className="pb-join"
-                        href={`/rooms/${encodeURIComponent(room.roomCode)}`}
-                      >
-                        {room.status === "playing" ||
-                        room.players.length >=
-                          (room.gameType === "gomoku" ? 2 : room.maxPlayer)
-                          ? "관전하기"
-                          : "참가하기"}
-                        <ArrowRight size={17} />
-                      </Link>
-                    ) : (
-                      <span className="pb-join pb-unavailable">
-                        {room.status === "playing"
-                          ? "이미 게임이 시작되었어요"
-                          : !joinable
-                            ? "빈자리를 기다려 주세요"
-                            : currentRoom
-                              ? "현재 참여 중인 방을 먼저 나가주세요"
-                              : "서버 연결을 기다려 주세요"}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
+              <AnimatePresence initial={false}>
+                {filtered.map((room) => {
+                  const joinable =
+                    room.players.length + (room.spectatorIds?.length ?? 0) <
+                    room.maxPlayer;
+                  const canEnter =
+                    status === "connected" &&
+                    !pending &&
+                    (!currentRoom || currentRoom.roomCode === room.roomCode) &&
+                    joinable;
+                  return (
+                    <motion.li
+                      layout={!reduced}
+                      initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: reduced ? 1 : 0.96 }}
+                      transition={{ duration: 0.2 }}
+                      className="pb-room-card"
+                      key={room.roomCode}
+                    >
+                      <div className="pb-room-top">
+                        <span
+                          className={`pb-badge ${joinable ? "pb-badge-green" : ""}`}
+                        >
+                          {room.status === "playing"
+                            ? "게임 중"
+                            : joinable
+                              ? "참가자 모집 중"
+                              : "인원 마감"}
+                        </span>
+                        <span className="pb-room-kind">
+                          {room.gameType === "poker"
+                            ? "7포커"
+                            : room.gameType === "gomoku"
+                              ? "오목"
+                              : "그림 맞히기"}
+                        </span>
+                      </div>
+                      <h3>{room.name}</h3>
+                      <p className="pb-room-meta">
+                        방 코드 <strong>{room.roomCode}</strong>
+                      </p>
+                      <p className="pb-room-meta">
+                        <Users size={15} />
+                        {room.players.length} /{" "}
+                        {room.gameType === "gomoku"
+                          ? 2
+                          : room.gameType === "poker"
+                            ? Math.min(7, room.maxPlayer)
+                            : room.maxPlayer}
+                        명 · 관전 {room.spectatorIds?.length ?? 0}
+                      </p>
+                      {canEnter ? (
+                        <Link
+                          className="pb-join"
+                          href={`/rooms/${encodeURIComponent(room.roomCode)}`}
+                        >
+                          {room.status === "playing" ||
+                          room.players.length >=
+                            (room.gameType === "gomoku" ? 2 : room.maxPlayer)
+                            ? "관전하기"
+                            : "참가하기"}
+                          <ArrowRight size={17} />
+                        </Link>
+                      ) : (
+                        <span className="pb-join pb-unavailable">
+                          {room.status === "playing"
+                            ? "이미 게임이 시작되었어요"
+                            : !joinable
+                              ? "빈자리를 기다려 주세요"
+                              : currentRoom
+                                ? "현재 참여 중인 방을 먼저 나가주세요"
+                                : "서버 연결을 기다려 주세요"}
+                        </span>
+                      )}
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
             </ul>
           )}
         </div>

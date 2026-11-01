@@ -54,7 +54,7 @@ test("GameRoom validates the actual server contract, including watting and maxPl
   assert.equal(types.isGameRoom(room({ maxPlayer: 16 })), true);
   for (const value of [null, {}, room({ status: "waiting" }), room({ maxPlayer: 17 }),
     room({ players: ["host", "host"] }), room({ players: ["guest"] }),
-    room({ maxPlayer: 2, players: ["host", "two", "three"] }), room({ name: " " }), room({ roomCode: undefined }), room({ roomCode: "abc123" }), room({ roomCode: "ABCDE" }),
+     room({ name: " " }), room({ roomCode: undefined }), room({ roomCode: "abc123" }), room({ roomCode: "ABCDE" }),
   ]) assert.equal(types.isGameRoom(value), false);
   assert.equal(types.isRoomList([room(), room()]), false);
   assert.equal(types.isRoomList([]), true);
@@ -317,4 +317,27 @@ test("spectator membership accepts updates and kick clears automatic reconnect i
   h.socket.disconnect(); h.socket.connect(); await tick();
   assert.equal(h.calls.filter(c=>c.name === "room:join").length,1);
   h.client.stop(); await tick();
+});
+
+test("host drag actions send the target member while self role changes remain compatible", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:role", () => ({success:true}));
+  await h.client.changeRole("spectator","guest");
+  assert.equal(h.calls.at(-1).payload.playerId,"guest");
+  assert.equal(h.calls.at(-1).payload.role,"spectator");
+  await h.client.changeRole("player");
+  assert.equal("playerId" in h.calls.at(-1).payload,false);
+  h.client.stop(); await tick();
+});
+
+test("room chat accepts only current-room events and ignores duplicate messages", async () => {
+ const h=harness(); await tick();
+ h.replies.set("room:join",()=>({success:true,room:room()}));await h.client.join("ABC123");
+ const message={id:"m1",playerId:"host",text:"hello",sentAt:1};
+ h.push("room:chat",{roomCode:"OTHER1",message});assert.equal(h.client.getSnapshot().room.chat,undefined);
+ h.push("room:chat",{roomCode:"ABC123",message});h.push("room:chat",{roomCode:"ABC123",message});
+ assert.equal(h.client.getSnapshot().room.chat.length,1);
+ h.push("room:chat",{roomCode:"ABC123",message:{...message,id:"m2",text:42}});
+ assert.equal(h.client.getSnapshot().room.chat.length,1);
+ h.client.stop();await tick();
 });

@@ -1,119 +1,45 @@
 "use client";
+import { PokerGame } from "./poker-game";
+import { RoomOptions } from "./room-options";
 import Link from "next/link";
+import { RoomChat } from "./room-chat";
+import { RoomRoster } from "./room-roster";
+import { Button } from "@/components/ui/button";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Copy,
-  Crown,
-  Eye,
-  LogOut,
-  Pencil,
-  Circle,
-  UserRound,
-} from "lucide-react";
+import { Copy, LogOut, Pencil, Circle } from "lucide-react";
 import { useGameClient } from "./room-provider";
 import { GomokuGame } from "./gomoku-game";
 import { DrawingSettingsDialog } from "./drawing-settings";
 import { DrawingGame } from "./drawing-game";
-import { defaultDrawingSettings, roomMembers, type GameRoom } from "./types";
+import { defaultDrawingSettings, type GameRoom } from "./types";
 
-function RoomRoster({ room }: { room: GameRoom }) {
-  const { viewerId, client, pending, status } = useGameClient();
-  const host = room.hostId === viewerId;
-  const disabled = pending || status !== "connected";
-  const members = roomMembers(room);
-  function card(id: string, spectator = false) {
-    return (
-      <li className="arena-member" key={id}>
-        <span className="arena-avatar">
-          {spectator ? <Eye size={20} /> : <UserRound size={22} />}
-        </span>
-        <div className="arena-member-name">
-          <strong>
-            {id === viewerId ? "나" : `플레이어 ${members.indexOf(id) + 1}`}
-          </strong>
-          {id === room.hostId && (
-            <span className="arena-host">
-              <Crown size={12} /> 방장
-            </span>
-          )}
-        </div>
-        {host && id !== viewerId && (
-          <details className="arena-member-menu">
-            <summary aria-label={`플레이어 ${members.indexOf(id) + 1} 관리`}>
-              •••
-            </summary>
-            <div>
-              <button
-                disabled={disabled}
-                onClick={() => void client.transferHost(id).catch(() => {})}
-              >
-                방장 전달
-              </button>
-              <button
-                className="arena-danger"
-                disabled={disabled}
-                onClick={() => void client.kick(id).catch(() => {})}
-              >
-                강퇴
-              </button>
-            </div>
-          </details>
-        )}
-      </li>
-    );
-  }
-  return (
-    <div className="arena-roster">
-      <div className="arena-roster-bar">
-        <span>
-          {room.players.length} /{" "}
-          {room.gameType === "gomoku" ? 2 : room.maxPlayer}
-        </span>
-        {room.status === "watting" && (
-          <button
-            className="arena-role"
-            disabled={
-              disabled ||
-              (!room.players.includes(viewerId) &&
-                room.players.length >=
-                  (room.gameType === "gomoku" ? 2 : room.maxPlayer))
-            }
-            onClick={() =>
-              void client
-                .changeRole(
-                  room.players.includes(viewerId) ? "spectator" : "player",
-                )
-                .catch(() => {})
-            }
-          >
-            {room.players.includes(viewerId) ? "관전으로 이동" : "게임 참가"}
-          </button>
-        )}
-      </div>
-      <ul className="arena-members">
-        {room.players.map((id) => card(id))}
-        {room.players.length === 0 && <li className="arena-vacant">빈자리</li>}
-      </ul>
-      <div className="arena-spectators-title">
-        <Eye size={16} /> 관전 <span>{room.spectatorIds?.length ?? 0}</span>
-      </div>
-      <ul className="arena-members arena-spectators">
-        {room.spectatorIds?.map((id) => card(id, true))}
-      </ul>
-    </div>
-  );
-}
 function RoomSettings({ room }: { room: GameRoom }) {
   const settings = room.drawingSettings ?? defaultDrawingSettings;
   return (
     <>
       <div className="arena-section-title">
         <h2>설정</h2>
-        {room.gameType !== "gomoku" && <DrawingSettingsDialog room={room} />}
+        {room.gameType === "drawing" && <DrawingSettingsDialog room={room} />}
       </div>
       <dl className="arena-settings" key={room.gameType}>
-        {room.gameType === "gomoku" ? (
+        {room.gameType === "poker" ? (
+          <>
+            <div>
+              <dt>시작 골드</dt>
+              <dd>1,000 G</dd>
+            </div>
+            <div>
+              <dt>라운드</dt>
+              <dd>10</dd>
+            </div>
+            <div>
+              <dt>참가 인원</dt>
+              <dd>2–7명</dd>
+            </div>
+          </>
+        ) : room.gameType === "gomoku" ? (
           <>
             <div>
               <dt>게임</dt>
@@ -268,6 +194,7 @@ export function PerabelRoom({
         </section>
       ) : playing ? (
         <>
+          {room.poker && <PokerGame room={room} game={room.poker} />}
           {room.gomoku && <GomokuGame room={room} game={room.gomoku} />}
           {room.game && (
             <DrawingGame key={room.game.turnId} room={room} game={room.game} />
@@ -287,9 +214,12 @@ export function PerabelRoom({
                   [
                     ["drawing", "그림 맞히기"],
                     ["gomoku", "오목"],
+                    ["poker", "7포커"],
                   ] as const
                 ).map(([type, title]) => (
-                  <button
+                  <motion.button
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.96 }}
                     key={type}
                     aria-pressed={(room.gameType ?? "drawing") === type}
                     disabled={room.hostId !== viewerId || pending || !connected}
@@ -302,7 +232,7 @@ export function PerabelRoom({
                     )}
                     <strong>{title}</strong>
                     <span>{type === "drawing" ? "01" : "02"}</span>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
               <button
@@ -318,18 +248,20 @@ export function PerabelRoom({
               aria-label="참가자와 관전자"
             >
               <RoomRoster room={room} />
+              <RoomChat room={room} />
             </section>
             <aside className="arena-panel arena-config">
               <RoomSettings room={room} />
+              <RoomOptions room={room} />
               <div className="arena-start">
                 {room.hostId === viewerId ? (
-                  <button
-                    className="arena-start-button"
+                  <Button
+                    className="arena-start-button h-auto rounded-2xl"
                     disabled={pending || !connected || room.players.length < 2}
                     onClick={() => void client.startGame().catch(() => {})}
                   >
                     게임 시작 <span>↗</span>
-                  </button>
+                  </Button>
                 ) : (
                   <p>방장이 시작할 때까지 대기 중</p>
                 )}

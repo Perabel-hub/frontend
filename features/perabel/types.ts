@@ -83,7 +83,7 @@ function isDrawingGame(value: unknown): value is DrawingGame {
 }
 
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-export type GameType = "drawing" | "gomoku";
+export type GameType = "drawing" | "gomoku" | "poker";
 export interface GomokuState {
   matchId: string;
   players: string[];
@@ -139,7 +139,44 @@ function isDrawingSettings(value: unknown): value is DrawingSettings {
     s.wordSeconds <= 60
   );
 }
+export interface RoomMessage {
+  id: string;
+  playerId: string;
+  text: string;
+  sentAt: number;
+}
+export function isRoomMessage(value: unknown): value is RoomMessage {
+  if (!value || typeof value !== "object") return false;
+  const m = value as RoomMessage;
+  return (
+    typeof m.id === "string" &&
+    typeof m.playerId === "string" &&
+    typeof m.text === "string" &&
+    m.text.length <= 200 &&
+    Number.isFinite(m.sentAt)
+  );
+}
+export interface PokerView {
+  id: string;
+  round: number;
+  phase: "betting" | "reveal" | "finished";
+  players: string[];
+  gold: Record<string, number>;
+  hands: Record<string, (number | null)[]>;
+  folded: string[];
+  contributed: Record<string, number>;
+  bets: Record<string, number>;
+  turnId: string;
+  street: number;
+  currentBet: number;
+  raises: number;
+  endsAt: number;
+  result: string;
+  winners: string[];
+}
 export interface GameRoom {
+  poker?: PokerView | null;
+  chat?: RoomMessage[];
   spectatorIds?: string[];
   drawingSettings?: DrawingSettings;
   gameType?: GameType;
@@ -165,6 +202,10 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
+    (room.chat === undefined ||
+      (Array.isArray(room.chat) &&
+        room.chat.length <= 100 &&
+        room.chat.every(isRoomMessage))) &&
     typeof room.id === "string" &&
     room.id.length > 0 &&
     typeof room.roomCode === "string" &&
@@ -178,7 +219,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length <= room.maxPlayer &&
+    room.players.length <= 16 &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
     (room.spectatorIds === undefined ||
@@ -198,7 +239,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
       isDrawingSettings(room.drawingSettings)) &&
     (room.gameType === undefined ||
       room.gameType === "drawing" ||
-      room.gameType === "gomoku") &&
+      room.gameType === "gomoku" ||
+      room.gameType === "poker") &&
     (room.gomoku == null || isGomoku(room.gomoku)) &&
     (room.game == null || isDrawingGame(room.game))
   );
