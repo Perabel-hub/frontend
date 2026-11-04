@@ -1,181 +1,51 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, ShieldCheck, Users, LoaderCircle } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { authRequest } from "./auth-api";
 import { useAuthSession } from "./use-auth-session";
+import { safeDestination } from "./redirect";
 import "./auth.css";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const isSignup = mode === "signup";
+export function AuthForm() {
   const router = useRouter();
-  const { authenticated, ready, update } = useAuthSession();
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<{ field?: "id" | "confirmPassword"; message: string } | null>(null);
+  const params = useSearchParams();
+  const { authenticated, ready } = useAuthSession();
   const [pending, setPending] = useState(false);
-  const [registered, setRegistered] = useState(false);
-  const submitting = useRef(false);
-  const confirmRef = useRef<HTMLInputElement>(null);
-  const idRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (ready && authenticated) router.replace("/");
-  }, [ready, authenticated, router]);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submitting.current || !ready || registered || authenticated) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const id = String(data.get("id") ?? "").trim();
-    const password = String(data.get("password") ?? "");
-
-    if (!id) {
-      setError({ field: "id", message: "아이디를 입력해 주세요." });
-      idRef.current?.focus();
-      return;
-    }
-    if (isSignup && password !== data.get("confirmPassword")) {
-      setError({ field: "confirmPassword", message: "비밀번호가 일치하지 않습니다. 다시 확인해 주세요." });
-      confirmRef.current?.focus();
-      return;
-    }
-
-    setError(null);
-    submitting.current = true;
-    setPending(true);
-    try {
-      const session = await authRequest(mode, { id, password });
-      form.reset();
-      setShowPassword(false);
-      if (isSignup) {
-        setRegistered(true);
-        router.replace("/login");
-      } else if (session.authenticated) {
-        update(session);
-        router.replace("/");
-      }
-    } catch (error) {
-      setError({ message: error instanceof Error ? error.message : "요청을 처리하지 못했습니다." });
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
-  }
-
+  const next = safeDestination(params.get("next"));
+  const error = params.get("error");
+  useEffect(() => { if (ready && authenticated) router.replace(next); }, [ready, authenticated, next, router]);
   return (
-    <main className={`auth-page auth-page--${mode}`}>
+    <main className="auth-page">
       <div className="auth-shell">
-        <Link href="/" className="back-link auth-back">
-          <ArrowLeft size={16} aria-hidden="true" /> 메인으로
-        </Link>
         <div className="auth-card">
           <aside className="auth-story">
-            <div className="switch-circle" aria-hidden="true" />
-            <div className="switch-circle switch-circle--top" aria-hidden="true" />
             <Brand />
             <div className="story-content">
-              <span className="eyebrow">YOUR NEXT CHAPTER</span>
-              <h2>{isSignup ? "Welcome back!" : "Hello, friend!"}</h2>
-              <p>
-                {isSignup ? <>다시 만나 반가워요.<br />로그인하고 나만의 이야기를 이어가세요.</> : <>작은 시작이 새로운 가능성이 되는 곳.<br />Perabel과 함께 첫걸음을 시작해 보세요.</>}
-              </p>
-              <Link className="primary-button switch-button" href={isSignup ? "/login" : "/signup"}>
-                {isSignup ? "로그인" : "회원가입"}
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <span className="eyebrow">PLAY TOGETHER</span>
+              <h2>같이하면<br />더 즐거운 순간.</h2>
+              <p>그림을 그리고, 정답을 맞히고,<br />친구들과 새로운 이야기를 만들어 보세요.</p>
+              <Users size={40} aria-hidden="true" />
             </div>
-            <span className="story-footer">A LITTLE START. A NEW POSSIBILITY.</span>
+            <span className="story-footer">YOUR NEXT ROUND STARTS HERE.</span>
           </aside>
           <section className="auth-panel" aria-labelledby="auth-title">
             <div className="auth-form-wrap">
-              <span className="eyebrow">{isSignup ? "CREATE YOUR ACCOUNT" : "SIGN IN TO PERABEL"}</span>
-              <h1 id="auth-title">{isSignup ? "회원가입" : "로그인"}</h1>
-              <p className="auth-description">{isSignup ? "당신의 새로운 이야기를 시작해 보세요." : "당신의 다음 이야기가 기다리고 있어요."}</p>
-              <form onSubmit={handleSubmit} onChange={() => setError(null)} aria-busy={pending}>
-                <div className="form-field">
-                  <label htmlFor="id">
-                    아이디 <span>ID</span>
-                  </label>
-                  <input
-                    ref={idRef}
-                    id="id"
-                    name="id"
-                    type="text"
-                    placeholder="아이디를 입력해 주세요"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={64}
-                    aria-invalid={error?.field === "id"}
-                    aria-describedby={error?.field === "id" ? "form-error" : undefined}
-                    required
-                    disabled={pending}
-                  />
-                </div>
-                <div className="form-field">
-                  <label htmlFor="password">
-                    비밀번호 <span>Password</span>
-                  </label>
-                  <div className="password-field">
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="비밀번호를 입력해 주세요"
-                      autoComplete={isSignup ? "new-password" : "current-password"}
-                      required
-                      disabled={pending}
-                    />
-                    <button
-                      className="password-toggle"
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
-                      aria-pressed={showPassword}
-                      disabled={pending}
-                    >
-                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                    </button>
-                  </div>
-                </div>
-                {isSignup && (
-                  <div className="form-field">
-                    <label htmlFor="confirmPassword">
-                      비밀번호 확인 <span>Confirm password</span>
-                    </label>
-                    <input
-                      ref={confirmRef}
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="비밀번호를 한 번 더 입력해 주세요"
-                      autoComplete="new-password"
-                      aria-invalid={error?.field === "confirmPassword"}
-                      aria-describedby={error?.field === "confirmPassword" ? "form-error" : undefined}
-                      required
-                      disabled={pending}
-                    />
-                  </div>
-                )}
-                <div className="form-feedback" aria-live="polite">
-                  {error && <p id="form-error">{error.message}</p>}
-                  {registered && <p className="form-success">회원가입이 완료되었습니다. 로그인 화면으로 이동합니다.</p>}
-                </div>
-                <button type="submit" className="primary-button" disabled={pending || !ready || authenticated || registered}>
-                  {!ready ? "로그인 상태 확인 중..." : pending ? "처리 중..." : registered ? "가입 완료" : isSignup ? "가입하고 시작하기" : "로그인"}
-                  {pending ? <LoaderCircle size={18} className="loading-icon" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
-                </button>
-              </form>
-              <p className="auth-switch">
-                {isSignup ? "이미 계정이 있으신가요?" : "아직 계정이 없으신가요?"}
-                <Link href={isSignup ? "/login" : "/signup"}>
-                  {isSignup ? "로그인" : "회원가입"} <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </p>
+              <span className="eyebrow">WELCOME TO PERABEL</span>
+              <h1 id="auth-title">로그인하고<br />함께 시작해요.</h1>
+              <p className="auth-description">Google 계정 하나로 간편하게.<br />처음이라면 자동으로 가입됩니다.</p>
+              <a className="google-login" href={`/api/auth/google?next=${encodeURIComponent(next)}`}
+                onClick={(event) => { if (pending || !ready || authenticated) event.preventDefault(); else setPending(true); }}
+                aria-disabled={pending || !ready || authenticated}>
+                {pending ? <LoaderCircle className="loading-icon" size={21} aria-hidden="true" /> : <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-1.99 3.01v2.5h3.23c1.89-1.74 2.98-4.3 2.98-7.34Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.05.96-3.39.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.41 13.91a6 6 0 0 1 0-3.82V7.51H3.07a10 10 0 0 0 0 8.98l3.34-2.58Z"/><path fill="#EA4335" d="M12 5.97c1.47 0 2.79.51 3.82 1.51l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.51l3.34 2.58A5.99 5.99 0 0 1 12 5.97Z"/></svg>}
+                {!ready ? "로그인 상태 확인 중..." : pending ? "Google로 이동 중..." : "Google로 계속하기"}
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <div className="form-feedback" aria-live="polite">
+                {error && <p role="alert">{error === "unavailable" ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요."}</p>}
+              </div>
+              <p className="auth-security"><ShieldCheck size={17} aria-hidden="true" /> 로그인하면 초대받은 방 또는 로비로 이동합니다.</p>
             </div>
           </section>
         </div>

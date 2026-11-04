@@ -1,12 +1,12 @@
-import type { AuthAction, Credentials, Session } from "./types";
+import type { AuthAction, Session } from "./types";
 
-export async function authRequest(action: AuthAction, credentials?: Credentials): Promise<Session> {
+export async function authRequest(action: AuthAction): Promise<Session> {
   let response: Response;
   try {
     response = await fetch(`/api/auth/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(credentials ?? {}),
+      body: JSON.stringify({}),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {

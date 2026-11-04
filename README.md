@@ -95,18 +95,33 @@ npm run start
 
 배포 환경에도 `AUTH_API_URL`을 설정하세요. 인증 프록시를 사용하므로 Next.js 서버 실행 환경이 필요합니다.
 
-## Account pages
+## Google 로그인과 인증
 
-- `/login`: ID and password.
-- `/signup`: ID, password, and password confirmation.
-- Both forms POST `{ id, password }` through `/api/auth/login` or `/api/auth/signup` to `https://api.perabel.xyz/auth/login` or `/auth/signup`.
-- Set `AUTH_API_URL=https://api.perabel.xyz` in `.env.local` to use the remote backend. Restart the development server after changing this setting; configure the same environment variable on your hosting platform for deployment.
-- Browser requests still use the frontend origin (for example, `http://localhost:3000/api/auth/login`). The Next.js route forwards them to `https://api.perabel.xyz/auth/login` on the server and manages HttpOnly session cookies.
-- Login expects a nonempty `refreshToken` at the JSON root or under `data`. Confirm this response shape against the backend. Tokens and passwords are never returned to the browser JavaScript or stored in localStorage.
-- The refresh token is stored in an HttpOnly, SameSite=Lax session cookie (Secure in production). Refreshing the page restores the logged-in UI via `/api/auth/session`; the main page displays the submitted ID and the shared account menu provides logout. Browser restart persistence is not guaranteed for session cookies.
-- Signup rejects mismatched passwords. Successful signup always redirects to `/login` without creating a session, even if the API returns tokens.
-- Logout sends `{ refreshToken }` to `/auth/logout` and clears cookies on success or HTTP 401. Other failures retain the session and show a retryable error.
-- Login state reflects refresh-token presence, as requested. This is a UI state check, not token validation or authorization. No refresh/validation endpoint or expiry contract was supplied; protected API calls must still be authenticated by the backend.
+프론트엔드·`backend`·`game-server`를 함께 업데이트해야 합니다. 인증은 backend와 MongoDB가, 방·게임 진행은 game-server가 담당합니다. 기존 아이디·비밀번호 API는 제거했고 `/signup`은 `/login`으로 이동합니다. 메인·로비·방은 로그인 이후 표시하며 로그인 후 원래 방 경로를 복원합니다. 기본 이동 경로는 `/perabel/lobby`입니다.
+
+로컬 `.env.local`:
+
+```dotenv
+AUTH_API_URL=http://localhost:3001
+NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:3002
+```
+
+운영에서는 `AUTH_API_URL=https://api.perabel.xyz`, `NEXT_PUBLIC_PERABEL_SERVER_URL=https://game.perabel.xyz`처럼 인증 backend와 게임 서버 주소를 각각 설정합니다. `AUTH_API_URL`은 Next.js 서버에서 사용하고 `NEXT_PUBLIC_PERABEL_SERVER_URL`은 브라우저에서 사용하므로 변경 후 다시 빌드합니다.
+
+백엔드 `.env.example`의 Google OAuth 설정을 적용하고, [Google OAuth 웹 서버 가이드](https://developers.google.com/identity/protocols/oauth2/web-server)에 따라 웹 애플리케이션 클라이언트를 만드세요. Google Console의 승인된 리디렉션 URI와 `GOOGLE_REDIRECT_URI`는 다음 주소와 정확히 일치해야 합니다.
+
+- 로컬: `http://localhost:3000/api/auth/callback`
+- 운영: `https://<프론트엔드 호스트>/api/auth/callback`
+
+개발 모드에서는 백엔드가 `.env`를 읽습니다. 운영 컨테이너에서는 Compose가 환경 변수를 전달합니다. Google client secret은 백엔드에만 설정하며 프론트엔드나 `NEXT_PUBLIC_*` 변수에 넣지 않습니다. 실제 Google 로그인은 유효한 OAuth 자격 증명과 등록된 리디렉션 URI가 필요합니다.
+
+`/api/auth/google` → Google → `/api/auth/callback` 순서로 진행합니다. 백엔드가 로그인 URL 생성, PKCE 코드 교환, Google UserInfo 확인 및 앱 토큰 발급을 담당합니다. 프론트엔드는 10분 유효한 HttpOnly 흐름 쿠키로 state를 확인하고 복귀 경로를 앱 내부 페이지로 제한합니다.
+
+세션은 7일 절대 만료이며 HttpOnly/SameSite=Lax 쿠키에 저장합니다. 운영 HTTPS에서는 Secure를 사용합니다. `/api/auth/session`은 서버 검증 결과만 반환합니다. `/api/auth/token`은 같은 출처의 POST 요청에만 15분 유효한 access token을 반환하며 브라우저 저장소에 저장하지 않습니다. Socket.IO는 handshake의 `auth.token`으로 인증하고 연결을 유지하면서 10분마다 토큰을 갱신합니다. 서버는 모든 수신 패킷에서 유효성을 확인하며, access 만료 시 연결을 종료합니다. 세션 폐기는 backend에서 즉시 거부하며, 게임 서버는 최대 1초 캐시로 요청을 검증하고 유휴 연결도 5초마다 다시 확인합니다.
+
+추가 REST API는 백엔드의 `@UseGuards(AccessTokenGuard)`를 사용하고 `Authorization: Bearer <accessToken>`을 보내세요. 예시인 `GET /auth/me`는 Google subject에 연결된 MongoDB 회원 ID를 반환합니다. 사용자 ID나 방장 권한을 클라이언트 입력으로 신뢰하지 않습니다. 기존 게임 권한은 검증된 소켓 연결과 서버 방 상태를 기준으로 확인합니다.
+
+access·refresh 토큰의 해시와 만료 시각은 `backend`의 MongoDB에 저장합니다. 세션·개별 access 레코드 폐기로 토큰 사용을 차단하며 TTL로 만료 레코드를 정리합니다. game-server에는 로그인 API·토큰 발급·DB가 없습니다. `AUTH_API_URL`로 backend의 `/auth/introspect`를 호출해 게임 참가 자격만 확인합니다. 자세한 저장 구조와 실행 설정은 backend README를 참고하세요. 게임 방과 소켓은 현재 단일 프로세스 기준입니다.
 
 대기방은 게임 선택 / 참가·관전 / 현재 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 오목은 참가자 2명, 초과 인원은 관전으로 전환됩니다. 역할 변경은 대기방에서 가능하며 진행 중 입장은 관전입니다. 프런트엔드와 게임 서버를 함께 업데이트해야 합니다.
 

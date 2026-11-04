@@ -73,7 +73,7 @@ test("late reads cannot overwrite a newer login or logout", async () => {
   }
 });
 
-test("failed reads preserve the current session and permit retry", async () => {
+test("failed validation clears the current session and permits retry", async () => {
   const store = createSessionStore();
   store.getState().update(signedIn);
   let calls = 0;
@@ -82,7 +82,7 @@ test("failed reads preserve the current session and permit retry", async () => {
     return response(signedOut);
   });
   await sync.refresh();
-  assert.equal(store.getState().userId, "member");
+  assert.equal(store.getState().userId, null);
   assert.equal(store.getState().ready, true);
   await sync.refresh();
   assert.equal(store.getState().authenticated, false);

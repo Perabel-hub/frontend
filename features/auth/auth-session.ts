@@ -38,7 +38,7 @@ export function createSessionSync(store: SessionStore, request: typeof fetch = f
         // Discard stale responses after a newer login/logout has updated state.
         if (active && store.getState() === previous) previous.update(session);
       } catch {
-        if (active && store.getState() === previous) store.setState({ ready: true });
+        if (active && store.getState() === previous) previous.update({ authenticated: false, userId: null });
       }
     })().finally(() => { pending = null; });
     return pending;

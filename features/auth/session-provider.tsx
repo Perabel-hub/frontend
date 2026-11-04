@@ -12,10 +12,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sync = createSessionSync(store);
     const refresh = () => { void sync.refresh(); };
+    const unauthorized = () => store.getState().update({ authenticated: false, userId: null });
+    window.addEventListener("perabel:unauthorized", unauthorized);
     refresh();
     window.addEventListener("focus", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("perabel:unauthorized", unauthorized);
       sync.dispose();
     };
   }, [store]);

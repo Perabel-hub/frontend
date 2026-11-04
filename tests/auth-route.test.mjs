@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import * as crypto from "node:crypto";
 import ts from "typescript";
 import nextServer from "next/server.js";
 
@@ -10,6 +11,9 @@ const source = ts.transpileModule(
   readFileSync(new URL("../app/api/auth/[action]/route.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
+
+const redirectExports = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/redirect.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: redirectExports });
 
 function setup({ status = 200, body = {}, initialCookies = {}, networkError = false } = {}) {
   const values = new Map(Object.entries(initialCookies));
@@ -24,12 +28,14 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
   vm.runInNewContext(source, {
     exports,
     require: (name) => {
+      if (name === "node:crypto") return crypto;
+      if (name === "@/features/auth/redirect") return redirectExports;
       if (name === "next/headers") return { cookies: async () => jar };
       if (name === "next/server") return nextServer;
       throw new Error(`Unexpected route dependency: ${name}`);
     },
     process: { env: { NODE_ENV: "production", AUTH_API_URL: "https://api.example.test/" } },
-    URL,
+    URL, Buffer,
     AbortSignal,
     fetch: async (url, options) => {
       requests.push({ url, ...options, body: JSON.parse(options.body) });
@@ -45,104 +51,117 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
       }),
       { params: Promise.resolve({ action }) },
     ),
+    get: (action, query = "") => exports.GET(new Request(`https://app.example.test/api/auth/${action}${query}`), { params: Promise.resolve({ action }) }),
     session: () => exports.GET(new Request("https://app.example.test/api/auth/session"), {
       params: Promise.resolve({ action: "session" }),
     }),
   };
 }
 
-test("login forwards only credentials, keeps tokens HttpOnly, and restores the session", async () => {
-  const h = setup({ body: { accessToken: "private-access", refreshToken: "private-refresh" } });
-  const response = await h.post("login", { id: " member ", password: "secret", extra: "ignored" });
-  assert.equal(response.status, 200);
-  assert.deepEqual(h.requests[0].body, { id: "member", password: "secret" });
-  assert.equal(h.requests[0].url, "https://api.example.test/auth/login");
-  assert.equal(h.requests[0].method, "POST");
-  assert.equal(h.requests[0].headers["Content-Type"], "application/json");
-  assert.deepEqual(await response.json(), { authenticated: true, userId: "member" });
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.equal(h.values.get("moa-refresh-token"), "private-refresh");
-  for (const { options } of h.writes) {
-    assert.equal(options.httpOnly, true);
-    assert.equal(options.secure, true);
-    assert.equal(options.sameSite, "lax");
+const refreshToken = `${"h".repeat(50)}.${"p".repeat(100)}.${"s".repeat(43)}`;
+const flow = { state: "s".repeat(43), verifier: "v".repeat(43), next: "/rooms/ABC123/game" };
+
+test("Google start stores the flow HttpOnly and allows only Google redirects", async () => {
+  const h = setup({ body: { ...flow, url: "https://accounts.google.com/o/oauth2/v2/auth?state=test" } });
+  const response = await h.get("google", "?next=/rooms/ABC123/game");
+  assert.equal(response.status, 303);
+  assert.ok(response.headers.get("location").startsWith("https://accounts.google.com/"));
+  assert.equal(h.requests[0].url, "https://api.example.test/auth/google/start");
+  const write = h.writes[0];
+  assert.equal(write.options.httpOnly, true);
+  assert.equal(write.options.secure, true);
+  assert.equal(write.options.sameSite, "lax");
+  assert.equal(write.options.maxAge, 600);
+  assert.equal(JSON.parse(write.value).next, flow.next);
+  const bad = setup({ body: { ...flow, url: "https://evil.test/" } });
+  assert.match((await bad.get("google")).headers.get("location"), /login\?error=unavailable/);
+});
+
+test("callback exchanges only a state-bound code and stores the session without exposing tokens", async () => {
+  const h = setup({ body: { refreshToken }, initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
+  const response = await h.get("callback", `?state=${flow.state}&code=google-code`);
+  assert.equal(response.headers.get("location"), "https://app.example.test/rooms/ABC123/game");
+  assert.deepEqual(h.requests[0].body, { code: "google-code", verifier: flow.verifier });
+  assert.equal(h.values.get("perabel-session"), refreshToken);
+  assert.equal(h.values.has("perabel-oauth"), false);
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(h.writes[0].options.maxAge, 604800);
+});
+
+test("missing, mismatched and replayed OAuth state never reach the backend", async () => {
+  for (const initialCookies of [{}, { "perabel-oauth": "bad json" }, { "perabel-oauth": "null" }, { "perabel-oauth": "[]" }, { "perabel-oauth": JSON.stringify({ state: 123, verifier: true }) }, { "perabel-oauth": JSON.stringify(flow) }]) {
+    const h = setup({ initialCookies });
+    assert.match((await h.get("callback", "?state=invalid&code=code")).headers.get("location"), /error=google/);
+    assert.equal(h.requests.length, 0);
+    assert.equal(h.values.has("perabel-session"), false);
+    assert.equal(h.values.has("perabel-oauth"), false);
   }
-  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "member" });
+  const h = setup({ body: { refreshToken }, initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
+  await h.get("callback", `?state=${flow.state}&code=code`);
+  await h.get("callback", `?state=${flow.state}&code=code`);
+  assert.equal(h.requests.length, 1);
 });
 
-test("nested token responses also establish a session", async () => {
-  const h = setup({ body: { data: { refreshToken: "nested-refresh" } } });
-  assert.equal((await h.post("login", { id: "member", password: "secret" })).status, 200);
-  assert.equal(h.values.get("moa-refresh-token"), "nested-refresh");
-});
-
-test("a successful login without a token cannot create a logged-in state", async () => {
-  const h = setup({ body: { refreshToken: "  " } });
-  assert.equal((await h.post("login", { id: "member", password: "secret" })).status, 502);
-  assert.equal(h.writes.length, 0);
-  assert.deepEqual(await (await h.session()).json(), { authenticated: false, userId: null });
-});
-
-test("signup without a token succeeds without creating a session", async () => {
-  const h = setup({ status: 201, body: { id: "member" } });
-  const response = await h.post("signup", { id: "member", password: "secret" });
-  assert.equal(response.status, 200);
-  assert.equal(h.requests[0].url, "https://api.example.test/auth/signup");
-  assert.deepEqual(await response.json(), { authenticated: false, userId: null });
-  assert.equal(h.writes.length, 0);
-});
-
-test("signup with direct or nested tokens still requires a separate login", async () => {
-  for (const body of [{ refreshToken: "signup-refresh" }, { data: { refreshToken: "signup-refresh" } }]) {
-    const h = setup({ status: 201, body });
-    assert.deepEqual(await (await h.post("signup", { id: "member", password: "secret" })).json(), {
-      authenticated: false, userId: null,
-    });
-    assert.equal(h.writes.length, 0);
-    assert.deepEqual(await (await h.session()).json(), { authenticated: false, userId: null });
-  }
-});
-
-test("failed login propagates validation errors without setting cookies", async () => {
-  const h = setup({ status: 401, body: { message: ["Invalid credentials"] } });
-  const response = await h.post("login", { id: "member", password: "wrong" });
-  assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { message: "Invalid credentials" });
-  assert.equal(h.writes.length, 0);
-});
-
-test("logout sends the stored refresh token and clears both cookies", async () => {
-  for (const status of [204, 401]) {
-    const h = setup({ status, initialCookies: { "moa-refresh-token": "stored", "moa-user-id": "member" } });
-    const response = await h.post("logout", { refreshToken: "untrusted-client-value" });
-    assert.equal(h.requests[0].url, "https://api.example.test/auth/logout");
-    assert.deepEqual(h.requests[0].body, { refreshToken: "stored" });
-    assert.equal(response.status, 200);
-    assert.equal(h.values.size, 0);
-    assert.deepEqual(await (await h.session()).json(), { authenticated: false, userId: null });
+test("failed or malformed code exchange never creates a session", async () => {
+  for (const options of [{ status: 401 }, { body: {} }, { networkError: true }]) {
+    const h = setup({ ...options, initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
+    assert.match((await h.get("callback", `?state=${flow.state}&code=code`)).headers.get("location"), /error=google/);
+    assert.equal(h.values.has("perabel-session"), false);
   }
 });
 
-test("logout failure keeps the token available for retry", async () => {
-  for (const networkError of [false, true]) {
-    const h = setup({ status: 503, networkError, initialCookies: { "moa-refresh-token": "stored" } });
-    assert.equal((await h.post("logout")).status, networkError ? 502 : 503);
-    assert.equal(h.values.get("moa-refresh-token"), "stored");
-  }
+test("session status validates with the backend, never trusts mere cookie presence", async () => {
+  const h = setup({ body: { authenticated: true, userId: "google:123", accessToken: "private" }, initialCookies: { "perabel-session": refreshToken } });
+  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "google:123" });
+  assert.deepEqual(h.requests[0].body, { refreshToken });
+  assert.equal(h.requests[0].url, "https://api.example.test/auth/session");
+  const invalid = setup({ status: 401, initialCookies: { "perabel-session": "forged" } });
+  assert.deepEqual(await (await invalid.session()).json(), { authenticated: false, userId: null });
+  assert.equal(invalid.values.size, 0);
+  const old = setup({ initialCookies: { "moa-refresh-token": "old" } });
+  assert.deepEqual(await (await old.session()).json(), { authenticated: false, userId: null });
 });
 
-test("logout without a token is idempotent and does not call the API", async () => {
-  const h = setup({ initialCookies: { "moa-user-id": "stale" } });
-  assert.equal((await h.post("logout")).status, 200);
-  assert.equal(h.requests.length, 0);
+test("token requests require same-origin POST and never expose the refresh token", async () => {
+  const h = setup({ body: { accessToken: "short-lived", expiresIn: 900, refreshToken: "private" }, initialCookies: { "perabel-session": refreshToken } });
+  assert.deepEqual(await (await h.post("token")).json(), { accessToken: "short-lived", expiresIn: 900 });
+  assert.equal(h.requests[0].url, "https://api.example.test/auth/accessToken");
+  assert.equal((await h.post("token", {}, "https://evil.test")).status, 403);
+  assert.equal((await h.post("token", {}, "")).status, 403);
+  assert.equal(h.requests.length, 1);
+  assert.equal((await setup().post("token")).status, 401);
+  assert.equal((await h.get("token")).status, 404);
+});
+
+test("logout revokes only the cookie session, clears it on success, and permits retry on outage", async () => {
+  const h = setup({ initialCookies: { "perabel-session": refreshToken } });
+  assert.deepEqual(await (await h.post("logout", { refreshToken: "forged" })).json(), { authenticated: false, userId: null });
+  assert.deepEqual(h.requests[0].body, { refreshToken });
+  assert.equal(h.values.size, 0);
+  const offline = setup({ networkError: true, initialCookies: { "perabel-session": refreshToken } });
+  assert.equal((await offline.post("logout")).status, 502);
+  assert.equal(offline.values.get("perabel-session"), refreshToken);
+});
+
+test("legacy password endpoints are removed and invalid tokens expire the local session", async () => {
+  const h = setup({ status: 401, initialCookies: { "perabel-session": "expired" } });
+  assert.equal((await h.post("login")).status, 404);
+  assert.equal((await h.post("signup")).status, 404);
+  assert.equal((await h.post("token")).status, 401);
   assert.equal(h.values.size, 0);
 });
 
-test("reject invalid input, unknown actions, and cross-origin writes before API calls", async () => {
-  const h = setup();
-  assert.equal((await h.post("login", { id: "  ", password: "secret" })).status, 400);
-  assert.equal((await h.post("login", { id: "member" })).status, 400);
-  assert.equal((await h.post("unknown")).status, 404);
-  assert.equal((await h.post("logout", {}, "https://other.example.test")).status, 403);
+test("destinations allow rooms and reject external URLs and encoded redirect tricks", () => {
+  const safe = redirectExports.safeDestination;
+  for (const path of ["/rooms/ABC123", "/perabel/rooms/ABC123/game", "/perabel/lobby", "/"]) assert.equal(safe(path), path);
+  for (const path of ["https://evil.test", "//evil.test", "/\\evil.test", "/%2f%2fevil.test", "/login", "/api/auth/google", "/rooms/ABC123?next=evil", " /rooms/ABC123"]) assert.equal(safe(path), "/perabel/lobby");
+});
+
+test("callback cancellation preserves the room destination for a retry", async () => {
+  const h = setup({ initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
+  const response = await h.get("callback", `?state=${flow.state}&error=access_denied`);
+  const url = new URL(response.headers.get("location"));
+  assert.equal(url.pathname, "/login");
+  assert.equal(url.searchParams.get("next"), flow.next);
   assert.equal(h.requests.length, 0);
 });

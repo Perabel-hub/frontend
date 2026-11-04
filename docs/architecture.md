@@ -19,7 +19,7 @@
 - `app/layout.tsx`: 폰트와 전역 스타일, 단일 `SessionProvider`.
 - `app/(main)/layout.tsx`: `Navbar`, `AccountMenu`, 공통 footer. 홈·게임이 공유합니다.
 - `app/(auth)/`: 로그인·회원가입은 메인 메뉴 없이 기존 인증 디자인을 사용합니다.
-- 괄호 폴더는 URL에 포함되지 않습니다. `/snake`, `/login`, `/signup`은 유지됩니다.
+- 괄호 폴더는 URL에 포함되지 않습니다. `/login`은 Google 로그인 화면이며 `/signup`은 `/login`으로 리디렉션합니다.
 - 각 페이지는 자신의 `<main>`을 제공합니다. 기능 안에서 Navbar나 전체 사이트 footer를 다시 만들지 않습니다.
 
 ## 새 게임 추가

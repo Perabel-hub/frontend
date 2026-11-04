@@ -1,96 +1,101 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { safeDestination } from "@/features/auth/redirect";
 
-const refreshCookie = "moa-refresh-token";
-const userCookie = "moa-user-id";
+const refreshCookie = "perabel-session";
+const flowCookie = "perabel-oauth";
 const signedOut = { authenticated: false, userId: null };
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-};
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers }); }
+function redirect(request: Request, path: string) {
+  return NextResponse.redirect(new URL(path, request.url), { status: 303, headers });
+}
+async function backend(action: string, body: unknown) {
+  return fetch(`${(process.env.AUTH_API_URL || (process.env.NODE_ENV === "production" ? "https://api.perabel.xyz" : "http://localhost:3001")).replace(/\/$/, "")}/auth/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    cache: "no-store", signal: AbortSignal.timeout(15_000),
+  });
 }
 
-function object(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-export async function GET(_request: Request, context: RouteContext<"/api/auth/[action]">) {
-  if ((await context.params).action !== "session") {
-    return json({ message: "지원하지 않는 요청입니다." }, 404);
-  }
+export async function GET(request: Request, context: RouteContext<"/api/auth/[action]">) {
+  const { action } = await context.params;
   const jar = await cookies();
-  return json(jar.get(refreshCookie)?.value ? { authenticated: true, userId: jar.get(userCookie)?.value || null } : signedOut);
+  const url = new URL(request.url);
+  if (action === "google") {
+    const next = safeDestination(url.searchParams.get("next"));
+    try {
+      const response = await backend("google/start", {});
+      if (!response.ok) throw new Error();
+      const flow = await response.json();
+      if (typeof flow.state !== "string" || typeof flow.verifier !== "string" || typeof flow.url !== "string") throw new Error();
+      const target = new URL(flow.url);
+      if (target.origin !== "https://accounts.google.com") throw new Error();
+      jar.set(flowCookie, JSON.stringify({ state: flow.state, verifier: flow.verifier, next }), { ...cookieOptions, maxAge: 600 });
+      return redirect(request, flow.url);
+    } catch { return redirect(request, `/login?error=unavailable&next=${encodeURIComponent(next)}`); }
+  }
+  if (action === "callback") {
+    let flow: { state?: string; verifier?: string; next?: string } = {};
+    try {
+      const value: unknown = JSON.parse(jar.get(flowCookie)?.value || "{}");
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const parsed = value as Record<string, unknown>;
+        if (typeof parsed.state === "string" && /^[A-Za-z0-9_-]{43}$/.test(parsed.state) &&
+            typeof parsed.verifier === "string" && /^[A-Za-z0-9_-]{43}$/.test(parsed.verifier)) {
+          flow = { state: parsed.state, verifier: parsed.verifier, next: typeof parsed.next === "string" ? parsed.next : undefined };
+        }
+      }
+    } catch {}
+    jar.delete(flowCookie);
+    const next = safeDestination(flow.next);
+    const fail = () => redirect(request, `/login?error=google&next=${encodeURIComponent(next)}`);
+    const state = url.searchParams.get("state") || "";
+    if (!flow.state || !flow.verifier || !state || Buffer.byteLength(state) !== Buffer.byteLength(flow.state) ||
+        !timingSafeEqual(Buffer.from(state), Buffer.from(flow.state)) || url.searchParams.has("error") || !url.searchParams.get("code")) return fail();
+    try {
+      const response = await backend("google", { code: url.searchParams.get("code"), verifier: flow.verifier });
+      if (!response.ok) return fail();
+      const session = await response.json();
+      if (typeof session.refreshToken !== "string" || !session.refreshToken || session.refreshToken.length > 4096) return fail();
+      jar.set(refreshCookie, session.refreshToken, { ...cookieOptions, maxAge: 604800 });
+      jar.delete("moa-refresh-token"); jar.delete("moa-user-id");
+      return redirect(request, next);
+    } catch { return fail(); }
+  }
+  if (action !== "session") return json({ message: "지원하지 않는 요청입니다." }, 404);
+  const refreshToken = jar.get(refreshCookie)?.value;
+  if (!refreshToken) return json(signedOut);
+  try {
+    const response = await backend("session", { refreshToken });
+    if (response.status === 401) { jar.delete(refreshCookie); return json(signedOut); }
+    if (!response.ok) throw new Error();
+    const session = await response.json();
+    if (!session.authenticated || typeof session.userId !== "string") throw new Error();
+    return json({ authenticated: true, userId: session.userId });
+  } catch { return json({ message: "로그인 상태를 확인하지 못했습니다." }, 503); }
 }
 
 export async function POST(request: Request, context: RouteContext<"/api/auth/[action]">) {
   const { action } = await context.params;
-  if (!["login", "signup", "logout"].includes(action)) {
-    return json({ message: "지원하지 않는 요청입니다." }, 404);
-  }
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!["logout", "token"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
+  // Every browser mutation must originate from this app, including token issuance.
+  if (request.headers.get("origin") !== new URL(request.url).origin || request.headers.get("sec-fetch-site") === "cross-site")
     return json({ message: "허용되지 않은 요청입니다." }, 403);
-  }
-
   const jar = await cookies();
-  let payload: Record<string, string>;
-  if (action === "logout") {
-    const refreshToken = jar.get(refreshCookie)?.value;
-    if (!refreshToken) {
-      jar.delete(refreshCookie);
-      jar.delete(userCookie);
-      return json(signedOut);
-    }
-    payload = { refreshToken };
-  } else {
-    const body = object(await request.json().catch(() => null));
-    if (typeof body.id !== "string" || !body.id.trim() || typeof body.password !== "string" || !body.password) {
-      return json({ message: "아이디와 비밀번호를 입력해 주세요." }, 400);
-    }
-    payload = { id: body.id.trim(), password: body.password };
-  }
-
-  let response: Response;
+  const refreshToken = jar.get(refreshCookie)?.value;
+  if (!refreshToken) return action === "logout" ? json(signedOut) : json({ message: "로그인이 필요합니다." }, 401);
   try {
-    const baseUrl = (process.env.AUTH_API_URL || "https://api.perabel.xyz").replace(/\/$/, "");
-    response = await fetch(`${baseUrl}/auth/${action}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
-    return json({ message: "인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, 502);
-  }
-
-  const body = object(await response.json().catch(() => null));
-  // An already expired/revoked refresh token also completes local logout.
-  if (action === "logout" && (response.ok || response.status === 401)) {
-    jar.delete(refreshCookie);
-    jar.delete(userCookie);
-    return json(signedOut);
-  }
-  if (!response.ok) {
-    const message = typeof body.message === "string" ? body.message : Array.isArray(body.message) ? body.message.filter((item) => typeof item === "string").join(" ") : null;
-    return json({ message: message || (response.status === 401 ? "아이디 또는 비밀번호를 확인해 주세요." : "요청을 처리하지 못했습니다. 다시 시도해 주세요.") }, response.status);
-  }
-
-  // Signup always requires a separate login, even when the API returns tokens.
-  if (action === "signup") return json(signedOut);
-
-  // Support both a direct token response and a { data: ... } envelope.
-  const tokens = typeof body.refreshToken === "string" ? body : object(body.data);
-  const refreshToken = tokens.refreshToken;
-  if (typeof refreshToken !== "string" || !refreshToken.trim()) {
-    return json({ message: "로그인 응답에 refresh 토큰이 없습니다. 다시 시도해 주세요." }, 502);
-  }
-  jar.set(refreshCookie, refreshToken, cookieOptions);
-  jar.set(userCookie, payload.id, cookieOptions);
-  return json({ authenticated: true, userId: payload.id });
+    const response = await backend(action === "token" ? "accessToken" : "logout", { refreshToken });
+    if (response.status === 401 || (action === "logout" && response.ok)) {
+      jar.delete(refreshCookie);
+      jar.delete("moa-refresh-token"); jar.delete("moa-user-id");
+      return action === "logout" ? json(signedOut) : json({ message: "다시 로그인해 주세요." }, 401);
+    }
+    if (!response.ok) throw new Error();
+    const tokens = await response.json();
+    if (typeof tokens.accessToken !== "string" || typeof tokens.expiresIn !== "number") throw new Error();
+    return json({ accessToken: tokens.accessToken, expiresIn: tokens.expiresIn });
+  } catch { return json({ message: "인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, 502); }
 }
