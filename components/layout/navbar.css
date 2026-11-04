@@ -1,17 +1,17 @@
 .perabel-navbar {
   width: 100%;
   background: var(--neu-surface);
-  border-bottom: 1px solid #d8e0e7;
-  box-shadow: 0 1px 0 var(--neu-light);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
 }
 .perabel-navbar-inner {
   display: flex;
   align-items: center;
   gap: 40px;
   width: min(100%, 1124px);
-  min-height: 94px;
+  min-height: 72px;
   margin: auto;
-  padding: 20px 32px;
+  padding: 14px 32px;
 }
 .perabel-navbar-inner > .brand {
   flex-shrink: 0;
@@ -36,7 +36,7 @@
   gap: 9px;
   min-height: 44px;
   padding: 12px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--perabel-muted);
   font-size: 13px;
   font-weight: 600;
@@ -48,14 +48,12 @@
 }
 .perabel-menu-link:hover {
   color: var(--perabel-blue);
-  background: #e4eaf0;
+  background: var(--surface-subtle);
 }
 .perabel-menu-link[aria-current="page"] {
-  color: var(--perabel-blue);
-  background: var(--neu-surface);
-  box-shadow:
-    inset 3px 3px 6px var(--neu-shadow),
-    inset -3px -3px 6px var(--neu-light);
+  color: var(--action);
+  background: var(--action-soft);
+  box-shadow: none;
 }
 .perabel-menu-link:focus-visible {
   outline: 2px solid var(--perabel-blue);

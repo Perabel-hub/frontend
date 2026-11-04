@@ -46,8 +46,8 @@
   padding: 7px 12px;
   margin-top: 27px;
   border-radius: 20px;
-  background: #e7eee9;
-  color: #37734c;
+  background: var(--success-soft);
+  color: var(--success);
   font-size: 12px;
 }
 
@@ -74,10 +74,9 @@
   align-items: center;
   gap: 16px;
   padding: 22px;
-  border-radius: 16px;
-  box-shadow:
-    6px 6px 14px var(--neu-shadow),
-    -6px -6px 14px var(--neu-light);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 .game-card-link > svg {
   flex-shrink: 0;
@@ -101,7 +100,8 @@
   word-break: keep-all;
 }
 .game-card-link:hover {
-  background: #e6ecf1;
+  background: var(--surface-subtle);
+  border-color: var(--line-strong);
 }
 
 @media (max-width: 760px) {

@@ -50,9 +50,9 @@
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  border-radius: 25px;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 8px;
   padding: 12px 28px;
   font-size: 13px;
   font-weight: 650;
@@ -69,27 +69,27 @@
 }
 
 .primary-button:hover:not(:disabled) {
-  background: #3f61cd;
-  transform: translateY(-2px);
+  background: var(--action-hover);
+  transform: none;
 }
 
 .primary-button:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: none;
 }
 
 .primary-button:disabled {
   opacity: 0.65;
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 .secondary-button {
   background: var(--neu-surface);
-  border: 1px solid #d1d9e6;
+  border: 1px solid var(--line);
   color: var(--perabel-ink);
 }
 
 .secondary-button:hover {
-  background: #e3e9ef;
+  background: var(--surface-muted);
 }
 
 a:focus-visible,
@@ -103,7 +103,7 @@ button:focus-visible {
   align-items: center;
   gap: 9px;
   font-size: 13px;
-  color: #5f6979;
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 10px;
 }
@@ -114,7 +114,7 @@ button:focus-visible {
 
 .text-button:disabled {
   opacity: 0.65;
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

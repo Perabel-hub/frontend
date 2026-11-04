@@ -49,7 +49,7 @@
 }
 
 :root {
-  --background: var(--neu-surface);
+  --background: #ffffff;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -129,14 +129,33 @@
   }
 }
 
-/* Shared Perabel design tokens. */
+/* Shared white theme. Status and game-piece colors remain semantic. */
 :root {
-  --perabel-ink: #181818;
-  --perabel-blue: #4b70e2;
-  --perabel-muted: #69737c;
-  --neu-surface: #ecf0f3;
-  --neu-shadow: #d1d9e6;
-  --neu-light: #f9f9f9;
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-subtle: #fafafa;
+  --surface-muted: #f4f4f5;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --text: #202124;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --action: #2563eb;
+  --action-hover: #1d4ed8;
+  --action-soft: #eff6ff;
+  --success: #18794e;
+  --success-soft: #f0fdf4;
+  --danger: #b42318;
+  --danger-soft: #fff5f5;
+  --overlay: #18181b55;
+  --floating-shadow: 0 8px 28px #18181b14;
+  --perabel-ink: var(--text);
+  --perabel-blue: var(--action);
+  --perabel-muted: var(--text-muted);
+  /* Compatibility tokens for existing surfaces. */
+  --neu-surface: var(--surface);
+  --neu-shadow: transparent;
+  --neu-light: var(--surface);
 }
 
 /* Paint the document canvas too, including the area exposed by overscroll. */

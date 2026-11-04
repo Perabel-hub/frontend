@@ -1,26 +1,27 @@
-/* Casual palette shared by finder, room, games and dialogs. */
+/* White surfaces and restrained accents shared by all game screens. */
 .main-shell {
-  --game-bg: #f6f3fb;
-  --game-panel: #fff;
-  --game-raised: #f0ecfa;
-  --game-line: #e3dced;
-  --game-text: #423655;
-  --game-muted: #887b99;
-  --game-accent: #c8b7f4;
-  --primary: #8c70c8;
+  --game-bg: var(--surface);
+  --game-panel: var(--surface);
+  --game-raised: var(--surface-subtle);
+  --game-line: var(--line);
+  --game-text: var(--text);
+  --game-muted: var(--text-muted);
+  --game-accent: var(--action);
+  --primary: var(--action);
   --primary-foreground: #fff;
-  --background: #fff;
-  --foreground: #423655;
-  --border: #e3dced;
-  --muted: #f1ebfa;
-  --muted-foreground: #887b99;
-  --secondary: #eee7fc;
-  --secondary-foreground: #654d91;
-  --ring: #ac91de;
-  --destructive: #c7627e;
-  background: var(--game-bg);
-  color: var(--game-text);
+  --background: var(--surface);
+  --foreground: var(--text);
+  --border: var(--line);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text-secondary);
+  --ring: var(--action);
+  --destructive: var(--danger);
+  background: var(--surface);
+  color: var(--text);
 }
+
 .activity-shell {
   flex: 1;
   min-width: 0;
@@ -30,9 +31,7 @@
 .pb-page.arena-room,
 .pb-page.pb-lobby-page {
   color: var(--game-text);
-  background:
-    radial-gradient(ellipse at 0 0, #fce4d885, transparent 45%),
-    radial-gradient(ellipse at 100% 10%, #e0dafc99, transparent 50%), #f6f3fb;
+  background: var(--surface);
 }
 .pb-page
   :is(
@@ -44,12 +43,10 @@
     .pb-code-form
   ),
 .arena-panel {
-  background: #ffffffed;
+  background: var(--surface);
   border: 1px solid var(--game-line);
-  border-radius: 24px;
-  box-shadow:
-    0 5px 0 #e9e2f1,
-    0 14px 40px #84719b0a;
+  border-radius: 10px;
+  box-shadow: none;
   color: var(--game-text);
 }
 .pb-page :is(h1, h2, h3, .pb-scoreboard strong, .pb-brand, .arena-wordmark) {
@@ -82,36 +79,36 @@
   color: var(--game-muted);
 }
 .pb-page .pb-brand span {
-  color: #a58bd7;
+  color: var(--text-muted);
 }
 .pb-page .pb-finder-heading > span {
-  color: #887b99;
-  background: #eae2f7;
+  color: var(--text-muted);
+  background: var(--line);
   padding: 8px 16px;
   border-radius: 30px;
   font-weight: 700;
 }
 .pb-page :is(.primary-button, .arena-start-button) {
-  background: #c8b7f4;
-  color: #493765;
-  border: 1px solid #b49bdd;
-  border-radius: 16px;
-  box-shadow: 0 4px 0 #ac91d3;
+  background: var(--action);
+  color: #fff;
+  border: 1px solid var(--action);
+  border-radius: 10px;
+  box-shadow: none;
   font-weight: 750;
 }
 .pb-page :is(.secondary-button, .pb-tool, .pb-settings-button, .pb-icon-button),
 .pb-page .pb-search {
-  background: #f6f2fc;
-  border: 1px solid #e0d6ee;
-  color: #6b5884;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  color: var(--text);
   box-shadow: none;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 .pb-page :is(.text-button, .pb-join) {
-  color: #8461ba;
+  color: var(--text-muted);
 }
 .pb-page .pb-join {
-  border-color: #e6ddf0;
+  border-color: var(--line);
 }
 .pb-page
   :is(
@@ -119,108 +116,108 @@
     select
   ),
 .pb-page .pb-settings-dialog input {
-  background: #faf8fe;
-  border: 1px solid #ded3ec;
-  color: #4d3e60;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
   color-scheme: light;
   border-radius: 12px;
 }
 .pb-page input::placeholder {
-  color: #a398b2;
+  color: var(--text-muted);
 }
 .pb-page :is(button, a, input, select, summary):focus-visible {
-  outline: 3px solid #bfa7e8;
+  outline: 2px solid var(--action);
   outline-offset: 3px;
 }
 .pb-page :is(input[type="range"], input[type="checkbox"]) {
-  accent-color: #a28aca;
+  accent-color: var(--action);
 }
 .pb-page .pb-badge {
-  background: #eee7fa;
-  color: #80689d;
-  border-color: #e5d9f2;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border-color: var(--line);
 }
 .pb-page .pb-badge-green {
-  background: #dcf2e8;
-  color: #588271;
+  background: var(--success-soft);
+  color: var(--success);
 }
 .pb-page :is(.pb-count, .pb-rank, .pb-round-badge) {
-  background: #ece5f9;
-  color: #80689d;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
   border-radius: 12px;
 }
 .pb-page .pb-compact-word,
 .pb-page .pb-compact-timer {
-  color: #8b6bb8;
+  color: var(--text-muted);
 }
 .pb-page .pb-timer-urgent {
-  color: #c4627f;
-  background: #ffe6ec;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 .pb-page .pb-scoreboard li {
-  border-color: #eee8f4;
+  border-color: var(--surface-subtle);
 }
 .pb-page .pb-score-drawer {
-  background: #eee9fb;
+  background: var(--surface-subtle);
   border-radius: 12px;
 }
 .pb-page .pb-guesses p > span {
-  background: #f0eafa;
-  color: #5e4b74;
+  background: var(--surface-subtle);
+  color: var(--text);
 }
 .pb-page .pb-guesses .pb-correct > span {
-  background: #dff3e9;
-  color: #527e69;
+  background: var(--success-soft);
+  color: var(--success);
 }
 .pb-page .pb-tool-selected {
-  background: #e5dcf7;
-  border-color: #b399db;
-  color: #7956a5;
+  background: var(--line);
+  border-color: var(--text-muted);
+  color: var(--text-muted);
 }
 .pb-page .pb-alert {
-  background: #ffe9ee;
-  color: #a85670;
-  border: 1px solid #f0c6d3;
-  border-radius: 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+  border-radius: 10px;
 }
 .pb-page .pb-word-overlay {
-  background: #f6f1fbcf;
+  background: var(--surface-subtle);
   backdrop-filter: blur(6px);
-  color: #5e4b74;
+  color: var(--text);
 }
 .pb-page .pb-word-overlay form {
-  background: #fff;
-  border-color: #e2d6ee;
-  box-shadow: 0 20px 70px #76579c18;
-  border-radius: 24px;
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+  border-radius: 10px;
 }
 .pb-create-dialog,
 .pb-settings-dialog,
 .pb-page .pb-settings-dialog {
-  background: #fff;
-  color: #5e4b74;
-  border: 1px solid #ded2ec;
-  border-radius: 24px;
-  box-shadow: 0 30px 100px #79638e33;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
   color-scheme: light;
 }
 .pb-page .pb-create-form :is(h2, label),
 .pb-page .pb-settings-dialog h2 {
-  color: #544066;
+  color: var(--text);
 }
 .pb-page :is(.pb-create-form > p, .pb-form-hint, .pb-settings-dialog p) {
-  color: #9384a2;
+  color: var(--text-muted);
 }
 .pb-create-dialog::backdrop,
 .pb-settings-dialog::backdrop {
-  background: #74618555;
+  background: var(--overlay);
   backdrop-filter: blur(8px);
 }
 .pb-page .pb-board {
-  border: 2px solid #e1d7ee;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 4px 0 #e6ddf0;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: none;
 }
 .pb-board > .konvajs-content {
   position: absolute !important;
@@ -238,138 +235,136 @@
   touch-action: none;
 }
 .pb-page .pb-gomoku-info .pb-active-player {
-  background: #ede5fb;
-  border-color: #b69bdc;
-  color: #755a99;
+  background: var(--surface-subtle);
+  border-color: var(--text-muted);
+  color: var(--text-muted);
 }
 .pb-page .pb-gomoku-board {
-  border-radius: 18px;
-  box-shadow:
-    0 7px 0 #cbb38d,
-    0 20px 40px #9b856d20;
+  border-radius: 10px;
+  box-shadow: none;
 }
 .arena-invite button {
-  background: #fff;
-  border-color: #e1d7ee;
-  color: #6f568d;
-  border-radius: 16px;
-  box-shadow: 0 3px 0 #e7dff1;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+  border-radius: 10px;
+  box-shadow: none;
 }
 .arena-invite button > span {
-  color: #a093b0;
+  color: var(--text-muted);
 }
 .arena-invite > [role="status"] {
-  color: #65947b;
+  color: var(--success);
 }
 .arena-game-list > button {
-  background: #f8f5fd;
-  border: 2px solid #e7dff1;
-  color: #8c7b9e;
-  border-radius: 20px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--line);
+  color: var(--text-muted);
+  border-radius: 10px;
   position: relative;
 }
 .arena-game-list > button[aria-pressed="true"] {
-  background: #eee5ff;
-  border-color: #b39bdf;
-  color: #75559e;
-  box-shadow: 0 4px 0 #c8b4e7;
+  background: var(--surface-subtle);
+  border-color: var(--text-muted);
+  color: var(--text-muted);
+  box-shadow: none;
 }
 .arena-game-list > button:nth-child(2)[aria-pressed="true"] {
-  background: #e5f3ec;
-  border-color: #9cccb6;
-  color: #537c6c;
-  box-shadow: 0 4px 0 #b6d9c7;
+  background: var(--surface-subtle);
+  border-color: var(--text-muted);
+  color: var(--text-muted);
+  box-shadow: none;
 }
 .arena-game-list > button svg {
-  background: #fff9;
+  background: var(--surface);
   border-radius: 12px;
   padding: 7px;
   box-sizing: content-box;
 }
 .arena-exit {
-  background: #fff6f0;
-  border-color: #f0d9ce;
-  color: #ac7e6b;
-  border-radius: 14px;
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--text-muted);
+  border-radius: 10px;
 }
 .arena-exit:hover {
-  background: #ffece2;
+  background: var(--surface-subtle);
 }
 .arena-role {
-  background: #eee5fc;
-  color: #8263ac;
-  border-color: #d8c8eb;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border-color: var(--line);
 }
 .arena-member,
 .arena-spectators .arena-member {
-  background: #fff;
-  border: 1px solid #e4dced;
-  border-radius: 18px;
-  box-shadow: 0 3px 0 #eee8f5;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
   overflow: visible;
 }
 .arena-avatar,
 .arena-spectators .arena-avatar {
-  background: #eee4ff;
+  background: var(--surface-subtle);
   border: 0;
-  border-radius: 16px;
-  color: #9372c1;
+  border-radius: 10px;
+  color: var(--text-muted);
 }
 .arena-avatar.palette-avatar-1 {
-  background: #ffead9;
-  color: #ba8e6d;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
 }
 .arena-avatar.palette-avatar-2 {
-  background: #dff2e7;
-  color: #6c9e85;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
 }
 .arena-avatar.palette-avatar-3 {
-  background: #fce2ea;
-  color: #bb8195;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
 }
 .arena-member-menu summary {
-  color: #a995bd;
+  color: var(--text-muted);
 }
 .arena-member-menu > div {
-  background: #fff;
-  border-color: #e0d5ed;
-  box-shadow: 0 10px 35px #8d73a82b;
-  border-radius: 16px;
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+  border-radius: 10px;
 }
 .arena-member-menu button {
-  color: #79628d;
+  color: var(--text-muted);
 }
 .arena-member-menu button:hover {
-  background: #f4effb;
+  background: var(--surface-subtle);
 }
 .arena-member-menu .arena-danger {
-  color: #bd738c;
+  color: var(--danger);
 }
 .arena-settings > div,
 .arena-spectators-title {
-  border-color: #e8e0f2;
+  border-color: var(--line);
 }
 .arena-vacant {
-  color: #aa9ab9;
-  border-color: #e3d7ef;
+  color: var(--text-muted);
+  border-color: var(--line);
 }
 .arena-live-menu > div {
-  background: #fff;
-  color: #5e4b74;
-  border-color: #dfd4ec;
-  border-radius: 24px;
-  box-shadow: 0 20px 60px #8b729d33;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: none;
 }
 .drag-hint {
   display: flex;
   gap: 6px;
   align-items: center;
-  color: #a392b3;
+  color: var(--text-muted);
   font-size: 11px;
   margin: -8px 0 16px;
 }
 .member-grip {
-  color: #b6a8c6;
+  color: var(--text-muted);
   cursor: grab;
   padding: 6px;
   margin-left: -10px;
@@ -381,22 +376,22 @@
 .role-zone {
   padding: 12px;
   border: 2px dashed transparent;
-  border-radius: 22px;
+  border-radius: 10px;
   min-height: 100px;
-  background: #f8f5fd80;
+  background: var(--surface-muted);
 }
 .role-zone-players {
-  border-color: #e5daf4;
+  border-color: var(--line);
 }
 .role-zone-spectators {
-  border-color: #dfecdf;
-  background: #f3f9f580;
+  border-color: var(--surface-subtle);
+  background: var(--surface-muted);
 }
 .role-drop-placeholder {
   padding: 18px;
   text-align: center;
   font-size: 12px;
-  color: #b3a3c2;
+  color: var(--text-muted);
   border-radius: 12px;
   margin-top: 8px;
 }
@@ -409,16 +404,14 @@
 }
 @media (hover: hover) {
   .pb-page button:not(:disabled):hover {
-    filter: brightness(1.025);
+    filter: none;
   }
   .pb-room-card:hover {
-    border-color: #c3acdf;
-    box-shadow:
-      0 5px 0 #dfd0ef,
-      0 16px 40px #b4a1c51a;
+    border-color: var(--text-muted);
+    box-shadow: none;
   }
   .arena-member:hover {
-    border-color: #cdbce1;
+    border-color: var(--text-muted);
   }
 }
 @keyframes casual-enter {
@@ -503,7 +496,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #9275b5;
+  color: var(--text-muted);
 }
 .room-chat header h2 {
   font-size: 17px;
@@ -532,7 +525,7 @@
   color: var(--game-muted);
 }
 .room-chat-message p {
-  background: #f1ecf8;
+  background: var(--surface-subtle);
   padding: 9px 13px;
   border-radius: 4px 14px 14px;
   font-size: 13px;
@@ -545,7 +538,7 @@
   align-items: flex-end;
 }
 .room-chat-message.is-mine p {
-  background: #e6f3ec;
+  background: var(--surface-subtle);
   border-radius: 14px 4px 14px 14px;
 }
 .room-chat form {
@@ -566,7 +559,7 @@
 }
 .room-chat-error {
   font-size: 12px;
-  color: #b65f7b;
+  color: var(--danger);
   margin-top: 8px;
 }
 .pb-lobby-page #pb-lobby-title {
@@ -637,9 +630,9 @@
   align-items: center;
   gap: 14px;
   padding: 24px;
-  background: #e3f1e9;
-  border-radius: 24px;
-  color: #567c69;
+  background: var(--surface-subtle);
+  border-radius: 10px;
+  color: var(--text-muted);
 }
 .poker-pot strong {
   font-size: 32px;
@@ -654,13 +647,13 @@
 }
 .poker-seat {
   padding: 20px;
-  border: 2px solid #e5daef;
-  border-radius: 22px;
-  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 }
 .poker-seat.is-turn {
-  border-color: #a58acc;
-  box-shadow: 0 0 0 4px #c8b7f433;
+  border-color: var(--text-muted);
+  box-shadow: none;
 }
 .poker-seat.is-folded {
   opacity: 0.55;
@@ -674,7 +667,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #9a7b43;
+  color: var(--text-muted);
 }
 .poker-cards {
   display: flex;
@@ -684,22 +677,22 @@
 .poker-card {
   width: 44px;
   height: 65px;
-  border: 1px solid #dfd4e9;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fffcf7;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #4d425d;
-  box-shadow: 0 3px 0 #eee7f3;
+  color: var(--text);
+  box-shadow: none;
 }
 .poker-card.card-red {
-  color: #cb7087;
+  color: var(--danger);
 }
 .poker-card.card-back {
-  background: repeating-linear-gradient(45deg, #c9b7e4 0 5px, #d9ccec 5px 10px);
-  color: #fff;
+  background: var(--surface-muted);
+  color: var(--surface);
 }
 .poker-game footer {
   display: flex;
@@ -708,11 +701,59 @@
   align-items: center;
   gap: 12px;
   padding: 20px;
-  background: #fff;
-  border-radius: 20px;
+  background: var(--surface);
+  border-radius: 10px;
 }
 .poker-rule {
   text-align: center;
   font-size: 11px;
-  color: #92829f;
+  color: var(--text-muted);
+}
+
+/* State is communicated with a small accent rather than a colored surface everywhere. */
+.pb-page :is(.primary-button, .arena-start-button):hover:not(:disabled) {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+  color: #fff;
+  transform: none;
+}
+.arena-game-list > button[aria-pressed="true"],
+.arena-game-list > button:nth-child(2)[aria-pressed="true"],
+.pb-page .pb-tool-selected,
+.pb-page .pb-gomoku-info .pb-active-player {
+  background: var(--action-soft);
+  border-color: var(--action);
+  color: var(--action-hover);
+  box-shadow: none;
+}
+.pb-page :is(.pb-panel, .pb-room-card, .pb-scoreboard, .pb-guess-panel),
+.arena-panel {
+  border-radius: 10px;
+}
+.pb-page .pb-room-card:hover {
+  border-color: var(--line-strong);
+}
+.arena-live-menu > div,
+.arena-member-menu > div,
+.pb-create-dialog,
+.pb-settings-dialog,
+.pb-page .pb-settings-dialog {
+  box-shadow: var(--floating-shadow);
+}
+.pb-page .pb-board {
+  border-width: 1px;
+  border-radius: 8px;
+}
+.pb-create-dialog::backdrop,
+.pb-settings-dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: none;
+}
+.pb-page .pb-score-drawer .pb-rank {
+  background: var(--player-color);
+  color: #fff;
+}
+.poker-card.card-back {
+  background: var(--action);
+  color: #fff;
 }

@@ -41,7 +41,7 @@ function MemberCard({
       whileDrag={{
         scale: 1.04,
         zIndex: 40,
-        boxShadow: "0 16px 35px #70638a40",
+        boxShadow: "0 8px 24px #18181b1a",
       }}
       onDragEnd={(_, info) => onDrop(id, info)}
     >
