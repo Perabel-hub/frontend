@@ -15,7 +15,7 @@ const source = ts.transpileModule(
 const redirectExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/redirect.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: redirectExports });
 
-function setup({ status = 200, body = {}, initialCookies = {}, networkError = false } = {}) {
+function setup({ status = 200, body = {}, initialCookies = {}, networkError = false, requestBase = "https://app.example.test", appOrigin } = {}) {
   const values = new Map(Object.entries(initialCookies));
   const writes = [];
   const requests = [];
@@ -34,7 +34,7 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
       if (name === "next/server") return nextServer;
       throw new Error(`Unexpected route dependency: ${name}`);
     },
-    process: { env: { NODE_ENV: "production", AUTH_API_URL: "https://api.example.test/" } },
+    process: { env: { NODE_ENV: "production", AUTH_API_URL: "https://api.example.test/", APP_ORIGIN: appOrigin } },
     URL, Buffer,
     AbortSignal,
     fetch: async (url, options) => {
@@ -46,12 +46,12 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
   return {
     values, writes, requests,
     post: (action, payload = {}, origin = "https://app.example.test") => exports.POST(
-      new Request(`https://app.example.test/api/auth/${action}`, {
+      new Request(`${requestBase}/api/auth/${action}`, {
         method: "POST", headers: { origin, "Content-Type": "application/json" }, body: JSON.stringify(payload),
       }),
       { params: Promise.resolve({ action }) },
     ),
-    get: (action, query = "") => exports.GET(new Request(`https://app.example.test/api/auth/${action}${query}`), { params: Promise.resolve({ action }) }),
+    get: (action, query = "") => exports.GET(new Request(`${requestBase}/api/auth/${action}${query}`), { params: Promise.resolve({ action }) }),
     session: () => exports.GET(new Request("https://app.example.test/api/auth/session"), {
       params: Promise.resolve({ action: "session" }),
     }),
@@ -80,7 +80,7 @@ test("Google start stores the flow HttpOnly and allows only Google redirects", a
 test("callback exchanges only a state-bound code and stores the session without exposing tokens", async () => {
   const h = setup({ body: { refreshToken }, initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
   const response = await h.get("callback", `?state=${flow.state}&code=google-code`);
-  assert.equal(response.headers.get("location"), "https://app.example.test/rooms/ABC123/game");
+  assert.equal(response.headers.get("location"), "/rooms/ABC123/game");
   assert.deepEqual(h.requests[0].body, { code: "google-code", verifier: flow.verifier });
   assert.equal(h.values.get("perabel-session"), refreshToken);
   assert.equal(h.values.has("perabel-oauth"), false);
@@ -160,8 +160,25 @@ test("destinations allow rooms and reject external URLs and encoded redirect tri
 test("callback cancellation preserves the room destination for a retry", async () => {
   const h = setup({ initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
   const response = await h.get("callback", `?state=${flow.state}&error=access_denied`);
-  const url = new URL(response.headers.get("location"));
+  const url = new URL(response.headers.get("location"), "https://app.example.test");
   assert.equal(url.pathname, "/login");
   assert.equal(url.searchParams.get("next"), flow.next);
   assert.equal(h.requests.length, 0);
+});
+
+
+test("proxy-internal bind addresses never appear in login or callback redirects", async () => {
+  const unavailable = setup({ requestBase: "https://0.0.0.0:3000", status: 502 });
+  const response = await unavailable.get("google", "?next=/rooms/ABC123");
+  assert.equal(response.headers.get("location"), "/login?error=unavailable&next=%2Frooms%2FABC123");
+  const success = setup({ requestBase: "https://0.0.0.0:3000", body: { refreshToken }, initialCookies: { "perabel-oauth": JSON.stringify(flow) } });
+  assert.equal((await success.get("callback", `?state=${flow.state}&code=code`)).headers.get("location"), flow.next);
+});
+
+test("configured public origin validates token requests behind a proxy without trusting forwarded headers", async () => {
+  const h = setup({ requestBase: "http://0.0.0.0:3000", appOrigin: "https://app.example.test", initialCookies: { "perabel-session": refreshToken }, body: { accessToken: "short-lived", expiresIn: 900 } });
+  assert.equal((await h.post("token")).status, 200);
+  assert.equal((await h.post("token", {}, "https://evil.test")).status, 403);
+  assert.equal((await h.post("logout", {}, "http://0.0.0.0:3000")).status, 403);
+  assert.equal(h.requests.length, 1);
 });

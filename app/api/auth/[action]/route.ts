@@ -10,6 +10,11 @@ const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "produc
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers }); }
 function redirect(request: Request, path: string) {
+  // Relative Location keeps the browser's public origin behind a reverse proxy.
+  // request.url can contain the standalone server's internal bind address.
+  if (path.startsWith("/") && !path.startsWith("//")) {
+    return new NextResponse(null, { status: 303, headers: { ...headers, Location: path } });
+  }
   return NextResponse.redirect(new URL(path, request.url), { status: 303, headers });
 }
 async function backend(action: string, body: unknown) {
@@ -81,7 +86,8 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
   const { action } = await context.params;
   if (!["logout", "token"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
   // Every browser mutation must originate from this app, including token issuance.
-  if (request.headers.get("origin") !== new URL(request.url).origin || request.headers.get("sec-fetch-site") === "cross-site")
+  const expectedOrigin = new URL(process.env.APP_ORIGIN || request.url).origin;
+  if (request.headers.get("origin") !== expectedOrigin || request.headers.get("sec-fetch-site") === "cross-site")
     return json({ message: "허용되지 않은 요청입니다." }, 403);
   const jar = await cookies();
   const refreshToken = jar.get(refreshCookie)?.value;

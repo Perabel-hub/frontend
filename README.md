@@ -126,3 +126,26 @@ access·refresh 토큰의 해시와 만료 시각은 `backend`의 MongoDB에 저
 대기방은 게임 선택 / 참가·관전 / 현재 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 오목은 참가자 2명, 초과 인원은 관전으로 전환됩니다. 역할 변경은 대기방에서 가능하며 진행 중 입장은 관전입니다. 프런트엔드와 게임 서버를 함께 업데이트해야 합니다.
 
 디자인은 Tailwind CSS + shadcn/ui(Button) + Lucide React로 구성하며 Motion으로 화면·카드·드래그 반응을 처리합니다. React Konva는 그림 표시 레이어를 담당하고 기존 래스터 연산은 채우기·지우개와 서버 동기화에 유지합니다. 방 목록은 Socket.IO 구독으로 자동 갱신되고 재연결 시 목록을 다시 가져옵니다. 방장은 대기방에서 참가자 카드의 손잡이를 참가·관전 영역으로 드래그하거나 카드 메뉴로 역할을 변경할 수 있습니다.
+
+
+### Google 로그인 버튼이 `error=unavailable`로 돌아오는 경우
+
+이 오류는 Google 인증 이전에 frontend가 backend의 `POST /auth/google/start`에서 정상적인 로그인 URL을 받지 못한 경우입니다. backend에 접속할 수 있는지, 최신 Google 인증 API가 배포됐는지, Google 환경변수가 실행 중인 컨테이너에 전달됐는지 확인합니다. backend가 502를 반환하면 먼저 backend 컨테이너와 앞단 프록시를 복구해야 합니다.
+
+운영 frontend 환경:
+
+```dotenv
+APP_ORIGIN=https://front.perabel.xyz
+AUTH_API_URL=https://api.perabel.xyz
+```
+
+운영 backend에는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`과 `GOOGLE_REDIRECT_URI=https://front.perabel.xyz/api/auth/callback`을 설정하고 Google Console의 웹 OAuth 클라이언트에도 정확히 같은 승인된 리디렉션 URI를 등록합니다. OAuth 동의 화면이 테스트 상태라면 사용할 계정을 테스트 사용자로 추가합니다. 비밀키는 backend에만 보관합니다.
+
+`APP_ORIGIN`은 프록시 뒤에서 토큰 발급·로그아웃 요청의 실제 출처를 검사하는 공개 frontend 주소입니다. 내부 페이지 이동은 상대 경로로 응답하여 `HOSTNAME=0.0.0.0` 같은 서버 바인드 주소가 브라우저 주소에 노출되지 않도록 합니다. 환경변수 변경은 컨테이너 재생성이 필요합니다.
+
+```bash
+# frontend 디렉터리; .env.docker를 사용하는 경우
+docker compose --env-file .env.docker up --build -d frontend
+# backend 디렉터리
+docker compose up --build -d backend
+```
