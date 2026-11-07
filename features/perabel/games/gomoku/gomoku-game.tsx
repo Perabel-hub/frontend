@@ -1,7 +1,7 @@
 "use client";
 
-import { useGameClient } from "./room-provider";
-import type { GameRoom, GomokuState } from "./types";
+import { useGameClient } from "../../shared/room-provider";
+import type { GameRoom, GomokuState } from "../../shared/types";
 
 export function GomokuGame({
   room,

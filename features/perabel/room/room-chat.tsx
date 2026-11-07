@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "./room-provider";
-import { roomMembers, type GameRoom } from "./types";
+import { useGameClient } from "../shared/room-provider";
+import { roomMembers, type GameRoom } from "../shared/types";
 
 export function RoomChat({ room }: { room: GameRoom }) {
   const { client, viewerId, status } = useGameClient();

@@ -17,8 +17,8 @@ function load(file, globals = {}, dependencies = {}) {
   });
   return exports;
 }
-const types = load("../features/perabel/types.ts");
-const clientModule = load("../features/perabel/room-socket.ts", {
+const types = load("../features/perabel/shared/types.ts");
+const clientModule = load("../features/perabel/shared/room-socket.ts", {
   process: { env: {} },
 }, { "./types": types, "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } } });
 const room = (change = {}) => ({
@@ -267,7 +267,7 @@ test("drawing batches strokes and metadata updates preserve the current canvas",
 });
 
 test("region fill respects boundaries, canvas edges and no-op colors", () => {
-  const { floodFill } = load("../features/perabel/canvas-paint.ts");
+  const { floodFill } = load("../features/perabel/games/drawing/canvas-paint.ts");
   const data = new Uint8ClampedArray(5 * 5 * 4).fill(255);
   for (let y = 0; y < 5; y++) { const i = (y * 5 + 2) * 4; data[i] = data[i + 1] = data[i + 2] = 0; }
   let writes = 0;

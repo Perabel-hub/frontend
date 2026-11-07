@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Coins, Spade } from "lucide-react";
-import { useGameClient } from "./room-provider";
-import type { GameRoom, PokerView } from "./types";
+import { useGameClient } from "../../shared/room-provider";
+import type { GameRoom, PokerView } from "../../shared/types";
 const suits = ["♣", "♦", "♥", "♠"];
 const ranks = [
   "2",

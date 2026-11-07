@@ -19,7 +19,7 @@ function harness({ status = 200 } = {}) {
     disconnect() { this.connected = false; for (const cb of events.get("disconnect") || []) cb(); },
   };
   const exports = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/room-socket.ts", import.meta.url), "utf8"), {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-socket.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, {
     exports, process: { env: {} }, AbortSignal, Event,

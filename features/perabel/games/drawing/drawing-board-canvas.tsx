@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import type { GameClient } from "./room-socket";
-import type { DrawingGame, Stroke } from "./types";
+import type { GameClient } from "../../shared/room-socket";
+import type { DrawingGame, Stroke } from "../../shared/types";
 
 import { Stage, Layer, Image as KonvaImage } from "react-konva";
 import type Konva from "konva";

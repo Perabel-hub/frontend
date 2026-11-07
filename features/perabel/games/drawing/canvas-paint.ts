@@ -1,4 +1,4 @@
-import type { Stroke } from "./types";
+import type { Stroke } from "../../shared/types";
 
 // All clients replay the same opaque raster operations on a fixed-size canvas.
 export function paint(context: CanvasRenderingContext2D, stroke: Stroke) {

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "./room-provider";
-import type { GameRoom } from "./types";
+import { useGameClient } from "../shared/room-provider";
+import type { GameRoom } from "../shared/types";
 export function RoomOptions({ room }: { room: GameRoom }) {
   const { client, viewerId, pending } = useGameClient();
   const [open, setOpen] = useState(false);

@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { RoomEntry } from "@/features/perabel/room-provider";
+import { RoomEntry } from "@/features/perabel/shared/room-provider";
 import { notFound, redirect } from "next/navigation";
 
 type Props = {

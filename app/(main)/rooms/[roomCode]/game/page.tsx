@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PerabelRoom } from "@/features/perabel/perabel-room";
+import { PerabelRoom } from "@/features/perabel/room/perabel-room";
 
 type Props = { params: Promise<{ roomCode: string }> };
 

@@ -24,7 +24,7 @@ function entryHarness(initial) {
     "react/jsx-runtime": { jsx: () => null },
     "./room-socket": {},
   };
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/room-provider.tsx", import.meta.url), "utf8"), {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-provider.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require: name => {
     if (name in dependencies) return dependencies[name];

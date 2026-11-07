@@ -16,8 +16,8 @@ function load(file, dependencies = {}) {
   } });
   return exports;
 }
-const types = load("../features/perabel/types.ts");
-const { createGameClient, gameServerUrl } = load("../features/perabel/room-socket.ts", {
+const types = load("../features/perabel/shared/types.ts");
+const { createGameClient, gameServerUrl } = load("../features/perabel/shared/room-socket.ts", {
   "./types": types, "socket.io-client": { io },
 });
 const clients = [createGameClient(), createGameClient()];

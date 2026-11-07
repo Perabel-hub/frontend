@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { Settings, X } from "lucide-react";
-import { useGameClient } from "./room-provider";
-import { defaultDrawingSettings, type GameRoom } from "./types";
+import { useGameClient } from "../../shared/room-provider";
+import { defaultDrawingSettings, type GameRoom } from "../../shared/types";
 
 export function DrawingSettingsDialog({ room }: { room: GameRoom }) {
   const titleId = useId();

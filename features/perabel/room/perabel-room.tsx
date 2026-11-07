@@ -1,5 +1,5 @@
 "use client";
-import { PokerGame } from "./poker-game";
+import { PokerGame } from "../games/poker/poker-game";
 import { RoomOptions } from "./room-options";
 import Link from "next/link";
 import { RoomChat } from "./room-chat";
@@ -9,11 +9,11 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Copy, LogOut, Pencil, Circle } from "lucide-react";
-import { useGameClient } from "./room-provider";
-import { GomokuGame } from "./gomoku-game";
-import { DrawingSettingsDialog } from "./drawing-settings";
-import { DrawingGame } from "./drawing-game";
-import { defaultDrawingSettings, type GameRoom } from "./types";
+import { useGameClient } from "../shared/room-provider";
+import { GomokuGame } from "../games/gomoku/gomoku-game";
+import { DrawingSettingsDialog } from "../games/drawing/drawing-settings";
+import { DrawingGame } from "../games/drawing/drawing-game";
+import { defaultDrawingSettings, type GameRoom } from "../shared/types";
 
 function RoomSettings({ room }: { room: GameRoom }) {
   const settings = room.drawingSettings ?? defaultDrawingSettings;

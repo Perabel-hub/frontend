@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { GameRoom } from "./types";
-import { useGameClient } from "./room-provider";
+import type { GameRoom } from "../shared/types";
+import { useGameClient } from "../shared/room-provider";
 
 export function CreateRoomForm({
   onClose,

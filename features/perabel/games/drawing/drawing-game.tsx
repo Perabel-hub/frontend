@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Send, Trash2, Trophy } from "lucide-react";
 import { DrawingSettingsDialog } from "./drawing-settings";
-import { defaultDrawingSettings } from "./types";
+import { defaultDrawingSettings } from "../../shared/types";
 import { DrawingBoard } from "./drawing-board";
-import { useGameClient } from "./room-provider";
-import type { DrawingGame as Game, GameRoom } from "./types";
+import { useGameClient } from "../../shared/room-provider";
+import type { DrawingGame as Game, GameRoom } from "../../shared/types";
 
 const COLORS = [
   { value: "#243248", name: "검정" },

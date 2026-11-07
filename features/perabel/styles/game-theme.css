@@ -28,20 +28,11 @@
 }
 .pb-page,
 .pb-page.pb-game-page,
-.pb-page.arena-room,
-.pb-page.pb-lobby-page {
+.pb-page.arena-room {
   color: var(--game-text);
   background: var(--surface);
 }
-.pb-page
-  :is(
-    .pb-panel,
-    .pb-room-card,
-    .pb-scoreboard,
-    .pb-guess-panel,
-    .pb-current-room,
-    .pb-code-form
-  ),
+.pb-page :is(.pb-panel, .pb-scoreboard, .pb-guess-panel),
 .arena-panel {
   background: var(--surface);
   border: 1px solid var(--game-line);
@@ -49,18 +40,14 @@
   box-shadow: none;
   color: var(--game-text);
 }
-.pb-page :is(h1, h2, h3, .pb-scoreboard strong, .pb-brand, .arena-wordmark) {
+.pb-page :is(h1, h2, h3, .pb-scoreboard strong, .arena-wordmark) {
   color: var(--game-text);
 }
 .pb-page
   :is(
     .pb-description,
-    .pb-room-meta,
     .pb-empty p,
-    .pb-filter,
-    .pb-code-form p,
     .pb-eyebrow,
-    .pb-search,
     .pb-draw-hint,
     .pb-gomoku-info > p,
     .pb-score-name small,
@@ -78,16 +65,6 @@
 .arena-spectators-title {
   color: var(--game-muted);
 }
-.pb-page .pb-brand span {
-  color: var(--text-muted);
-}
-.pb-page .pb-finder-heading > span {
-  color: var(--text-muted);
-  background: var(--line);
-  padding: 8px 16px;
-  border-radius: 30px;
-  font-weight: 700;
-}
 .pb-page :is(.primary-button, .arena-start-button) {
   background: var(--action);
   color: #fff;
@@ -96,19 +73,15 @@
   box-shadow: none;
   font-weight: 750;
 }
-.pb-page :is(.secondary-button, .pb-tool, .pb-settings-button, .pb-icon-button),
-.pb-page .pb-search {
+.pb-page :is(.secondary-button, .pb-tool, .pb-settings-button, .pb-icon-button) {
   background: var(--surface-subtle);
   border: 1px solid var(--line);
   color: var(--text);
   box-shadow: none;
   border-radius: 10px;
 }
-.pb-page :is(.text-button, .pb-join) {
+.pb-page .text-button {
   color: var(--text-muted);
-}
-.pb-page .pb-join {
-  border-color: var(--line);
 }
 .pb-page
   :is(
@@ -136,10 +109,6 @@
   background: var(--surface-subtle);
   color: var(--text-muted);
   border-color: var(--line);
-}
-.pb-page .pb-badge-green {
-  background: var(--success-soft);
-  color: var(--success);
 }
 .pb-page :is(.pb-count, .pb-rank, .pb-round-badge) {
   background: var(--surface-subtle);
@@ -191,7 +160,6 @@
   box-shadow: none;
   border-radius: 10px;
 }
-.pb-create-dialog,
 .pb-settings-dialog,
 .pb-page .pb-settings-dialog {
   background: var(--surface);
@@ -201,14 +169,12 @@
   box-shadow: none;
   color-scheme: light;
 }
-.pb-page .pb-create-form :is(h2, label),
 .pb-page .pb-settings-dialog h2 {
   color: var(--text);
 }
-.pb-page :is(.pb-create-form > p, .pb-form-hint, .pb-settings-dialog p) {
+.pb-page .pb-settings-dialog p {
   color: var(--text-muted);
 }
-.pb-create-dialog::backdrop,
 .pb-settings-dialog::backdrop {
   background: var(--overlay);
   backdrop-filter: blur(8px);
@@ -406,10 +372,6 @@
   .pb-page button:not(:disabled):hover {
     filter: none;
   }
-  .pb-room-card:hover {
-    border-color: var(--text-muted);
-    box-shadow: none;
-  }
   .arena-member:hover {
     border-color: var(--text-muted);
   }
@@ -561,18 +523,6 @@
   font-size: 12px;
   color: var(--danger);
   margin-top: 8px;
-}
-.pb-lobby-page #pb-lobby-title {
-  font-size: 30px;
-  letter-spacing: -1px;
-}
-.pb-lobby-page .pb-code-form {
-  padding: 18px 20px;
-  box-shadow: none;
-}
-.pb-lobby-page .pb-search input {
-  border: 0 !important;
-  background: transparent !important;
 }
 @media (max-width: 520px) {
   .arena-center .arena-member-name {
@@ -726,16 +676,12 @@
   color: var(--action-hover);
   box-shadow: none;
 }
-.pb-page :is(.pb-panel, .pb-room-card, .pb-scoreboard, .pb-guess-panel),
+.pb-page :is(.pb-panel, .pb-scoreboard, .pb-guess-panel),
 .arena-panel {
   border-radius: 10px;
 }
-.pb-page .pb-room-card:hover {
-  border-color: var(--line-strong);
-}
 .arena-live-menu > div,
 .arena-member-menu > div,
-.pb-create-dialog,
 .pb-settings-dialog,
 .pb-page .pb-settings-dialog {
   box-shadow: var(--floating-shadow);
@@ -744,7 +690,6 @@
   border-width: 1px;
   border-radius: 8px;
 }
-.pb-create-dialog::backdrop,
 .pb-settings-dialog::backdrop {
   background: var(--overlay);
   backdrop-filter: none;

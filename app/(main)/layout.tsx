@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { AuthGuard } from "@/features/auth/auth-guard";
-import { ActivityMotion } from "@/features/perabel/activity-motion";
+import { ActivityMotion } from "@/features/perabel/shared/activity-motion";
 import type { ReactNode } from "react";
-import { GameProvider } from "@/features/perabel/room-provider";
+import { GameProvider } from "@/features/perabel/shared/room-provider";
 import "@/components/layout/main-layout.css";
-import "@/features/perabel/perabel.css";
-import "@/features/perabel/room-arena.css";
-import "@/features/perabel/game-theme.css";
+import "@/features/perabel/styles/perabel.css";
+import "@/features/perabel/room/room-arena.css";
+import "@/features/perabel/styles/game-theme.css";
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (

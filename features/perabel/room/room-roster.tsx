@@ -8,8 +8,8 @@ import {
 } from "motion/react";
 import { Crown, Eye, GripVertical, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "./room-provider";
-import { roomMembers, type GameRoom } from "./types";
+import { useGameClient } from "../shared/room-provider";
+import { roomMembers, type GameRoom } from "../shared/types";
 
 type Role = "player" | "spectator";
 function MemberCard({
