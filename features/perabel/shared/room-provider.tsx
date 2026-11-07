@@ -15,7 +15,33 @@ export function GameProvider({ children }: { children: ReactNode }) {
       client.stop();
     };
   }, [client]);
-  return <GameContext.Provider value={client}>{children}</GameContext.Provider>;
+  return (
+    <GameContext.Provider value={client}>
+      <GameConnection>{children}</GameConnection>
+    </GameContext.Provider>
+  );
+}
+
+function GameConnection({ children }: { children: ReactNode }) {
+  const { replaced, client } = useGameClient();
+  if (replaced) {
+    return (
+      <main className="pb-connection-ended">
+        <div role="alert">
+          <span>PERABEL / CONNECTION</span>
+          <h1>다른 기기에서 접속했어요</h1>
+          <p>
+            계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.
+          </p>
+          <button className="primary-button" onClick={client.reconnect}>
+            이 기기에서 다시 접속
+          </button>
+          <small>다시 접속하면 다른 기기의 연결이 종료됩니다.</small>
+        </div>
+      </main>
+    );
+  }
+  return children;
 }
 
 export function useGameClient() {

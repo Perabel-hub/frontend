@@ -81,6 +81,7 @@ export function LobbyRoomList({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.18 }}
+                whileHover={reduced ? undefined : { x: 4 }}
               >
                 <span className="pb-lobby-game-icon" data-tone={game.tone}>
                   <GameIcon size={21} aria-hidden="true" />

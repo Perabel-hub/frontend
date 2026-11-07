@@ -1,0 +1,9 @@
+.pb-card-fan { position:relative; width:250px; height:225px; isolation:isolate; pointer-events:none; }
+.pb-card-orbit { position:absolute; inset:14px -8px; border:1px solid #e9c47d25; border-radius:50%; transform:rotate(-20deg); box-shadow:0 0 70px #e9c47d0a; }
+.pb-display-card { position:absolute; left:72px; top:28px; width:110px; height:156px; padding:11px; border:1px solid #f0d6a5; border-radius:10px; background:linear-gradient(135deg,#fffdf2,#e1ddc8); color:#173e30; transform-origin:50% 100%; box-shadow:0 12px 32px #0004; }
+.pb-display-card.is-red { color:#a63f37; }
+.pb-display-card > span { display:flex; flex-direction:column; align-items:center; width:max-content; font:600 24px/1 Georgia,serif; }
+.pb-display-card small { font-size:18px; }
+.pb-display-card > b { position:absolute; inset:0; display:grid; place-items:center; font:52px Georgia,serif; }
+.pb-display-card > span:last-child { position:absolute; bottom:11px; right:11px; transform:rotate(180deg); }
+.pb-display-chip { position:absolute; bottom:12px; right:24px; display:grid; place-items:center; width:52px; height:52px; border:6px dashed #f8dda6; border-radius:50%; background:#9b7333; outline:1px solid #bd9758; box-shadow:0 6px 0 #614b2b,0 15px 24px #0004; color:#ffe9bf; font:italic 24px Georgia,serif; }

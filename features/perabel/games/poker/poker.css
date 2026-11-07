@@ -1076,3 +1076,10 @@
     transition: none !important;
   }
 }
+
+.pk-gold-layer { position:absolute; inset:0; pointer-events:none; z-index:8; }
+.pk-gold-flight { position:absolute; top:0; left:0; width:0; height:0; will-change:transform,opacity; }
+.pk-gold-flight > i { position:absolute; width:25px; height:25px; left:calc(-15px + var(--chip-index) * 5px); top:calc(-10px - var(--chip-index) * 4px); border:4px dashed #ffe2a3; border-radius:50%; background:#b3833a; box-shadow:0 2px 0 #62461f,0 3px 12px #0006; }
+.pk-gold-flight > span { position:absolute; top:20px; left:0; transform:translateX(-50%); padding:4px 9px; border:1px solid #e9c47d55; border-radius:20px; color:#ffe5ad; background:#10251ef0; white-space:nowrap; font-size:12px; font-weight:750; font-variant-numeric:tabular-nums; box-shadow:0 4px 15px #0004; }
+.pk-gold-flight.is-payout > i { background:#3c9871; border-color:#b0f1cb; }
+.pk-gold-flight.is-payout > span { color:#b0f1cb; border-color:#b0f1cb66; }

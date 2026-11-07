@@ -24,6 +24,7 @@ type Snapshot = {
   loading: boolean;
   pending: boolean;
   error: string;
+  replaced: boolean;
 };
 
 // Access tokens live only in memory; the long-lived session stays in an HttpOnly cookie.
@@ -95,6 +96,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     loading: true,
     pending: false,
     error: "",
+    replaced: false,
   };
   const initialSnapshot = snapshot;
   const listeners = new Set<() => void>();
@@ -106,6 +108,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   let desiredRoomCode: string | null = null;
 
   function update(next: Partial<Snapshot>) {
+    if (snapshot.replaced && !("replaced" in next)) return;
     snapshot = { ...snapshot, ...next };
     listeners.forEach((listener) => listener());
   }
@@ -254,6 +257,22 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     if (desiredRoomCode) {
       void join(desiredRoomCode).catch(() => {});
     }
+  });
+
+  socket.on("auth:replaced", () => {
+    desiredRoomCode = null;
+    connectionVersion++;
+    socket.disconnect();
+    update({
+      replaced: true,
+      room: null,
+      rooms: [],
+      viewerId: "",
+      status: "closed",
+      loading: false,
+      pending: false,
+      error: "",
+    });
   });
 
   socket.on("disconnect", () => {
@@ -409,6 +428,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       });
     },
     reconnect() {
+      update({ replaced: false, error: "", status: "connecting", loading: true });
       socket.connect();
     },
     pageLeave() {

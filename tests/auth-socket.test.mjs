@@ -72,3 +72,24 @@ test("revocation disconnects the game and invalidates the UI session", async () 
   assert.equal(auth.token, "");
   assert.ok(rejected.dispatched.includes("perabel:unauthorized"));
 });
+
+test("a replaced connection clears membership and waits for an explicit reconnect", async () => {
+  const h = harness();
+  h.client.start();
+  h.push("auth:replaced");
+  await tick();
+  assert.equal(h.socket.connected, false);
+  assert.equal(h.client.getSnapshot().replaced, true);
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().rooms.length, 0);
+  assert.equal(h.client.getSnapshot().status, "closed");
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.dispatched.includes("perabel:unauthorized"), false);
+  h.push("disconnect");
+  assert.equal(h.client.getSnapshot().replaced, true);
+  h.client.reconnect();
+  await tick();
+  assert.equal(h.socket.connected, true);
+  assert.equal(h.client.getSnapshot().replaced, false);
+  assert.equal(h.client.getSnapshot().status, "connected");
+});

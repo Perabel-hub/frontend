@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Gamepad2, Plus, RefreshCw, WifiOff } from "lucide-react";
+import { ArrowRight, Plus, RefreshCw, Spade, WifiOff } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "../shared/room-provider";
+import { CardFan } from "../shared/card-fan";
 import { CreateRoomForm } from "./create-room-form";
 import { getLobbyRoom, LobbyRoomList } from "./lobby-room-list";
 import "./lobby.css";
@@ -16,6 +18,7 @@ export function PerabelLobby() {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [availableOnly, setAvailableOnly] = useState(false);
+  const reduced = useReducedMotion();
   const connected = status === "connected";
   const canCreate = connected && !pending && !currentRoom;
   const lobbyRooms = rooms.map(getLobbyRoom);
@@ -25,14 +28,22 @@ export function PerabelLobby() {
 
   return (
     <main className="pb-page pb-lobby">
-      <header className="pb-lobby-header">
+      <motion.header
+        className="pb-lobby-header"
+        initial={reduced ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45 }}
+      >
         <div className="pb-lobby-brand">
-          Perabel<span>.</span>
+          <Spade size={23} aria-hidden="true" />
+          Perabel<span>7 HOLD’EM</span>
         </div>
+        <div className="pb-lobby-hero">
         <div className="pb-lobby-intro">
           <div>
-            <h1>게임 로비</h1>
-            <p>열린 방에 참가하거나 새 방을 만들어 친구와 함께 플레이하세요.</p>
+            <p className="pb-lobby-eyebrow">YOUR SEAT AT THE TABLE</p>
+            <h1>다음 한 판, 함께.</h1>
+            <p>열린 테이블에 앉아 친구들과 홀덤을 즐겨보세요.</p>
           </div>
           <Button
             className="primary-button"
@@ -42,7 +53,20 @@ export function PerabelLobby() {
             <Plus size={18} aria-hidden="true" /> 방 만들기
           </Button>
         </div>
-      </header>
+        <CardFan />
+        </div>
+      </motion.header>
+
+      <motion.div
+        className="pb-lobby-overview"
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: reduced ? 0 : 0.1 }}
+      >
+        <span><i data-connected={connected} />{connected ? "실시간 연결" : "연결 확인 중"}</span>
+        <span><strong>{rooms.length}</strong> 열린 테이블</span>
+        <span><strong>{rooms.filter((room) => room.status === "playing").length}</strong> 플레이 중</span>
+      </motion.div>
 
       {creating && (
         <CreateRoomForm
@@ -55,7 +79,7 @@ export function PerabelLobby() {
       )}
 
       {currentRoom && (
-        <div className="pb-lobby-current">
+        <motion.div layout={!reduced} className="pb-lobby-current">
           <div>
             <p>참여 중인 방</p>
             <strong>{currentRoom.name}</strong>
@@ -75,13 +99,18 @@ export function PerabelLobby() {
               돌아가기 <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-        </div>
+        </motion.div>
       )}
 
-      <section aria-labelledby="pb-lobby-title">
+      <motion.section
+        aria-labelledby="pb-lobby-title"
+        initial={reduced ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: reduced ? 0 : 0.16 }}
+      >
         <div className="pb-lobby-list-heading">
           <div className="pb-lobby-list-title">
-            <h2 id="pb-lobby-title">게임방</h2>
+            <h2 id="pb-lobby-title">테이블 둘러보기</h2>
             <span className="pb-lobby-count">
               {availableOnly ? `${visibleRooms.length} / ${rooms.length}` : rooms.length}개
             </span>
@@ -97,6 +126,14 @@ export function PerabelLobby() {
         </div>
 
         <div aria-live="polite" aria-busy={loading}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={loading ? "loading" : error ? "error" : visibleRooms.length ? "rooms" : "empty"}
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.15 }}
+            >
           {loading ? (
             <div className="pb-lobby-message">
               <span><RefreshCw size={22} aria-hidden="true" /></span>
@@ -116,7 +153,7 @@ export function PerabelLobby() {
             </div>
           ) : visibleRooms.length === 0 ? (
             <div className="pb-lobby-message">
-              <span><Gamepad2 size={24} aria-hidden="true" /></span>
+              <span><Spade size={24} aria-hidden="true" /></span>
               <h3>
                 {rooms.length
                   ? "지금 입장할 수 있는 방이 없어요"
@@ -140,8 +177,10 @@ export function PerabelLobby() {
               currentRoomCode={currentRoom?.roomCode}
             />
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </section>
+      </motion.section>
     </main>
   );
 }

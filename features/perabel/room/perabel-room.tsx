@@ -7,6 +7,7 @@ import { RoomRoster } from "./room-roster";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Copy, LogOut, Spade } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
 
@@ -58,6 +59,12 @@ export function PerabelRoom({
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
+  const reduced = useReducedMotion();
+  const entrance = {
+    initial: reduced ? false as const : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.35 },
+  };
   const roomPath = `/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
@@ -150,19 +157,24 @@ export function PerabelRoom({
         <>{room.poker && <PokerGame room={room} game={room.poker} />}</>
       ) : (
         <>
-          <div className="arena-title">
+          <motion.div className="arena-title" {...entrance}>
             <span>7 HOLD’EM / ROOM</span>
             <h1>{room.name}</h1>
-          </div>
+            <p>자리를 정하고, 준비가 되면 한 판을 시작하세요.</p>
+          </motion.div>
           <div className="arena-layout">
-            <aside className="arena-panel arena-games">
-              <h2>game</h2>
+            <motion.aside className="arena-panel arena-games" {...entrance}>
+              <h2>오늘의 게임</h2>
               <div className="arena-game-list">
-                <div className="arena-holdem-card">
+                <motion.div
+                  className="arena-holdem-card"
+                  whileHover={reduced ? undefined : { y: -3 }}
+                >
                   <Spade size={28} />
                   <strong>7홀덤</strong>
                   <span>개인 카드 2장으로 시작하는 홀덤</span>
-                </div>
+                  <small>2~7명 · 개인 2장 + 공용 5장</small>
+                </motion.div>
               </div>
               <button
                 className="arena-exit"
@@ -171,15 +183,21 @@ export function PerabelRoom({
               >
                 <LogOut size={17} />방 나가기
               </button>
-            </aside>
-            <section
+            </motion.aside>
+            <motion.section
               className="arena-panel arena-center"
               aria-label="참가자와 관전자"
+              {...entrance}
+              transition={{ duration: 0.35, delay: reduced ? 0 : 0.08 }}
             >
               <RoomRoster room={room} />
               <RoomChat room={room} />
-            </section>
-            <aside className="arena-panel arena-config">
+            </motion.section>
+            <motion.aside
+              className="arena-panel arena-config"
+              {...entrance}
+              transition={{ duration: 0.35, delay: reduced ? 0 : 0.16 }}
+            >
               <RoomSettings />
               <RoomOptions room={room} />
               <div className="arena-start">
@@ -198,7 +216,7 @@ export function PerabelRoom({
                   <small>참가자 2명이 필요해요</small>
                 )}
               </div>
-            </aside>
+            </motion.aside>
           </div>
         </>
       )}

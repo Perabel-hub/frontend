@@ -17,7 +17,7 @@ function RouteMotion({ root }: { root: RefObject<HTMLDivElement | null> }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const page = root.current?.querySelector("main");
     const animation = page
-      ? animate(page, { opacity: [0, 1] }, { duration: 0.28, ease: "easeOut" })
+      ? animate(page, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32, ease: "easeOut" })
       : undefined;
     return () => animation?.stop();
   }, [pathname, root]);
