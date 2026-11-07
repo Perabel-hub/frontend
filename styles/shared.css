@@ -32,19 +32,6 @@
   color: var(--perabel-blue);
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  color: var(--perabel-muted);
-  font-size: 12px;
-}
-
-.back-link:hover {
-  color: var(--perabel-blue);
-}
-
 .primary-button,
 .secondary-button {
   display: inline-flex;

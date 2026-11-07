@@ -260,9 +260,6 @@
 .arena-member-menu button:hover {
   background: #ffffff12;
 }
-.arena-member-menu .arena-danger {
-  color: #ffa6b4;
-}
 .arena-spectators-title {
   border-top: 1px solid #29374b;
   margin-top: 30px;
@@ -284,13 +281,6 @@
   background: #252b3e;
   border-color: #46516e;
   color: #b6bce5;
-}
-.arena-vacant {
-  padding: 28px;
-  border: 1px dashed #354359;
-  border-radius: 10px;
-  text-align: center;
-  color: #7b8da6;
 }
 .arena-section-title {
   display: flex;

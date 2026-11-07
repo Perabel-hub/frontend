@@ -45,14 +45,12 @@
 }
 .pb-page
   :is(
-    .pb-description,
     .pb-empty p,
     .pb-eyebrow,
     .pb-draw-hint,
     .pb-gomoku-info > p,
     .pb-score-name small,
-    .pb-guesses strong,
-    .pb-chat-empty
+    .pb-guesses strong
   ),
 .arena-wordmark > span,
 .arena-title > span,
@@ -303,15 +301,8 @@
 .arena-member-menu button:hover {
   background: var(--surface-subtle);
 }
-.arena-member-menu .arena-danger {
-  color: var(--danger);
-}
 .arena-settings > div,
 .arena-spectators-title {
-  border-color: var(--line);
-}
-.arena-vacant {
-  color: var(--text-muted);
   border-color: var(--line);
 }
 .arena-live-menu > div {

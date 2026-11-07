@@ -1,6 +1,6 @@
 # Perabel Frontend
 
-Perabel 온라인 보드게임의 `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전, 방장 관리, 그림 맞히기와 오목를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel 온라인 보드게임의 `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전, 방장 관리, 그림 맞히기, 오목과 7포커를 제공합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
@@ -27,7 +27,7 @@ Docker Engine 또는 Docker Desktop(Linux 컨테이너 모드)과 Compose v2가 
 docker compose up --build -d
 ```
 
-[http://localhost:3000/](http://localhost:3000/)에서 접속합니다. 현재 3000번 포트에 실행 중인 `npm run dev`가 있다면 먼저 종료하세요. 기본 설정은 프런트엔드만 컨테이너로 실행하며, 게임 서버는 기존처럼 호스트에서 4000번 포트로 실행합니다.
+[http://localhost:3000/](http://localhost:3000/)에서 접속합니다. 현재 3000번 포트에 실행 중인 `npm run dev`가 있다면 먼저 종료하세요. 기본 설정은 프런트엔드만 컨테이너로 실행하며, 게임 서버는 별도로 실행합니다.
 
 ```bash
 docker compose logs -f frontend
@@ -45,10 +45,10 @@ docker compose --env-file .env.docker up --build -d
 | 변수 | 기본값 | 적용 시점 |
 | --- | --- | --- |
 | `FRONTEND_PORT` | `3000` | 호스트에 공개하는 포트 |
-| `NEXT_PUBLIC_PERABEL_SERVER_URL` | `http://localhost:4000` | 이미지 빌드 시 브라우저 코드에 포함 |
+| `NEXT_PUBLIC_PERABEL_SERVER_URL` | `https://game.perabel.xyz` | 이미지 빌드 시 브라우저 코드에 포함 |
 | `AUTH_API_URL` | `https://api.perabel.xyz` | 컨테이너 실행 시 인증 프록시에 적용 |
 
-게임 서버에는 브라우저가 직접 연결하므로 공개 주소를 사용해야 합니다. 로컬 브라우저는 `localhost:4000`으로 접속하며, 다른 PC에서 접속하거나 배포할 때는 게임 서버의 실제 공개 주소로 바꾸고 다시 빌드하세요. 게임 서버 CORS에도 실제 프런트엔드 origin을 허용해야 합니다. Next.js 서버에서 호스트의 인증 백엔드로 연결할 경우에는 `AUTH_API_URL=http://host.docker.internal:<포트>`를 사용합니다.
+게임 서버에는 브라우저가 직접 연결하므로 공개 주소를 사용해야 합니다. 로컬 개발에서는 `http://localhost:3002`처럼 실행 중인 게임 서버 주소를 지정하고, 다른 PC에서 접속하거나 배포할 때는 게임 서버의 실제 공개 주소로 바꾸고 다시 빌드하세요. 게임 서버 CORS에도 실제 프런트엔드 origin을 허용해야 합니다. Next.js 서버에서 호스트의 인증 백엔드로 연결할 경우에는 `AUTH_API_URL=http://host.docker.internal:<포트>`를 사용합니다.
 
 `.env.local` 등 로컬 환경변수 파일은 이미지에 복사하지 않습니다. Compose의 변수 입력 파일은 기본 `.env` 또는 명시한 `--env-file`입니다. 의존성 설치와 기존 Google Fonts 처리를 위해 이미지 빌드 중 인터넷 연결이 필요합니다.
 
@@ -60,26 +60,23 @@ docker compose --env-file .env.docker up --build -d
 app/
   layout.tsx                 # 폰트, 공통 스타일, 세션 Provider
   globals.css                # Tailwind 설정과 디자인 토큰
-  (main)/                    # Navbar, 계정 메뉴, footer 공유
+  (main)/                    # 인증 가드, 게임 Provider, 화면 전환 공유
     layout.tsx
     page.tsx
-  (auth)/                    # 메인 Navbar 없이 인증 화면 표시
+  (auth)/                    # 인증 화면과 회원가입 리디렉션
     login/page.tsx
     signup/page.tsx
   api/auth/[action]/route.ts # 서버 인증 프록시
 components/
-  layout/                    # Navbar와 공통 레이아웃 스타일
+  layout/                    # 공통 레이아웃 스타일
   ui/                        # 재사용 UI
   brand.tsx
 features/
-  auth/                      # 폼, 계정 메뉴, API, 세션 동기화
-  home/                      # 홈 화면과 게임 목록
-config/
-  games.ts                   # 게임 목록: 홈과 메뉴가 함께 사용
-  navigation.ts              # 메뉴 구성과 활성 경로 판정
+  auth/                      # 로그인 폼, 인증 가드, 세션 동기화
+  perabel/                   # 로비, 대기방, 게임, Socket.IO 상태
 styles/shared.css            # 공통 버튼, 로고, 텍스트, 포커스 스타일
 lib/                         # 기능에 종속되지 않는 유틸리티
-tests/                       # 인증, 세션, 메뉴, 게임 규칙 검사
+tests/                       # 인증, 세션, 방 입장과 게임 이벤트 검사
 ```
 
 새 게임·페이지 추가와 의존 방향은 [구조 및 확장 가이드](docs/architecture.md)를 참고하세요.
