@@ -554,3 +554,79 @@ body:has(.pb-lobby, .pb-room-page, .pb-connection-ended) {
   .pb-game-page .pk-my-hand .pk-seat-bottom { display:none; }
   .pb-game-page .pk-my-hand .pk-hand { grid-row:1; }
 }
+
+/* One background across the viewport, long pages, and overscroll. */
+body:has(.main-shell) {
+  background: radial-gradient(ellipse at 50% 0%, #1e3c2e, #0c1d19 75%) fixed;
+}
+.main-shell:has(.pb-lobby, .pb-room-page) { background: transparent; }
+.activity-shell { display:flex; flex-direction:column; }
+.pb-lobby-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.pb-lobby .pb-lobby-header { margin-bottom:24px; }
+.pb-lobby .pb-lobby-intro { margin-top:44px; align-items:center; }
+.pb-lobby .pb-lobby-intro h1 { margin:0; font-size:32px; }
+.pb-lobby-overview { margin-bottom:28px; }
+.pb-account-action { position:relative; justify-self:end; flex-shrink:0; }
+.pb-logout { white-space:nowrap; }
+.pb-logout-error { position:absolute; right:0; top:100%; z-index:60; width:230px; padding:12px; border:1px solid #ffb19b40; border-radius:10px; background:#183128; color:#ffb19b; font-size:12px; }
+.arena-room .arena-title { display:flex; align-items:center; justify-content:space-between; gap:20px; padding-block:28px; }
+.arena-title > div { min-width:0; }
+.arena-game-badge { display:inline-flex; align-items:center; gap:6px; color:var(--action); font-size:12px; }
+.arena-title .arena-exit { flex-shrink:0; padding:10px 14px; white-space:nowrap; border-color:var(--line); color:var(--text-secondary); }
+.arena-room .arena-layout { grid-template-columns:minmax(0,1fr) 310px; align-items:start; }
+.arena-room .arena-center { grid-column:1; }
+.arena-room .arena-config { grid-column:2; }
+.arena-room .arena-panel { padding:24px; }
+.arena-room .arena-roster-bar { margin-bottom:24px; color:var(--text); }
+.arena-role-board { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px; align-items:stretch; }
+.arena-role-section { display:flex; flex-direction:column; min-width:0; }
+.arena-zone-heading { display:flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--text-secondary); font-size:13px; }
+.arena-zone-heading > span { margin-left:auto; padding:3px 8px; border-radius:6px; color:var(--action); background:var(--action-soft); font-size:12px; font-variant-numeric:tabular-nums; }
+.arena-room .role-zone { flex:1; padding:8px; min-height:164px; border:1px dashed var(--line-strong); border-radius:12px; background:#0c1d1966; transition:background .15s,border-color .15s; }
+.arena-room .role-zone-spectators { border-color:var(--line); }
+.arena-role-board[data-dragging="true"] .role-zone { border-color:#e9c47d66; }
+.arena-role-board .role-zone[data-drop-active="true"] { background:#e9c47d18; border-color:var(--action); outline:2px solid #e9c47d22; }
+.arena-room .arena-members { grid-template-columns:minmax(0,1fr); gap:8px; }
+.arena-room .arena-member { gap:10px; min-height:70px; padding:12px; border-color:var(--line); border-radius:10px; background:#1a3329; }
+.arena-room .arena-spectators .arena-member { background:#162c26; }
+.arena-room .arena-member[data-draggable="true"] { cursor:grab; user-select:none; }
+.arena-room .arena-member[data-draggable="true"]:active { cursor:grabbing; }
+.arena-room .arena-member[data-draggable="true"]:hover { border-color:#e9c47d66; }
+.arena-room .arena-member-name { flex-direction:column; align-items:flex-start; gap:4px; }
+.arena-room .arena-member-name strong { font-size:13px; }
+.member-role-switch { display:grid; place-items:center; flex-shrink:0; width:32px; height:32px; border-radius:8px; color:var(--action); background:var(--action-soft); cursor:pointer; }
+.member-role-switch:hover { background:#e9c47d25; }
+.arena-room .arena-member-menu { margin-left:0; }
+.arena-member-menu[open] { z-index:50; }
+.arena-room .arena-member-menu summary { padding:8px 4px; }
+.arena-empty-seat { display:flex; align-items:center; gap:12px; min-height:52px; padding:12px; border:1px dashed var(--line); border-radius:10px; color:var(--text-muted); font-size:12px; }
+.arena-empty-seat > span { display:grid; place-items:center; width:32px; height:32px; border:1px solid var(--line); border-radius:10px; color:#6e897a; font-size:11px; }
+.arena-spectators-empty { display:flex; min-height:148px; align-items:center; justify-content:center; flex-direction:column; gap:10px; color:var(--text-muted); font-size:12px; }
+.arena-room .arena-settings { margin:12px 0 0; }
+.arena-room .arena-settings > div { padding:12px 0; }
+.arena-room .arena-settings dd { max-width:65%; text-align:right; font-size:14px; }
+.arena-room .arena-section-title h2 { font-size:16px; letter-spacing:0; }
+.arena-room .arena-start { margin-top:0; padding-top:20px; }
+.arena-room .room-chat { margin-top:24px; padding-top:20px; }
+.arena-room .room-chat-log { height:160px; }
+.arena-live-menu .arena-role-board { grid-template-columns:minmax(0,1fr); }
+.arena-live-menu .arena-empty-seat { display:none; }
+@media(min-width:1450px) { .arena-room .arena-layout { grid-template-columns:minmax(0,1fr) 330px; } .arena-room .role-zone-players .arena-members { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1050px) { .arena-room .arena-layout { grid-template-columns:minmax(0,1fr) 280px; } .arena-role-board { grid-template-columns:minmax(0,1fr); gap:24px; } }
+@media(max-width:700px) {
+  .arena-room .arena-layout { grid-template-columns:minmax(0,1fr); }
+  .arena-room .arena-config { grid-column:1; }
+  .arena-room .arena-panel { padding:18px; }
+  .arena-room .arena-title { align-items:flex-start; gap:12px; }
+  .arena-room .arena-title h1 { font-size:25px; }
+  .arena-title .arena-exit { font-size:11px; padding:9px; }
+  .arena-topbar { grid-template-columns:minmax(0,1fr) auto; gap:10px; }
+  .arena-topbar .arena-wordmark { display:none; }
+  .arena-topbar .pb-account-action { display:block; }
+  .pb-lobby-topbar { gap:8px; }
+  .pb-lobby .pb-lobby-brand { font-size:21px; gap:7px; }
+  .pb-lobby .pb-lobby-brand > span { margin-left:0; padding-left:8px; font-size:8px; }
+  .pb-logout { gap:5px; padding:8px; font-size:12px; }
+  .pb-lobby .pb-lobby-intro { margin-top:30px; }
+}
+@media(prefers-reduced-motion:reduce) { .arena-room .role-zone { transition:none; } }

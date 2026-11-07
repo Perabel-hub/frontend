@@ -49,3 +49,7 @@
 .auth-loading-mark { display:grid; place-items:center; width:72px; height:86px; border:1px solid #e9c47d66; border-radius:12px; color:#e9c47d; background:#e9c47d0a; animation:auth-breathe 1.6s ease-in-out infinite; }
 @keyframes auth-breathe { 50% { transform:translateY(-6px) rotate(5deg); box-shadow:0 10px 30px #e9c47d14; } }
 @media(prefers-reduced-motion:reduce) { .auth-loading-mark { animation:none; } }
+.auth-story { justify-content:flex-start; }
+.auth-story .story-content { flex:1; display:grid; place-items:center; padding:40px 0; }
+.auth-form-wrap h1 { margin:0 0 32px; }
+@media(max-width:700px) { .auth-card { min-height:0; } .auth-story .story-content { display:none; } .auth-panel { padding-top:32px; } }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, ShieldCheck, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { CardFan } from "@/features/perabel/shared/card-fan";
 import { Brand } from "@/components/brand";
@@ -34,18 +34,13 @@ export function AuthForm() {
           <aside className="auth-story">
             <Brand />
             <div className="story-content">
-              <span className="eyebrow">PLAY TOGETHER</span>
-              <h2>같이하면<br />더 즐거운 순간.</h2>
-              <p>두 장의 카드로 시작하는 승부,<br />친구들과 같은 테이블에서 홀덤을 즐겨보세요.</p>
               <CardFan />
             </div>
-            <span className="story-footer">YOUR NEXT ROUND STARTS HERE.</span>
+
           </aside>
           <motion.section className="auth-panel" aria-labelledby="auth-title" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: reduced ? 0 : 0.2 }}>
             <div className="auth-form-wrap">
-              <span className="eyebrow">WELCOME TO PERABEL</span>
-              <h1 id="auth-title">로그인하고<br />함께 시작해요.</h1>
-              <p className="auth-description">Google 계정 하나로 간편하게.<br />처음이라면 자동으로 가입됩니다.</p>
+              <h1 id="auth-title">로그인</h1>
               <a className="google-login" href={`/api/auth/google?next=${encodeURIComponent(next)}`}
                 onClick={(event) => { if (pending || !ready || authenticated) event.preventDefault(); else setPending(true); }}
                 aria-disabled={pending || !ready || authenticated}>
@@ -56,18 +51,15 @@ export function AuthForm() {
               <div className="form-feedback" aria-live="polite">
                 {error && <p role="alert">{error === "unavailable" ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요."}</p>}
               </div>
-              <p className="auth-security"><ShieldCheck size={17} aria-hidden="true" /> 로그인하면 초대받은 방 또는 로비로 이동합니다.</p>
             </div>
           </motion.section>
         </motion.div>
-        <p className="panel-footer">함께하는 새로운 시작, Perabel.</p>
       </div>
       <AnimatePresence>
         {(pending || (ready && authenticated)) && (
           <motion.div className="auth-departure" role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <LoaderCircle className="loading-icon" size={28} aria-hidden="true" />
-            <strong>{authenticated ? "테이블로 이동하고 있어요" : "Google 로그인으로 연결하고 있어요"}</strong>
-            <span>다음 한 판을 준비합니다.</span>
+            <strong>{authenticated ? "이동 중" : "Google 연결 중"}</strong>
           </motion.div>
         )}
       </AnimatePresence>

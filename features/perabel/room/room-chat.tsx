@@ -20,7 +20,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
     <section className="room-chat" aria-label="대기방 채팅">
       <header>
         <MessageCircle size={18} />
-        <h2>Chat</h2>
+        <h2>채팅</h2>
       </header>
       <div
         ref={log}
@@ -36,7 +36,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
         }}
       >
         {!room.chat?.length && (
-          <p className="room-chat-empty">첫 인사를 나눠보세요</p>
+          <p className="room-chat-empty">메시지 없음</p>
         )}
         {room.chat?.map((message) => {
           const own = message.playerId === viewerId;

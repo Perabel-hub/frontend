@@ -1,5 +1,6 @@
 "use client";
 import { PokerGame } from "../games/poker/poker-game";
+import { LogoutButton } from "@/features/auth/logout-button";
 import { RoomOptions } from "./room-options";
 import Link from "next/link";
 import { RoomChat } from "./room-chat";
@@ -114,6 +115,7 @@ export function PerabelRoom({
           <details className="arena-live-menu">
             <summary>방 관리 · {room.spectatorIds?.length ?? 0}명 관전</summary>
             <div>
+              <LogoutButton />
               <RoomSettings />
               <RoomRoster room={room} />
               {room.hostId === viewerId && (
@@ -135,7 +137,7 @@ export function PerabelRoom({
             </div>
           </details>
         ) : (
-          <span />
+          <LogoutButton />
         )}
       </header>
       {error && (
@@ -158,32 +160,15 @@ export function PerabelRoom({
       ) : (
         <>
           <motion.div className="arena-title" {...entrance}>
-            <span>7 HOLD’EM / ROOM</span>
-            <h1>{room.name}</h1>
-            <p>자리를 정하고, 준비가 되면 한 판을 시작하세요.</p>
+            <div>
+              <span className="arena-game-badge"><Spade size={15} aria-hidden="true" />7홀덤</span>
+              <h1>{room.name}</h1>
+            </div>
+            <button className="arena-exit" disabled={pending || !connected} onClick={() => void leave()}>
+              <LogOut size={16} aria-hidden="true" />방 나가기
+            </button>
           </motion.div>
           <div className="arena-layout">
-            <motion.aside className="arena-panel arena-games" {...entrance}>
-              <h2>오늘의 게임</h2>
-              <div className="arena-game-list">
-                <motion.div
-                  className="arena-holdem-card"
-                  whileHover={reduced ? undefined : { y: -3 }}
-                >
-                  <Spade size={28} />
-                  <strong>7홀덤</strong>
-                  <span>개인 카드 2장으로 시작하는 홀덤</span>
-                  <small>2~7명 · 개인 2장 + 공용 5장</small>
-                </motion.div>
-              </div>
-              <button
-                className="arena-exit"
-                disabled={pending || !connected}
-                onClick={() => void leave()}
-              >
-                <LogOut size={17} />방 나가기
-              </button>
-            </motion.aside>
             <motion.section
               className="arena-panel arena-center"
               aria-label="참가자와 관전자"
@@ -191,7 +176,6 @@ export function PerabelRoom({
               transition={{ duration: 0.35, delay: reduced ? 0 : 0.08 }}
             >
               <RoomRoster room={room} />
-              <RoomChat room={room} />
             </motion.section>
             <motion.aside
               className="arena-panel arena-config"
@@ -210,12 +194,13 @@ export function PerabelRoom({
                     게임 시작 <span>↗</span>
                   </Button>
                 ) : (
-                  <p>방장이 시작할 때까지 대기 중</p>
+                  <p>방장 시작 대기</p>
                 )}
                 {room.players.length < 2 && (
-                  <small>참가자 2명이 필요해요</small>
+                  <small>최소 2명 필요</small>
                 )}
               </div>
+              <RoomChat room={room} />
             </motion.aside>
           </div>
         </>

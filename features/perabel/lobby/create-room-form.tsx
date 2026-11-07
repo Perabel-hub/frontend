@@ -47,9 +47,7 @@ export function CreateRoomForm({
       }}
     >
       <form onSubmit={submit} className="pb-create-form">
-        <p className="pb-eyebrow">NEW TABLE</p>
         <h2 id="pb-create-title">새 게임방 만들기</h2>
-        <p>홀덤 방을 만들고 친구들을 같은 테이블로 초대하세요.</p>
         <label htmlFor="pb-room-name">방 이름</label>
         <input
           id="pb-room-name"

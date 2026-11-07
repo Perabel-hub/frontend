@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "../shared/room-provider";
-import { CardFan } from "../shared/card-fan";
+import { LogoutButton } from "@/features/auth/logout-button";
 import { CreateRoomForm } from "./create-room-form";
 import { getLobbyRoom, LobbyRoomList } from "./lobby-room-list";
 import "./lobby.css";
@@ -34,26 +34,18 @@ export function PerabelLobby() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
       >
-        <div className="pb-lobby-brand">
-          <Spade size={23} aria-hidden="true" />
-          Perabel<span>7 HOLD’EM</span>
-        </div>
-        <div className="pb-lobby-hero">
-        <div className="pb-lobby-intro">
-          <div>
-            <p className="pb-lobby-eyebrow">YOUR SEAT AT THE TABLE</p>
-            <h1>다음 한 판, 함께.</h1>
-            <p>열린 테이블에 앉아 친구들과 홀덤을 즐겨보세요.</p>
+        <div className="pb-lobby-topbar">
+          <div className="pb-lobby-brand">
+            <Spade size={23} aria-hidden="true" />
+            Perabel<span>7 HOLD’EM</span>
           </div>
-          <Button
-            className="primary-button"
-            disabled={!canCreate}
-            onClick={() => setCreating(true)}
-          >
+          <LogoutButton />
+        </div>
+        <div className="pb-lobby-intro">
+          <h1>로비</h1>
+          <Button className="primary-button" disabled={!canCreate} onClick={() => setCreating(true)}>
             <Plus size={18} aria-hidden="true" /> 방 만들기
           </Button>
-        </div>
-        <CardFan />
         </div>
       </motion.header>
 
@@ -64,7 +56,7 @@ export function PerabelLobby() {
         transition={{ duration: 0.35, delay: reduced ? 0 : 0.1 }}
       >
         <span><i data-connected={connected} />{connected ? "실시간 연결" : "연결 확인 중"}</span>
-        <span><strong>{rooms.length}</strong> 열린 테이블</span>
+        <span><strong>{rooms.length}</strong> 전체 방</span>
         <span><strong>{rooms.filter((room) => room.status === "playing").length}</strong> 플레이 중</span>
       </motion.div>
 
@@ -110,7 +102,7 @@ export function PerabelLobby() {
       >
         <div className="pb-lobby-list-heading">
           <div className="pb-lobby-list-title">
-            <h2 id="pb-lobby-title">테이블 둘러보기</h2>
+            <h2 id="pb-lobby-title">방 목록</h2>
             <span className="pb-lobby-count">
               {availableOnly ? `${visibleRooms.length} / ${rooms.length}` : rooms.length}개
             </span>
@@ -137,12 +129,12 @@ export function PerabelLobby() {
           {loading ? (
             <div className="pb-lobby-message">
               <span><RefreshCw size={22} aria-hidden="true" /></span>
-              <p>게임방을 불러오는 중입니다.</p>
+              <p>불러오는 중</p>
             </div>
           ) : error ? (
             <div className="pb-lobby-message">
               <span><WifiOff size={22} aria-hidden="true" /></span>
-              <h3>잠시 연결을 확인해 주세요</h3>
+              <h3>연결 오류</h3>
               <p>{error}</p>
               <button
                 className="text-button"
@@ -156,14 +148,9 @@ export function PerabelLobby() {
               <span><Spade size={24} aria-hidden="true" /></span>
               <h3>
                 {rooms.length
-                  ? "지금 입장할 수 있는 방이 없어요"
-                  : "아직 열린 게임방이 없어요"}
+                  ? "입장 가능한 방 없음"
+                  : "개설된 방 없음"}
               </h3>
-              <p>
-                {rooms.length
-                  ? "전체 방을 보거나 새 방을 만들어 보세요."
-                  : "새 방을 열고 친구들을 초대해 보세요."}
-              </p>
               {rooms.length > 0 && (
                 <button className="text-button" onClick={() => setAvailableOnly(false)}>
                   전체 방 보기 <ArrowRight size={16} aria-hidden="true" />
