@@ -114,12 +114,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
     spectatorZone = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState("");
   const host = room.hostId === viewerId;
-  const capacity =
-    room.gameType === "gomoku"
-      ? 2
-      : room.gameType === "poker"
-        ? Math.min(7, room.maxPlayer)
-        : room.maxPlayer;
+  const capacity = Math.min(7, room.maxPlayer);
   function drop(id: string, info: PanInfo) {
     if (!host || room.status !== "watting" || pending || status !== "connected")
       return;

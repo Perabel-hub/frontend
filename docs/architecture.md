@@ -17,7 +17,7 @@
 - `app/(main)/layout.tsx`: `AuthGuard`, `GameProvider`, 화면 전환 모션과 게임 스타일. 로비와 방 사이에서 같은 소켓 연결을 유지합니다.
 - `/`: 실시간 방 목록과 방 생성·입장.
 - `/rooms/[roomCode]`: 대기방. layout의 `RoomEntry`가 연결 완료 후 자동 입장을 처리합니다.
-- `/rooms/[roomCode]/game`: 그림 맞히기·오목·포커 화면.
+- `/rooms/[roomCode]/game`: 7홀덤 화면.
 - `/login`: Google 로그인 화면. `/signup`은 `/login`으로 이동합니다.
 - `/perabel`, `/perabel/lobby`, `/perabel/robby`와 이전 방 URL은 현재 경로로 리디렉션합니다. 기존 초대 링크와 복귀 경로를 위해 유지합니다.
 
@@ -28,10 +28,10 @@
 - `features/perabel/shared/`: 서버 타입·검증, Socket.IO 클라이언트, React 구독, 연결 생명주기와 화면 전환 모션.
 - `features/perabel/lobby/`: 방 목록, 검색·필터, 생성·코드 입장.
 - `features/perabel/room/`: 대기방, 참가·관전 전환, 방장 관리, 채팅과 옵션.
-- `features/perabel/games/`: 그림 맞히기, 오목, 포커 UI.
+- `features/perabel/games/`: 7홀덤 UI와 카드·공용 보드·베팅 연출.
 - `features/perabel/styles/`: 게임 공통 스타일과 테마.
 
-새 게임은 `games/<게임명>/`에 구현하고 `shared/types.ts`의 타입·검증, `room-socket.ts`의 이벤트, 대기방 게임 선택과 `perabel-room.tsx`의 화면 전환을 함께 연결합니다. 서버 계약과 권한 검사도 게임 서버에 구현해야 합니다. 자세한 연동 방식은 [Perabel 연동 가이드](perabel.md)를 참고하세요.
+현재 게임은 7홀덤 하나이며 내부 식별자는 `poker`입니다. 새 게임을 추가한다면 `games/<게임명>/`에 구현하고 `shared/types.ts`의 타입·검증, `room-socket.ts`의 이벤트, 대기방 게임 선택과 `perabel-room.tsx`의 화면 전환을 함께 연결합니다. 서버 계약과 권한 검사도 게임 서버에 구현해야 합니다. 자세한 연동 방식은 [Perabel 연동 가이드](perabel.md)를 참고하세요.
 
 ## 인증과 세션
 

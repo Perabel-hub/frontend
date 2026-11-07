@@ -37,7 +37,7 @@ export function ActivityMotion({ children }: { children: ReactNode }) {
           const target = event.target;
           if (!(target instanceof Element)) return;
           const button = target.closest<HTMLButtonElement>("button");
-          if (!button || button.disabled || button.closest(".pb-gomoku-board"))
+          if (!button || button.disabled)
             return;
           animate(
             button,

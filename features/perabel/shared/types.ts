@@ -1,144 +1,5 @@
-export interface Stroke {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  color: string;
-  width: number;
-  tool?: "pen" | "brush" | "eraser" | "fill";
-}
-export interface DrawingGame {
-  turnId: string;
-  order: string[];
-  turn: number;
-  drawerId: string;
-  phase: "choosing" | "drawing" | "reveal" | "finished";
-  endsAt: number;
-  word: string | null;
-  strokes: Stroke[];
-  canvasVersion: number;
-  guessed: string[];
-  scores: Record<string, number>;
-  messages: { playerId: string; text: string; correct: boolean }[];
-  result: string;
-}
-
-export function isStroke(value: unknown): value is Stroke {
-  if (!value || typeof value !== "object") return false;
-  const s = value as Stroke;
-  return (
-    [s.x1, s.y1, s.x2, s.y2, s.width].every(Number.isFinite) &&
-    s.x1 >= 0 &&
-    s.x1 <= 1000 &&
-    s.x2 >= 0 &&
-    s.x2 <= 1000 &&
-    s.y1 >= 0 &&
-    s.y1 <= 650 &&
-    s.y2 >= 0 &&
-    s.y2 <= 650 &&
-    s.width >= 1 &&
-    s.width <= 40 &&
-    typeof s.color === "string" &&
-    /^#[0-9a-f]{6}$/i.test(s.color) &&
-    (s.tool === undefined ||
-      ["pen", "brush", "eraser", "fill"].includes(s.tool))
-  );
-}
-
-function isDrawingGame(value: unknown): value is DrawingGame {
-  if (!value || typeof value !== "object") return false;
-  const g = value as DrawingGame;
-  return (
-    typeof g.turnId === "string" &&
-    typeof g.drawerId === "string" &&
-    ["choosing", "drawing", "reveal", "finished"].includes(g.phase) &&
-    Number.isFinite(g.endsAt) &&
-    Number.isInteger(g.turn) &&
-    g.turn >= 0 &&
-    Number.isInteger(g.canvasVersion) &&
-    g.canvasVersion >= 0 &&
-    (g.word === null || typeof g.word === "string") &&
-    typeof g.result === "string" &&
-    Array.isArray(g.order) &&
-    g.order.every((id) => typeof id === "string") &&
-    Array.isArray(g.guessed) &&
-    g.guessed.every((id) => typeof id === "string") &&
-    Array.isArray(g.strokes) &&
-    g.strokes.length <= 12000 &&
-    g.strokes.every(isStroke) &&
-    !!g.scores &&
-    typeof g.scores === "object" &&
-    Object.values(g.scores).every(
-      (score) => Number.isFinite(score) && score >= 0,
-    ) &&
-    Array.isArray(g.messages) &&
-    g.messages.every(
-      (m) =>
-        m &&
-        typeof m.playerId === "string" &&
-        typeof m.text === "string" &&
-        typeof m.correct === "boolean",
-    )
-  );
-}
-
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-export type GameType = "drawing" | "gomoku" | "poker";
-export interface GomokuState {
-  matchId: string;
-  players: string[];
-  board: number[];
-  turn: number;
-  phase: "playing" | "finished";
-  winnerId: string | null;
-  lastMove: number | null;
-  result: string;
-}
-function isGomoku(value: unknown): value is GomokuState {
-  if (!value || typeof value !== "object") return false;
-  const g = value as GomokuState;
-  return (
-    typeof g.matchId === "string" &&
-    Array.isArray(g.players) &&
-    g.players.length === 2 &&
-    g.players.every((id) => typeof id === "string") &&
-    new Set(g.players).size === 2 &&
-    Array.isArray(g.board) &&
-    g.board.length === 225 &&
-    g.board.every((n) => n === 0 || n === 1 || n === 2) &&
-    (g.turn === 0 || g.turn === 1) &&
-    ["playing", "finished"].includes(g.phase) &&
-    (g.winnerId === null || g.players.includes(g.winnerId)) &&
-    typeof g.result === "string" &&
-    (g.lastMove === null ||
-      (Number.isInteger(g.lastMove) && g.lastMove >= 0 && g.lastMove < 225))
-  );
-}
-export interface DrawingSettings {
-  rounds: number;
-  drawSeconds: number;
-  wordSeconds: number;
-}
-export const defaultDrawingSettings: DrawingSettings = {
-  rounds: 3,
-  drawSeconds: 60,
-  wordSeconds: 20,
-};
-function isDrawingSettings(value: unknown): value is DrawingSettings {
-  if (!value || typeof value !== "object") return false;
-  const s = value as DrawingSettings;
-  return (
-    Number.isInteger(s.rounds) &&
-    s.rounds >= 1 &&
-    s.rounds <= 10 &&
-    Number.isInteger(s.drawSeconds) &&
-    s.drawSeconds >= 15 &&
-    s.drawSeconds <= 180 &&
-    Number.isInteger(s.wordSeconds) &&
-    s.wordSeconds >= 5 &&
-    s.wordSeconds <= 60
-  );
-}
+export type GameType = "poker";
 export interface RoomMessage {
   id: string;
   playerId: string;
@@ -163,6 +24,7 @@ export interface PokerView {
   players: string[];
   gold: Record<string, number>;
   hands: Record<string, (number | null)[]>;
+  community: number[];
   folded: string[];
   contributed: Record<string, number>;
   bets: Record<string, number>;
@@ -174,13 +36,82 @@ export interface PokerView {
   result: string;
   winners: string[];
 }
+
+export function isPokerView(value: unknown): value is PokerView {
+  if (!value || typeof value !== "object") return false;
+  const p = value as PokerView;
+  const ids = (items: unknown): items is string[] =>
+    Array.isArray(items) &&
+    items.every((id) => typeof id === "string" && id.length > 0) &&
+    new Set(items).size === items.length;
+  const amount = (n: unknown) => Number.isSafeInteger(n) && Number(n) >= 0;
+  const card = (n: unknown) =>
+    Number.isInteger(n) && Number(n) >= 0 && Number(n) < 52;
+  const balances = (map: unknown): map is Record<string, number> =>
+    !!map &&
+    typeof map === "object" &&
+    !Array.isArray(map) &&
+    Object.entries(map).every(([id, n]) => p.players.includes(id) && amount(n));
+  if (!(
+    typeof p.id === "string" &&
+    p.id.length > 0 &&
+    Number.isInteger(p.round) &&
+    p.round >= 1 &&
+    p.round <= 10 &&
+    ["betting", "reveal", "finished"].includes(p.phase) &&
+    ids(p.players) &&
+    p.players.length >= 2 &&
+    p.players.length <= 7 &&
+    ids(p.folded) &&
+    p.folded.every((id) => p.players.includes(id)) &&
+    ids(p.winners) &&
+    p.winners.every((id) => p.players.includes(id)) &&
+    Number.isInteger(p.street) &&
+    p.street >= 0 &&
+    p.street <= 3 &&
+    Array.isArray(p.community) &&
+    p.community.length === [0, 3, 4, 5][p.street] &&
+    p.community.every(card) &&
+    balances(p.gold) &&
+    p.players.every((id) => amount(p.gold[id])) &&
+    balances(p.bets) &&
+    balances(p.contributed) &&
+    amount(p.currentBet) &&
+    Number.isInteger(p.raises) &&
+    p.raises >= 0 &&
+    p.raises <= 4 &&
+    Number.isFinite(p.endsAt) &&
+    p.endsAt >= 0 &&
+    typeof p.result === "string" &&
+    typeof p.turnId === "string" &&
+    (p.phase !== "betting" || p.players.includes(p.turnId)) &&
+    p.hands &&
+    typeof p.hands === "object" &&
+    !Array.isArray(p.hands) &&
+    Object.entries(p.hands).every(
+      ([id, cards]) =>
+        p.players.includes(id) &&
+        Array.isArray(cards) &&
+        cards.length === 2 &&
+        cards.every((c) => c === null || card(c)),
+    ) &&
+    !("deck" in p) &&
+    !("pending" in p)
+  ))
+    return false;
+  const visible = [
+    ...p.community,
+    ...Object.values(p.hands)
+      .flat()
+      .filter((c): c is number => c !== null),
+  ];
+  return new Set(visible).size === visible.length;
+}
 export interface GameRoom {
   poker?: PokerView | null;
   chat?: RoomMessage[];
   spectatorIds?: string[];
-  drawingSettings?: DrawingSettings;
   gameType?: GameType;
-  gomoku?: GomokuState | null;
   id: string;
   roomCode: string;
   name: string;
@@ -189,7 +120,6 @@ export interface GameRoom {
   players: string[];
   status: "watting" | "playing";
   readyPlayerIds?: string[];
-  game?: DrawingGame | null;
 }
 export type CreateRoomInput = { name: string; maxPlayers: number };
 export type ConnectionStatus =
@@ -219,7 +149,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length <= 16 &&
+    room.players.length <= 7 &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
     (room.spectatorIds === undefined ||
@@ -230,19 +160,12 @@ export function isGameRoom(value: unknown): value is GameRoom {
     roomMembers(room).length <= 32 &&
     new Set(roomMembers(room)).size === roomMembers(room).length &&
     roomMembers(room).includes(room.hostId) &&
-    (room.gameType !== "gomoku" || room.players.length <= 2) &&
     (room.readyPlayerIds === undefined ||
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
-    (room.drawingSettings === undefined ||
-      isDrawingSettings(room.drawingSettings)) &&
-    (room.gameType === undefined ||
-      room.gameType === "drawing" ||
-      room.gameType === "gomoku" ||
-      room.gameType === "poker") &&
-    (room.gomoku == null || isGomoku(room.gomoku)) &&
-    (room.game == null || isDrawingGame(room.game))
+    (room.gameType === undefined || room.gameType === "poker") &&
+    (room.poker == null || isPokerView(room.poker))
   );
 }
 

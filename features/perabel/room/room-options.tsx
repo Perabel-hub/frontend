@@ -37,7 +37,7 @@ export function RoomOptions({ room }: { room: GameRoom }) {
             />
           </label>
           <label>
-            최대 인원
+            최대 인원 (관전 포함)
             <input
               name="maxPlayers"
               type="number"

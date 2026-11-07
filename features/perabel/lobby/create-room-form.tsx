@@ -49,7 +49,7 @@ export function CreateRoomForm({
       <form onSubmit={submit} className="pb-create-form">
         <p className="pb-eyebrow">NEW TABLE</p>
         <h2 id="pb-create-title">새 게임방 만들기</h2>
-        <p>방 이름과 최대 인원을 정하고 친구들을 기다려보세요.</p>
+        <p>홀덤 방을 만들고 친구들을 같은 테이블로 초대하세요.</p>
         <label htmlFor="pb-room-name">방 이름</label>
         <input
           id="pb-room-name"
@@ -61,7 +61,7 @@ export function CreateRoomForm({
           placeholder="함께 즐겨요"
           disabled={pending}
         />
-        <label htmlFor="pb-room-capacity">최대 인원</label>
+        <label htmlFor="pb-room-capacity">최대 인원 (관전 포함)</label>
         <select
           id="pb-room-capacity"
           name="maxPlayers"
@@ -76,7 +76,7 @@ export function CreateRoomForm({
           ))}
         </select>
         <p className="pb-form-hint">
-          2~16명 · 방 이름 최대 20자 · 생성한 사람이 방장이 됩니다.
+          게임 참가 최대 7명 · 총 정원 2~16명 · 생성한 사람이 방장이 됩니다.
         </p>
         {error && (
           <p className="pb-alert" role="alert">

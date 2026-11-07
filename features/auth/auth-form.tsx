@@ -25,7 +25,7 @@ export function AuthForm() {
             <div className="story-content">
               <span className="eyebrow">PLAY TOGETHER</span>
               <h2>같이하면<br />더 즐거운 순간.</h2>
-              <p>그림을 그리고, 정답을 맞히고,<br />친구들과 새로운 이야기를 만들어 보세요.</p>
+              <p>두 장의 카드로 시작하는 승부,<br />친구들과 같은 테이블에서 홀덤을 즐겨보세요.</p>
               <Users size={40} aria-hidden="true" />
             </div>
             <span className="story-footer">YOUR NEXT ROUND STARTS HERE.</span>

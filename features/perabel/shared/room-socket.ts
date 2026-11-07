@@ -1,9 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import {
-  isStroke,
   isRoomMessage,
   roomMembers,
-  type Stroke,
   isGameRoom,
   isRoomList,
   normalizeRoomCode,
@@ -14,7 +12,10 @@ import {
 } from "./types";
 
 export const gameServerUrl =
-  process.env.NEXT_PUBLIC_PERABEL_SERVER_URL || (process.env.NODE_ENV === "production" ? "https://game.perabel.xyz" : "http://localhost:3002");
+  process.env.NEXT_PUBLIC_PERABEL_SERVER_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://game.perabel.xyz"
+    : "http://localhost:3002");
 type Snapshot = {
   rooms: GameRoom[];
   room: GameRoom | null;
@@ -31,35 +32,57 @@ function createAuthenticatedSocket() {
   const expired = () => window.dispatchEvent(new Event("perabel:unauthorized"));
   async function token(): Promise<string> {
     const response = await fetch("/api/auth/token", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-      cache: "no-store", signal: AbortSignal.timeout(15_000),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (response.status === 401) expired();
     if (!response.ok) throw new Error("인증 서버에 연결하지 못했습니다.");
     const body = await response.json();
-    if (typeof body.accessToken !== "string") throw new Error("인증 응답을 확인해 주세요.");
+    if (typeof body.accessToken !== "string")
+      throw new Error("인증 응답을 확인해 주세요.");
     return body.accessToken;
   }
   const socket = io(gameServerUrl, {
-    autoConnect: false, reconnectionAttempts: 5, timeout: 20_000,
-    auth: (done) => { void token().then((value) => done({ token: value })).catch(() => done({ token: "" })); },
+    autoConnect: false,
+    reconnectionAttempts: 5,
+    timeout: 20_000,
+    auth: (done) => {
+      void token()
+        .then((value) => done({ token: value }))
+        .catch(() => done({ token: "" }));
+    },
   });
   function scheduleRenewal(delay = 600_000) {
     clearTimeout(renewal);
     renewal = setTimeout(() => {
       if (!socket.connected) return;
-      void token().then(async (value) => {
-        if (!socket.connected) return;
-        const reply = await socket.timeout(10_000).emitWithAck("auth:refresh", { token: value });
-        if (!reply?.success) throw new Error("Authentication failed");
-        scheduleRenewal();
-      }).catch(() => { if (socket.connected) scheduleRenewal(30_000); });
+      void token()
+        .then(async (value) => {
+          if (!socket.connected) return;
+          const reply = await socket
+            .timeout(10_000)
+            .emitWithAck("auth:refresh", { token: value });
+          if (!reply?.success) throw new Error("Authentication failed");
+          scheduleRenewal();
+        })
+        .catch(() => {
+          if (socket.connected) scheduleRenewal(30_000);
+        });
     }, delay);
   }
   socket.on("connect", () => scheduleRenewal());
   socket.on("disconnect", () => clearTimeout(renewal));
-  socket.on("auth:expired", () => { clearTimeout(renewal); socket.disconnect(); expired(); });
-  socket.on("connect_error", (error) => { if (error.message === "UNAUTHORIZED") expired(); });
+  socket.on("auth:expired", () => {
+    clearTimeout(renewal);
+    socket.disconnect();
+    expired();
+  });
+  socket.on("connect_error", (error) => {
+    if (error.message === "UNAUTHORIZED") expired();
+  });
   return socket;
 }
 
@@ -80,49 +103,6 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   let active = false;
   let listVersion = 0;
   let connectionVersion = 0;
-  let drawTimer: ReturnType<typeof setTimeout> | undefined;
-  let drawQueue: {
-    turnId: string;
-    canvasVersion: number;
-    stroke: Stroke;
-    resolve: (ok: boolean) => void;
-  }[] = [];
-  async function flushDraws() {
-    drawTimer = undefined;
-    const items = drawQueue;
-    drawQueue = [];
-    if (!items.length) return;
-    const first = items[0];
-    const batch = items.filter(
-      (item) =>
-        item.turnId === first.turnId &&
-        item.canvasVersion === first.canvasVersion,
-    );
-    items
-      .filter((item) => !batch.includes(item))
-      .forEach((item) => item.resolve(false));
-    try {
-      const response = await request("game:draw-batch", {
-        turnId: first.turnId,
-        canvasVersion: first.canvasVersion,
-        strokes: batch.map((item) => item.stroke),
-      });
-      if (
-        !response ||
-        typeof response !== "object" ||
-        !("success" in response) ||
-        response.success !== true
-      )
-        throw new Error("그림 전송 응답을 확인해 주세요.");
-      batch.forEach((item) => item.resolve(true));
-    } catch (cause) {
-      batch.forEach((item) => item.resolve(false));
-      update({
-        error:
-          cause instanceof Error ? cause.message : "그림 전송에 실패했어요.",
-      });
-    }
-  }
   let desiredRoomCode: string | null = null;
 
   function update(next: Partial<Snapshot>) {
@@ -278,10 +258,6 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
 
   socket.on("disconnect", () => {
     connectionVersion++;
-    clearTimeout(drawTimer);
-    drawTimer = undefined;
-    drawQueue.forEach((item) => item.resolve(false));
-    drawQueue = [];
     update({
       status: socket.active ? "reconnecting" : "closed",
       loading: false,
@@ -334,51 +310,6 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       },
     });
   });
-  socket.on("room:state", (value: unknown) => {
-    if (!value || typeof value !== "object") return;
-    const partial = value as GameRoom;
-    const current = snapshot.room;
-    if (!current || partial.roomCode !== current.roomCode || !partial.game)
-      return;
-    const old = current.game;
-    const strokes =
-      old &&
-      old.turnId === partial.game.turnId &&
-      old.canvasVersion === partial.game.canvasVersion
-        ? old.strokes
-        : [];
-    const room = { ...partial, game: { ...partial.game, strokes } };
-    if (isGameRoom(room) && roomMembers(room).includes(socket.id ?? ""))
-      update({ room });
-  });
-  socket.on("game:strokes", (value: unknown) => {
-    if (!value || typeof value !== "object") return;
-    const event = value as {
-      roomCode: string;
-      turnId: string;
-      canvasVersion: number;
-      strokes: Stroke[];
-    };
-    const room = snapshot.room,
-      game = room?.game;
-    if (
-      !room ||
-      !game ||
-      room.roomCode !== event.roomCode ||
-      game.turnId !== event.turnId ||
-      game.canvasVersion !== event.canvasVersion ||
-      !Array.isArray(event.strokes) ||
-      event.strokes.length > 16 ||
-      !event.strokes.every(isStroke)
-    )
-      return;
-    update({
-      room: {
-        ...room,
-        game: { ...game, strokes: [...game.strokes, ...event.strokes] },
-      },
-    });
-  });
   socket.on("room:update", (room: unknown) => {
     if (!isGameRoom(room)) {
       update({ error: "게임방 응답 형식을 확인해 주세요." });
@@ -390,34 +321,6 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     ) {
       update({ room });
     }
-  });
-
-  socket.on("game:stroke", (value: unknown) => {
-    if (!value || typeof value !== "object") return;
-    const event = value as {
-      roomCode: string;
-      turnId: string;
-      canvasVersion: number;
-      stroke: unknown;
-    };
-    const room = snapshot.room;
-    const game = room?.game;
-    if (
-      !room ||
-      !game ||
-      game.phase !== "drawing" ||
-      room.roomCode !== event.roomCode ||
-      game.turnId !== event.turnId ||
-      game.canvasVersion !== event.canvasVersion ||
-      !isStroke(event.stroke)
-    )
-      return;
-    update({
-      room: {
-        ...room,
-        game: { ...game, strokes: [...game.strokes, event.stroke] },
-      },
-    });
   });
 
   async function gameAction(event: string, payload?: unknown) {
@@ -443,32 +346,10 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
-    configureDrawing: (settings: import("./types").DrawingSettings) =>
-      gameAction("drawing:settings", { settings }),
-    chooseWord: (turnId: string, text: string) =>
-      gameAction("drawing:word", { turnId, text }),
-    selectGame: (gameType: "drawing" | "gomoku" | "poker") =>
-      gameAction("room:game", { gameType }),
-    move: (matchId: string, x: number, y: number) =>
-      gameAction("gomoku:move", { matchId, x, y }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
     startGame: () => gameAction("game:start"),
     stopGame: () => gameAction("game:stop"),
     resetGame: () => gameAction("game:reset"),
-    guess: (turnId: string, text: string) =>
-      gameAction("game:guess", { turnId, text }),
-    clearCanvas: (turnId: string) => gameAction("game:clear", { turnId }),
-    draw(
-      turnId: string,
-      canvasVersion: number,
-      stroke: Stroke,
-    ): Promise<boolean> {
-      if (drawQueue.length >= 16) return Promise.resolve(false);
-      return new Promise((resolve) => {
-        drawQueue.push({ turnId, canvasVersion, stroke, resolve });
-        drawTimer ??= setTimeout(() => void flushDraws(), 40);
-      });
-    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
