@@ -358,8 +358,8 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   return {
     configureRoom: (settings: { name: string; maxPlayers: number }) =>
       gameAction("room:settings", { settings }),
-    pokerAction: (id: string, action: "fold" | "call" | "raise") =>
-      gameAction("poker:action", { id, action }),
+    pokerAction: (id: string, action: "fold" | "call" | "raise", amount?: number) =>
+      gameAction("poker:action", { id, action, ...(amount === undefined ? {} : { amount }) }),
     sendChat: (text: string) => gameAction("room:chat", { text }),
     changeRole: (role: "player" | "spectator", playerId?: string) =>
       gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),

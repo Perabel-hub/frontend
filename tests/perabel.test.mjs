@@ -236,6 +236,7 @@ const holdem = (change = {}) => ({
 
 test("holdem validates two-card hands and shared boards, rejecting old games and private deck data", () => {
   assert.equal(types.isPokerView(holdem()), true);
+  assert.equal(types.isPokerView(holdem({ raises: 8, minRaise: 100, canRaise: false })), true);
   for (const [street, size] of [0, 3, 4, 5].entries()) {
     const board = Array.from({ length: size }, (_, i) => i + 20);
     assert.equal(types.isPokerView(holdem({ street, community: board })), true);
@@ -244,7 +245,7 @@ test("holdem validates two-card hands and shared boards, rejecting old games and
     { hands: { host: [0, 1, 2], guest: [null, null] } },
     { community: [1, 2, 3] }, { community: [0, 1, 2], street: 1 },
     { hands: { host: [52, 12] } }, { street: 4 }, { deck: [1, 2] }, { pending: ["host"] },
-    { gold: { host: -1, guest: 990 } }, { turnId: "outsider" }, { raises: 5 },
+    { gold: { host: -1, guest: 990 } }, { turnId: "outsider" }, { raises: -1 }, { minRaise: 0 }, { canRaise: "yes" }, { pots: [{ amount: -1 }] },
   ]) assert.equal(types.isPokerView(holdem(change)), false, JSON.stringify(change));
   for (const gameType of ["drawing", "gomoku"]) assert.equal(types.isGameRoom(room({ gameType })), false);
   assert.equal(types.isGameRoom(room({ gameType: "poker", poker: holdem() })), true);
@@ -260,6 +261,8 @@ test("holdem actions use the hand identity and wait for authoritative room broad
   h.replies.set("poker:action", () => ({ success: true }));
   await h.client.pokerAction("hand-1", "raise");
   assert.deepEqual({ ...h.calls.at(-1).payload }, { id: "hand-1", action: "raise" });
+  await h.client.pokerAction("hand-1", "raise", 247);
+  assert.deepEqual({ ...h.calls.at(-1).payload }, { id: "hand-1", action: "raise", amount: 247 });
   assert.equal(h.client.getSnapshot().room.poker.gold.host, 990);
   const updated = { ...playing, poker: holdem({ street: 1, community: [20, 21, 22] }) };
   h.push("room:update", updated);

@@ -7,7 +7,7 @@ import { RoomChat } from "./room-chat";
 import { RoomRoster } from "./room-roster";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Copy, LogOut, Spade } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
@@ -37,7 +37,7 @@ function RoomSettings() {
         </div>
         <div>
           <dt>베팅</dt>
-          <dd>프리플롭 · 플롭 · 턴 · 리버</dd>
+          <dd>자유 금액 · 올인 · 사이드 팟</dd>
         </div>
       </dl>
     </>
@@ -60,6 +60,13 @@ export function PerabelRoom({
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  function showCopyStatus(message: string) {
+    clearTimeout(copyTimer.current);
+    setCopyStatus(message);
+    copyTimer.current = setTimeout(() => setCopyStatus(""), 2200);
+  }
   const reduced = useReducedMotion();
   const entrance = {
     initial: reduced ? false as const : { opacity: 0, y: 12 },
@@ -98,9 +105,9 @@ export function PerabelRoom({
                   await navigator.clipboard.writeText(
                     new URL(roomPath, window.location.origin).href,
                   );
-                  setCopyStatus("방 링크 복사됨");
+                  showCopyStatus("방 링크 복사됨");
                 } catch {
-                  setCopyStatus("복사에 실패했어요.");
+                  showCopyStatus("복사 실패");
                 }
               }}
             >
@@ -113,20 +120,21 @@ export function PerabelRoom({
         )}
         {playing && room ? (
           <details className="arena-live-menu">
-            <summary>방 관리 · {room.spectatorIds?.length ?? 0}명 관전</summary>
+            <summary>설정</summary>
             <div>
-              <LogoutButton />
-              <RoomSettings />
-              <RoomRoster room={room} />
               {room.hostId === viewerId && (
                 <button
-                  className="secondary-button"
+                  className="secondary-button arena-stop-game"
                   disabled={pending || !connected}
                   onClick={() => void client.stopGame().catch(() => {})}
                 >
-                  대기방으로
+                  게임 즉시 중단 · 대기방으로
                 </button>
               )}
+              <LogoutButton />
+              <RoomSettings />
+              <RoomRoster room={room} />
+
               <button
                 className="arena-exit"
                 disabled={pending || !connected}

@@ -17,6 +17,13 @@ export function isRoomMessage(value: unknown): value is RoomMessage {
     Number.isFinite(m.sentAt)
   );
 }
+export interface PokerPot {
+  amount: number;
+  eligibleIds: string[];
+  winnerIds: string[];
+  awards: Record<string, number>;
+  refund: boolean;
+}
 export interface PokerView {
   id: string;
   round: number;
@@ -32,6 +39,9 @@ export interface PokerView {
   street: number;
   currentBet: number;
   raises: number;
+  minRaise?: number;
+  canRaise?: boolean;
+  pots?: PokerPot[];
   endsAt: number;
   result: string;
   winners: string[];
@@ -79,7 +89,14 @@ export function isPokerView(value: unknown): value is PokerView {
     amount(p.currentBet) &&
     Number.isInteger(p.raises) &&
     p.raises >= 0 &&
-    p.raises <= 4 &&
+    (p.minRaise === undefined || (Number.isSafeInteger(p.minRaise) && p.minRaise > 0)) &&
+    (p.canRaise === undefined || typeof p.canRaise === "boolean") &&
+    (p.pots === undefined || (Array.isArray(p.pots) && p.pots.every((pot) =>
+      pot && amount(pot.amount) && pot.amount > 0 && ids(pot.eligibleIds) &&
+      pot.eligibleIds.every((id) => p.players.includes(id)) && ids(pot.winnerIds) &&
+      pot.winnerIds.every((id) => pot.eligibleIds.includes(id)) && balances(pot.awards) &&
+      typeof pot.refund === "boolean"
+    ))) &&
     Number.isFinite(p.endsAt) &&
     p.endsAt >= 0 &&
     typeof p.result === "string" &&
@@ -96,7 +113,8 @@ export function isPokerView(value: unknown): value is PokerView {
         cards.every((c) => c === null || card(c)),
     ) &&
     !("deck" in p) &&
-    !("pending" in p)
+    !("pending" in p) &&
+    !("actedAtBet" in p)
   ))
     return false;
   const visible = [

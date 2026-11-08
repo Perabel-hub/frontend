@@ -1,17 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Check, Coins, Eye, Layers3, ShieldCheck, Spade, Trophy, Users, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useIsPresent,
+  useReducedMotion,
+} from "motion/react";
+import { ArrowUpRight, Check, Coins, Spade, Trophy, X } from "lucide-react";
 import { useGameClient } from "../../shared/room-provider";
 import type { ConnectionStatus, GameRoom, PokerView } from "../../shared/types";
 import { GoldMotion } from "./gold-motion";
+import { bettingOptions, tableOpponents } from "./betting";
 import "./poker.css";
+import "./poker-table.css";
 
 const suits = ["♣", "♦", "♥", "♠"];
 const suitNames = ["클로버", "다이아몬드", "하트", "스페이드"];
-const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-const streets = ["프리플롭", "플롭", "턴", "리버"];
+const ranks = [
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+  "A",
+];
 const format = (value: number) => value.toLocaleString("ko-KR");
 
 function Gold({ value }: { value: number }) {
@@ -32,7 +53,15 @@ function Gold({ value }: { value: number }) {
   return <span className="pk-number">{format(display)}</span>;
 }
 
-function PlayingCard({ card, index, folded }: { card: number | null; index: number; folded: boolean }) {
+function PlayingCard({
+  card,
+  index,
+  folded,
+}: {
+  card: number | null;
+  index: number;
+  folded: boolean;
+}) {
   const reduced = useReducedMotion();
   const hidden = card === null;
   const suit = hidden ? 0 : Math.floor(card / 13);
@@ -47,11 +76,22 @@ function PlayingCard({ card, index, folded }: { card: number | null; index: numb
         damping: 24,
         delay: reduced ? 0 : index * 0.065,
       }}
-      whileHover={folded || reduced ? undefined : { y: -7, transition: { duration: 0.15 } }}
+      whileHover={
+        folded || reduced
+          ? undefined
+          : { y: -7, transition: { duration: 0.15 } }
+      }
       role="img"
-      aria-label={hidden ? "비공개 카드" : `${suitNames[suit]} ${ranks[card % 13]}`}
+      aria-label={
+        hidden ? "비공개 카드" : `${suitNames[suit]} ${ranks[card % 13]}`
+      }
     >
-      <motion.div className="pk-card-flipper" initial={{ rotateY: hidden ? 180 : 0 }} animate={{ rotateY: hidden ? 180 : 0 }} transition={{ duration: reduced ? 0 : 0.5 }}>
+      <motion.div
+        className="pk-card-flipper"
+        initial={{ rotateY: hidden ? 180 : 0 }}
+        animate={{ rotateY: hidden ? 180 : 0 }}
+        transition={{ duration: reduced ? 0 : 0.5 }}
+      >
         <div className="pk-card-front" aria-hidden="true">
           {!hidden && (
             <>
@@ -79,26 +119,39 @@ function ChipStack({ amount }: { amount: number }) {
   const reduced = useReducedMotion();
   return (
     <div className="pk-chips" aria-hidden="true">
-      {Array.from({ length: Math.min(5, Math.ceil(amount / 40)) }, (_, index) => (
-        <motion.i
-          key={index}
-          className={`pk-chip pk-chip-${index % 3}`}
-          initial={reduced ? false : { y: -24, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{
-            delay: reduced ? 0 : index * 0.06,
-            type: "spring",
-            stiffness: 350,
-            damping: 20,
-          }}
-          style={{ bottom: index * 4 }}
-        />
-      ))}
+      {Array.from(
+        { length: Math.min(5, Math.ceil(amount / 40)) },
+        (_, index) => (
+          <motion.i
+            key={index}
+            className={`pk-chip pk-chip-${index % 3}`}
+            initial={reduced ? false : { y: -24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{
+              delay: reduced ? 0 : index * 0.06,
+              type: "spring",
+              stiffness: 350,
+              damping: 20,
+            }}
+            style={{ bottom: index * 4 }}
+          />
+        ),
+      )}
     </div>
   );
 }
 
-function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerView; viewerId: string; seconds: number }) {
+function PlayerSeat({
+  id,
+  game,
+  viewerId,
+  now,
+}: {
+  id: string;
+  game: PokerView;
+  viewerId: string;
+  now: number | null;
+}) {
   const reduced = useReducedMotion();
   const mine = id === viewerId;
   const index = game.players.indexOf(id);
@@ -108,7 +161,19 @@ function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerVi
   const winner = !playing && game.winners.includes(id);
   const cards = game.hands[id] ?? [];
   const bet = game.bets[id] ?? 0;
-  const state = winner ? "WINNER" : !cards.length ? "이번 라운드 대기" : folded ? "폴드" : playing && game.gold[id] === 0 ? "올인" : active ? "생각 중" : playing ? "대기 중" : "공개";
+  const state = winner
+    ? "WINNER"
+    : !cards.length
+      ? "대기"
+      : folded
+        ? "폴드"
+        : playing && game.gold[id] === 0
+          ? "올인"
+          : active
+            ? "차례"
+            : playing
+              ? "대기"
+              : "공개";
   return (
     <motion.article
       layout={!reduced}
@@ -122,7 +187,7 @@ function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerVi
           {mine && <span>ME</span>}
         </div>
         <div className="pk-player-name">
-          <strong>{mine ? "나의 자리" : `플레이어 ${index + 1}`}</strong>
+          <strong>{mine ? "나" : `플레이어 ${index + 1}`}</strong>
           <span>
             <Coins size={12} />
             <Gold value={game.gold[id] ?? 0} />
@@ -130,7 +195,13 @@ function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerVi
           </span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span className="pk-seat-status" key={state} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          <motion.span
+            className="pk-seat-status"
+            key={state}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
             <i />
             {state}
           </motion.span>
@@ -140,12 +211,16 @@ function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerVi
         {cards.map((card, i) => (
           <PlayingCard key={i} card={card} index={i} folded={folded} />
         ))}
-        {!cards.length && <span className="pk-empty-hand">다음 라운드를 기다리고 있어요</span>}
+        {!cards.length && <span className="pk-empty-hand">대기</span>}
       </div>
       <div className="pk-seat-bottom">
-        <span>{mine && playing ? "나만 볼 수 있는 비공개 패 포함" : playing || folded ? "뒷면 카드는 비공개" : "패 공개"}</span>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.strong key={`${game.id}-${game.street}-${bet}`} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -8 }}>
+          <motion.strong
+            key={`${game.id}-${game.street}-${bet}`}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduced ? 0 : -8 }}
+          >
             {bet > 0 && (
               <>
                 <span className="pk-mini-chip" />
@@ -155,12 +230,42 @@ function PlayerSeat({ id, game, viewerId, seconds }: { id: string; game: PokerVi
           </motion.strong>
         </AnimatePresence>
       </div>
-      {active && (
-        <div className={`pk-seat-time ${seconds <= 5 ? "pk-time-urgent" : ""}`}>
-          <motion.div animate={{ scaleX: Math.max(0, Math.min(1, seconds / 30)) }} transition={{ duration: 0.25, ease: "linear" }} />
-        </div>
-      )}
+      {active && <TurnTimer endsAt={game.endsAt} now={now} />}
     </motion.article>
+  );
+}
+
+function TurnTimer({ endsAt, now }: { endsAt: number; now: number | null }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const remaining = Math.max(
+    0,
+    Math.min(1, (endsAt - (now ?? endsAt - 30000)) / 30000),
+  );
+  useEffect(() => {
+    if (!bar.current || reduced) return;
+    const fraction = Math.max(0, Math.min(1, (endsAt - Date.now()) / 30000));
+    const animation = animate(
+      bar.current,
+      { scaleX: [fraction, 0] },
+      { duration: fraction * 30, ease: "linear" },
+    );
+    return () => animation.stop();
+  }, [endsAt, reduced]);
+  return (
+    <div
+      className={`pk-turn-timer ${remaining <= 1 / 6 ? "is-urgent" : ""}`}
+      role="progressbar"
+      aria-label="남은 턴 시간"
+      aria-valuemin={0}
+      aria-valuemax={30}
+      aria-valuenow={Math.ceil(remaining * 30)}
+    >
+      <div
+        ref={bar}
+        style={{ width: reduced ? `${remaining * 100}%` : "100%" }}
+      />
+    </div>
   );
 }
 
@@ -170,11 +275,164 @@ type PokerTableProps = {
   viewerId: string;
   pending: boolean;
   status: ConnectionStatus;
-  onAction: (id: string, action: "fold" | "call" | "raise") => Promise<unknown>;
+  onAction: (
+    id: string,
+    action: "fold" | "call" | "raise",
+    amount?: number,
+  ) => Promise<unknown>;
   onReset: () => Promise<unknown>;
 };
 
-export function PokerTable({ room, game, viewerId, pending, status, onAction, onReset }: PokerTableProps) {
+function BettingControls({
+  game,
+  viewerId,
+  pending,
+  onAction,
+}: Pick<PokerTableProps, "game" | "viewerId" | "pending" | "onAction">) {
+  const [percent, setPercent] = useState(25);
+  const present = useIsPresent();
+  const disabled = pending || !present;
+  const { gold, call, minimum, amount, canRaise } = bettingOptions(
+    game,
+    viewerId,
+    percent,
+  );
+  const minPercent = gold ? Math.ceil((minimum / gold) * 100) : 100;
+  const act = (action: "fold" | "call" | "raise") => {
+    if (!disabled && Date.now() < game.endsAt)
+      void onAction(
+        game.id,
+        action,
+        action === "raise" ? amount : undefined,
+      ).catch(() => {});
+  };
+  return (
+    <div className="pk-betting-controls">
+      <div className="pk-raise-picker">
+        <div className="pk-raise-value">
+          <label htmlFor="pk-raise-percent">베팅 금액</label>
+          <strong>
+            {format(amount)} G{" "}
+            <small>{gold ? Math.round((amount / gold) * 100) : 0}%</small>
+          </strong>
+        </div>
+        <input
+          id="pk-raise-percent"
+          type="range"
+          aria-label="보유 골드 중 베팅 비율"
+          min={minPercent}
+          max={100}
+          step={1}
+          value={Math.max(percent, minPercent)}
+          disabled={disabled || !canRaise}
+          onChange={(event) => setPercent(Number(event.target.value))}
+        />
+        <div className="pk-raise-presets">
+          {[
+            { label: "최소", value: 0 },
+            { label: "25%", value: 25 },
+            { label: "50%", value: 50 },
+            { label: "75%", value: 75 },
+            { label: "올인", value: 100 },
+          ].map(({ label, value }) => (
+            <button
+              key={value}
+              disabled={disabled || !canRaise}
+              onClick={() => setPercent(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="pk-bet-buttons">
+        <button
+          className="pk-action pk-fold"
+          disabled={disabled}
+          onClick={() => act("fold")}
+        >
+          <X size={16} />
+          폴드
+        </button>
+        <button
+          className="pk-action pk-call"
+          disabled={disabled}
+          onClick={() => act("call")}
+        >
+          <Check size={16} />
+          <span>
+            {call ? (gold <= call ? "올인 콜" : "콜") : "체크"}
+            {call > 0 && <small>{format(Math.min(call, gold))} G</small>}
+          </span>
+        </button>
+        <button
+          className="pk-action pk-raise"
+          disabled={disabled || !canRaise}
+          onClick={() => act("raise")}
+        >
+          <ArrowUpRight size={17} />
+          <span>
+            {amount === gold ? "올인" : "레이즈"}
+            <small>{format(amount)} G</small>
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const positions: Record<number, number[][]> = {
+  1: [[50, 14]],
+  2: [
+    [27, 15],
+    [73, 15],
+  ],
+  3: [
+    [16, 30],
+    [50, 13],
+    [84, 30],
+  ],
+  4: [
+    [14, 38],
+    [34, 14],
+    [66, 14],
+    [86, 38],
+  ],
+  5: [
+    [12, 51],
+    [23, 19],
+    [50, 12],
+    [77, 19],
+    [88, 51],
+  ],
+  6: [
+    [12, 54],
+    [18, 25],
+    [40, 12],
+    [63, 12],
+    [83, 25],
+    [88, 54],
+  ],
+  7: [
+    [12, 54],
+    [18, 25],
+    [40, 12],
+    [63, 12],
+    [83, 25],
+    [88, 54],
+    [50, 86],
+  ],
+};
+
+export function PokerTable({
+  room,
+  game,
+  viewerId,
+  pending,
+  status,
+  onAction,
+  onReset,
+}: PokerTableProps) {
   const table = useRef<HTMLElement>(null);
   const [now, setNow] = useState<number | null>(null);
   const reduced = useReducedMotion();
@@ -185,216 +443,177 @@ export function PokerTable({ room, game, viewerId, pending, status, onAction, on
   const betting = game.phase === "betting";
   const finished = game.phase === "finished";
   const seated = game.players.includes(viewerId);
-  const myTurn = betting && game.turnId === viewerId && seated;
-  const seconds = now === null ? null : Math.max(0, Math.ceil((game.endsAt - now) / 1000));
-  const canAct = myTurn && status === "connected" && !pending && seconds !== null && seconds > 0;
-  const gold = game.gold[viewerId] ?? 0;
-  const call = Math.max(0, game.currentBet - (game.bets[viewerId] ?? 0));
-  const step = game.street < 2 ? 20 : 40;
+  const myTurn =
+    betting &&
+    seated &&
+    game.turnId === viewerId &&
+    !game.folded.includes(viewerId) &&
+    status === "connected" &&
+    now !== null &&
+    now < game.endsAt;
+  const opponents = tableOpponents(game.players, viewerId);
   const pot = Object.values(game.contributed).reduce((a, b) => a + b, 0);
-  const opponents = game.players.filter((id) => id !== viewerId);
-  const label = (id: string) => (id === viewerId ? "나" : `플레이어 ${game.players.indexOf(id) + 1}`);
-  const winners = game.winners.map(label).join(", ");
-  const connectionLabel = status === "connected" ? "LIVE TABLE" : status === "closed" ? "연결 끊김" : "재연결 중";
-  const turnLabel = status !== "connected" ? "서버 연결을 기다리고 있어요" : !seated ? "관전 중이에요" : pending ? "처리 중이에요" : myTurn ? "당신의 선택은?" : `${label(game.turnId)}의 차례`;
-  const act = (action: "fold" | "call" | "raise") => {
-    if (canAct) void onAction(game.id, action).catch(() => {});
-  };
-  const seat = (id: string) => <PlayerSeat key={id} id={id} game={game} viewerId={viewerId} seconds={seconds ?? 0} />;
+  const label = (id: string) =>
+    id === viewerId ? "나" : `플레이어 ${game.players.indexOf(id) + 1}`;
+  const seat = (id: string) => (
+    <PlayerSeat id={id} game={game} viewerId={viewerId} now={now} />
+  );
+  let side = 0;
 
   return (
-    <section ref={table} className="pk-game" aria-label="7홀덤 게임">
+    <section
+      ref={table}
+      className="pk-game pk-immersive"
+      aria-label="7홀덤 게임"
+    >
       <GoldMotion game={game} table={table} />
-      <header className="pk-header">
-        <div className="pk-brand">
-          <div className="pk-brand-icon">
-            <Spade size={25} fill="currentColor" />
-          </div>
-          <div>
-            <span>PERABEL CARD CLUB</span>
-            <h1 className="pk-title">
-              7 Hold’em<span>세븐 홀덤</span>
-            </h1>
-          </div>
-        </div>
-        <div className="pk-session">
-          <span className={`pk-live ${status === "connected" ? "is-connected" : ""}`}>
-            <i />
-            {connectionLabel}
+      <div
+        className="pk-table-scene"
+        data-player-count={game.players.length}
+        role="region"
+        aria-label="홀덤 테이블"
+      >
+        <span className="pk-round-tag">ROUND {game.round} / 10</span>
+        {status !== "connected" && (
+          <span className="pk-connection-status" role="status">
+            {status === "closed" ? "연결 끊김" : "재연결 중"}
           </span>
-          <span>
-            <Users size={14} />
-            {game.players.length}명
-          </span>
-          <span>
-            <Eye size={14} />
-            {room.spectatorIds?.length ?? 0}
-          </span>
+        )}
+        <div className="pk-oval" aria-hidden="true">
+          <Spade size={110} strokeWidth={0.5} />
         </div>
-        <div className="pk-round">
-          <span>ROUND</span>
-          <strong>
-            {String(game.round).padStart(2, "0")}
-            <small> / 10</small>
-          </strong>
-        </div>
-      </header>
-      <div className="pk-stage-heading">
-        <span>
-          <ShieldCheck size={14} />
-          개인 2장 + 공용 5장 · 최선의 5장으로 승부
-        </span>
-        <span>
-          ANTE 10 <i /> LIMIT {step} G
-        </span>
-      </div>
-      <div className="pk-table" tabIndex={0} role="region" aria-label="게임 테이블 · 스크롤하여 모든 플레이어 보기">
-        <div className="pk-felt" aria-hidden="true">
-          <span>PERABEL</span>
-          <Spade size={120} strokeWidth={0.6} />
-        </div>
-        <div className={`pk-opponents pk-opponents-${Math.min(opponents.length, 3)}`}>{opponents.slice(0, 3).map(seat)}</div>
-        <div className="pk-table-center">
-          <div className="pk-deck" aria-hidden="true">
-            <Spade size={23} fill="currentColor" />
-          </div>
+        {opponents.map((id, index) => {
+          const [x, y] = positions[opponents.length][index];
+          return (
+            <div
+              key={id}
+              className="pk-away-seat"
+              data-seat-index={index}
+              style={
+                { "--seat-x": `${x}%`, "--seat-y": `${y}%` } as CSSProperties
+              }
+            >
+              {seat(id)}
+            </div>
+          );
+        })}
+        <div className="pk-center-board">
           <div className="pk-pot">
-            <span className="pk-overline">{betting ? "TOTAL POT" : "ROUND POT · 정산 완료"}</span>
-            <div className="pk-pot-amount">
+            <div
+              className="pk-pot-amount"
+              aria-label={`전체 팟 ${format(pot)} 골드`}
+            >
               <ChipStack amount={pot} />
               <strong>
                 <Gold value={pot} />
                 <small>G</small>
               </strong>
             </div>
-            <div className="pk-streets" aria-label={`현재 ${streets[game.street]} 단계`}>
-              {streets.map((name, index) => (
-                <span key={name} className={index === game.street ? "is-current" : index < game.street ? "is-done" : ""}>
-                  {index < game.street ? <Check size={10} /> : <i />}
-                  {name}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className={`pk-clock ${seconds !== null && seconds <= 5 && betting ? "pk-time-urgent" : ""}`}>
-            <span>{finished ? "FINISH" : betting ? "TURN TIME" : "NEXT ROUND"}</span>
-            <strong>{finished ? <Trophy size={26} /> : seconds === null ? "—" : String(seconds).padStart(2, "0")}</strong>
-            <small>{finished ? "최종 결과" : "SECONDS"}</small>
-          </div>
-        </div>
-        <div className="pk-community" aria-label="공용 카드">
-          <span className="pk-overline">COMMUNITY CARDS · {streets[game.street]}</span>
-          <div className="pk-community-hand">
-            {Array.from({ length: 5 }, (_, index) => (
-              <div className="pk-community-position" key={index}>
-                {game.community[index] !== undefined ? (
-                  <PlayingCard key={game.id} card={game.community[index]} index={index} folded={false} />
-                ) : (
-                  <div className="pk-community-slot" role="img" aria-label={index < 3 ? "플롭 공개 전" : index === 3 ? "턴 공개 전" : "리버 공개 전"}>
-                    <Spade size={20} />
-                  </div>
-                )}
-                <span>{index < 3 ? "FLOP" : index === 3 ? "TURN" : "RIVER"}</span>
+            {game.pots && game.pots.length > 1 && (
+              <div className="pk-pots" aria-label="팟별 금액">
+                {game.pots.map((entry, index) => (
+                  <span
+                    key={index}
+                    title={entry.eligibleIds.map(label).join(", ")}
+                  >
+                    {entry.refund
+                      ? betting
+                        ? "미콜"
+                        : "반환"
+                      : side++ === 0
+                        ? "메인"
+                        : `사이드 ${side - 1}`}{" "}
+                    <b>{format(entry.amount)} G</b>
+                    {entry.winnerIds.length > 0 && (
+                      <small>{entry.winnerIds.map(label).join(", ")}</small>
+                    )}
+                  </span>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        </div>
-        {opponents.length > 3 && <div className={`pk-opponents pk-opponents-${Math.min(opponents.length - 3, 3)}`}>{opponents.slice(3).map(seat)}</div>}
-        <AnimatePresence mode="wait">
+          <div className="pk-community-hand" aria-label="공용 카드">
+            {Array.from({ length: 5 }, (_, index) =>
+              game.community[index] !== undefined ? (
+                <PlayingCard
+                  key={`${game.id}-${index}`}
+                  card={game.community[index]}
+                  index={index}
+                  folded={false}
+                />
+              ) : (
+                <div
+                  key={index}
+                  className="pk-community-slot"
+                  role="img"
+                  aria-label="공용 카드 공개 전"
+                >
+                  <Spade size={18} />
+                </div>
+              ),
+            )}
+          </div>
           {!betting && (
             <motion.div
               key={`${game.id}-${game.phase}`}
-              className="pk-result"
+              className="pk-round-result"
               role="status"
-              initial={reduced ? false : { opacity: 0, scale: 0.92, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
             >
-              <Trophy size={20} />
-              <div>
-                <span>{finished ? "TABLE CHAMPION" : "ROUND WINNER"}</span>
-                <strong>
-                  {winners || "라운드 종료"}
-                  {winners && " 승리"}
-                </strong>
-                <p>
-                  {game.result}
-                  {!finished && " · 잠시 후 다음 라운드가 시작돼요"}
-                </p>
-              </div>
+              <Trophy size={17} />
+              <strong>
+                {game.winners.map(label).join(", ") || "라운드 종료"}
+                {game.winners.length > 0 && " 승리"}
+              </strong>
             </motion.div>
           )}
-        </AnimatePresence>
-        {!seated && (
-          <div className="pk-spectating">
-            <Eye size={15} />
-            관전 모드 · 플레이어의 공개 패를 볼 수 있어요
-          </div>
-        )}
-      </div>
-      {seated && <div className="pk-my-hand">{seat(viewerId)}</div>}
-      <footer className="pk-controls">
-        <div className="pk-decision">
-          <span className={`pk-decision-dot ${myTurn && betting ? "is-mine" : ""}`} />
-          <div>
-            <strong role="status">{betting ? turnLabel : finished ? "테이블 플레이가 끝났어요" : "라운드 결과를 확인하세요"}</strong>
-            <span>
-              {betting
-                ? !seated
-                  ? "다음 게임은 대기방에서 참가할 수 있어요"
-                  : myTurn
-                    ? "시간이 끝나면 자동으로 폴드돼요"
-                    : "상대의 선택을 기다려 주세요"
-                : finished
-                  ? "최종 보유 골드로 순위를 결정해요"
-                  : "승리한 플레이어에게 팟을 분배했어요"}
-            </span>
-          </div>
         </div>
-        {betting ? (
-          <div className="pk-actions">
-            <motion.button className="pk-action pk-fold" disabled={!canAct} whileTap={{ scale: 0.97 }} onClick={() => act("fold")}>
-              <X size={16} />
-              <span>
-                폴드<small>이번 패 포기</small>
-              </span>
-            </motion.button>
-            <motion.button className="pk-action pk-call" disabled={!canAct} whileTap={{ scale: 0.97 }} onClick={() => act("call")}>
-              <Check size={17} />
-              <span>
-                {call ? (gold <= call ? "올인 콜" : "콜") : "체크"}
-                <small>{call ? `${format(Math.min(call, gold))} G` : "추가 베팅 없음"}</small>
-              </span>
-            </motion.button>
-            <motion.button className="pk-action pk-raise" disabled={!canAct || game.raises >= 4 || gold < call + step} whileTap={{ scale: 0.97 }} onClick={() => act("raise")}>
-              <ArrowUpRight size={19} />
-              <span>
-                레이즈 +{step}
-                <small>{game.raises >= 4 ? "레이즈 한도 도달" : gold < call + step ? "보유 골드 부족" : `총 ${format(call + step)} G 베팅`}</small>
-              </span>
-            </motion.button>
-          </div>
-        ) : finished && room.hostId === viewerId ? (
-          <motion.button className="pk-action pk-call pk-return" disabled={pending || status !== "connected"} whileTap={{ scale: 0.97 }} onClick={() => void onReset().catch(() => {})}>
-            대기방으로 돌아가기
-            <ArrowUpRight size={17} />
-          </motion.button>
-        ) : (
-          <span className="pk-waiting">{finished ? "방장이 대기방으로 돌아가기를 기다리고 있어요" : "다음 라운드 준비 중"}</span>
-        )}
-      </footer>
-      <div className="pk-footnote">
-        <span>
-          <Layers3 size={12} />
-          시작 1,000 G · 10라운드 · 베팅 20 / 40 G
-        </span>
-        <span>스트리트당 레이즈 {game.raises} / 4</span>
+        {seated && <div className="pk-home-seat">{seat(viewerId)}</div>}
       </div>
+      <AnimatePresence initial={false}>
+        {myTurn && (
+          <motion.div
+            key={`${game.id}-${game.endsAt}`}
+            className="pk-action-dock"
+            initial={reduced ? false : { height: 0, opacity: 0, y: 30 }}
+            animate={{ height: "auto", opacity: 1, y: 0 }}
+            exit={{ height: 0, opacity: 0, y: reduced ? 0 : 30 }}
+            transition={{ duration: reduced ? 0 : 0.22 }}
+          >
+            <BettingControls
+              game={game}
+              viewerId={viewerId}
+              pending={pending}
+              onAction={onAction}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {finished && room.hostId === viewerId && (
+        <button
+          className="pk-finish-return"
+          disabled={pending || status !== "connected"}
+          onClick={() => void onReset().catch(() => {})}
+        >
+          대기방으로
+        </button>
+      )}
     </section>
   );
 }
 
 export function PokerGame({ room, game }: { room: GameRoom; game: PokerView }) {
   const { viewerId, client, pending, status } = useGameClient();
-  return <PokerTable room={room} game={game} viewerId={viewerId} pending={pending} status={status} onAction={client.pokerAction} onReset={client.resetGame} />;
+  return (
+    <PokerTable
+      room={room}
+      game={game}
+      viewerId={viewerId}
+      pending={pending}
+      status={status}
+      onAction={client.pokerAction}
+      onReset={client.resetGame}
+    />
+  );
 }
