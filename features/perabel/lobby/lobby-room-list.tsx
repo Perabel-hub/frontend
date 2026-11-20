@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Eye, Spade, Users } from "lucide-react";
+import { ArrowRight, Eye, Spade, Users, Grid3X3 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { GameRoom, GameType } from "../shared/types";
 
 const gameDetails = {
+  gomoku: { label: "오목", icon: Grid3X3, tone: "green", playerLimit: 2 },
   poker: { label: "7홀덤", icon: Spade, tone: "amber", playerLimit: 7 },
 } satisfies Record<
   GameType,

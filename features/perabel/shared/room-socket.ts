@@ -9,6 +9,7 @@ import {
   type ConnectionStatus,
   type CreateRoomInput,
   type GameRoom,
+  type GameType,
 } from "./types";
 
 export const gameServerUrl =
@@ -356,10 +357,21 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   }
 
   return {
+    selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),
+    gomokuMove: (id: string, x: number, y: number, moveNumber: number) =>
+      gameAction("gomoku:move", { id, x, y, moveNumber }),
     configureRoom: (settings: { name: string; maxPlayers: number }) =>
       gameAction("room:settings", { settings }),
-    pokerAction: (id: string, action: "fold" | "call" | "raise", amount?: number) =>
-      gameAction("poker:action", { id, action, ...(amount === undefined ? {} : { amount }) }),
+    pokerAction: (
+      id: string,
+      action: "fold" | "call" | "raise",
+      amount?: number,
+    ) =>
+      gameAction("poker:action", {
+        id,
+        action,
+        ...(amount === undefined ? {} : { amount }),
+      }),
     sendChat: (text: string) => gameAction("room:chat", { text }),
     changeRole: (role: "player" | "spectator", playerId?: string) =>
       gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),
@@ -428,7 +440,12 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       });
     },
     reconnect() {
-      update({ replaced: false, error: "", status: "connecting", loading: true });
+      update({
+        replaced: false,
+        error: "",
+        status: "connecting",
+        loading: true,
+      });
       socket.connect();
     },
     pageLeave() {

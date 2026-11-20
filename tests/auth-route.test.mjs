@@ -15,7 +15,7 @@ const source = ts.transpileModule(
 const redirectExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/redirect.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: redirectExports });
 
-function setup({ status = 200, body = {}, initialCookies = {}, networkError = false, requestBase = "https://app.example.test", appOrigin } = {}) {
+function setup({ status = 200, body = {}, initialCookies = {}, networkError = false, requestBase = "https://app.example.test", appOrigin, requestHeaders = {} } = {}) {
   const values = new Map(Object.entries(initialCookies));
   const writes = [];
   const requests = [];
@@ -47,11 +47,11 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
     values, writes, requests,
     post: (action, payload = {}, origin = "https://app.example.test") => exports.POST(
       new Request(`${requestBase}/api/auth/${action}`, {
-        method: "POST", headers: { origin, "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "POST", headers: { ...requestHeaders, origin, "Content-Type": "application/json" }, body: JSON.stringify(payload),
       }),
       { params: Promise.resolve({ action }) },
     ),
-    get: (action, query = "") => exports.GET(new Request(`${requestBase}/api/auth/${action}${query}`), { params: Promise.resolve({ action }) }),
+    get: (action, query = "") => exports.GET(new Request(`${requestBase}/api/auth/${action}${query}`, { headers: requestHeaders }), { params: Promise.resolve({ action }) }),
     session: () => exports.GET(new Request("https://app.example.test/api/auth/session"), {
       params: Promise.resolve({ action: "session" }),
     }),
@@ -181,4 +181,36 @@ test("configured public origin validates token requests behind a proxy without t
   assert.equal((await h.post("token", {}, "https://evil.test")).status, 403);
   assert.equal((await h.post("logout", {}, "http://0.0.0.0:3000")).status, 403);
   assert.equal(h.requests.length, 1);
+});
+
+
+test("loopback Google login overrides production settings and binds code exchange to the same callback", async () => {
+  for (const host of ["localhost:3000", "127.0.0.1:3000"]) {
+    const requestBase = `http://${host}`, redirectUri = `${requestBase}/api/auth/callback`;
+    const start = setup({ requestBase, appOrigin: "https://front.example.test", body: { ...flow, url: `https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=${encodeURIComponent(redirectUri)}` } });
+    assert.equal((await start.get("google", "?next=/rooms/ABC123/game")).status, 303);
+    assert.deepEqual(start.requests[0].body, { redirectUri });
+    const cookie = start.values.get("perabel-oauth");
+    assert.equal(JSON.parse(cookie).redirectUri, redirectUri);
+    assert.equal(start.writes[0].options.secure, false);
+    const callback = setup({ requestBase, body: { refreshToken }, initialCookies: { "perabel-oauth": cookie } });
+    assert.equal((await callback.get("callback", `?state=${flow.state}&code=local-code`)).headers.get("location"), flow.next);
+    assert.deepEqual(callback.requests[0].body, { code: "local-code", verifier: flow.verifier, redirectUri });
+    assert.equal(callback.writes[0].options.secure, false);
+  }
+});
+test("local login cannot silently use a production callback or switch callback hosts", async () => {
+  const h = setup({ requestBase: "http://localhost:3000", body: { ...flow, url: "https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=https://front.example.test/api/auth/callback" } });
+  assert.match((await h.get("google")).headers.get("location"), /error=unavailable/);
+  assert.equal(h.values.has("perabel-oauth"), false);
+  const callback = setup({ requestBase: "http://localhost:3000", initialCookies: { "perabel-oauth": JSON.stringify({ ...flow, redirectUri: "https://evil.example/api/auth/callback" }) } });
+  assert.match((await callback.get("callback", `?state=${flow.state}&code=code`)).headers.get("location"), /error=google/);
+  assert.equal(callback.requests.length, 0);
+});
+test("local container hosts allow local token requests even when APP_ORIGIN is production", async () => {
+  const h = setup({ requestBase: "http://0.0.0.0:3000", requestHeaders: { host: "localhost:3000" }, appOrigin: "https://front.example.test", initialCookies: { "perabel-session": refreshToken }, body: { accessToken: "local-token", expiresIn: 900 } });
+  assert.equal((await h.post("token", {}, "http://localhost:3000")).status, 200);
+  assert.equal((await h.post("logout", {}, "https://evil.example")).status, 403);
+  const forwarded = setup({ requestBase: "http://0.0.0.0:3000", appOrigin: "https://front.example.test", requestHeaders: { "x-forwarded-host": "localhost:3000" }, initialCookies: { "perabel-session": refreshToken } });
+  assert.equal((await forwarded.post("token", {}, "http://localhost:3000")).status, 403);
 });

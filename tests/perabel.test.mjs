@@ -247,7 +247,7 @@ test("holdem validates two-card hands and shared boards, rejecting old games and
     { hands: { host: [52, 12] } }, { street: 4 }, { deck: [1, 2] }, { pending: ["host"] },
     { gold: { host: -1, guest: 990 } }, { turnId: "outsider" }, { raises: -1 }, { minRaise: 0 }, { canRaise: "yes" }, { pots: [{ amount: -1 }] },
   ]) assert.equal(types.isPokerView(holdem(change)), false, JSON.stringify(change));
-  for (const gameType of ["drawing", "gomoku"]) assert.equal(types.isGameRoom(room({ gameType })), false);
+  for (const gameType of ["drawing", "unknown"]) assert.equal(types.isGameRoom(room({ gameType })), false);
   assert.equal(types.isGameRoom(room({ gameType: "poker", poker: holdem() })), true);
   assert.equal(types.isGameRoom(room({ poker: holdem({ street: 4 }) })), false);
 });
@@ -270,6 +270,35 @@ test("holdem actions use the hand identity and wait for authoritative room broad
   h.replies.set("poker:action", () => ({ success: false, message: "현재 내 차례가 아니에요." }));
   await assert.rejects(h.client.pokerAction("old-hand", "call"), /차례/);
   assert.equal(h.client.getSnapshot().pending, false);
-  for (const name of ["draw", "move", "guess", "configureDrawing", "selectGame"]) assert.equal(name in h.client, false);
+  for (const name of ["draw", "move", "guess", "configureDrawing"]) assert.equal(name in h.client, false);
+  h.client.stop(); await tick();
+});
+
+
+const gomoku = (change = {}) => ({ id: "match-1", phase: "playing", players: ["host", "guest"], board: Array(225).fill(0), moves: [], turnId: "host", winnerId: null, winningCells: [], result: "", ...change });
+test("gomoku validates the board, move sequence, turn and two-player capacity", () => {
+  assert.equal(types.isGameRoom(room({ gameType: "gomoku", gomoku: gomoku() })), true);
+  for (const change of [{ board: [] }, { turnId: "guest" }, { players: ["host", "host"] }, { moves: [{ x: 15, y: 0, stone: 1 }] }, { moves: [{ x: 0, y: 0, stone: 1 }] }, { winningCells: [225] }]) assert.equal(types.isGomokuView(gomoku(change)), false);
+  assert.equal(types.isGameRoom(room({ gameType: "gomoku", players: ["host", "guest", "extra"] })), false);
+  const board = Array(225).fill(0); board[112] = 1;
+  assert.equal(types.isGomokuView(gomoku({ board, moves: [{ x: 7, y: 7, stone: 1 }], turnId: "guest" })), true);
+});
+test("gomoku selection and moves use authoritative broadcasts and the move sequence", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:create", input => ({ success: true, room: room({ gameType: input.gameType }) }));
+  await h.client.create({ name: "오목", maxPlayers: 4, gameType: "gomoku" });
+  assert.equal(h.calls.at(-1).payload.gameType, "gomoku");
+  h.replies.set("room:game", () => ({ success: true }));
+  await h.client.selectGame("gomoku");
+  assert.equal(h.calls.at(-1).payload.gameType, "gomoku");
+  const playing = room({ gameType: "gomoku", status: "playing", players: ["host", "guest"], gomoku: gomoku() });
+  h.push("room:update", playing);
+  h.replies.set("gomoku:move", () => ({ success: true }));
+  await h.client.gomokuMove("match-1", 7, 7, 0);
+  assert.deepEqual({ ...h.calls.at(-1).payload }, { id: "match-1", x: 7, y: 7, moveNumber: 0 });
+  assert.equal(h.client.getSnapshot().room.gomoku.moves.length, 0);
+  const board = Array(225).fill(0); board[112] = 1;
+  h.push("room:update", { ...playing, gomoku: gomoku({ board, moves: [{ x: 7, y: 7, stone: 1 }], turnId: "guest" }) });
+  assert.equal(h.client.getSnapshot().room.gomoku.moves.length, 1);
   h.client.stop(); await tick();
 });

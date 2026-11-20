@@ -1,4 +1,6 @@
 "use client";
+import "../lobby/lobby.css";
+import { GomokuGame } from "../games/gomoku/gomoku-game";
 import { PokerGame } from "../games/poker/poker-game";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { RoomOptions } from "./room-options";
@@ -9,10 +11,41 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Copy, LogOut, Spade } from "lucide-react";
+import { Copy, LogOut, Spade, Grid3X3 } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
 
-function RoomSettings() {
+function RoomSettings({ gomoku = false }: { gomoku?: boolean }) {
+  if (gomoku)
+    return (
+      <>
+        <div className="arena-section-title">
+          <h2>오목 규칙</h2>
+        </div>
+        <dl className="arena-settings">
+          <div>
+            <dt>오목판</dt>
+            <dd>15 × 15</dd>
+          </div>
+          <div>
+            <dt>대국 인원</dt>
+            <dd>2명 · 나머지 자동 관전</dd>
+          </div>
+          <div>
+            <dt>선공</dt>
+            <dd>첫 번째 참가자 · 흑</dd>
+          </div>
+          <div>
+            <dt>승리 조건</dt>
+            <dd>5개 이상 연결 · 금수 없음</dd>
+          </div>
+          <div>
+            <dt>대국자 퇴장</dt>
+            <dd>기권패</dd>
+          </div>
+        </dl>
+      </>
+    );
+
   return (
     <>
       <div className="arena-section-title">
@@ -60,7 +93,9 @@ export function PerabelRoom({
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   useEffect(() => () => clearTimeout(copyTimer.current), []);
   function showCopyStatus(message: string) {
     clearTimeout(copyTimer.current);
@@ -69,7 +104,7 @@ export function PerabelRoom({
   }
   const reduced = useReducedMotion();
   const entrance = {
-    initial: reduced ? false as const : { opacity: 0, y: 12 },
+    initial: reduced ? (false as const) : { opacity: 0, y: 12 },
     animate: { opacity: 1, y: 0 },
     transition: { duration: 0.35 },
   };
@@ -90,7 +125,7 @@ export function PerabelRoom({
   }
   return (
     <main
-      className={`pb-page pb-room-page ${playing ? "pb-game-page" : "arena-room"}`}
+      className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : ""}` : "arena-room"}`}
     >
       <header className={playing ? "arena-playbar" : "arena-topbar"}>
         <span className="arena-wordmark">
@@ -132,7 +167,7 @@ export function PerabelRoom({
                 </button>
               )}
               <LogoutButton />
-              <RoomSettings />
+              <RoomSettings gomoku={room.gameType === "gomoku"} />
               <RoomRoster room={room} />
 
               <button
@@ -164,15 +199,32 @@ export function PerabelRoom({
           <Link href="/">방 찾기로</Link>
         </section>
       ) : playing ? (
-        <>{room.poker && <PokerGame room={room} game={room.poker} />}</>
+        <>
+          {room.gameType === "gomoku" && room.gomoku ? (
+            <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
+          ) : (
+            room.poker && <PokerGame room={room} game={room.poker} />
+          )}
+        </>
       ) : (
         <>
           <motion.div className="arena-title" {...entrance}>
             <div>
-              <span className="arena-game-badge"><Spade size={15} aria-hidden="true" />7홀덤</span>
+              <span className="arena-game-badge">
+                {room.gameType === "gomoku" ? (
+                  <Grid3X3 size={15} aria-hidden="true" />
+                ) : (
+                  <Spade size={15} aria-hidden="true" />
+                )}
+                {room.gameType === "gomoku" ? "오목" : "7홀덤"}
+              </span>
               <h1>{room.name}</h1>
             </div>
-            <button className="arena-exit" disabled={pending || !connected} onClick={() => void leave()}>
+            <button
+              className="arena-exit"
+              disabled={pending || !connected}
+              onClick={() => void leave()}
+            >
               <LogOut size={16} aria-hidden="true" />방 나가기
             </button>
           </motion.div>
@@ -190,7 +242,27 @@ export function PerabelRoom({
               {...entrance}
               transition={{ duration: 0.35, delay: reduced ? 0 : 0.16 }}
             >
-              <RoomSettings />
+              <RoomSettings gomoku={room.gameType === "gomoku"} />
+              <fieldset
+                className="pb-game-select"
+                disabled={pending || !connected || room.hostId !== viewerId}
+              >
+                <legend>게임 선택</legend>
+                {(["gomoku", "poker"] as const).map((type) => (
+                  <label key={type} data-selected={room.gameType === type}>
+                    <input
+                      type="radio"
+                      name="roomGame"
+                      checked={room.gameType === type}
+                      onChange={() =>
+                        void client.selectGame(type).catch(() => {})
+                      }
+                    />
+                    <strong>{type === "gomoku" ? "오목" : "7홀덤"}</strong>
+                    <small>{type === "gomoku" ? "2인 대국" : "2~7인"}</small>
+                  </label>
+                ))}
+              </fieldset>
               <RoomOptions room={room} />
               <div className="arena-start">
                 {room.hostId === viewerId ? (
@@ -204,9 +276,7 @@ export function PerabelRoom({
                 ) : (
                   <p>방장 시작 대기</p>
                 )}
-                {room.players.length < 2 && (
-                  <small>최소 2명 필요</small>
-                )}
+                {room.players.length < 2 && <small>최소 2명 필요</small>}
               </div>
               <RoomChat room={room} />
             </motion.aside>

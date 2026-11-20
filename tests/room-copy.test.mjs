@@ -19,6 +19,8 @@ function harness(fail = false) {
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/components/ui/button": { Button: stub },
     "./room-options": { RoomOptions: stub }, "./room-chat": { RoomChat: stub }, "./room-roster": { RoomRoster: stub },
+    "../lobby/lobby.css": {},
+    "../games/gomoku/gomoku-game": { GomokuGame: stub },
     "../games/poker/poker-game": { PokerGame: stub },
     "../shared/room-provider": { useGameClient: () => ({ room: { roomCode: "ABC123", status: "playing", hostId: "a", players: ["a", "b"] }, viewerId: "a", status: "connected", client: {}, pending: false }) },
   };

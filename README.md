@@ -110,6 +110,8 @@ NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:3002
 - 로컬: `http://localhost:3000/api/auth/callback`
 - 운영: `https://<프론트엔드 호스트>/api/auth/callback`
 
+로컬에서 로그인하면 frontend가 `http://localhost:3000/api/auth/callback`을 로그인 시작과 코드 교환 양쪽에 전달하므로 backend의 기본 `GOOGLE_REDIRECT_URI`가 운영 주소여도 로컬로 돌아옵니다. `127.0.0.1:3000` 접속도 같은 방식으로 해당 호스트를 유지합니다. Google Console에 사용하는 로컬 주소를 승인된 리디렉션 URI로 등록해야 합니다. 다른 로컬 포트는 backend의 `GOOGLE_REDIRECT_URIS`에 전체 콜백 주소를 쉼표로 추가하고 Google Console에도 등록합니다. 변경한 frontend와 backend를 함께 재시작하세요. 로컬 컨테이너 접속에서는 운영 `APP_ORIGIN`이 설정되어 있어도 로컬 출처로 토큰·로그아웃을 검증하며 HTTP 로컬 쿠키에는 Secure를 붙이지 않습니다.
+
 개발 모드에서는 백엔드가 `.env`를 읽습니다. 운영 컨테이너에서는 Compose가 환경 변수를 전달합니다. Google client secret은 백엔드에만 설정하며 프론트엔드나 `NEXT_PUBLIC_*` 변수에 넣지 않습니다. 실제 Google 로그인은 유효한 OAuth 자격 증명과 등록된 리디렉션 URI가 필요합니다.
 
 `/api/auth/google` → Google → `/api/auth/callback` 순서로 진행합니다. 백엔드가 로그인 URL 생성, PKCE 코드 교환, Google UserInfo 확인 및 앱 토큰 발급을 담당합니다. 프론트엔드는 10분 유효한 HttpOnly 흐름 쿠키로 state를 확인하고 복귀 경로를 앱 내부 페이지로 제한합니다.

@@ -630,3 +630,5 @@ body:has(.main-shell) {
   .pb-lobby .pb-lobby-intro { margin-top:30px; }
 }
 @media(prefers-reduced-motion:reduce) { .arena-room .role-zone { transition:none; } }
+.arena-member[data-moving="true"] { border-color:var(--action); cursor:wait; }
+.member-move-pending { flex-shrink:0; color:var(--action); }

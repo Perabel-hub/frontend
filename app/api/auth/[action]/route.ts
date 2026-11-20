@@ -6,7 +6,7 @@ import { safeDestination } from "@/features/auth/redirect";
 const refreshCookie = "perabel-session";
 const flowCookie = "perabel-oauth";
 const signedOut = { authenticated: false, userId: null };
-const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+const cookieOptions = (request: Request) => ({ httpOnly: true, secure: process.env.NODE_ENV === "production" && !localOrigin(request)?.startsWith("http:"), sameSite: "lax" as const, path: "/" });
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers }); }
 function redirect(request: Request, path: string) {
@@ -16,6 +16,17 @@ function redirect(request: Request, path: string) {
     return new NextResponse(null, { status: 303, headers: { ...headers, Location: path } });
   }
   return NextResponse.redirect(new URL(path, request.url), { status: 303, headers });
+}
+// Only explicit loopback hosts override deployment settings. Forwarded hosts are not trusted.
+function localOrigin(request: Request): string | undefined {
+  const url = new URL(request.url);
+  const host = request.headers.get("host") || url.host;
+  if (!/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(host)) return;
+  try { return new URL(`${url.protocol}//${host}`).origin; } catch { return; }
+}
+function localRedirectUri(request: Request) {
+  const origin = localOrigin(request);
+  return origin ? `${origin}/api/auth/callback` : undefined;
 }
 async function backend(action: string, body: unknown) {
   return fetch(`${(process.env.AUTH_API_URL || (process.env.NODE_ENV === "production" ? "https://api.perabel.xyz" : "http://localhost:3001")).replace(/\/$/, "")}/auth/${action}`, {
@@ -31,25 +42,27 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
   if (action === "google") {
     const next = safeDestination(url.searchParams.get("next"));
     try {
-      const response = await backend("google/start", {});
+      const redirectUri = localRedirectUri(request);
+      const response = await backend("google/start", redirectUri ? { redirectUri } : {});
       if (!response.ok) throw new Error();
       const flow = await response.json();
       if (typeof flow.state !== "string" || typeof flow.verifier !== "string" || typeof flow.url !== "string") throw new Error();
       const target = new URL(flow.url);
       if (target.origin !== "https://accounts.google.com") throw new Error();
-      jar.set(flowCookie, JSON.stringify({ state: flow.state, verifier: flow.verifier, next }), { ...cookieOptions, maxAge: 600 });
+      if (redirectUri && target.searchParams.get("redirect_uri") !== redirectUri) throw new Error("Local callback was not accepted");
+      jar.set(flowCookie, JSON.stringify({ state: flow.state, verifier: flow.verifier, next, ...(redirectUri ? { redirectUri } : {}) }), { ...cookieOptions(request), maxAge: 600 });
       return redirect(request, flow.url);
     } catch { return redirect(request, `/login?error=unavailable&next=${encodeURIComponent(next)}`); }
   }
   if (action === "callback") {
-    let flow: { state?: string; verifier?: string; next?: string } = {};
+    let flow: { state?: string; verifier?: string; next?: string; redirectUri?: string } = {};
     try {
       const value: unknown = JSON.parse(jar.get(flowCookie)?.value || "{}");
       if (value && typeof value === "object" && !Array.isArray(value)) {
         const parsed = value as Record<string, unknown>;
         if (typeof parsed.state === "string" && /^[A-Za-z0-9_-]{43}$/.test(parsed.state) &&
             typeof parsed.verifier === "string" && /^[A-Za-z0-9_-]{43}$/.test(parsed.verifier)) {
-          flow = { state: parsed.state, verifier: parsed.verifier, next: typeof parsed.next === "string" ? parsed.next : undefined };
+          flow = { state: parsed.state, verifier: parsed.verifier, next: typeof parsed.next === "string" ? parsed.next : undefined, redirectUri: typeof parsed.redirectUri === "string" ? parsed.redirectUri : undefined };
         }
       }
     } catch {}
@@ -59,12 +72,13 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
     const state = url.searchParams.get("state") || "";
     if (!flow.state || !flow.verifier || !state || Buffer.byteLength(state) !== Buffer.byteLength(flow.state) ||
         !timingSafeEqual(Buffer.from(state), Buffer.from(flow.state)) || url.searchParams.has("error") || !url.searchParams.get("code")) return fail();
+    if (flow.redirectUri !== localRedirectUri(request)) return fail();
     try {
-      const response = await backend("google", { code: url.searchParams.get("code"), verifier: flow.verifier });
+      const response = await backend("google", { code: url.searchParams.get("code"), verifier: flow.verifier, ...(flow.redirectUri ? { redirectUri: flow.redirectUri } : {}) });
       if (!response.ok) return fail();
       const session = await response.json();
       if (typeof session.refreshToken !== "string" || !session.refreshToken || session.refreshToken.length > 4096) return fail();
-      jar.set(refreshCookie, session.refreshToken, { ...cookieOptions, maxAge: 604800 });
+      jar.set(refreshCookie, session.refreshToken, { ...cookieOptions(request), maxAge: 604800 });
       jar.delete("moa-refresh-token"); jar.delete("moa-user-id");
       return redirect(request, next);
     } catch { return fail(); }
@@ -86,7 +100,7 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
   const { action } = await context.params;
   if (!["logout", "token"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
   // Every browser mutation must originate from this app, including token issuance.
-  const expectedOrigin = new URL(process.env.APP_ORIGIN || request.url).origin;
+  const expectedOrigin = localOrigin(request) || new URL(process.env.APP_ORIGIN || request.url).origin;
   if (request.headers.get("origin") !== expectedOrigin || request.headers.get("sec-fetch-site") === "cross-site")
     return json({ message: "허용되지 않은 요청입니다." }, 403);
   const jar = await cookies();

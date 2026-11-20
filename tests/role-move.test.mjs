@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+function load(file, dependencies = {}, globals = {}) {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports, Error, setTimeout, clearTimeout, ...globals, require: name => dependencies[name] });
+  return exports;
+}
+const types = load("../features/perabel/shared/types.ts");
+const timers = new Map(); let timerId = 0;
+const { createRoleMoveController, projectRoleMove } = load("../features/perabel/room/role-move.ts", { "../shared/types": types }, {
+  setTimeout: callback => { timers.set(++timerId, callback); return timerId; }, clearTimeout: id => timers.delete(id),
+});
+const room = (extra = {}) => ({ roomCode: "ABC123", hostId: "a", status: "watting", players: ["a", "b"], spectatorIds: ["c"], ...extra });
+const moved = () => room({ players: ["a"], spectatorIds: ["c", "b"] });
+const tick = () => new Promise(resolve => setImmediate(resolve));
+function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
+const plain = value => JSON.parse(JSON.stringify(value));
+
+test("the destination is visible before sending, and an early acknowledgment never snaps back", async () => {
+  const state = createRoleMoveController(); const ack = deferred(); const original = room();
+  state.move(original, "b", "spectator", () => {
+    assert.deepEqual(plain(projectRoleMove(original, state.getSnapshot().move).players), ["a"]);
+    return ack.promise;
+  });
+  assert.equal(state.move(original, "a", "spectator", async () => {}), false);
+  ack.resolve(); await tick();
+  assert.ok(state.getSnapshot().move);
+  assert.deepEqual(plain(projectRoleMove(original, state.getSnapshot().move).spectatorIds), ["c", "b"]);
+  state.sync(moved(), true);
+  assert.equal(state.getSnapshot().move, null);
+  assert.equal(state.getSnapshot().notice, "관전으로 이동");
+});
+
+test("a broadcast before its acknowledgment keeps one card and finalizes after acknowledgment", async () => {
+  const state = createRoleMoveController(); const ack = deferred();
+  state.move(room(), "b", "spectator", () => ack.promise);
+  state.sync(moved(), true);
+  assert.strictEqual(projectRoleMove(moved(), state.getSnapshot().move).spectatorIds.length, 2);
+  assert.ok(state.getSnapshot().move);
+  ack.resolve(); await tick();
+  assert.equal(state.getSnapshot().move, null);
+});
+
+test("rejection rolls back just the moved card and preserves concurrent room changes", async () => {
+  const state = createRoleMoveController(); const ack = deferred();
+  const original = room();
+  state.move(original, "b", "spectator", () => ack.promise);
+  const updated = room({ players: ["a", "b", "d"], name: "updated" });
+  state.sync(updated, true);
+  assert.deepEqual(plain(projectRoleMove(updated, state.getSnapshot().move).players), ["a", "d"]);
+  ack.reject(new Error("정원 초과")); await tick();
+  assert.strictEqual(projectRoleMove(updated, state.getSnapshot().move), updated);
+  assert.equal(state.getSnapshot().notice, "정원 초과");
+  assert.deepEqual(original.players, ["a", "b"]);
+});
+
+test("an authoritative move is retained even if its acknowledgment is lost", async () => {
+  const state = createRoleMoveController(); const ack = deferred();
+  state.move(room(), "b", "spectator", () => ack.promise);
+  state.sync(moved(), true);
+  ack.reject(new Error("timeout")); await tick();
+  assert.equal(state.getSnapshot().move, null);
+  assert.equal(state.getSnapshot().notice, "관전으로 이동");
+});
+
+test("disconnect and room changes invalidate late replies", async () => {
+  for (const next of [room(), room({ roomCode: "OTHER1" }), room({ players: ["a"] }), room({ status: "playing" })]) {
+    const state = createRoleMoveController(); const ack = deferred();
+    state.move(room(), "b", "spectator", () => ack.promise);
+    state.sync(next, next.roomCode !== "ABC123" || next.players.length !== 2 || next.status !== "watting");
+    const current = state.getSnapshot();
+    assert.equal(current.move, null);
+    ack.resolve(); await tick();
+    assert.strictEqual(state.getSnapshot(), current);
+  }
+});
+
+test("missing confirmation rolls back on expiry and disposal removes pending timers", async () => {
+  const state = createRoleMoveController();
+  state.move(room(), "b", "spectator", async () => {});
+  await tick();
+  assert.ok(state.getSnapshot().move);
+  [...timers.values()].forEach(callback => callback());
+  assert.equal(state.getSnapshot().move, null);
+  assert.match(state.getSnapshot().notice, /확인/);
+  state.move(room(), "b", "spectator", async () => {});
+  await tick(); state.cancel();
+  assert.equal(timers.size, 0);
+});
