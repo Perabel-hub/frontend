@@ -30,7 +30,7 @@ import {
   projectRoleMove,
   type RoomRole,
 } from "./role-move";
-import { roomMembers, type GameRoom } from "../shared/types";
+import { gomokuSeats, roomMembers, type GameRoom } from "../shared/types";
 
 import { RoomAvatar, RoomIdentity } from "./room-profile";
 type Role = RoomRole;
@@ -80,7 +80,7 @@ function MemberCard({
       data-offline={!!room.disconnected?.[id]}
       data-seat={
         room.gameType === "gomoku" && !spectator
-          ? room.players.indexOf(id) + 1
+          ? gomokuSeats(room).indexOf(id) + 1
           : undefined
       }
       style={{ x, y, touchAction: draggable ? "none" : undefined }}
@@ -129,9 +129,11 @@ function MemberCard({
     >
       {room.gameType === "gomoku" && !spectator && (
         <span className="lounge-seat-label">
-          <i data-stone={room.players.indexOf(id) === 0 ? "black" : "white"} />
-          {room.players.indexOf(id) + 1}번 ·{" "}
-          {room.players.indexOf(id) === 0 ? "흑" : "백"}
+          <i
+            data-stone={gomokuSeats(room).indexOf(id) === 0 ? "black" : "white"}
+          />
+          {gomokuSeats(room).indexOf(id) + 1}번 ·{" "}
+          {gomokuSeats(room).indexOf(id) === 0 ? "흑" : "백"}
         </span>
       )}
       <RoomAvatar id={id} number={number} />
@@ -248,6 +250,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
   function changeSeat(id: string, seat: 1 | 2) {
     if (
       (!host && id !== viewerId) ||
+      (room.players.length === 2 && !host) ||
       room.status !== "watting" ||
       blocked ||
       status !== "connected" ||
@@ -311,25 +314,29 @@ export function RoomRoster({ room }: { room: GameRoom }) {
           </span>
           {room.gameType === "gomoku" &&
             room.status === "watting" &&
-            (host || room.players.includes(viewerId)) && (
+            (host ||
+              (room.players.length === 1 &&
+                room.players.includes(viewerId))) && (
               <Button
                 variant="outline"
                 className="arena-role lounge-swap"
                 disabled={
                   blocked ||
                   status !== "connected" ||
-                  room.players.length !== 2 ||
+                  room.players.length === 0 ||
                   !!Object.keys(room.disconnected ?? {}).length
                 }
                 onClick={() => {
                   const id = room.players.includes(viewerId)
                     ? viewerId
                     : room.players[0];
-                  changeSeat(id, room.players.indexOf(id) === 0 ? 2 : 1);
+                  changeSeat(id, gomokuSeats(room).indexOf(id) === 0 ? 2 : 1);
                 }}
               >
                 <ArrowRightLeft size={15} />
-                흑·백 자리 바꾸기
+                {room.players.length === 2
+                  ? "흑·백 자리 바꾸기"
+                  : "흑·백 자리 이동"}
               </Button>
             )}
           {room.status === "watting" && (
@@ -373,19 +380,59 @@ export function RoomRoster({ room }: { room: GameRoom }) {
               data-drop-active={dropRole === "player"}
             >
               <ul className="arena-members">
-                {displayedRoom.players.map(member)}
-                {Array.from(
-                  {
-                    length: Math.max(
-                      0,
-                      capacity - displayedRoom.players.length,
+                {room.gameType === "gomoku" ? (
+                  gomokuSeats(displayedRoom).map((id, index) =>
+                    id ? (
+                      member(id)
+                    ) : (
+                      <li
+                        key={`seat-${index}`}
+                        className="arena-empty-seat"
+                        data-seat={index + 1}
+                      >
+                        <span className="lounge-seat-label">
+                          <i data-stone={index === 0 ? "black" : "white"} />
+                          {index + 1}번 · {index === 0 ? "흑" : "백"}
+                        </span>
+                        {room.status === "watting" &&
+                        room.players.length === 1 &&
+                        (host || room.players.includes(viewerId)) ? (
+                          <button
+                            className="lounge-empty-move"
+                            disabled={
+                              blocked ||
+                              status !== "connected" ||
+                              !!Object.keys(room.disconnected ?? {}).length
+                            }
+                            onClick={() =>
+                              changeSeat(room.players[0], (index + 1) as 1 | 2)
+                            }
+                          >
+                            이 자리로 이동
+                          </button>
+                        ) : (
+                          "참가 대기"
+                        )}
+                      </li>
                     ),
-                  },
-                  (_, index) => (
-                    <li key={`empty-${index}`} className="arena-empty-seat">
-                      <span>+</span>참가 대기
-                    </li>
-                  ),
+                  )
+                ) : (
+                  <>
+                    {displayedRoom.players.map(member)}
+                    {Array.from(
+                      {
+                        length: Math.max(
+                          0,
+                          capacity - displayedRoom.players.length,
+                        ),
+                      },
+                      (_, index) => (
+                        <li key={`empty-${index}`} className="arena-empty-seat">
+                          <span>+</span>참가 대기
+                        </li>
+                      ),
+                    )}
+                  </>
                 )}
               </ul>
             </div>

@@ -1,4 +1,4 @@
-import { roomMembers, type GameRoom } from "../shared/types";
+import { gomokuSeats, roomMembers, type GameRoom } from "../shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {
@@ -15,7 +15,7 @@ const hasRole = (room: GameRoom, id: string, role: RoomRole) =>
 
 const reached = (room: GameRoom, move: Move) =>
   move.seat
-    ? room.players[move.seat - 1] === move.playerId
+    ? gomokuSeats(room)[move.seat - 1] === move.playerId
     : hasRole(room, move.playerId, move.role);
 
 // Overlay only the moving member, so concurrent room updates remain visible.
@@ -31,21 +31,38 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
   if (move.seat) {
     if (
       room.gameType !== "gomoku" ||
-      room.players.length !== 2 ||
+      room.players.length < 1 ||
       !room.players.includes(move.playerId)
     )
       return room;
-    const players = [...room.players],
-      from = players.indexOf(move.playerId),
+    const seats = [...gomokuSeats(room)] as [string | null, string | null],
+      from = seats.indexOf(move.playerId),
       to = move.seat - 1;
-    [players[from], players[to]] = [players[to], players[from]];
-    return { ...room, players };
+    [seats[from], seats[to]] = [seats[to], seats[from]];
+    return {
+      ...room,
+      gomokuSeats: seats,
+      players: seats.filter((id): id is string => id !== null),
+    };
   }
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
   );
   (move.role === "player" ? players : spectators).push(move.playerId);
+  if (room.gameType === "gomoku") {
+    const seats = gomokuSeats(room).map((id) =>
+      id && players.includes(id) ? id : null,
+    ) as [string | null, string | null];
+    for (const id of players)
+      if (!seats.includes(id)) seats[seats.indexOf(null)] = id;
+    return {
+      ...room,
+      players: seats.filter((id): id is string => id !== null),
+      spectatorIds: spectators,
+      gomokuSeats: seats,
+    };
+  }
   return { ...room, players, spectatorIds: spectators };
 }
 
@@ -105,9 +122,9 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         !roomMembers(room).includes(playerId) ||
         (seat
           ? room.gameType !== "gomoku" ||
-            room.players.length !== 2 ||
+            room.players.length < 1 ||
             !room.players.includes(playerId) ||
-            room.players[seat - 1] === playerId
+            gomokuSeats(room)[seat - 1] === playerId
           : hasRole(room, playerId, role))
       )
         return false;

@@ -385,3 +385,9 @@ test("gomoku seat changes send a numbered destination and wait for authoritative
   assert.deepEqual(h.client.getSnapshot().room.players, ["guest", "host"]);
   h.client.stop(); await tick();
 });
+
+test("gomoku seat snapshots accept vacancies and reject inconsistent ownership", () => {
+  assert.equal(types.isGameRoom(room({ gameType: "gomoku", gomokuSeats: [null, "host"] })), true);
+  for (const seats of [["host", "host"], [null, null], ["stranger", null], ["host"], [null, "host", null]])
+    assert.equal(types.isGameRoom(room({ gameType: "gomoku", gomokuSeats: seats })), false);
+});

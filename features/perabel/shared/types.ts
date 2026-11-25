@@ -200,6 +200,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  gomokuSeats?: [string | null, string | null];
   returnedIds?: string[];
   gomokuTurnSeconds?: number;
   boardSize?: number;
@@ -289,6 +290,17 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.players.length <= (room.gameType === "gomoku" ? 2 : 7) &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
+    (room.gomokuSeats === undefined ||
+      (room.gameType === "gomoku" &&
+        Array.isArray(room.gomokuSeats) &&
+        room.gomokuSeats.length === 2 &&
+        room.gomokuSeats.every(
+          (id) =>
+            id === null ||
+            (typeof id === "string" && room.players.includes(id)),
+        ) &&
+        JSON.stringify(room.gomokuSeats.filter((id) => id !== null)) ===
+          JSON.stringify(room.players))) &&
     (room.spectatorIds === undefined ||
       (Array.isArray(room.spectatorIds) &&
         room.spectatorIds.every(
@@ -371,4 +383,8 @@ export function normalizeRoomCode(value: string): string {
 
 export function roomMembers(room: GameRoom) {
   return [...room.players, ...(room.spectatorIds ?? [])];
+}
+
+export function gomokuSeats(room: GameRoom): [string | null, string | null] {
+  return room.gomokuSeats ?? [room.players[0] ?? null, room.players[1] ?? null];
 }

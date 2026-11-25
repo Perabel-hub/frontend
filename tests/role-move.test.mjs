@@ -112,3 +112,14 @@ test("rejected seat swaps retain concurrent spectators and restore original orde
   assert.deepEqual(plain(projectRoleMove({ ...original, spectatorIds: ["c", "d"] }, state.getSnapshot().move).players), ["a", "b"]);
   assert.equal(state.getSnapshot().notice, "자리 교환 불가");
 });
+
+test("a lone gomoku player can move to white while leaving the black seat vacant", async () => {
+  const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku", players: ["a"], gomokuSeats: ["a", null] });
+  assert.equal(state.move(original, "a", "player", () => ack.promise, 2), true);
+  const projected = projectRoleMove(original, state.getSnapshot().move);
+  assert.deepEqual(plain(projected.gomokuSeats), [null, "a"]);
+  assert.deepEqual(plain(projected.players), ["a"]);
+  state.sync({ ...original, gomokuSeats: [null, "a"] }, true);
+  ack.resolve(); await tick();
+  assert.equal(state.getSnapshot().move, null);
+});
