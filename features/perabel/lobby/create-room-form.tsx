@@ -15,7 +15,6 @@ export function CreateRoomForm({
   const { client, pending, status } = useGameClient();
   const [gameType, setGameType] = useState<GameType>("gomoku");
   const [password, setPassword] = useState("");
-  const [boardSize, setBoardSize] = useState(15);
   const [name, setName] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [error, setError] = useState("");
@@ -35,7 +34,6 @@ export function CreateRoomForm({
         maxPlayers,
         gameType,
         password,
-        boardSize,
       });
       if (room) onCreated(room);
     } catch (cause) {
@@ -101,23 +99,6 @@ export function CreateRoomForm({
           placeholder="비워두면 공개 방"
           disabled={pending}
         />
-        {gameType === "gomoku" && (
-          <>
-            <label htmlFor="pb-board-size">오목판 크기</label>
-            <select
-              id="pb-board-size"
-              value={boardSize}
-              onChange={(e) => setBoardSize(Number(e.target.value))}
-              disabled={pending}
-            >
-              {[13, 15, 19].map((size) => (
-                <option key={size} value={size}>
-                  {size} × {size}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
         <label htmlFor="pb-room-capacity">방 정원</label>
         <select
           id="pb-room-capacity"

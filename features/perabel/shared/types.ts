@@ -193,6 +193,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  returnAt?: number;
   boardSize?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
@@ -231,6 +232,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
+    (room.returnAt === undefined || (Number.isFinite(room.returnAt) && room.returnAt >= 0)) &&
     (room.hasPassword === undefined || typeof room.hasPassword === "boolean") &&
     (room.boardSize === undefined || [13, 15, 19].includes(room.boardSize)) &&
     (room.disconnected === undefined ||

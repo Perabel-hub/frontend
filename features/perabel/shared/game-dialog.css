@@ -1,0 +1,72 @@
+.game-dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 26px;
+  border: 1px solid #e6eaf0;
+  border-radius: 22px;
+  background: #fff;
+  color: #273245;
+  overflow: auto;
+  box-shadow: 0 25px 100px #1e293b24;
+}
+.game-dialog::backdrop {
+  background: #18243c40;
+  backdrop-filter: blur(5px);
+}
+.game-dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.game-dialog-heading h2 {
+  font-size: 16px !important;
+  font-weight: 700;
+}
+.game-dialog p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #7c8796;
+}
+.game-dialog .icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #f5f7fa;
+  color: #718096;
+  cursor: pointer;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+.dialog-actions button {
+  padding: 11px 18px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .game-dialog {
+    padding: 22px;
+    max-height: calc(100dvh - 24px);
+  }
+}
+@media (max-height: 500px) {
+  .game-dialog {
+    padding: 18px;
+    max-height: calc(100dvh - 16px);
+  }
+  .game-dialog-heading {
+    margin-bottom: 12px;
+  }
+  .dialog-actions {
+    margin-top: 16px;
+  }
+}

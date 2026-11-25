@@ -32,9 +32,7 @@ function GameConnection({ children }: { children: ReactNode }) {
         <div role="alert">
           <span>PERABEL / CONNECTION</span>
           <h1>다른 기기에서 접속했어요</h1>
-          <p>
-            계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.
-          </p>
+          <p>계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.</p>
           <button className="primary-button" onClick={client.reconnect}>
             이 기기에서 다시 접속
           </button>

@@ -31,9 +31,6 @@ export function RoomOptions({ room }: { room: GameRoom }) {
               await client.configureRoom({
                 name: String(data.get("name")),
                 maxPlayers: Number(data.get("maxPlayers")),
-                boardSize: Number(
-                  data.get("boardSize") ?? room.boardSize ?? 15,
-                ),
                 ...(passwordMode === "keep"
                   ? {}
                   : {
@@ -75,18 +72,6 @@ export function RoomOptions({ room }: { room: GameRoom }) {
                 required
               />
             </label>
-            {room.gameType === "gomoku" && (
-              <label>
-                오목판 크기
-                <select name="boardSize" defaultValue={room.boardSize ?? 15}>
-                  {[13, 15, 19].map((size) => (
-                    <option key={size} value={size}>
-                      {size} × {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
             <label>
               비밀번호
               <select

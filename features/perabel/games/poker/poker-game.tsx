@@ -11,6 +11,7 @@ import {
 import { ArrowUpRight, Check, Coins, Spade, Trophy, X } from "lucide-react";
 import { useGameClient } from "../../shared/room-provider";
 import type { ConnectionStatus, GameRoom, PokerView } from "../../shared/types";
+import { GameSpectators } from "../../shared/game-spectators";
 import { GoldMotion } from "./gold-motion";
 import { bettingOptions, tableOpponents } from "./betting";
 import "./poker.css";
@@ -470,6 +471,7 @@ export function PokerTable({
       aria-label="7홀덤 게임"
     >
       <GoldMotion game={game} table={table} />
+      <div className="pk-spectators-control"><GameSpectators room={room}/></div>
       {paused && (
         <div className="pk-reconnect-banner" role="status">
           참가자의 재접속을 기다리고 있어요 ·{" "}

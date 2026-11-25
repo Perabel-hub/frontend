@@ -1,0 +1,85 @@
+.game-spectators-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid #e5e9ef;
+  border-radius: 12px;
+  background: #fff;
+  color: #536072;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.game-spectators-button b {
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.game-spectators-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 55dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.game-spectators-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #eef0f4;
+}
+.game-spectator-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #f3f6fb;
+  color: #8da0bc;
+  flex-shrink: 0;
+}
+.game-spectators-list strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.game-spectators-list small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: #8b9bb2;
+  font-size: 10px;
+}
+.game-spectators-empty {
+  text-align: center;
+  padding: 28px;
+  color: #8b96a5;
+}
+.pk-spectators-control {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  z-index: 8;
+}
+.pk-spectators-control .game-spectators-button {
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.gm-actions .game-spectators-button b {
+  display: inline;
+}
+@media (max-width: 600px) {
+  .game-spectators-label {
+    display: none;
+  }
+  .gm-actions .game-spectators-button {
+    gap: 4px;
+    padding: 9px 8px;
+  }
+}
+@media(max-width:600px){.pk-spectators-control .game-spectators-button{min-width:44px;min-height:44px}}

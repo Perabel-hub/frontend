@@ -380,3 +380,37 @@ body:has(.pb-page, .pb-connection-ended) {
   border-color: #e4eaf3;
   box-shadow: var(--floating-shadow);
 }
+@media (max-width: 600px) {
+  .pb-create-dialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+  .pb-create-form {
+    padding: 22px;
+    gap: 12px;
+  }
+  .pb-create-form :is(input:not([type="radio"]), select),
+  .room-options :is(input, select),
+  .room-password-entry input,
+  .room-chat input {
+    font-size: 16px;
+  }
+  .pb-lobby-current .room-options > form {
+    max-height: 65dvh;
+    overflow: auto;
+    padding: 20px;
+  }
+  .pb-lobby .pb-lobby-intro {
+    margin-top: 28px;
+  }
+  .arena-layout {
+    min-width: 0;
+  }
+  .arena-title {
+    min-width: 0;
+  }
+  .arena-title h1 {
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,36 +1,16 @@
 "use client";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import {
-  ArrowLeft,
-  Check,
-  History,
-  LogOut,
-  Target,
-  Trophy,
-  Unplug,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, History, LogOut, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGameClient } from "../../shared/room-provider";
+import { GameSpectators } from "../../shared/game-spectators";
 import { GameDialog } from "../../shared/game-dialog";
 import type { GameRoom, GomokuView } from "../../shared/types";
 import "./gomoku.css";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRS";
-export function GomokuGame({
-  room,
-  game,
-}: {
-  room: GameRoom;
-  game: GomokuView;
-}) {
+export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView }) {
   const { viewerId, client, pending, status } = useGameClient();
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -38,9 +18,7 @@ export function GomokuGame({
   const coordinate = (x: number, y: number) => `${alphabet[x]}${size - y}`;
   const [numbers, setNumbers] = useState(false);
   const [focus, setFocus] = useState(Math.floor((size * size) / 2));
-  const [panel, setPanel] = useState<"history" | "return" | "leave" | null>(
-    null,
-  );
+  const [panel, setPanel] = useState<"history" | "return" | "leave" | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const board = useRef<HTMLDivElement>(null);
@@ -57,28 +35,9 @@ export function GomokuGame({
   const canPlay = myTurn && !pending && status === "connected";
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
-  const name = (id: string) =>
-    id === viewerId ? "나" : `플레이어 ${game.players.indexOf(id) + 1}`;
+  const name = (id: string) => (id === viewerId ? "나" : `플레이어 ${game.players.indexOf(id) + 1}`);
   const won = game.winnerId === viewerId;
-  const resultTitle = !game.winnerId
-    ? "무승부"
-    : spectator
-      ? `${name(game.winnerId)} 승리`
-      : won
-        ? "승리!"
-        : "패배";
-  const title =
-    status !== "connected"
-      ? "서버에 다시 연결하고 있어요"
-      : paused
-        ? "재접속을 기다리고 있어요"
-        : finished
-          ? resultTitle
-          : myTurn
-            ? "내 차례예요"
-            : spectator
-              ? `${game.turnId === game.players[0] ? "흑" : "백"}의 차례`
-              : "상대의 차례예요";
+  const resultTitle = !game.winnerId ? "무승부" : spectator ? `${name(game.winnerId)} 승리` : won ? "승리!" : "패배";
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const x = index % size,
       y = Math.floor(index / size);
@@ -105,27 +64,17 @@ export function GomokuGame({
   }
   const starPoints = [3, Math.floor(size / 2), size - 4];
   return (
-    <motion.section
-      className="gm-game"
-      data-my-turn={myTurn && status === "connected"}
-      initial={reduced ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
+    <motion.section className="gm-game" data-my-turn={myTurn && status === "connected"} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
       <header className="gm-header">
         <h1>{room.name}</h1>
         <nav className="gm-actions" aria-label="대국 메뉴">
+          <GameSpectators room={room} />
           <button aria-label="착수 기록" onClick={() => setPanel("history")}>
             <History size={17} />
             <span>착수 기록</span>
           </button>
           {room.hostId === viewerId && (
-            <button
-              aria-label="대기방"
-              disabled={pending || status !== "connected" || paused}
-              onClick={() =>
-                finished ? void returnToRoom() : setPanel("return")
-              }
-            >
+            <button aria-label="대기방" disabled={pending || status !== "connected" || paused} onClick={() => (finished ? void returnToRoom() : setPanel("return"))}>
               <ArrowLeft size={17} />
               <span>대기방</span>
             </button>
@@ -135,53 +84,24 @@ export function GomokuGame({
           </button>
         </nav>
       </header>
-      <div className="gm-turn-message" aria-live="polite">
-        <motion.span
-          key={title}
-          initial={reduced ? false : { y: 6, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-        >
-          {myTurn ? <Check size={16} /> : paused ? <Unplug size={16} /> : null}
-          {title}
-        </motion.span>
-        <p>
-          {paused
-            ? `남은 시간 ${Math.max(0, Math.ceil((deadline - now) / 1000))}초 · 대국이 잠시 멈췄어요`
-            : !finished && myTurn
-              ? "빈 교차점에 돌을 놓아 주세요"
-              : finished
-                ? "한 판의 수고를 나눠 보세요"
-                : "다음 한 수를 생각해 보세요"}
-        </p>
-      </div>
+      {(paused || status !== "connected") && (
+        <div className="gm-connection-message" role="status">
+          <Unplug size={15} />
+          {status !== "connected" ? "재연결 중" : `재접속 대기 · ${Math.min(60, Math.max(0, Math.ceil((deadline - now) / 1000)))}초`}
+        </div>
+      )}
       <div className="gm-main">
         <div className="gm-players">
           {game.players.map((id, i) => (
-            <div
-              key={id}
-              className="gm-player"
-              data-active={!finished && game.turnId === id && !paused}
-            >
+            <div key={id} className="gm-player" data-active={!finished && game.turnId === id && !paused}>
               <span className="gm-player-stone" data-stone={i + 1} />
               <strong>{name(id)}</strong>
-              <small>
-                {room.disconnected?.[id]
-                  ? "연결 끊김"
-                  : !finished && game.turnId === id
-                    ? "차례"
-                    : finished && game.winnerId === id
-                      ? "승리"
-                      : ""}
-              </small>
+              <small>{room.disconnected?.[id] ? "연결 끊김" : !finished && game.turnId === id ? "차례" : finished && game.winnerId === id ? "승리" : ""}</small>
             </div>
           ))}
         </div>
         <div className="gm-board-frame">
-          <div
-            className="gm-rows"
-            style={{ gridTemplateRows: `repeat(${size},1fr)` }}
-            aria-hidden="true"
-          >
+          <div className="gm-rows" style={{ gridTemplateRows: `repeat(${size},1fr)` }} aria-hidden="true">
             {Array.from({ length: size }, (_, i) => (
               <span key={i}>{size - i}</span>
             ))}
@@ -195,34 +115,19 @@ export function GomokuGame({
             data-can-play={canPlay}
             data-next-stone={(game.moves.length % 2) + 1}
           >
-            <svg
-              className="gm-grid"
-              viewBox={`0 0 ${size} ${size}`}
-              aria-hidden="true"
-            >
+            <svg className="gm-grid" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
               {Array.from({ length: size }, (_, i) => (
                 <g key={i}>
                   <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
                   <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
                 </g>
               ))}
-              {starPoints.flatMap((y) =>
-                starPoints.map((x) => (
-                  <circle
-                    key={`${x}-${y}`}
-                    cx={x + 0.5}
-                    cy={y + 0.5}
-                    r=".065"
-                  />
-                )),
-              )}
+              {starPoints.flatMap((y) => starPoints.map((x) => <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r=".065" />))}
             </svg>
             {game.board.map((stone, index) => {
               const x = index % size,
                 y = Math.floor(index / size),
-                move = stone
-                  ? game.moves.findIndex((m) => m.x === x && m.y === y) + 1
-                  : 0;
+                move = stone ? game.moves.findIndex((m) => m.x === x && m.y === y) + 1 : 0;
               return (
                 <button
                   type="button"
@@ -234,10 +139,7 @@ export function GomokuGame({
                   onFocus={() => setFocus(index)}
                   onKeyDown={(e) => navigate(e, index)}
                   onClick={() => {
-                    if (canPlay && !stone)
-                      void client
-                        .gomokuMove(game.id, x, y, game.moves.length)
-                        .catch(() => {});
+                    if (canPlay && !stone) void client.gomokuMove(game.id, x, y, game.moves.length).catch(() => {});
                   }}
                 >
                   {stone ? (
@@ -245,9 +147,7 @@ export function GomokuGame({
                       className="gm-stone"
                       data-stone={stone}
                       data-winning={game.winningCells.includes(index)}
-                      initial={
-                        reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
-                      }
+                      initial={reduced ? false : { scale: 0.4, opacity: 0, y: -10 }}
                       animate={{ scale: 1, opacity: 1, y: 0 }}
                       transition={{
                         type: "spring",
@@ -255,11 +155,7 @@ export function GomokuGame({
                         damping: 23,
                       }}
                     >
-                      {numbers ? (
-                        <span className="gm-move-number">{move}</span>
-                      ) : lastIndex === index ? (
-                        <span className="gm-last-dot" />
-                      ) : null}
+                      {numbers ? <span className="gm-move-number">{move}</span> : lastIndex === index ? <span className="gm-last-dot" /> : null}
                       {lastIndex === index && <span className="gm-last-ring" />}
                     </motion.span>
                   ) : (
@@ -269,11 +165,7 @@ export function GomokuGame({
               );
             })}
           </div>
-          <div
-            className="gm-columns"
-            style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
-            aria-hidden="true"
-          >
+          <div className="gm-columns" style={{ gridTemplateColumns: `repeat(${size},1fr)` }} aria-hidden="true">
             {[...alphabet.slice(0, size)].map((c) => (
               <span key={c}>{c}</span>
             ))}
@@ -282,17 +174,11 @@ export function GomokuGame({
         <div className="gm-board-footer">
           <span>
             <Target size={14} />
-            {last
-              ? `마지막 착수 ${last.stone === 1 ? "흑" : "백"} ${coordinate(last.x, last.y)}`
-              : "첫 수를 기다려요"}
+            {last ? `마지막 착수 ${last.stone === 1 ? "흑" : "백"} ${coordinate(last.x, last.y)}` : ""}
           </span>
           <span>{game.moves.length}수</span>
           <label>
-            <input
-              type="checkbox"
-              checked={numbers}
-              onChange={(e) => setNumbers(e.target.checked)}
-            />
+            <input type="checkbox" checked={numbers} onChange={(e) => setNumbers(e.target.checked)} />
             수순 표시
           </label>
         </div>
@@ -322,11 +208,7 @@ export function GomokuGame({
             <button className="secondary-button" onClick={() => setPanel(null)}>
               계속 두기
             </button>
-            <button
-              className="primary-button"
-              disabled={pending || paused}
-              onClick={() => void returnToRoom()}
-            >
+            <button className="primary-button" disabled={pending || paused} onClick={() => void returnToRoom()}>
               대기방으로
             </button>
           </div>
@@ -334,10 +216,7 @@ export function GomokuGame({
       )}
       {panel === "leave" && (
         <GameDialog title="방에서 나갈까요?" onClose={() => setPanel(null)}>
-          <p>
-            대국 중 직접 나가면 기권패로 처리됩니다. 잠시 연결이 끊긴 경우에는
-            1분 동안 복귀할 수 있어요.
-          </p>
+          <p>대국 중 직접 나가면 기권패로 처리됩니다. 잠시 연결이 끊긴 경우에는 1분 동안 복귀할 수 있어요.</p>
           <div className="dialog-actions">
             <button className="secondary-button" onClick={() => setPanel(null)}>
               취소
@@ -358,11 +237,7 @@ export function GomokuGame({
         </GameDialog>
       )}
       {finished && !resultDismissed && (
-        <GameDialog
-          title="대국 결과"
-          className={`gm-result ${won ? "is-win" : ""}`}
-          onClose={() => setResultDismissed(true)}
-        >
+        <GameDialog title="대국 결과" className={`gm-result ${won ? "is-win" : ""}`} onClose={() => setResultDismissed(true)}>
           <div className="gm-result-content">
             {won && !reduced && (
               <div className="gm-confetti" aria-hidden="true">
@@ -371,12 +246,7 @@ export function GomokuGame({
                     key={i}
                     style={
                       {
-                        "--confetti-color": [
-                          "#2563eb",
-                          "#60a5fa",
-                          "#facc15",
-                          "#a78bfa",
-                        ][i % 4],
+                        "--confetti-color": ["#2563eb", "#60a5fa", "#facc15", "#a78bfa"][i % 4],
                       } as CSSProperties
                     }
                     initial={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
@@ -402,36 +272,21 @@ export function GomokuGame({
                 delay: 0.1,
               }}
             >
-              {!game.winnerId ? (
-                <Check size={36} />
-              ) : won || spectator ? (
-                <Trophy size={36} />
-              ) : (
-                <X size={36} />
-              )}
+              {!game.winnerId ? <Check size={36} /> : won || spectator ? <Trophy size={36} /> : <X size={36} />}
             </motion.div>
             <h3>{resultTitle}</h3>
             <p>{game.result}</p>
             <div className="dialog-actions">
-              <button
-                className="secondary-button"
-                onClick={() => setResultDismissed(true)}
-              >
+              <button className="secondary-button" onClick={() => setResultDismissed(true)}>
                 판 살펴보기
               </button>
               {room.hostId === viewerId && (
-                <button
-                  className="primary-button"
-                  disabled={pending || paused}
-                  onClick={() => void returnToRoom()}
-                >
+                <button className="primary-button" disabled={pending || paused} onClick={() => void returnToRoom()}>
                   대기방으로
                 </button>
               )}
             </div>
-            {room.hostId !== viewerId && (
-              <small>방장이 대기방으로 돌아가면 다시 시작할 수 있어요.</small>
-            )}
+            <small>잠시 후 모두 대기실로 이동합니다.</small>
           </div>
         </GameDialog>
       )}
