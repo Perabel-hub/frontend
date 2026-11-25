@@ -28,7 +28,7 @@ function RoomSettings({ gomoku = false }: { gomoku?: boolean }) {
           </div>
           <div>
             <dt>대국 인원</dt>
-            <dd>2명 · 나머지 자동 관전</dd>
+            <dd>2명</dd>
           </div>
           <div>
             <dt>선공</dt>
@@ -93,6 +93,7 @@ export function PerabelRoom({
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
+  const [joinPassword, setJoinPassword] = useState("");
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -127,8 +128,14 @@ export function PerabelRoom({
     <main
       className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : ""}` : "arena-room"}`}
     >
-      <header className={playing ? "arena-playbar" : "arena-topbar"}>
-        <span className="arena-wordmark">
+      <header
+        hidden={playing && room?.gameType === "gomoku"}
+        className={playing ? "arena-playbar" : "arena-topbar"}
+      >
+        <span
+          className="arena-wordmark"
+          hidden={playing && room?.gameType === "gomoku"}
+        >
           PERABEL<span> / {playing ? "LIVE" : "LOBBY"}</span>
         </span>
         {room && (
@@ -196,6 +203,29 @@ export function PerabelRoom({
       {!room ? (
         <section className="arena-missing">
           <h1>{error ? "방에 입장하지 못했어요" : "입장 중"}</h1>
+          {connected && error && (
+            <form
+              className="room-password-entry"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void client.join(roomCode, joinPassword).catch(() => {});
+              }}
+            >
+              <label>
+                방 비밀번호
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={joinPassword}
+                  onChange={(e) => setJoinPassword(e.target.value)}
+                  maxLength={32}
+                />
+              </label>
+              <button className="primary-button" disabled={pending}>
+                입장하기
+              </button>
+            </form>
+          )}
           <Link href="/">방 찾기로</Link>
         </section>
       ) : playing ? (
@@ -264,6 +294,9 @@ export function PerabelRoom({
                 ))}
               </fieldset>
               <RoomOptions room={room} />
+              <Link className="text-button" href="/">
+                전체 로비 · 방 설정
+              </Link>
               <div className="arena-start">
                 {room.hostId === viewerId ? (
                   <Button

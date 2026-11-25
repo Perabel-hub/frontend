@@ -10,8 +10,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     client.start();
     window.addEventListener("pagehide", client.pageLeave);
+    window.addEventListener("pageshow", client.pageResume);
     return () => {
       window.removeEventListener("pagehide", client.pageLeave);
+      window.removeEventListener("pageshow", client.pageResume);
       client.stop();
     };
   }, [client]);

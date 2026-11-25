@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Eye, Spade, Users, Grid3X3 } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  Spade,
+  Users,
+  Grid3X3,
+  LockKeyhole,
+} from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { GameRoom, GameType } from "../shared/types";
 
@@ -58,7 +65,8 @@ export function LobbyRoomList({
             spectate,
           }) => {
             const current = currentRoomCode === room.roomCode;
-            const canOpen = current || (canEnter && !currentRoomCode && !full);
+            const canOpen =
+              current || (canEnter && !currentRoomCode && !full && !playing);
             const label = current
               ? "돌아가기"
               : spectate
@@ -88,7 +96,12 @@ export function LobbyRoomList({
                   <GameIcon size={21} aria-hidden="true" />
                 </span>
                 <div className="pb-lobby-room-details">
-                  <h3>{room.name}</h3>
+                  <h3>
+                    {room.hasPassword && (
+                      <LockKeyhole size={13} aria-label="비밀번호 방" />
+                    )}
+                    {room.name}
+                  </h3>
                   <div className="pb-lobby-room-meta">
                     <span>{game.label}</span>
                     <span
@@ -122,11 +135,13 @@ export function LobbyRoomList({
                   </Link>
                 ) : (
                   <span className="pb-lobby-unavailable">
-                    {full
-                      ? "입장 마감"
-                      : currentRoomCode
-                        ? "다른 방 참여 중"
-                        : "입장 대기"}
+                    {playing
+                      ? "게임 중 · 입장 불가"
+                      : full
+                        ? "입장 마감"
+                        : currentRoomCode
+                          ? "다른 방 참여 중"
+                          : "입장 대기"}
                   </span>
                 )}
               </motion.li>

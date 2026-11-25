@@ -10,6 +10,7 @@ import {
   type CreateRoomInput,
   type GameRoom,
   type GameType,
+  type RoomSettingsInput,
 } from "./types";
 
 export const gameServerUrl =
@@ -220,7 +221,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     }
   }
 
-  async function join(value: string) {
+  async function join(value: string, password?: string) {
     return mutate(async () => {
       const roomCode = normalizeRoomCode(value);
       if (
@@ -234,7 +235,12 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         throw new Error("현재 방에서 나간 뒤 다른 방에 입장해 주세요.");
       }
 
-      const room = readRoom(await request("room:join", { roomCode }));
+      const room = readRoom(
+        await request("room:join", {
+          roomCode,
+          ...(password !== undefined ? { password } : {}),
+        }),
+      );
       if (room.roomCode !== roomCode) {
         throw new Error("입장한 방 정보를 확인해 주세요.");
       }
@@ -247,17 +253,35 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
 
   socket.on("connect", () => {
     connectionVersion++;
+    const version = connectionVersion;
     update({
-      status: "connected",
+      status: "connecting",
       viewerId: socket.id ?? "",
       room: null,
       error: "",
+      pending: false,
     });
-
-    void refresh();
-    if (desiredRoomCode) {
-      void join(desiredRoomCode).catch(() => {});
-    }
+    void (async () => {
+      let recovered: GameRoom | null = null;
+      try {
+        const response = await request("room:recover");
+        if (
+          response &&
+          typeof response === "object" &&
+          "room" in response &&
+          response.room
+        )
+          recovered = readRoom(response);
+      } catch {
+        /* Older servers may not support recovery. Normal room entry still validates access. */
+      }
+      if (!active || version !== connectionVersion) return;
+      if (recovered) desiredRoomCode = recovered.roomCode;
+      update({ status: "connected", room: recovered });
+      void refresh();
+      if (!recovered && desiredRoomCode)
+        void join(desiredRoomCode).catch(() => {});
+    })();
   });
 
   socket.on("auth:replaced", () => {
@@ -360,7 +384,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),
     gomokuMove: (id: string, x: number, y: number, moveNumber: number) =>
       gameAction("gomoku:move", { id, x, y, moveNumber }),
-    configureRoom: (settings: { name: string; maxPlayers: number }) =>
+    configureRoom: (settings: RoomSettingsInput) =>
       gameAction("room:settings", { settings }),
     pokerAction: (
       id: string,
@@ -403,7 +427,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         active = false;
         started = false;
         desiredRoomCode = null;
-        if (socket.connected && snapshot.room) {
+        if (socket.connected && snapshot.room?.status === "watting") {
           socket.timeout(1500).emit("room:leave", () => socket.disconnect());
         } else {
           socket.disconnect();
@@ -448,9 +472,13 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       });
       socket.connect();
     },
+    pageResume(event: PageTransitionEvent) {
+      if (event.persisted && active && snapshot.room?.status === "playing" && snapshot.status === "closed" && !snapshot.replaced) socket.connect();
+    },
     pageLeave() {
       if (socket.connected && snapshot.room) {
-        socket.emit("room:leave");
+        if (snapshot.room.status === "playing") socket.disconnect();
+        else socket.emit("room:leave");
       }
     },
   };

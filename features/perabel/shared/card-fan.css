@@ -7,3 +7,4 @@
 .pb-display-card > b { position:absolute; inset:0; display:grid; place-items:center; font:52px Georgia,serif; }
 .pb-display-card > span:last-child { position:absolute; bottom:11px; right:11px; transform:rotate(180deg); }
 .pb-display-chip { position:absolute; bottom:12px; right:24px; display:grid; place-items:center; width:52px; height:52px; border:6px dashed #f8dda6; border-radius:50%; background:#9b7333; outline:1px solid #bd9758; box-shadow:0 6px 0 #614b2b,0 15px 24px #0004; color:#ffe9bf; font:italic 24px Georgia,serif; }
+.auth-story .pb-display-card{background:linear-gradient(135deg,#fff,#f3f6fb);border-color:#e0e6ef;color:#35475e;box-shadow:0 12px 32px #233a5d1a}.auth-story .pb-display-card.is-red{color:#c76e73}.auth-story .pb-display-chip{background:#7290be;border-color:#e2ebfa;outline-color:#bed0ed;box-shadow:0 5px 0 #4f6b99,0 12px 22px #233a5d20;color:#fff}

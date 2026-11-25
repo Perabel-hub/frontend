@@ -135,6 +135,7 @@ export function isPokerView(value: unknown): value is PokerView {
   return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
+  size?: number;
   id: string;
   phase: "playing" | "finished";
   players: string[];
@@ -148,6 +149,8 @@ export interface GomokuView {
 export function isGomokuView(value: unknown): value is GomokuView {
   if (!value || typeof value !== "object") return false;
   const g = value as GomokuView;
+  const size = g.size ?? 15;
+  if (![13, 15, 19].includes(size)) return false;
   if (!(
     typeof g.id === "string" &&
     g.id.length > 0 &&
@@ -157,24 +160,26 @@ export function isGomokuView(value: unknown): value is GomokuView {
     g.players.every((id) => typeof id === "string" && id.length > 0) &&
     g.players[0] !== g.players[1] &&
     Array.isArray(g.board) &&
-    g.board.length === 225 &&
+    g.board.length === size * size &&
     g.board.every((v) => v === 0 || v === 1 || v === 2) &&
     Array.isArray(g.moves) &&
-    g.moves.length <= 225 &&
+    g.moves.length <= size * size &&
     g.moves.every(
       (m, i) =>
         m &&
         Number.isInteger(m.x) &&
         m.x >= 0 &&
-        m.x < 15 &&
+        m.x < size &&
         Number.isInteger(m.y) &&
         m.y >= 0 &&
-        m.y < 15 &&
+        m.y < size &&
         m.stone === (i % 2 === 0 ? 1 : 2),
     ) &&
-    new Set(g.moves.map((m) => m.y * 15 + m.x)).size === g.moves.length &&
+    new Set(g.moves.map((m) => m.y * size + m.x)).size === g.moves.length &&
     Array.isArray(g.winningCells) &&
-    g.winningCells.every((i) => Number.isInteger(i) && i >= 0 && i < 225) &&
+    g.winningCells.every(
+      (i) => Number.isInteger(i) && i >= 0 && i < size * size,
+    ) &&
     typeof g.result === "string" &&
     typeof g.turnId === "string" &&
     (g.winnerId === null || g.players.includes(g.winnerId)) &&
@@ -183,11 +188,14 @@ export function isGomokuView(value: unknown): value is GomokuView {
       : g.turnId === "")
   ))
     return false;
-  const board = Array<number>(225).fill(0);
-  for (const move of g.moves) board[move.y * 15 + move.x] = move.stone;
+  const board = Array<number>(size * size).fill(0);
+  for (const move of g.moves) board[move.y * size + move.x] = move.stone;
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  boardSize?: number;
+  hasPassword?: boolean;
+  disconnected?: Record<string, number>;
   poker?: PokerView | null;
   gomoku?: GomokuView | null;
   chat?: RoomMessage[];
@@ -202,7 +210,13 @@ export interface GameRoom {
   status: "watting" | "playing";
   readyPlayerIds?: string[];
 }
-export type CreateRoomInput = {
+export type RoomSettingsInput = {
+  name: string;
+  maxPlayers: number;
+  password?: string;
+  boardSize?: number;
+};
+export type CreateRoomInput = RoomSettingsInput & {
   name: string;
   maxPlayers: number;
   gameType?: GameType;
@@ -217,6 +231,18 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
+    (room.hasPassword === undefined || typeof room.hasPassword === "boolean") &&
+    (room.boardSize === undefined || [13, 15, 19].includes(room.boardSize)) &&
+    (room.disconnected === undefined ||
+      (!!room.disconnected &&
+        typeof room.disconnected === "object" &&
+        !Array.isArray(room.disconnected) &&
+        Object.entries(room.disconnected).every(
+          ([id, deadline]) =>
+            Array.isArray(room.players) &&
+            room.players.includes(id) &&
+            Number.isFinite(deadline),
+        ))) &&
     (room.chat === undefined ||
       (Array.isArray(room.chat) &&
         room.chat.length <= 100 &&
@@ -283,7 +309,16 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     input.gameType !== "gomoku"
   )
     throw new Error("지원하지 않는 게임이에요.");
+  if (
+    input.password !== undefined &&
+    (typeof input.password !== "string" || input.password.length > 32)
+  )
+    throw new Error("비밀번호는 최대 32자로 입력해 주세요.");
+  if (input.boardSize !== undefined && ![13, 15, 19].includes(input.boardSize))
+    throw new Error("판 크기를 확인해 주세요.");
   return {
+    ...(input.password !== undefined ? { password: input.password } : {}),
+    ...(input.boardSize !== undefined ? { boardSize: input.boardSize } : {}),
     name,
     maxPlayers: input.maxPlayers,
     ...(input.gameType ? { gameType: input.gameType } : {}),

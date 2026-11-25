@@ -168,6 +168,6 @@ body {
 /* Paint the root canvas as well as the document during wheel overscroll. */
 html:has(.main-shell, .auth-page, .auth-loading, .pb-connection-ended),
 body:has(.main-shell, .auth-page, .auth-loading, .pb-connection-ended) {
-  background-color: #0c1d19;
-  color-scheme: dark;
+  background-color: #ffffff;
+  color-scheme: light;
 }

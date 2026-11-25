@@ -302,3 +302,36 @@ test("gomoku selection and moves use authoritative broadcasts and the move seque
   assert.equal(h.client.getSnapshot().room.gomoku.moves.length, 1);
   h.client.stop(); await tick();
 });
+
+test("private room settings and passwords travel only in command bodies", async () => {
+  const h=harness();await tick();
+  h.replies.set("room:create", input=>({success:true,room:room({gameType:"gomoku",hasPassword:!!input.password,boardSize:input.boardSize})}));
+  await h.client.create({name:"locked",maxPlayers:4,gameType:"gomoku",password:"secret",boardSize:19});
+  assert.equal(h.calls.at(-1).payload.password,"secret");assert.equal(h.calls.at(-1).payload.boardSize,19);
+  h.replies.set("room:settings",()=>({success:true}));
+  await h.client.configureRoom({name:"renamed",maxPlayers:4,password:"",boardSize:13});
+  assert.equal(h.calls.at(-1).payload.settings.password,"");
+  h.replies.set("room:leave",()=>({success:true}));await h.client.leave();
+  h.replies.set("room:join",()=>({success:true,room:room({hasPassword:true})}));
+  await h.client.join("ABC123","secret");assert.equal(h.calls.at(-1).payload.password,"secret");
+  h.client.stop();await tick();
+});
+test("recovery restores a match before automatic entry and never exposes a private password", async () => {
+  const h=harness();await tick();h.socket.disconnect();h.socket.id="new";
+  const restored=room({hostId:"new",players:["new","guest"],status:"playing",gameType:"gomoku",hasPassword:true,gomoku:gomoku({players:["new","guest"],turnId:"new"})});
+  h.replies.set("room:recover",()=>({success:true,room:restored}));
+  h.socket.connect();await tick();assert.equal(h.client.getSnapshot().room,restored);
+  assert.equal(h.client.getSnapshot().viewerId,"new");assert.equal(h.calls.filter(call=>call.name==="room:join").length,0);
+  h.client.pageLeave();assert.equal(h.socket.connected,false);assert.equal(h.calls.filter(call=>call.name==="room:leave").length,0);
+  h.client.stop();await tick();
+});
+test("gomoku snapshots validate configurable dimensions and disconnected participants", () => {
+  for(const size of [13,15,19]){
+    assert.equal(types.isGomokuView(gomoku({size,board:Array(size*size).fill(0)})),true);
+    assert.equal(types.isGomokuView(gomoku({size,board:Array(size*size-1).fill(0)})),false);
+  }
+  assert.equal(types.isGameRoom(room({boardSize:13,disconnected:{host:123456}})),true);
+  assert.equal(types.isGameRoom(room({boardSize:14})),false);
+  assert.equal(types.isGameRoom(room({disconnected:{outsider:123456}})),false);
+  assert.throws(()=>types.validateRoomInput({name:"room",maxPlayers:4,password:"x".repeat(33)}));
+});

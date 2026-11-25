@@ -568,3 +568,6 @@
   .pk-table-scene[data-player-count="2"] .pk-away-seat .pk-hand { display:flex; position:absolute; right:8px; top:5px; padding:0; }
   .pk-table-scene[data-player-count="2"] .pk-away-seat .pk-card { width:22px; height:31px; flex-basis:22px; }
 }
+/* Light game surfaces; card faces retain their suit colors. */
+.pb-page .pk-immersive .pk-avatar{background:#edf2fa;color:#6686b5;border-color:#e0e8f3}.pb-page .pk-avatar-1{background:#fff1ed;color:#be8675}.pb-page .pk-avatar-2{background:#f4effb;color:#9a83bb}.pb-page .pk-avatar-3{background:#eaf5fa;color:#6b9bb3}.pb-page .pk-avatar>span{background:#dce8fa;color:#4c6e9e}.pb-page .pk-immersive .pk-pot{color:#4f70a4}.pb-page .pk-immersive .pk-pot-amount{color:#4f70a4}.pb-page .pk-action-dock .pk-action-call{background:#edf3fe;color:#3b65a8}.pb-page .pk-action-dock .pk-action-raise{background:#2563eb;color:#fff}.pb-page .pk-action-dock .pk-action-fold{background:#f7f8fa;color:#8a97a9}.pb-page .pk-immersive .pk-action small{color:inherit;opacity:.75}
+.pk-reconnect-banner{position:relative;z-index:5;padding:12px 16px;border:1px solid #dce7f8;border-radius:12px;background:#f3f7fe;color:#5074aa;text-align:center;font-size:12px;flex-shrink:0}

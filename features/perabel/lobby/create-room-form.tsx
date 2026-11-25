@@ -14,6 +14,8 @@ export function CreateRoomForm({
   const dialog = useRef<HTMLDialogElement>(null);
   const { client, pending, status } = useGameClient();
   const [gameType, setGameType] = useState<GameType>("gomoku");
+  const [password, setPassword] = useState("");
+  const [boardSize, setBoardSize] = useState(15);
   const [name, setName] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [error, setError] = useState("");
@@ -28,7 +30,13 @@ export function CreateRoomForm({
     if (pending) return;
     setError("");
     try {
-      const room = await client.create({ name, maxPlayers, gameType });
+      const room = await client.create({
+        name,
+        maxPlayers,
+        gameType,
+        password,
+        boardSize,
+      });
       if (room) onCreated(room);
     } catch (cause) {
       setError(
@@ -62,7 +70,9 @@ export function CreateRoomForm({
               />
               <strong>{type === "gomoku" ? "오목" : "7홀덤"}</strong>
               <small>
-                {type === "gomoku" ? "15 × 15 · 2인 대국" : "2~7인 · 카드 게임"}
+                {type === "gomoku"
+                  ? "다섯 돌을 연결하세요"
+                  : "2~7인 · 카드 게임"}
               </small>
             </label>
           ))}
@@ -78,7 +88,37 @@ export function CreateRoomForm({
           placeholder="함께 즐겨요"
           disabled={pending}
         />
-        <label htmlFor="pb-room-capacity">최대 인원 (관전 포함)</label>
+        <label htmlFor="pb-room-password">
+          비밀번호 <small>선택</small>
+        </label>
+        <input
+          id="pb-room-password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          maxLength={32}
+          placeholder="비워두면 공개 방"
+          disabled={pending}
+        />
+        {gameType === "gomoku" && (
+          <>
+            <label htmlFor="pb-board-size">오목판 크기</label>
+            <select
+              id="pb-board-size"
+              value={boardSize}
+              onChange={(e) => setBoardSize(Number(e.target.value))}
+              disabled={pending}
+            >
+              {[13, 15, 19].map((size) => (
+                <option key={size} value={size}>
+                  {size} × {size}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <label htmlFor="pb-room-capacity">방 정원</label>
         <select
           id="pb-room-capacity"
           name="maxPlayers"
@@ -92,12 +132,6 @@ export function CreateRoomForm({
             </option>
           ))}
         </select>
-        <p className="pb-form-hint">
-          {gameType === "gomoku"
-            ? "대국 2명 · 나머지 인원은 자동 관전"
-            : "게임 참가 최대 7명"}{" "}
-          · 생성한 사람이 방장이 됩니다.
-        </p>
         {error && (
           <p className="pb-alert" role="alert">
             {error}

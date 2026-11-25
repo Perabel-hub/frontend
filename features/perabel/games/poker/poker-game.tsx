@@ -440,10 +440,13 @@ export function PokerTable({
     const timer = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(timer);
   }, []);
+  const reconnectDeadline = Math.min(...Object.values(room.disconnected ?? {}));
+  const paused = Number.isFinite(reconnectDeadline);
   const betting = game.phase === "betting";
   const finished = game.phase === "finished";
   const seated = game.players.includes(viewerId);
   const myTurn =
+    !paused &&
     betting &&
     seated &&
     game.turnId === viewerId &&
@@ -467,6 +470,18 @@ export function PokerTable({
       aria-label="7홀덤 게임"
     >
       <GoldMotion game={game} table={table} />
+      {paused && (
+        <div className="pk-reconnect-banner" role="status">
+          참가자의 재접속을 기다리고 있어요 ·{" "}
+          {Math.max(
+            0,
+            Math.ceil(
+              (reconnectDeadline - (now ?? reconnectDeadline - 60_000)) / 1000,
+            ),
+          )}
+          초 남음 · 대국 일시 정지
+        </div>
+      )}
       <div
         className="pk-table-scene"
         data-player-count={game.players.length}

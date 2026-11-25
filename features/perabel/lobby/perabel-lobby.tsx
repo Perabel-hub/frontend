@@ -1,5 +1,6 @@
 "use client";
 
+import { RoomOptions } from "../room/room-options";
 import Link from "next/link";
 import { ArrowRight, Plus, RefreshCw, Spade, WifiOff } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -34,7 +35,7 @@ export function PerabelLobby() {
     .filter((room) => filter === "all" || (room.gameType ?? "poker") === filter)
     .map(getLobbyRoom);
   const visibleRooms = availableOnly
-    ? lobbyRooms.filter(({ full }) => !full)
+    ? lobbyRooms.filter(({ full, playing }) => !full && !playing)
     : lobbyRooms;
 
   return (
@@ -102,6 +103,9 @@ export function PerabelLobby() {
             <strong>{currentRoom.name}</strong>
           </div>
           <div className="pb-lobby-current-actions">
+            {currentRoom.status === "watting" && (
+              <RoomOptions room={currentRoom} />
+            )}
             <button
               className="text-button"
               disabled={pending || !connected}
