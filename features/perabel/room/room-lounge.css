@@ -983,3 +983,19 @@
 .room-lounge .lounge-avatar svg {
   filter: saturate(0.65);
 }
+.lounge-dialog label.room-option-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.lounge-dialog .room-option-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #2563eb;
+}
+.lounge-dialog label > small {
+  color: #7b879b;
+  font-size: 11px;
+  font-weight: 400;
+}

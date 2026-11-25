@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+function harness(mode, gameType = "gomoku") {
+  const calls = [], stub = () => null, exports = {};
+  const room = { name: "room", hostId: "a", maxPlayer: 4, gameType, status: "watting", hasPassword: true, gomokuTurnSeconds: 60, gomokuAllowUndo: false };
+  const dependencies = { react: { useState: value => [value, stub] }, "react/jsx-runtime": jsx, "./../shared/game-dialog": {}, "../shared/game-dialog": { GameDialog: stub }, "lucide-react": { Settings2: stub }, "../shared/room-provider": { useGameClient: () => ({ client: { configureRoom: async settings => calls.push(settings) }, viewerId: "a", pending: false, status: "connected" }) } };
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/room/room-options.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, FormData: class { constructor(values) { this.values = values; } get(name) { return this.values[name] ?? null; } }, require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); } });
+  const tree = exports.RoomOptions({ room, mode, open: true });
+  function all(node, predicate) { if (!node || typeof node !== "object") return []; return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))]; }
+  return { calls, fields: all(tree, node => node.props?.name).map(node => node.props.name), save: values => all(tree, node => node.type === "form")[0].props.onSubmit({ preventDefault() {}, currentTarget: values }) };
+}
+test("game settings expose only time and takeback permission, preserving room protection", async () => {
+  const h = harness("game"); assert.deepEqual(h.fields, ["gomokuTurnSeconds", "gomokuAllowUndo"]);
+  await h.save({ gomokuTurnSeconds: "30", gomokuAllowUndo: "on", name: "injected", password: "" });
+  assert.equal(h.calls[0].name, "room"); assert.equal(h.calls[0].gomokuTurnSeconds, 30); assert.equal(h.calls[0].gomokuAllowUndo, true); assert.equal("password" in h.calls[0], false);
+});
+test("room settings expose no game fields and an empty password explicitly unlocks the room", async () => {
+  const h = harness("room"); assert.deepEqual(h.fields, ["name", "maxPlayers", "password"]);
+  await h.save({ name: "renamed", maxPlayers: "4", password: "" });
+  assert.equal(h.calls[0].password, ""); assert.equal(h.calls[0].name, "renamed"); assert.equal("gomokuAllowUndo" in h.calls[0], false);
+});
+test("poker settings contain no room or gomoku inputs", () => { assert.deepEqual(harness("game", "poker").fields, []); });

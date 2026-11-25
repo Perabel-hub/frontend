@@ -135,6 +135,8 @@ export function isPokerView(value: unknown): value is PokerView {
   return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
+  allowUndo?: boolean;
+  undoRequest?: { playerId: string; moveNumber: number } | null;
   turnSeconds?: number;
   endsAt?: number;
   size?: number;
@@ -154,6 +156,15 @@ export function isGomokuView(value: unknown): value is GomokuView {
   const size = g.size ?? 15;
   if (![13, 15, 19].includes(size)) return false;
   if (!(
+    (g.allowUndo === undefined || typeof g.allowUndo === "boolean") &&
+    (g.undoRequest == null ||
+      (g.allowUndo === true &&
+        g.phase === "playing" &&
+        Array.isArray(g.players) &&
+        g.players.includes(g.undoRequest.playerId) &&
+        Array.isArray(g.moves) &&
+        g.undoRequest.moveNumber === g.moves.length &&
+        Number.isInteger(g.undoRequest.moveNumber))) &&
     (g.turnSeconds === undefined ||
       (Number.isInteger(g.turnSeconds) &&
         g.turnSeconds >= 15 &&
@@ -203,6 +214,7 @@ export interface GameRoom {
   gomokuSeats?: [string | null, string | null];
   returnedIds?: string[];
   gomokuTurnSeconds?: number;
+  gomokuAllowUndo?: boolean;
   boardSize?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
@@ -226,6 +238,7 @@ export type RoomSettingsInput = {
   password?: string;
   boardSize?: number;
   gomokuTurnSeconds?: number;
+  gomokuAllowUndo?: boolean;
 };
 export type CreateRoomInput = RoomSettingsInput & {
   name: string;
@@ -242,6 +255,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
+    (room.gomokuAllowUndo === undefined ||
+      typeof room.gomokuAllowUndo === "boolean") &&
     (room.gomokuTurnSeconds === undefined ||
       (Number.isInteger(room.gomokuTurnSeconds) &&
         room.gomokuTurnSeconds >= 15 &&
@@ -361,7 +376,15 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
       input.gomokuTurnSeconds > 300)
   )
     throw new Error("착수 시간은 15~300초로 설정해 주세요.");
+  if (
+    input.gomokuAllowUndo !== undefined &&
+    typeof input.gomokuAllowUndo !== "boolean"
+  )
+    throw new Error("무르기 허용 여부를 확인해 주세요.");
   return {
+    ...(input.gomokuAllowUndo !== undefined
+      ? { gomokuAllowUndo: input.gomokuAllowUndo }
+      : {}),
     ...(input.gomokuTurnSeconds !== undefined
       ? { gomokuTurnSeconds: input.gomokuTurnSeconds }
       : {}),

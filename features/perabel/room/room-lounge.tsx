@@ -35,7 +35,8 @@ export function RoomLounge({
   const { viewerId, client, status, pending } = useGameClient();
   const { profile } = useRoomProfile();
   const [selecting, setSelecting] = useState(false),
-    [settings, setSettings] = useState(false);
+    [settings, setSettings] = useState(false),
+    [roomSettings, setRoomSettings] = useState(false);
   const reduced = useReducedMotion();
   const host = room.hostId === viewerId;
   const disabled =
@@ -48,6 +49,13 @@ export function RoomLounge({
           roomCode={room.roomCode}
           onCopy={onCopy}
           copyStatus={copyStatus}
+        />
+        <RoomOptions
+          room={room}
+          mode="room"
+          open={roomSettings}
+          onOpenChange={setRoomSettings}
+          hideTrigger
         />
         <motion.div
           className="lounge-content"
@@ -69,7 +77,7 @@ export function RoomLounge({
                   <button
                     className="lounge-edit"
                     aria-label="방 이름 변경"
-                    onClick={() => setSettings(true)}
+                    onClick={() => setRoomSettings(true)}
                   >
                     <Pencil size={21} />
                   </button>
@@ -132,6 +140,7 @@ export function RoomLounge({
               open={settings}
               onOpenChange={setSettings}
               label="게임 설정"
+              mode="game"
             />
             <button
               className="lounge-start"

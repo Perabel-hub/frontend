@@ -391,3 +391,15 @@ test("gomoku seat snapshots accept vacancies and reject inconsistent ownership",
   for (const seats of [["host", "host"], [null, null], ["stranger", null], ["host"], [null, "host", null]])
     assert.equal(types.isGameRoom(room({ gameType: "gomoku", gomokuSeats: seats })), false);
 });
+
+test("gomoku takebacks and resignations use the current game identity and validated settings", async () => {
+  const h = harness(); await tick();
+  h.replies.set("gomoku:undo", () => ({ success: true })); h.replies.set("gomoku:resign", () => ({ success: true }));
+  await h.client.gomokuUndo("game", 2, "request"); await h.client.gomokuResign("game");
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.find(call => call.name === "gomoku:undo").payload)), { id: "game", moveNumber: 2, action: "request" });
+  assert.equal(h.calls.find(call => call.name === "gomoku:resign").payload.id, "game");
+  assert.equal(types.validateRoomInput({ name: "room", maxPlayers: 4, gomokuAllowUndo: true }).gomokuAllowUndo, true);
+  assert.throws(() => types.validateRoomInput({ name: "room", maxPlayers: 4, gomokuAllowUndo: "yes" }));
+  const state = gomoku(); assert.equal(types.isGomokuView({ ...state, allowUndo: false, undoRequest: { playerId: state.players[0], moveNumber: 0 } }), false);
+  h.client.stop(); await tick();
+});

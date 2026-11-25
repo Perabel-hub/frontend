@@ -15,6 +15,7 @@ function harness(touch = true) {
     "lucide-react": new Proxy({}, { get: () => stub }),
     "next/navigation": { useRouter: () => ({}) },
     "../../shared/room-provider": { useGameClient: () => ({ viewerId: "a", status: "connected", pending: false, client: { gomokuMove: async (...args) => { moves.push(args); } } }) },
+    "../../room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "../../shared/use-touch-device": { useTouchDevice: () => touch },
     "../../shared/game-spectators": { GameSpectators: stub }, "../../shared/game-dialog": { GameDialog: stub }, "./gomoku.css": {},
   };
@@ -24,7 +25,7 @@ function harness(touch = true) {
   function all(node, predicate) { if (!node || typeof node !== "object") return []; return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))]; }
   function render(change = {}) { game = { ...game, ...change }; cursor = 0; tree = exports.GomokuGame({ room: { name: "room", hostId: "a", disconnected: {} }, game }); }
   render();
-  return { moves, render, cell: index => all(tree, node => node.props?.className === "gm-cell")[index], button: name => all(tree, node => node.props?.className === name)[0], confirmation: () => all(tree, node => node.type === "input" && node.props?.checked !== undefined)[0] };
+  return { moves, render, cell: index => all(tree, node => node.props?.className === "gm-cell")[index], button: name => all(tree, node => node.props?.className === name)[0], board: () => all(tree, node => node.props?.className === "gm-board")[0], confirmation: () => all(tree, node => node.type === "input" && node.props?.checked !== undefined)[0] };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
   const h = harness(); h.cell(0).props.onClick(); h.render();
@@ -53,4 +54,16 @@ test("PC clicks place stones immediately and have no confirmation controls", () 
   const h = harness(false); h.cell(1).props.onClick();
   assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
   assert.equal(h.button("gm-place-button"), undefined);
+});
+
+test("touch dragging follows the pointer and releases at the final intersection without placing", async () => {
+  const h = harness();
+  const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 150 }), setPointerCapture() {}, hasPointerCapture: () => true, releasePointerCapture() {} };
+  const event = (x, y) => ({ currentTarget: target, pointerId: 1, button: 0, clientX: x, clientY: y, preventDefault() {} });
+  const handlers = h.board().props;
+  handlers.onPointerDown(event(5, 5)); handlers.onPointerMove(event(25, 35)); handlers.onPointerUp(event(45, 55)); h.render();
+  assert.equal(h.cell(5 * 15 + 4).props["aria-pressed"], true);
+  assert.equal(h.moves.length, 0);
+  await h.button("gm-place-button").props.onClick();
+  assert.deepEqual(h.moves, [["game", 4, 5, 0]]);
 });
