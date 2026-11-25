@@ -9,8 +9,6 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
-  ZoomIn,
-  ZoomOut,
   Check,
   History,
   LogOut,
@@ -42,14 +40,12 @@ export function GomokuGame({
   const size = game.size ?? 15;
   const coordinate = (x: number, y: number) => `${alphabet[x]}${size - y}`;
   const [numbers, setNumbers] = useState(false);
-  const [zoom, setZoom] = useState(100);
   const confirmPlacement = useTouchDevice();
   const [candidate, setCandidate] = useState<{
     index: number;
     gameId: string;
     moveNumber: number;
   } | null>(null);
-  const boardScroll = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState(Math.floor((size * size) / 2));
   const [panel, setPanel] = useState<"history" | "return" | "leave" | null>(
     null,
@@ -100,10 +96,6 @@ export function GomokuGame({
           game.moves.length,
         )
         .catch(() => {});
-  }
-  function fitBoard() {
-    setZoom(100);
-    boardScroll.current?.scrollTo({ top: 0, left: 0 });
   }
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
@@ -218,40 +210,8 @@ export function GomokuGame({
             </div>
           ))}
         </div>
-        <div className="gm-view-controls" aria-label="오목판 보기 설정">
-          <div className="gm-zoom-controls">
-            <button
-              aria-label="판 축소"
-              disabled={zoom <= 75}
-              onClick={() => setZoom((value) => Math.max(75, value - 25))}
-            >
-              <ZoomOut size={18} />
-            </button>
-            <output aria-label="판 확대 비율">{zoom}%</output>
-            <button
-              aria-label="판 확대"
-              disabled={zoom >= 200}
-              onClick={() => setZoom((value) => Math.min(200, value + 25))}
-            >
-              <ZoomIn size={18} />
-            </button>
-            <button className="gm-fit" onClick={fitBoard}>
-              화면 맞춤
-            </button>
-          </div>
-        </div>
-        <div
-          className="gm-board-scroll"
-          ref={boardScroll}
-          tabIndex={zoom > 100 ? 0 : -1}
-          aria-label="오목판 이동 영역"
-        >
-          <div
-            className="gm-board-surface"
-            style={
-              { width: `${zoom}%`, "--gm-zoom": zoom / 100 } as CSSProperties
-            }
-          >
+        <div className="gm-board-scroll">
+          <div className="gm-board-surface">
             <div className="gm-board-frame">
               <div
                 className="gm-rows"
@@ -385,14 +345,6 @@ export function GomokuGame({
               {selected === null
                 ? "착수"
                 : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
-            </button>
-            <button
-              className="gm-cancel-selection"
-              aria-label="선택 취소"
-              disabled={selected === null}
-              onClick={() => setCandidate(null)}
-            >
-              <X size={18} />
             </button>
           </div>
         )}

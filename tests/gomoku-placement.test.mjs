@@ -39,12 +39,14 @@ test("a turn update invalidates the previously selected coordinate", async () =>
   await h.button("gm-place-button").props.onClick();
   assert.equal(h.moves.length, 0);
 });
-test("occupied intersections cannot be selected and confirmation can be cancelled", () => {
+test("occupied intersections cannot be selected and tapping another intersection changes the candidate", () => {
   const h = harness(), board = Array(225).fill(0); board[0] = 1;
   h.render({ board }); h.cell(0).props.onClick(); h.render();
   assert.equal(h.button("gm-place-button").props.disabled, true);
-  h.cell(1).props.onClick(); h.render(); h.button("gm-cancel-selection").props.onClick(); h.render();
-  assert.equal(h.button("gm-place-button").props.disabled, true);
+  h.cell(1).props.onClick(); h.render(); h.cell(2).props.onClick(); h.render();
+  assert.equal(h.cell(1).props["aria-pressed"], false);
+  assert.equal(h.cell(2).props["aria-pressed"], true);
+  assert.equal(h.button("gm-cancel-selection"), undefined);
   assert.equal(h.moves.length, 0);
 });
 test("PC clicks place stones immediately and have no confirmation controls", () => {

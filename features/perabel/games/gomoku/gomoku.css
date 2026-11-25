@@ -723,80 +723,24 @@
     display: none;
   }
 }
-/* A scrollable board enlarges intersections without enlarging the surrounding controls. */
+/* The board follows the viewport; mobile players confirm the selected intersection. */
 .gm-room-page > .perabel-header + .arena-playbar[hidden] {
   display: none;
 }
 .gm-room-page .gm-game {
   min-height: calc(100svh - 94px);
-  gap: 14px;
+  gap: 16px;
 }
 .gm-room-page .gm-main {
-  width: min(660px, 100%, max(260px, calc(100svh - 330px)));
+  width: min(660px, 100%, max(260px, calc(100svh - 270px)));
 }
-.gm-view-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 0 0 9px 16px;
-}
-.gm-zoom-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.gm-view-controls button,
-.gm-placement button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  gap: 5px;
-  border: 1px solid #dce4f0;
-  border-radius: 11px;
-  background: #fff;
-  color: #536072;
-  touch-action: manipulation;
-  cursor: pointer;
-}
-.gm-view-controls button:disabled,
-.gm-placement button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.gm-view-controls output {
-  min-width: 41px;
-  text-align: center;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: #627086;
-}
-.gm-view-controls .gm-fit {
-  font-size: 11px;
-  padding: 0 9px;
-}
-
 .gm-board-scroll {
   width: 100%;
-  max-height: clamp(220px, 62svh, 720px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
-  scrollbar-width: thin;
   padding: 5px 5px 5px 0;
 }
 .gm-board-surface {
-  min-width: 0;
+  width: 100%;
   margin-inline: auto;
-}
-.gm-board-frame {
-  touch-action: pan-x pan-y;
-}
-.gm-board-scroll .gm-cell {
-  touch-action: pan-x pan-y;
 }
 .gm-selected-stone {
   position: absolute;
@@ -825,27 +769,37 @@
 }
 .gm-placement {
   display: flex;
-  align-items: center;
-  gap: 6px;
   margin: 12px 0 0 16px;
 }
-
-.gm-placement .gm-place-button {
-  flex: 1;
-  padding: 0 12px;
+.gm-place-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #2563eb;
+  border-radius: 12px;
   background: #2563eb;
   color: white;
-  border-color: #2563eb;
   font-weight: 700;
-  font-size: 12px;
-  white-space: nowrap;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.gm-placement .gm-cancel-selection {
-  min-width: 36px;
+.gm-place-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
-
-.gm-placement:has(.gm-place-button:disabled) {
-  opacity: 0.7;
+.gm-header h1 {
+  font-size: 26px !important;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  color: #202b3d;
 }
 @media (max-width: 760px) {
   .gm-room-page .gm-game {
@@ -857,51 +811,27 @@
     width: 100%;
     margin-top: 0;
   }
-  .gm-view-controls {
-    margin-left: 16px;
-    gap: 0;
-  }
-
-  .gm-zoom-controls {
-    gap: 0;
-  }
-  .gm-view-controls output {
-    min-width: 35px;
-  }
-  .gm-view-controls .gm-fit {
-    padding-inline: 7px;
-  }
-  .gm-placement {
+  .gm-header {
     flex-wrap: wrap;
+    gap: 12px;
   }
-
-  .gm-placement .gm-place-button {
-    min-width: 95px;
+  .gm-header h1 {
+    flex-basis: 100%;
+    font-size: 22px !important;
   }
-  .gm-placement .gm-cancel-selection {
-    min-width: 40px;
+  .gm-actions {
+    margin-left: auto;
   }
-  .gm-board-scroll {
-    max-height: clamp(220px, 58svh, 650px);
-  }
-}
-@media (max-width: 360px) {
-  .gm-placement .gm-place-button {
-    flex-basis: auto;
-  }
-
-  .gm-view-controls {
-    gap: 0;
-  }
-  .gm-view-controls .gm-fit {
-    padding-inline: 12px;
+  .gm-place-button {
+    min-height: 50px;
+    font-size: 15px;
   }
 }
 @media (max-height: 520px) and (min-width: 480px) {
   .gm-room-page .gm-game {
     min-height: calc(100svh - 58px);
     padding: 10px 12px;
-    grid-template-columns: 125px minmax(0, 1fr);
+    grid-template-columns: 145px minmax(0, 1fr);
     align-items: start;
     gap: 10px;
   }
@@ -910,43 +840,21 @@
     margin: 0 auto;
   }
   .gm-header {
-    gap: 8px;
+    gap: 12px;
   }
-  .gm-view-controls {
-    margin-bottom: 4px;
+  .gm-header h1 {
+    font-size: 20px !important;
   }
-  .gm-view-controls button,
-  .gm-board-scroll {
-    max-height: clamp(160px, 55svh, 280px);
+  .gm-actions {
+    margin: 0;
+  }
+  .gm-board-surface {
+    width: clamp(170px, calc(100svh - 145px), 330px);
   }
   .gm-placement {
     margin-top: 6px;
   }
-  .gm-placement button {
-    min-height: 44px;
-  }
   .gm-board-footer {
     margin-top: 4px;
   }
-}
-.gm-board-scroll,
-.gm-board-frame,
-.gm-board-scroll .gm-cell {
-  touch-action: pan-x pan-y pinch-zoom;
-}
-@media (max-height: 520px) and (min-width: 480px) {
-  .gm-board-surface {
-    width: calc(
-      clamp(150px, calc(100svh - 200px), 290px) * var(--gm-zoom, 1)
-    ) !important;
-  }
-}
-
-.gm-placement .gm-place-button {
-  min-height: 48px;
-  flex: 1;
-}
-.gm-placement .gm-cancel-selection {
-  min-height: 48px;
-  min-width: 48px;
 }
