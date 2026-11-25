@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+function harness(touch = true) {
+  const states = [], moves = [];
+  let cursor = 0, game = { id: "game", size: 15, turnSeconds: 60, endsAt: Date.now() + 60000, phase: "playing", players: ["a", "b"], moves: [], board: Array(225).fill(0), turnId: "a", winnerId: null, winningCells: [] };
+  const stub = () => null;
+  const dependencies = {
+    react: { useState: initial => { const i = cursor++; if (!(i in states)) states[i] = typeof initial === "function" ? initial() : initial; return [states[i], next => { states[i] = typeof next === "function" ? next(states[i]) : next; }]; }, useEffect: stub, useRef: () => ({ current: null }) },
+    "react/jsx-runtime": jsx,
+    "motion/react": { motion: { section: "section", span: "span", div: "div", i: "i" }, useReducedMotion: () => true },
+    "lucide-react": new Proxy({}, { get: () => stub }),
+    "next/navigation": { useRouter: () => ({}) },
+    "../../shared/room-provider": { useGameClient: () => ({ viewerId: "a", status: "connected", pending: false, client: { gomokuMove: async (...args) => { moves.push(args); } } }) },
+    "../../shared/use-touch-device": { useTouchDevice: () => touch },
+    "../../shared/game-spectators": { GameSpectators: stub }, "../../shared/game-dialog": { GameDialog: stub }, "./gomoku.css": {},
+  };
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-game.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); } });
+  let tree;
+  function all(node, predicate) { if (!node || typeof node !== "object") return []; return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))]; }
+  function render(change = {}) { game = { ...game, ...change }; cursor = 0; tree = exports.GomokuGame({ room: { name: "room", hostId: "a", disconnected: {} }, game }); }
+  render();
+  return { moves, render, cell: index => all(tree, node => node.props?.className === "gm-cell")[index], button: name => all(tree, node => node.props?.className === name)[0], confirmation: () => all(tree, node => node.type === "input" && node.props?.checked !== undefined)[0] };
+}
+test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
+  const h = harness(); h.cell(0).props.onClick(); h.render();
+  assert.equal(h.moves.length, 0);
+  assert.equal(h.cell(0).props["aria-pressed"], true);
+  await h.button("gm-place-button").props.onClick();
+  assert.deepEqual(h.moves, [["game", 0, 0, 0]]);
+});
+test("a turn update invalidates the previously selected coordinate", async () => {
+  const h = harness(); h.cell(0).props.onClick(); h.render({ turnId: "b" });
+  assert.equal(h.button("gm-place-button").props.disabled, true);
+  await h.button("gm-place-button").props.onClick();
+  assert.equal(h.moves.length, 0);
+});
+test("occupied intersections cannot be selected and confirmation can be cancelled", () => {
+  const h = harness(), board = Array(225).fill(0); board[0] = 1;
+  h.render({ board }); h.cell(0).props.onClick(); h.render();
+  assert.equal(h.button("gm-place-button").props.disabled, true);
+  h.cell(1).props.onClick(); h.render(); h.button("gm-cancel-selection").props.onClick(); h.render();
+  assert.equal(h.button("gm-place-button").props.disabled, true);
+  assert.equal(h.moves.length, 0);
+});
+test("PC clicks place stones immediately and have no confirmation controls", () => {
+  const h = harness(false); h.cell(1).props.onClick();
+  assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
+  assert.equal(h.button("gm-place-button"), undefined);
+});

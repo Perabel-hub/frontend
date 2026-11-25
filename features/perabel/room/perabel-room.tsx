@@ -3,12 +3,12 @@ import "../lobby/lobby.css";
 import { RoomLounge } from "./room-lounge";
 import { GomokuGame } from "../games/gomoku/gomoku-game";
 import { PokerGame } from "../games/poker/poker-game";
-import { LogoutButton } from "@/features/auth/logout-button";
+import { PerabelHeader } from "../shared/perabel-header";
 import Link from "next/link";
 import { RoomRoster } from "./room-roster";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Copy, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
 
 function RoomSettings({
@@ -18,7 +18,7 @@ function RoomSettings({
   gomoku?: boolean;
   turnSeconds?: number;
 }) {
-  if(gomoku)
+  if (gomoku)
     return (
       <>
         <div className="arena-section-title">
@@ -122,64 +122,52 @@ export function PerabelRoom({
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const playing = room?.status === "playing" && !returned;
   useEffect(() => {
-    if(!connected || !room) return;
-    if(room.status === "playing" && !returned && !game)
+    if (!connected || !room) return;
+    if (room.status === "playing" && !returned && !game)
       router.replace(`${roomPath}/game`);
-    if((room.status === "watting" || returned) && game)
+    if ((room.status === "watting" || returned) && game)
       router.replace(roomPath);
   }, [connected, room, game, roomPath, router, returned]);
   async function leave() {
     try {
       await client.leave();
       router.push("/");
-    } catch { }
+    } catch {}
   }
   return (
     <main
       className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : ""}` : "arena-room"}`}
     >
+      {playing && (
+        <PerabelHeader
+          roomCode={room?.roomCode}
+          copyStatus={copyStatus}
+          onCopy={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                new URL(roomPath, window.location.origin).href,
+              );
+              showCopyStatus("방 링크 복사됨");
+            } catch {
+              showCopyStatus("복사 실패");
+            }
+          }}
+        />
+      )}
       <header
         hidden={!playing || room?.gameType === "gomoku"}
-        className={playing ? "arena-playbar" : "arena-topbar"}
+        className="arena-playbar"
       >
-        <span
-          className="arena-wordmark"
-          hidden={playing && room?.gameType === "gomoku"}
-        >
-          PERABEL<span> / {playing ? "LIVE" : "LOBBY"}</span>
-        </span>
-        {room && (
-          <div className="arena-invite">
-            <button
-              aria-label={`방 코드 ${room.roomCode}, 방 링크 복사`}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    new URL(roomPath, window.location.origin).href,
-                  );
-                  showCopyStatus("방 링크 복사됨");
-                } catch {
-                  showCopyStatus("복사 실패");
-                }
-              }}
-            >
-              <span>ROOM</span>
-              <strong>{room.roomCode}</strong>
-              <Copy size={14} />
-            </button>
-            <span role="status">{copyStatus}</span>
-          </div>
-        )}
         {playing && room ? (
           <details className="arena-live-menu">
             <summary>설정</summary>
             <div>
               {room.poker?.phase === "finished" ||
-                room.gomoku?.phase === "finished" ? (
+              room.gomoku?.phase === "finished" ? (
                 <button
                   className="secondary-button"
                   disabled={pending || !connected}
-                  onClick={() => void client.returnToRoom().catch(() => { })}
+                  onClick={() => void client.returnToRoom().catch(() => {})}
                 >
                   대기실로
                 </button>
@@ -188,13 +176,12 @@ export function PerabelRoom({
                   <button
                     className="secondary-button arena-stop-game"
                     disabled={pending || !connected}
-                    onClick={() => void client.stopGame().catch(() => { })}
+                    onClick={() => void client.stopGame().catch(() => {})}
                   >
                     게임 즉시 중단 · 대기방으로
                   </button>
                 )
               )}
-              <LogoutButton />
               <RoomSettings
                 gomoku={room.gameType === "gomoku"}
                 turnSeconds={room.gomokuTurnSeconds}
@@ -210,9 +197,7 @@ export function PerabelRoom({
               </button>
             </div>
           </details>
-        ) : (
-          <LogoutButton />
-        )}
+        ) : null}
       </header>
       {error && (
         <div className="pb-alert" role="alert">
@@ -232,7 +217,7 @@ export function PerabelRoom({
               className="room-password-entry"
               onSubmit={(e) => {
                 e.preventDefault();
-                void client.join(roomCode, joinPassword).catch(() => { });
+                void client.join(roomCode, joinPassword).catch(() => {});
               }}
             >
               <label>
@@ -261,10 +246,21 @@ export function PerabelRoom({
           )}
         </>
       ) : (
-        <RoomLounge room={room} leave={leave} copyStatus={copyStatus} onCopy={async () => {
-          try { await navigator.clipboard.writeText(new URL(roomPath, window.location.origin).href); showCopyStatus("방 링크 복사됨"); }
-          catch { showCopyStatus("복사 실패"); }
-        }} />
+        <RoomLounge
+          room={room}
+          leave={leave}
+          copyStatus={copyStatus}
+          onCopy={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                new URL(roomPath, window.location.origin).href,
+              );
+              showCopyStatus("방 링크 복사됨");
+            } catch {
+              showCopyStatus("복사 실패");
+            }
+          }}
+        />
       )}
     </main>
   );

@@ -1,0 +1,119 @@
+.perabel-header {
+  width: 100%;
+  flex-shrink: 0;
+  min-width: 0;
+  color: #243045;
+  background: #fff;
+  position: relative;
+  z-index: 50;
+}
+.perabel-header-title {
+  color: #929cab;
+  font-size: 13px;
+  font-weight: 650;
+}
+.perabel-header button,
+.perabel-header summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.perabel-header .lounge-profile {
+  z-index: 55;
+}
+.perabel-header .lounge-profile-menu button {
+  min-height: 44px;
+}
+.perabel-header .lounge-code button {
+  color: #2563eb;
+  background: #eff5ff;
+}
+.perabel-header .lounge-brand svg {
+  color: #2563eb;
+}
+.perabel-header .lounge-profile summary:focus-visible,
+.perabel-header button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+.perabel-header .pb-logout {
+  color: #dc4b53;
+}
+.pb-lobby-shell {
+  min-height: 100dvh;
+  background: #fff;
+}
+.pb-game-page:has(> .perabel-header) {
+  padding-top: 0 !important;
+}
+.pb-game-page > .perabel-header {
+  max-width: none;
+  margin: 0;
+}
+.pb-game-page > .arena-playbar {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 3%;
+  height: auto;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .perabel-header.lounge-header {
+    min-height: 100px;
+    padding: 9px 16px;
+    gap: 7px 12px;
+  }
+  .perabel-header .lounge-code button {
+    min-height: 36px;
+    padding: 5px 17px;
+  }
+  .perabel-header-title {
+    grid-column: 1/-1;
+    grid-row: 2;
+    text-align: center;
+    font-size: 11px;
+  }
+  .perabel-header .lounge-profile summary {
+    min-height: 38px;
+  }
+}
+@media (max-height: 520px) and (min-width: 480px) {
+  .perabel-header.lounge-header {
+    height: 58px;
+    min-height: 58px;
+    padding: 5px 16px;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+  }
+  .perabel-header .lounge-brand {
+    font-size: 19px;
+  }
+  .perabel-header .lounge-brand svg {
+    height: 28px;
+    width: 25px;
+  }
+  .perabel-header .lounge-code,
+  .perabel-header-title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .perabel-header .lounge-code strong {
+    font-size: 18px;
+  }
+  .perabel-header .lounge-code button {
+    gap: 14px;
+  }
+  .perabel-header .lounge-profile {
+    grid-column: 3;
+  }
+  .perabel-header .lounge-profile .lounge-avatar {
+    height: 32px;
+    width: 32px;
+  }
+  .perabel-header .lounge-profile summary strong {
+    font-size: 13px;
+  }
+}

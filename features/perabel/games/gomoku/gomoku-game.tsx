@@ -9,6 +9,8 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
+  ZoomIn,
+  ZoomOut,
   Check,
   History,
   LogOut,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGameClient } from "../../shared/room-provider";
+import { useTouchDevice } from "../../shared/use-touch-device";
 import { GameSpectators } from "../../shared/game-spectators";
 import { GameDialog } from "../../shared/game-dialog";
 import type { GameRoom, GomokuView } from "../../shared/types";
@@ -39,6 +42,14 @@ export function GomokuGame({
   const size = game.size ?? 15;
   const coordinate = (x: number, y: number) => `${alphabet[x]}${size - y}`;
   const [numbers, setNumbers] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const confirmPlacement = useTouchDevice();
+  const [candidate, setCandidate] = useState<{
+    index: number;
+    gameId: string;
+    moveNumber: number;
+  } | null>(null);
+  const boardScroll = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState(Math.floor((size * size) / 2));
   const [panel, setPanel] = useState<"history" | "return" | "leave" | null>(
     null,
@@ -67,6 +78,33 @@ export function GomokuGame({
   const clock = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const canPlay = myTurn && remaining > 0 && !pending && status === "connected";
+  const selected =
+    confirmPlacement &&
+    candidate &&
+    candidate.gameId === game.id &&
+    candidate.moveNumber === game.moves.length &&
+    canPlay &&
+    !game.board[candidate.index]
+      ? candidate.index
+      : null;
+  function choose(index: number) {
+    if (!canPlay || game.board[index]) return;
+    if (confirmPlacement)
+      setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
+    else
+      void client
+        .gomokuMove(
+          game.id,
+          index % size,
+          Math.floor(index / size),
+          game.moves.length,
+        )
+        .catch(() => {});
+  }
+  function fitBoard() {
+    setZoom(100);
+    boardScroll.current?.scrollTo({ top: 0, left: 0 });
+  }
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
   const name = (id: string) =>
@@ -180,109 +218,184 @@ export function GomokuGame({
             </div>
           ))}
         </div>
-        <div className="gm-board-frame">
-          <div
-            className="gm-rows"
-            style={{ gridTemplateRows: `repeat(${size},1fr)` }}
-            aria-hidden="true"
-          >
-            {Array.from({ length: size }, (_, i) => (
-              <span key={i}>{size - i}</span>
-            ))}
-          </div>
-          <div
-            ref={board}
-            className="gm-board"
-            style={{ gridTemplateColumns: `repeat(${size},minmax(0,1fr))` }}
-            role="group"
-            aria-label={`${size}×${size} 오목판. 방향키로 이동하고 Enter 또는 Space로 착수`}
-            data-can-play={canPlay}
-            data-next-stone={(game.moves.length % 2) + 1}
-          >
-            <svg
-              className="gm-grid"
-              viewBox={`0 0 ${size} ${size}`}
-              aria-hidden="true"
+        <div className="gm-view-controls" aria-label="오목판 보기 설정">
+          <div className="gm-zoom-controls">
+            <button
+              aria-label="판 축소"
+              disabled={zoom <= 75}
+              onClick={() => setZoom((value) => Math.max(75, value - 25))}
             >
-              {Array.from({ length: size }, (_, i) => (
-                <g key={i}>
-                  <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
-                  <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
-                </g>
-              ))}
-              {starPoints.flatMap((y) =>
-                starPoints.map((x) => (
-                  <circle
-                    key={`${x}-${y}`}
-                    cx={x + 0.5}
-                    cy={y + 0.5}
-                    r=".065"
-                  />
-                )),
-              )}
-            </svg>
-            {game.board.map((stone, index) => {
-              const x = index % size,
-                y = Math.floor(index / size),
-                move = stone
-                  ? game.moves.findIndex((m) => m.x === x && m.y === y) + 1
-                  : 0;
-              return (
-                <button
-                  type="button"
-                  className="gm-cell"
-                  key={index}
-                  tabIndex={focus === index ? 0 : -1}
-                  aria-disabled={!canPlay || !!stone}
-                  aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
-                  onFocus={() => setFocus(index)}
-                  onKeyDown={(e) => navigate(e, index)}
-                  onClick={() => {
-                    if (canPlay && !stone)
-                      void client
-                        .gomokuMove(game.id, x, y, game.moves.length)
-                        .catch(() => {});
-                  }}
-                >
-                  {stone ? (
-                    <motion.span
-                      className="gm-stone"
-                      data-stone={stone}
-                      data-winning={game.winningCells.includes(index)}
-                      initial={
-                        reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
-                      }
-                      animate={{ scale: 1, opacity: 1, y: 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 480,
-                        damping: 23,
-                      }}
-                    >
-                      {numbers ? (
-                        <span className="gm-move-number">{move}</span>
-                      ) : lastIndex === index ? (
-                        <span className="gm-last-dot" />
-                      ) : null}
-                      {lastIndex === index && <span className="gm-last-ring" />}
-                    </motion.span>
-                  ) : (
-                    <span className="gm-preview" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            className="gm-columns"
-            style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
-            aria-hidden="true"
-          >
-            {[...alphabet.slice(0, size)].map((c) => (
-              <span key={c}>{c}</span>
-            ))}
+              <ZoomOut size={18} />
+            </button>
+            <output aria-label="판 확대 비율">{zoom}%</output>
+            <button
+              aria-label="판 확대"
+              disabled={zoom >= 200}
+              onClick={() => setZoom((value) => Math.min(200, value + 25))}
+            >
+              <ZoomIn size={18} />
+            </button>
+            <button className="gm-fit" onClick={fitBoard}>
+              화면 맞춤
+            </button>
           </div>
         </div>
+        <div
+          className="gm-board-scroll"
+          ref={boardScroll}
+          tabIndex={zoom > 100 ? 0 : -1}
+          aria-label="오목판 이동 영역"
+        >
+          <div
+            className="gm-board-surface"
+            style={
+              { width: `${zoom}%`, "--gm-zoom": zoom / 100 } as CSSProperties
+            }
+          >
+            <div className="gm-board-frame">
+              <div
+                className="gm-rows"
+                style={{ gridTemplateRows: `repeat(${size},1fr)` }}
+                aria-hidden="true"
+              >
+                {Array.from({ length: size }, (_, i) => (
+                  <span key={i}>{size - i}</span>
+                ))}
+              </div>
+              <div
+                ref={board}
+                className="gm-board"
+                style={{ gridTemplateColumns: `repeat(${size},minmax(0,1fr))` }}
+                role="group"
+                aria-label={`${size}×${size} 오목판. 방향키로 이동하고 Enter 또는 Space로 ${confirmPlacement ? "자리 선택 후 착수 버튼으로 확인" : "착수"}`}
+                data-can-play={canPlay}
+                data-next-stone={(game.moves.length % 2) + 1}
+              >
+                <svg
+                  className="gm-grid"
+                  viewBox={`0 0 ${size} ${size}`}
+                  aria-hidden="true"
+                >
+                  {Array.from({ length: size }, (_, i) => (
+                    <g key={i}>
+                      <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
+                      <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
+                    </g>
+                  ))}
+                  {starPoints.flatMap((y) =>
+                    starPoints.map((x) => (
+                      <circle
+                        key={`${x}-${y}`}
+                        cx={x + 0.5}
+                        cy={y + 0.5}
+                        r=".065"
+                      />
+                    )),
+                  )}
+                </svg>
+                {game.board.map((stone, index) => {
+                  const x = index % size,
+                    y = Math.floor(index / size),
+                    move = stone
+                      ? game.moves.findIndex((m) => m.x === x && m.y === y) + 1
+                      : 0;
+                  return (
+                    <button
+                      type="button"
+                      className="gm-cell"
+                      key={index}
+                      tabIndex={focus === index ? 0 : -1}
+                      data-selected={selected === index}
+                      aria-pressed={selected === index}
+                      aria-disabled={!canPlay || !!stone}
+                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
+                      onFocus={() => setFocus(index)}
+                      onKeyDown={(e) => navigate(e, index)}
+                      onClick={() => choose(index)}
+                    >
+                      {stone ? (
+                        <motion.span
+                          className="gm-stone"
+                          data-stone={stone}
+                          data-winning={game.winningCells.includes(index)}
+                          initial={
+                            reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
+                          }
+                          animate={{ scale: 1, opacity: 1, y: 0 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 480,
+                            damping: 23,
+                          }}
+                        >
+                          {numbers ? (
+                            <span className="gm-move-number">{move}</span>
+                          ) : lastIndex === index ? (
+                            <span className="gm-last-dot" />
+                          ) : null}
+                          {lastIndex === index && (
+                            <span className="gm-last-ring" />
+                          )}
+                        </motion.span>
+                      ) : selected === index ? (
+                        <span
+                          className="gm-selected-stone"
+                          data-stone={(game.moves.length % 2) + 1}
+                        >
+                          <span />
+                        </span>
+                      ) : (
+                        <span className="gm-preview" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                className="gm-columns"
+                style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
+                aria-hidden="true"
+              >
+                {[...alphabet.slice(0, size)].map((c) => (
+                  <span key={c}>{c}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        {confirmPlacement && !spectator && !finished && (
+          <div className="gm-placement" aria-label="착수 확인">
+            <button
+              className="gm-place-button"
+              disabled={selected === null}
+              onClick={() => {
+                if (selected === null) return;
+                void client
+                  .gomokuMove(
+                    game.id,
+                    selected % size,
+                    Math.floor(selected / size),
+                    game.moves.length,
+                  )
+                  .then(() => setCandidate(null))
+                  .catch(() => {});
+              }}
+            >
+              <Check size={18} />
+              {selected === null
+                ? "착수"
+                : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
+            </button>
+            <button
+              className="gm-cancel-selection"
+              aria-label="선택 취소"
+              disabled={selected === null}
+              onClick={() => setCandidate(null)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        )}
         <div className="gm-board-footer">
           <span>
             <Target size={14} />

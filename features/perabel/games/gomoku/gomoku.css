@@ -723,3 +723,230 @@
     display: none;
   }
 }
+/* A scrollable board enlarges intersections without enlarging the surrounding controls. */
+.gm-room-page > .perabel-header + .arena-playbar[hidden] {
+  display: none;
+}
+.gm-room-page .gm-game {
+  min-height: calc(100svh - 94px);
+  gap: 14px;
+}
+.gm-room-page .gm-main {
+  width: min(660px, 100%, max(260px, calc(100svh - 330px)));
+}
+.gm-view-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 9px 16px;
+}
+.gm-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gm-view-controls button,
+.gm-placement button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 5px;
+  border: 1px solid #dce4f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #536072;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.gm-view-controls button:disabled,
+.gm-placement button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.gm-view-controls output {
+  min-width: 41px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #627086;
+}
+.gm-view-controls .gm-fit {
+  font-size: 11px;
+  padding: 0 9px;
+}
+
+.gm-board-scroll {
+  width: 100%;
+  max-height: clamp(220px, 62svh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  padding: 5px 5px 5px 0;
+}
+.gm-board-surface {
+  min-width: 0;
+  margin-inline: auto;
+}
+.gm-board-frame {
+  touch-action: pan-x pan-y;
+}
+.gm-board-scroll .gm-cell {
+  touch-action: pan-x pan-y;
+}
+.gm-selected-stone {
+  position: absolute;
+  width: 85%;
+  height: 85%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #2563eb;
+  outline: 3px solid #ffffffb3;
+  opacity: 0.8;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.gm-selected-stone[data-stone="1"] {
+  background: #252b35;
+}
+.gm-selected-stone[data-stone="2"] {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+}
+.gm-selected-stone > span {
+  width: 25%;
+  height: 25%;
+  border-radius: 50%;
+  background: #60a5fa;
+}
+.gm-placement {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0 16px;
+}
+
+.gm-placement .gm-place-button {
+  flex: 1;
+  padding: 0 12px;
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gm-placement .gm-cancel-selection {
+  min-width: 36px;
+}
+
+.gm-placement:has(.gm-place-button:disabled) {
+  opacity: 0.7;
+}
+@media (max-width: 760px) {
+  .gm-room-page .gm-game {
+    min-height: calc(100svh - 100px);
+  }
+}
+@media (max-width: 600px) {
+  .gm-room-page .gm-main {
+    width: 100%;
+    margin-top: 0;
+  }
+  .gm-view-controls {
+    margin-left: 16px;
+    gap: 0;
+  }
+
+  .gm-zoom-controls {
+    gap: 0;
+  }
+  .gm-view-controls output {
+    min-width: 35px;
+  }
+  .gm-view-controls .gm-fit {
+    padding-inline: 7px;
+  }
+  .gm-placement {
+    flex-wrap: wrap;
+  }
+
+  .gm-placement .gm-place-button {
+    min-width: 95px;
+  }
+  .gm-placement .gm-cancel-selection {
+    min-width: 40px;
+  }
+  .gm-board-scroll {
+    max-height: clamp(220px, 58svh, 650px);
+  }
+}
+@media (max-width: 360px) {
+  .gm-placement .gm-place-button {
+    flex-basis: auto;
+  }
+
+  .gm-view-controls {
+    gap: 0;
+  }
+  .gm-view-controls .gm-fit {
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 520px) and (min-width: 480px) {
+  .gm-room-page .gm-game {
+    min-height: calc(100svh - 58px);
+    padding: 10px 12px;
+    grid-template-columns: 125px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+  }
+  .gm-room-page .gm-main {
+    width: min(100%, 500px);
+    margin: 0 auto;
+  }
+  .gm-header {
+    gap: 8px;
+  }
+  .gm-view-controls {
+    margin-bottom: 4px;
+  }
+  .gm-view-controls button,
+  .gm-board-scroll {
+    max-height: clamp(160px, 55svh, 280px);
+  }
+  .gm-placement {
+    margin-top: 6px;
+  }
+  .gm-placement button {
+    min-height: 44px;
+  }
+  .gm-board-footer {
+    margin-top: 4px;
+  }
+}
+.gm-board-scroll,
+.gm-board-frame,
+.gm-board-scroll .gm-cell {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+@media (max-height: 520px) and (min-width: 480px) {
+  .gm-board-surface {
+    width: calc(
+      clamp(150px, calc(100svh - 200px), 290px) * var(--gm-zoom, 1)
+    ) !important;
+  }
+}
+
+.gm-placement .gm-place-button {
+  min-height: 48px;
+  flex: 1;
+}
+.gm-placement .gm-cancel-selection {
+  min-height: 48px;
+  min-width: 48px;
+}

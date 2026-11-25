@@ -1,0 +1,84 @@
+"use client";
+import Link from "next/link";
+import { Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  RoomIdentity,
+  RoomProfileMenu,
+  useRoomProfile,
+} from "../room/room-profile";
+import { useGameClient } from "./room-provider";
+import "../room/room-lounge.css";
+import "./perabel-header.css";
+
+export function PerabelHeader({
+  roomCode,
+  onCopy,
+  copyStatus,
+}: {
+  roomCode?: string;
+  onCopy?: () => Promise<void>;
+  copyStatus?: string;
+}) {
+  const { viewerId } = useGameClient();
+  const { profile, save } = useRoomProfile();
+  const [notice, setNotice] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    if (onCopy) return onCopy();
+    try {
+      await navigator.clipboard.writeText(
+        new URL(
+          `/rooms/${encodeURIComponent(roomCode!)}`,
+          window.location.origin,
+        ).href,
+      );
+      setNotice("방 링크 복사됨");
+    } catch {
+      setNotice("복사 실패");
+    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNotice(""), 2200);
+  }
+  return (
+    <RoomIdentity value={{ viewerId, profile }}>
+      <header className="lounge-header perabel-header">
+        <Link href="/" className="lounge-brand" aria-label="PERABEL 로비">
+          <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
+            <path
+              d="M10 6h15c19 0 19 24 1 24H7"
+              stroke="currentColor"
+              strokeWidth="10"
+              strokeLinecap="round"
+            />
+            <path
+              d="m10 29-3 12"
+              stroke="currentColor"
+              strokeWidth="10"
+              strokeLinecap="round"
+              opacity=".65"
+            />
+          </svg>
+          PERABEL
+        </Link>
+        {roomCode ? (
+          <div className="lounge-code">
+            <button
+              aria-label={`방 코드 ${roomCode}, 방 링크 복사`}
+              onClick={() => void copy()}
+            >
+              <span>방 코드</span>
+              <strong>{roomCode}</strong>
+              <Copy size={21} />
+            </button>
+            <span role="status">{copyStatus ?? notice}</span>
+          </div>
+        ) : (
+          <span className="perabel-header-title">방 찾기</span>
+        )}
+        <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} />
+      </header>
+    </RoomIdentity>
+  );
+}

@@ -18,6 +18,7 @@ function harness(fail = false) {
     "lucide-react": { Copy: stub, LogOut: stub, Spade: stub },
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/components/ui/button": { Button: stub },
+    "../shared/perabel-header": { PerabelHeader: stub },
     "./room-lounge": { RoomLounge: stub },
     "./room-options": { RoomOptions: stub }, "./room-chat": { RoomChat: stub }, "./room-roster": { RoomRoster: stub },
     "../lobby/lobby.css": {},
@@ -35,6 +36,7 @@ function harness(fail = false) {
   const tree = exports.PerabelRoom({ roomCode: "ABC123", game: true });
   function find(node) {
     if (!node || typeof node !== "object") return null;
+    if (node.props?.onCopy) return { props: { onClick: node.props.onCopy } };
     if (node.props?.["aria-label"]?.includes("방 링크 복사")) return node;
     return [node.props?.children].flat(Infinity).map(find).find(Boolean);
   }
