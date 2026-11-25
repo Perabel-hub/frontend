@@ -1,6 +1,7 @@
 "use client";
 import {
   useEffect,
+  useContext,
   useId,
   useRef,
   useState,
@@ -31,6 +32,7 @@ import {
 } from "./role-move";
 import { roomMembers, type GameRoom } from "../shared/types";
 
+import { RoomAvatar, RoomIdentity } from "./room-profile";
 type Role = RoomRole;
 function MemberCard({
   id,
@@ -54,6 +56,7 @@ function MemberCard({
   onDragStart: () => void;
 }) {
   const { viewerId, client, pending, status } = useGameClient();
+  const { profile } = useContext(RoomIdentity);
   const controls = useDragControls();
   const x = useMotionValue(0),
     y = useMotionValue(0);
@@ -74,6 +77,12 @@ function MemberCard({
       className="arena-member"
       data-draggable={draggable}
       data-player-id={id}
+      data-offline={!!room.disconnected?.[id]}
+      data-seat={
+        room.gameType === "gomoku" && !spectator
+          ? room.players.indexOf(id) + 1
+          : undefined
+      }
       style={{ x, y, touchAction: draggable ? "none" : undefined }}
       onPointerDown={(event) => {
         if (!draggable || event.button !== 0) return;
@@ -96,7 +105,11 @@ function MemberCard({
       onDragStart={onDragStart}
       onDrag={(_, info) => onMove(id, info)}
       onDragEnd={(_, info) => {
-        if (!onDrop(id, info)) {
+        if (onDrop(id, info)) {
+          // A seat swap keeps this card mounted; clear the drag offset before layout moves it.
+          x.set(0);
+          y.set(0);
+        } else {
           animate(
             x,
             0,
@@ -114,11 +127,19 @@ function MemberCard({
         }
       }}
     >
-      <span className={`arena-avatar palette-avatar-${number % 4}`}>
-        {spectator ? <Eye size={22} /> : <UsersRound size={22} />}
-      </span>
+      {room.gameType === "gomoku" && !spectator && (
+        <span className="lounge-seat-label">
+          <i data-stone={room.players.indexOf(id) === 0 ? "black" : "white"} />
+          {room.players.indexOf(id) + 1}번 ·{" "}
+          {room.players.indexOf(id) === 0 ? "흑" : "백"}
+        </span>
+      )}
+      <RoomAvatar id={id} number={number} />
       <div className="arena-member-name">
-        <strong>{id === viewerId ? "나" : `플레이어 ${number}`}</strong>
+        <strong>{id === viewerId ? profile.name : `플레이어 ${number}`}</strong>
+        {room.disconnected?.[id] && (
+          <span className="lounge-reconnecting">재접속 대기</span>
+        )}
         {id === room.hostId && (
           <span className="arena-host">
             <Crown size={12} />
@@ -140,7 +161,9 @@ function MemberCard({
           title={spectator ? "게임 참가" : "관전으로 이동"}
           disabled={
             disabled ||
-            (spectator && room.players.length >= Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer))
+            (spectator &&
+              room.players.length >=
+                Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer))
           }
           onClick={() => onRoleChange(id, spectator ? "player" : "spectator")}
         >
@@ -222,10 +245,44 @@ export function RoomRoster({ room }: { room: GameRoom }) {
       return false;
     return moves.move(room, id, role, () => client.changeRole(role, id));
   }
+  function changeSeat(id: string, seat: 1 | 2) {
+    if (
+      (!host && id !== viewerId) ||
+      room.status !== "watting" ||
+      blocked ||
+      status !== "connected" ||
+      Object.keys(room.disconnected ?? {}).length
+    )
+      return false;
+    return moves.move(
+      room,
+      id,
+      "player",
+      () => client.changeSeat(seat, id),
+      seat,
+    );
+  }
   function drop(id: string, info: PanInfo) {
     setDragging(false);
     setDropRole(null);
     const role = targetRole(info);
+    if (
+      role === "player" &&
+      room.gameType === "gomoku" &&
+      room.players.includes(id)
+    ) {
+      const x = info.point.x - window.scrollX,
+        y = info.point.y - window.scrollY;
+      for (const element of playerZone.current?.querySelectorAll<HTMLElement>(
+        "[data-seat]",
+      ) ?? []) {
+        if (element.dataset.playerId === id) continue;
+        const box = element.getBoundingClientRect();
+        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
+          return changeSeat(id, Number(element.dataset.seat) as 1 | 2);
+      }
+      return false;
+    }
     return role ? changeRole(id, role) : false;
   }
   const member = (id: string) => (
@@ -252,6 +309,29 @@ export function RoomRoster({ room }: { room: GameRoom }) {
             <UsersRound size={17} />
             참가자
           </span>
+          {room.gameType === "gomoku" &&
+            room.status === "watting" &&
+            (host || room.players.includes(viewerId)) && (
+              <Button
+                variant="outline"
+                className="arena-role lounge-swap"
+                disabled={
+                  blocked ||
+                  status !== "connected" ||
+                  room.players.length !== 2 ||
+                  !!Object.keys(room.disconnected ?? {}).length
+                }
+                onClick={() => {
+                  const id = room.players.includes(viewerId)
+                    ? viewerId
+                    : room.players[0];
+                  changeSeat(id, room.players.indexOf(id) === 0 ? 2 : 1);
+                }}
+              >
+                <ArrowRightLeft size={15} />
+                흑·백 자리 바꾸기
+              </Button>
+            )}
           {room.status === "watting" && (
             <Button
               variant="outline"
@@ -303,8 +383,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
                   },
                   (_, index) => (
                     <li key={`empty-${index}`} className="arena-empty-seat">
-                      <span>{displayedRoom.players.length + index + 1}</span>빈
-                      자리
+                      <span>+</span>참가 대기
                     </li>
                   ),
                 )}

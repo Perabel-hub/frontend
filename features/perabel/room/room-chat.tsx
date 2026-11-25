@@ -1,19 +1,22 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "../shared/room-provider";
 import { roomMembers, type GameRoom } from "../shared/types";
 
+import { RoomAvatar, RoomIdentity } from "./room-profile";
+
 export function RoomChat({ room }: { room: GameRoom }) {
   const { client, viewerId, status } = useGameClient();
+  const { profile } = useContext(RoomIdentity);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useEffect(() => {
-    if (follow.current && log.current)
+    if(follow.current && log.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [room.chat]);
   return (
@@ -30,7 +33,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
         aria-relevant="additions"
         onScroll={() => {
           const el = log.current;
-          if (el)
+          if(el)
             follow.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
@@ -46,14 +49,15 @@ export function RoomChat({ room }: { room: GameRoom }) {
               key={message.id}
               className={`room-chat-message ${own ? "is-mine" : ""}`}
             >
-              <span>
+              <RoomAvatar id={message.playerId} number={index + 1} />
+              <div className="room-chat-body"><span>
                 {own
-                  ? "나"
+                  ? profile.name
                   : index < 0
                     ? "퇴장한 참가자"
                     : `플레이어 ${index + 1}`}
-              </span>
-              <p>{message.text}</p>
+                <time dateTime={new Date(message.sentAt).toISOString()}>{new Date(message.sentAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</time></span>
+                <p>{message.text}</p></div>
             </div>
           );
         })}
@@ -61,14 +65,14 @@ export function RoomChat({ room }: { room: GameRoom }) {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!text.trim() || sending || status !== "connected") return;
+          if(!text.trim() || sending || status !== "connected") return;
           setSending(true);
           setError("");
           try {
             await client.sendChat(text);
             setText("");
             follow.current = true;
-          } catch (cause) {
+          } catch(cause) {
             setError(
               cause instanceof Error ? cause.message : "전송에 실패했어요.",
             );
@@ -79,7 +83,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
       >
         <input
           aria-label="대기방 메시지"
-          placeholder="메시지"
+          placeholder="메시지를 입력하세요..."
           value={text}
           maxLength={200}
           disabled={status !== "connected"}

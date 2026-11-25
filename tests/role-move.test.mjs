@@ -92,3 +92,23 @@ test("missing confirmation rolls back on expiry and disposal removes pending tim
   await tick(); state.cancel();
   assert.equal(timers.size, 0);
 });
+
+test("gomoku seat swaps optimistically reorder both players and wait for the matching broadcast", async () => {
+  const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku" });
+  assert.equal(state.move(original, "a", "player", () => ack.promise, 2), true);
+  assert.deepEqual(plain(projectRoleMove(original, state.getSnapshot().move).players), ["b", "a"]);
+  ack.resolve(); await tick();
+  assert.ok(state.getSnapshot().move);
+  state.sync(room({ gameType: "gomoku", players: ["b", "a"] }), true);
+  assert.equal(state.getSnapshot().move, null);
+  assert.match(state.getSnapshot().notice, /2번 백/);
+});
+test("rejected seat swaps retain concurrent spectators and restore original order", async () => {
+  const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku" });
+  state.move(original, "b", "player", () => ack.promise, 1);
+  state.sync({ ...original, spectatorIds: ["c", "d"] }, true);
+  ack.reject(new Error("자리 교환 불가")); await tick();
+  assert.equal(state.getSnapshot().move, null);
+  assert.deepEqual(plain(projectRoleMove({ ...original, spectatorIds: ["c", "d"] }, state.getSnapshot().move).players), ["a", "b"]);
+  assert.equal(state.getSnapshot().notice, "자리 교환 불가");
+});

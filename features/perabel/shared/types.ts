@@ -135,6 +135,8 @@ export function isPokerView(value: unknown): value is PokerView {
   return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
+  turnSeconds?: number;
+  endsAt?: number;
   size?: number;
   id: string;
   phase: "playing" | "finished";
@@ -152,6 +154,11 @@ export function isGomokuView(value: unknown): value is GomokuView {
   const size = g.size ?? 15;
   if (![13, 15, 19].includes(size)) return false;
   if (!(
+    (g.turnSeconds === undefined ||
+      (Number.isInteger(g.turnSeconds) &&
+        g.turnSeconds >= 15 &&
+        g.turnSeconds <= 300)) &&
+    (g.endsAt === undefined || (Number.isFinite(g.endsAt) && g.endsAt >= 0)) &&
     typeof g.id === "string" &&
     g.id.length > 0 &&
     ["playing", "finished"].includes(g.phase) &&
@@ -193,7 +200,8 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
-  returnAt?: number;
+  returnedIds?: string[];
+  gomokuTurnSeconds?: number;
   boardSize?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
@@ -216,6 +224,7 @@ export type RoomSettingsInput = {
   maxPlayers: number;
   password?: string;
   boardSize?: number;
+  gomokuTurnSeconds?: number;
 };
 export type CreateRoomInput = RoomSettingsInput & {
   name: string;
@@ -232,7 +241,20 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
-    (room.returnAt === undefined || (Number.isFinite(room.returnAt) && room.returnAt >= 0)) &&
+    (room.gomokuTurnSeconds === undefined ||
+      (Number.isInteger(room.gomokuTurnSeconds) &&
+        room.gomokuTurnSeconds >= 15 &&
+        room.gomokuTurnSeconds <= 300)) &&
+    (room.returnedIds === undefined ||
+      (Array.isArray(room.returnedIds) &&
+        new Set(room.returnedIds).size === room.returnedIds.length &&
+        room.returnedIds.every(
+          (id) =>
+            typeof id === "string" &&
+            ((Array.isArray(room.players) && room.players.includes(id)) ||
+              (Array.isArray(room.spectatorIds) &&
+                room.spectatorIds.includes(id))),
+        ))) &&
     (room.hasPassword === undefined || typeof room.hasPassword === "boolean") &&
     (room.boardSize === undefined || [13, 15, 19].includes(room.boardSize)) &&
     (room.disconnected === undefined ||
@@ -242,7 +264,9 @@ export function isGameRoom(value: unknown): value is GameRoom {
         Object.entries(room.disconnected).every(
           ([id, deadline]) =>
             Array.isArray(room.players) &&
-            room.players.includes(id) &&
+            (room.players.includes(id) ||
+              (Array.isArray(room.spectatorIds) &&
+                room.spectatorIds.includes(id))) &&
             Number.isFinite(deadline),
         ))) &&
     (room.chat === undefined ||
@@ -318,7 +342,17 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     throw new Error("비밀번호는 최대 32자로 입력해 주세요.");
   if (input.boardSize !== undefined && ![13, 15, 19].includes(input.boardSize))
     throw new Error("판 크기를 확인해 주세요.");
+  if (
+    input.gomokuTurnSeconds !== undefined &&
+    (!Number.isInteger(input.gomokuTurnSeconds) ||
+      input.gomokuTurnSeconds < 15 ||
+      input.gomokuTurnSeconds > 300)
+  )
+    throw new Error("착수 시간은 15~300초로 설정해 주세요.");
   return {
+    ...(input.gomokuTurnSeconds !== undefined
+      ? { gomokuTurnSeconds: input.gomokuTurnSeconds }
+      : {}),
     ...(input.password !== undefined ? { password: input.password } : {}),
     ...(input.boardSize !== undefined ? { boardSize: input.boardSize } : {}),
     name,

@@ -23,6 +23,8 @@ function entryHarness(initial) {
     },
     "react/jsx-runtime": { jsx: () => null },
     "./room-socket": {},
+    "./room-destination": {},
+    "next/navigation": {},
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-provider.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -56,4 +58,10 @@ test("navigation after creation avoids a duplicate join and leaving does not rej
   assert.equal(h.attempts.length, 0);
   h.render(connected);
   assert.equal(h.attempts.length, 0);
+});
+
+test("an existing recovered membership never attempts to join a different room", () => {
+  const h = entryHarness({ ...connected, room: { roomCode: "OTHER1" } });
+  h.render();
+  assert.deepEqual(h.attempts, []);
 });

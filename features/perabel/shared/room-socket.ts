@@ -397,6 +397,8 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         ...(amount === undefined ? {} : { amount }),
       }),
     sendChat: (text: string) => gameAction("room:chat", { text }),
+    changeSeat: (seat: 1 | 2, playerId?: string) =>
+      gameAction("room:seat", { seat, ...(playerId ? { playerId } : {}) }),
     changeRole: (role: "player" | "spectator", playerId?: string) =>
       gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
@@ -405,6 +407,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     startGame: () => gameAction("game:start"),
     stopGame: () => gameAction("game:stop"),
     resetGame: () => gameAction("game:reset"),
+    returnToRoom: () => gameAction("game:return"),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -427,11 +430,9 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         active = false;
         started = false;
         desiredRoomCode = null;
-        if (socket.connected && snapshot.room?.status === "watting") {
-          socket.timeout(1500).emit("room:leave", () => socket.disconnect());
-        } else {
-          socket.disconnect();
-        }
+        // Unmounts and reloads preserve membership during the server's grace period.
+        // Only the explicit leave action sends room:leave.
+        socket.disconnect();
       }, 0);
     },
     refresh,
@@ -473,12 +474,18 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       socket.connect();
     },
     pageResume(event: PageTransitionEvent) {
-      if (event.persisted && active && snapshot.room?.status === "playing" && snapshot.status === "closed" && !snapshot.replaced) socket.connect();
+      if (
+        event.persisted &&
+        active &&
+        snapshot.room &&
+        snapshot.status === "closed" &&
+        !snapshot.replaced
+      )
+        socket.connect();
     },
     pageLeave() {
       if (socket.connected && snapshot.room) {
-        if (snapshot.room.status === "playing") socket.disconnect();
-        else socket.emit("room:leave");
+        socket.disconnect();
       }
     },
   };

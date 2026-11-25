@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { roomDestination } from "./room-destination";
 import { createGameClient, type GameClient } from "./room-socket";
 
 const GameContext = createContext<GameClient | null>(null);
@@ -24,8 +26,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function GameConnection({ children }: { children: ReactNode }) {
-  const { replaced, client } = useGameClient();
+export function GameConnection({ children }: { children: ReactNode }) {
+  const { replaced, client, room, viewerId, status } = useGameClient();
+  const pathname = usePathname();
+  const router = useRouter();
+  const destination = room ? roomDestination(room, viewerId) : null;
+  useEffect(() => {
+    if (!replaced && status === "connected" && destination && pathname !== destination)
+      router.replace(destination);
+  }, [replaced, status, destination, pathname, router]);
   if (replaced) {
     return (
       <main className="pb-connection-ended">
@@ -37,6 +46,16 @@ function GameConnection({ children }: { children: ReactNode }) {
             이 기기에서 다시 접속
           </button>
           <small>다시 접속하면 다른 기기의 연결이 종료됩니다.</small>
+        </div>
+      </main>
+    );
+  }
+  if (status !== "connected" || (destination && pathname !== destination)) {
+    return (
+      <main className="pb-page">
+        <div className="pb-panel pb-empty" role="status">
+          <p>{status === "closed" ? "서버 연결이 끊어졌어요." : "참여 중인 방을 확인하고 있어요."}</p>
+          {status === "closed" && <button className="primary-button" onClick={client.reconnect}>다시 연결</button>}
         </div>
       </main>
     );
@@ -60,6 +79,7 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
   useEffect(() => {
     const key = `${viewerId}:${roomCode}`;
     if (status !== "connected" || pending) return;
+    if (room?.roomCode && room.roomCode !== roomCode) return;
     if (room?.roomCode === roomCode) {
       attempted.current = key;
       return;

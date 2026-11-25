@@ -142,7 +142,7 @@ test("Strict Mode effect replay uses one connection and does not leave an active
   assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
   h.client.stop();
   await new Promise(resolve => setTimeout(resolve, 5));
-  assert.equal(h.calls.filter(call => call.name === "room:leave").length, 1);
+  assert.equal(h.calls.filter(call => call.name === "room:leave").length, 0);
   assert.equal(h.socket.connected, false);
 });
 
@@ -334,4 +334,54 @@ test("gomoku snapshots validate configurable dimensions and disconnected partici
   assert.equal(types.isGameRoom(room({boardSize:14})),false);
   assert.equal(types.isGameRoom(room({disconnected:{outsider:123456}})),false);
   assert.throws(()=>types.validateRoomInput({name:"room",maxPlayers:4,password:"x".repeat(33)}));
+});
+
+test("personal return commands retain the room until the server confirms each member's choice", async () => {
+  const h=harness();await tick();
+  h.replies.set("room:join",()=>({success:true,room:room()}));await h.client.join("ABC123");
+  const finished=room({status:"playing",players:["host","guest"],spectatorIds:["watcher"],gameType:"gomoku",gomoku:gomoku({phase:"finished",turnId:"",winnerId:"host",endsAt:0,turnSeconds:60})});
+  h.push("room:update",finished);h.replies.set("game:return",()=>({success:true}));
+  await h.client.returnToRoom();assert.equal(h.calls.at(-1).name,"game:return");assert.equal(h.client.getSnapshot().room,finished);
+  h.push("room:update",{...finished,returnedIds:["host"]});assert.equal(h.client.getSnapshot().room.returnedIds[0],"host");
+  assert.equal(h.client.getSnapshot().room.gomoku.phase,"finished");
+  h.client.stop();await tick();
+});
+test("gomoku clocks and waiting-room settings validate limits and returned member identities",()=>{
+  for(const value of [14,301,1.5,"60"])assert.equal(types.isGomokuView(gomoku({turnSeconds:value})),false);
+  assert.equal(types.isGomokuView(gomoku({turnSeconds:60,endsAt:123456})),true);
+  assert.equal(types.isGomokuView(gomoku({endsAt:-1})),false);
+  assert.equal(types.isGameRoom(room({returnedIds:["host"],gomokuTurnSeconds:30})),true);
+  assert.equal(types.isGameRoom(room({returnedIds:["outsider"]})),false);
+  assert.equal(types.isGameRoom(room({returnedIds:["host","host"]})),false);
+  assert.equal(types.isGameRoom(room({gomokuTurnSeconds:0})),false);
+});
+
+test("waiting-room reloads preserve membership and resume from the browser back-forward cache", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  h.replies.set("room:recover", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  h.socket.active = false;
+  h.client.pageLeave();
+  assert.equal(h.socket.connected, false);
+  assert.equal(h.calls.filter(call => call.name === "room:leave").length, 0);
+  h.client.pageResume({ persisted: true });
+  await tick();
+  assert.equal(h.socket.connected, true);
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  assert.equal(h.calls.filter(call => call.name === "room:join").length, 1);
+  h.client.stop(); await tick();
+});
+
+test("gomoku seat changes send a numbered destination and wait for authoritative order", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room({ players: ["host", "guest"], gameType: "gomoku" }) }));
+  await h.client.join("ABC123");
+  h.replies.set("room:seat", () => ({ success: true }));
+  await h.client.changeSeat(2, "host");
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.find(call => call.name === "room:seat").payload)), { seat: 2, playerId: "host" });
+  assert.deepEqual(h.client.getSnapshot().room.players, ["host", "guest"]);
+  h.push("room:update", room({ hostId: "host", players: ["guest", "host"], gameType: "gomoku" }));
+  assert.deepEqual(h.client.getSnapshot().room.players, ["guest", "host"]);
+  h.client.stop(); await tick();
 });

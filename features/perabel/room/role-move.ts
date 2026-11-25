@@ -5,12 +5,18 @@ type Move = {
   roomCode: string;
   playerId: string;
   role: RoomRole;
+  seat?: 1 | 2;
   acknowledged: boolean;
 };
 type Snapshot = { move: Move | null; notice: string };
 const initial: Snapshot = { move: null, notice: "" };
 const hasRole = (room: GameRoom, id: string, role: RoomRole) =>
   (role === "player" ? room.players : (room.spectatorIds ?? [])).includes(id);
+
+const reached = (room: GameRoom, move: Move) =>
+  move.seat
+    ? room.players[move.seat - 1] === move.playerId
+    : hasRole(room, move.playerId, move.role);
 
 // Overlay only the moving member, so concurrent room updates remain visible.
 export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
@@ -19,9 +25,22 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     move.roomCode !== room.roomCode ||
     room.status !== "watting" ||
     !roomMembers(room).includes(move.playerId) ||
-    hasRole(room, move.playerId, move.role)
+    reached(room, move)
   )
     return room;
+  if (move.seat) {
+    if (
+      room.gameType !== "gomoku" ||
+      room.players.length !== 2 ||
+      !room.players.includes(move.playerId)
+    )
+      return room;
+    const players = [...room.players],
+      from = players.indexOf(move.playerId),
+      to = move.seat - 1;
+    [players[from], players[to]] = [players[to], players[from]];
+    return { ...room, players };
+  }
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
@@ -44,7 +63,13 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
     update({ move: null, notice });
   };
   const success = (move: Move) =>
-    finish(move.role === "player" ? "참가자로 이동" : "관전으로 이동");
+    finish(
+      move.seat
+        ? `${move.seat}번 ${move.seat === 1 ? "흑" : "백"} 자리로 이동`
+        : move.role === "player"
+          ? "참가자로 이동"
+          : "관전으로 이동",
+    );
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -65,20 +90,25 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         !roomMembers(room).includes(move.playerId)
       ) {
         finish(connected ? "" : "연결이 끊어져 이동을 확정하지 못했습니다.");
-      } else if (move.acknowledged && hasRole(room, move.playerId, move.role))
-        success(move);
+      } else if (move.acknowledged && reached(room, move)) success(move);
     },
     move(
       room: GameRoom,
       playerId: string,
       role: RoomRole,
       send: () => Promise<unknown>,
+      seat?: 1 | 2,
     ) {
       if (
         snapshot.move ||
         room.status !== "watting" ||
         !roomMembers(room).includes(playerId) ||
-        hasRole(room, playerId, role)
+        (seat
+          ? room.gameType !== "gomoku" ||
+            room.players.length !== 2 ||
+            !room.players.includes(playerId) ||
+            room.players[seat - 1] === playerId
+          : hasRole(room, playerId, role))
       )
         return false;
       latestRoom = room;
@@ -86,6 +116,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         roomCode: room.roomCode,
         playerId,
         role,
+        seat,
         acknowledged: false,
       };
       update({ move, notice: "" });
@@ -94,7 +125,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         try {
           await send();
           if (snapshot.move !== move) return;
-          if (latestRoom && hasRole(latestRoom, playerId, role)) success(move);
+          if (latestRoom && reached(latestRoom, move)) success(move);
           else {
             const acknowledged = { ...move, acknowledged: true };
             update({ move: acknowledged, notice: "" });
@@ -106,7 +137,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
           }
         } catch (cause) {
           if (snapshot.move !== move) return;
-          if (latestRoom && hasRole(latestRoom, playerId, role)) success(move);
+          if (latestRoom && reached(latestRoom, move)) success(move);
           else
             finish(
               cause instanceof Error ? cause.message : "이동하지 못했습니다.",

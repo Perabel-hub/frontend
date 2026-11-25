@@ -1,12 +1,15 @@
 "use client";
 import { useState } from "react";
+import { GameDialog } from "../shared/game-dialog";
 import { Settings2 } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
 import type { GameRoom } from "../shared/types";
 
-export function RoomOptions({ room }: { room: GameRoom }) {
+export function RoomOptions({ room, open: controlledOpen, onOpenChange, label = "방 설정" }: { room: GameRoom; open?: boolean; onOpenChange?: (value: boolean) => void; label?: string }) {
   const { client, viewerId, pending, status } = useGameClient();
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
   const [passwordMode, setPasswordMode] = useState("keep");
   const [error, setError] = useState("");
   const host = viewerId === room.hostId;
@@ -19,11 +22,11 @@ export function RoomOptions({ room }: { room: GameRoom }) {
           setError("");
         }}
       >
-        <Settings2 size={15} />방 설정
+        <Settings2 size={20} />{label}
       </button>
       {open && (
-        <form
-          key={`${room.name}:${room.maxPlayer}:${room.boardSize}:${room.hasPassword}`}
+        <GameDialog title="게임 설정" onClose={() => setOpen(false)} className="lounge-dialog"><form
+          key={`${room.name}:${room.maxPlayer}:${room.boardSize}:${room.hasPassword}:${room.gomokuTurnSeconds}`}
           onSubmit={async (e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
@@ -31,18 +34,21 @@ export function RoomOptions({ room }: { room: GameRoom }) {
               await client.configureRoom({
                 name: String(data.get("name")),
                 maxPlayers: Number(data.get("maxPlayers")),
+                ...(room.gameType === "gomoku"
+                  ? { gomokuTurnSeconds: Number(data.get("gomokuTurnSeconds")) }
+                  : {}),
                 ...(passwordMode === "keep"
                   ? {}
                   : {
-                      password:
-                        passwordMode === "remove"
-                          ? ""
-                          : String(data.get("password")),
-                    }),
+                    password:
+                      passwordMode === "remove"
+                        ? ""
+                        : String(data.get("password")),
+                  }),
               });
               setOpen(false);
               setPasswordMode("keep");
-            } catch (cause) {
+            } catch(cause) {
               setError(
                 cause instanceof Error
                   ? cause.message
@@ -51,7 +57,14 @@ export function RoomOptions({ room }: { room: GameRoom }) {
             }
           }}
         >
-          <fieldset disabled={!host || pending || status !== "connected"}>
+          <fieldset
+            disabled={
+              !host ||
+              pending ||
+              status !== "connected" ||
+              room.status !== "watting"
+            }
+          >
             <label>
               방 이름
               <input
@@ -72,6 +85,25 @@ export function RoomOptions({ room }: { room: GameRoom }) {
                 required
               />
             </label>
+            {room.gameType === "gomoku" && (
+              <label>
+                한 수 제한 시간
+                <select
+                  name="gomokuTurnSeconds"
+                  defaultValue={room.gomokuTurnSeconds ?? 60}
+                >
+                  {[15, 30, 60, 90, 120, 180, 300].map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds < 60
+                        ? `${seconds}초`
+                        : seconds % 60 === 0
+                          ? `${seconds / 60}분`
+                          : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               비밀번호
               <select
@@ -113,7 +145,7 @@ export function RoomOptions({ room }: { room: GameRoom }) {
               {error}
             </p>
           )}
-        </form>
+        </form></GameDialog>
       )}
     </div>
   );

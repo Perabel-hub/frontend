@@ -18,6 +18,7 @@ function harness(fail = false) {
     "lucide-react": { Copy: stub, LogOut: stub, Spade: stub },
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/components/ui/button": { Button: stub },
+    "./room-lounge": { RoomLounge: stub },
     "./room-options": { RoomOptions: stub }, "./room-chat": { RoomChat: stub }, "./room-roster": { RoomRoster: stub },
     "../lobby/lobby.css": {},
     "../games/gomoku/gomoku-game": { GomokuGame: stub },

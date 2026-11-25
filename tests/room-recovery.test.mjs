@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+import ts from "typescript";
+function compile(file, dependencies) {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, require: name => dependencies[name] });
+  return exports;
+}
+const destinations = compile("../features/perabel/shared/room-destination.ts", {});
+function harness() {
+  let state = { status: "connecting", room: null, viewerId: "me" }, pathname = "/";
+  const redirects = [];
+  const router = { replace: path => redirects.push(path) };
+  const client = { subscribe() {}, getSnapshot: () => state, getServerSnapshot: () => state };
+  const provider = compile("../features/perabel/shared/room-provider.tsx", {
+    react: { createContext: () => ({}), useContext: () => client, useEffect: effect => effect(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
+    "react/jsx-runtime": { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
+    "next/navigation": { usePathname: () => pathname, useRouter: () => router },
+    "./room-destination": destinations, "./room-socket": {},
+  });
+  return { redirects, render(next, path = "/") { state = next; pathname = path; return provider.GameConnection({ children: "page content" }); } };
+}
+const room = { roomCode: "ABC123", status: "watting" };
+test("room recovery waits for the server and redirects a room finder to the waiting room", () => {
+  const h = harness();
+  assert.notEqual(h.render({ status: "connecting", room, viewerId: "me" }), "page content");
+  assert.deepEqual(h.redirects, []);
+  assert.notEqual(h.render({ status: "connected", room, viewerId: "me" }), "page content");
+  assert.deepEqual(h.redirects, ["/rooms/ABC123"]);
+  assert.equal(h.render({ status: "connected", room, viewerId: "me" }, "/rooms/ABC123"), "page content");
+});
+test("playing members recover straight into the game, including a different room URL", () => {
+  const h = harness(), state = { status: "connected", viewerId: "me", room: { ...room, status: "playing" } };
+  h.render(state); h.render(state, "/rooms/OTHER1");
+  assert.deepEqual(h.redirects, ["/rooms/ABC123/game", "/rooms/ABC123/game"]);
+  assert.equal(h.render(state, "/rooms/ABC123/game"), "page content");
+});
+test("a member who returned after a game recovers into the waiting room", () => {
+  const h = harness();
+  h.render({ status: "connected", viewerId: "me", room: { ...room, status: "playing", returnedIds: ["me"] } });
+  assert.deepEqual(h.redirects, ["/rooms/ABC123"]);
+});
+test("expired memberships and explicit exits keep the room finder accessible", () => {
+  const h = harness();
+  assert.equal(h.render({ status: "connected", room: null, viewerId: "me" }), "page content");
+  assert.deepEqual(h.redirects, []);
+  h.render({ status: "reconnecting", room, viewerId: "me" });
+  assert.deepEqual(h.redirects, []);
+});

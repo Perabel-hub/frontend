@@ -1,21 +1,24 @@
 "use client";
 import "../lobby/lobby.css";
+import { RoomLounge } from "./room-lounge";
 import { GomokuGame } from "../games/gomoku/gomoku-game";
 import { PokerGame } from "../games/poker/poker-game";
 import { LogoutButton } from "@/features/auth/logout-button";
-import { RoomOptions } from "./room-options";
 import Link from "next/link";
-import { RoomChat } from "./room-chat";
 import { RoomRoster } from "./room-roster";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { Copy, LogOut, Spade, Grid3X3 } from "lucide-react";
+import { Copy, LogOut } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
 
-function RoomSettings({ gomoku = false }: { gomoku?: boolean }) {
-  if (gomoku)
+function RoomSettings({
+  gomoku = false,
+  turnSeconds = 60,
+}: {
+  gomoku?: boolean;
+  turnSeconds?: number;
+}) {
+  if(gomoku)
     return (
       <>
         <div className="arena-section-title">
@@ -25,6 +28,16 @@ function RoomSettings({ gomoku = false }: { gomoku?: boolean }) {
           <div>
             <dt>오목판</dt>
             <dd>15 × 15</dd>
+          </div>
+          <div>
+            <dt>한 수 제한 시간</dt>
+            <dd>
+              {turnSeconds < 60
+                ? `${turnSeconds}초`
+                : turnSeconds % 60 === 0
+                  ? `${turnSeconds / 60}분`
+                  : `${Math.floor(turnSeconds / 60)}분 ${turnSeconds % 60}초`}
+            </dd>
           </div>
           <div>
             <dt>대국 인원</dt>
@@ -103,33 +116,30 @@ export function PerabelRoom({
     setCopyStatus(message);
     copyTimer.current = setTimeout(() => setCopyStatus(""), 2200);
   }
-  const reduced = useReducedMotion();
-  const entrance = {
-    initial: reduced ? (false as const) : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.35 },
-  };
   const roomPath = `/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
-  const playing = room?.status === "playing";
+  const returned = room?.returnedIds?.includes(viewerId) ?? false;
+  const playing = room?.status === "playing" && !returned;
   useEffect(() => {
-    if (!connected || !room) return;
-    if (room.status === "playing" && !game) router.replace(`${roomPath}/game`);
-    if (room.status === "watting" && game) router.replace(roomPath);
-  }, [connected, room, game, roomPath, router]);
+    if(!connected || !room) return;
+    if(room.status === "playing" && !returned && !game)
+      router.replace(`${roomPath}/game`);
+    if((room.status === "watting" || returned) && game)
+      router.replace(roomPath);
+  }, [connected, room, game, roomPath, router, returned]);
   async function leave() {
     try {
       await client.leave();
       router.push("/");
-    } catch {}
+    } catch { }
   }
   return (
     <main
       className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : ""}` : "arena-room"}`}
     >
       <header
-        hidden={playing && room?.gameType === "gomoku"}
+        hidden={!playing || room?.gameType === "gomoku"}
         className={playing ? "arena-playbar" : "arena-topbar"}
       >
         <span
@@ -164,17 +174,31 @@ export function PerabelRoom({
           <details className="arena-live-menu">
             <summary>설정</summary>
             <div>
-              {room.hostId === viewerId && (
+              {room.poker?.phase === "finished" ||
+                room.gomoku?.phase === "finished" ? (
                 <button
-                  className="secondary-button arena-stop-game"
+                  className="secondary-button"
                   disabled={pending || !connected}
-                  onClick={() => void client.stopGame().catch(() => {})}
+                  onClick={() => void client.returnToRoom().catch(() => { })}
                 >
-                  게임 즉시 중단 · 대기방으로
+                  대기실로
                 </button>
+              ) : (
+                room.hostId === viewerId && (
+                  <button
+                    className="secondary-button arena-stop-game"
+                    disabled={pending || !connected}
+                    onClick={() => void client.stopGame().catch(() => { })}
+                  >
+                    게임 즉시 중단 · 대기방으로
+                  </button>
+                )
               )}
               <LogoutButton />
-              <RoomSettings gomoku={room.gameType === "gomoku"} />
+              <RoomSettings
+                gomoku={room.gameType === "gomoku"}
+                turnSeconds={room.gomokuTurnSeconds}
+              />
               <RoomRoster room={room} />
 
               <button
@@ -208,7 +232,7 @@ export function PerabelRoom({
               className="room-password-entry"
               onSubmit={(e) => {
                 e.preventDefault();
-                void client.join(roomCode, joinPassword).catch(() => {});
+                void client.join(roomCode, joinPassword).catch(() => { });
               }}
             >
               <label>
@@ -237,84 +261,10 @@ export function PerabelRoom({
           )}
         </>
       ) : (
-        <>
-          <motion.div className="arena-title" {...entrance}>
-            <div>
-              <span className="arena-game-badge">
-                {room.gameType === "gomoku" ? (
-                  <Grid3X3 size={15} aria-hidden="true" />
-                ) : (
-                  <Spade size={15} aria-hidden="true" />
-                )}
-                {room.gameType === "gomoku" ? "오목" : "7홀덤"}
-              </span>
-              <h1>{room.name}</h1>
-            </div>
-            <button
-              className="arena-exit"
-              disabled={pending || !connected}
-              onClick={() => void leave()}
-            >
-              <LogOut size={16} aria-hidden="true" />방 나가기
-            </button>
-          </motion.div>
-          <div className="arena-layout">
-            <motion.section
-              className="arena-panel arena-center"
-              aria-label="참가자와 관전자"
-              {...entrance}
-              transition={{ duration: 0.35, delay: reduced ? 0 : 0.08 }}
-            >
-              <RoomRoster room={room} />
-            </motion.section>
-            <motion.aside
-              className="arena-panel arena-config"
-              {...entrance}
-              transition={{ duration: 0.35, delay: reduced ? 0 : 0.16 }}
-            >
-              <RoomSettings gomoku={room.gameType === "gomoku"} />
-              <fieldset
-                className="pb-game-select"
-                disabled={pending || !connected || room.hostId !== viewerId}
-              >
-                <legend>게임 선택</legend>
-                {(["gomoku", "poker"] as const).map((type) => (
-                  <label key={type} data-selected={room.gameType === type}>
-                    <input
-                      type="radio"
-                      name="roomGame"
-                      checked={room.gameType === type}
-                      onChange={() =>
-                        void client.selectGame(type).catch(() => {})
-                      }
-                    />
-                    <strong>{type === "gomoku" ? "오목" : "7홀덤"}</strong>
-                    <small>{type === "gomoku" ? "2인 대국" : "2~7인"}</small>
-                  </label>
-                ))}
-              </fieldset>
-              <RoomOptions room={room} />
-              <Link className="text-button" href="/">
-                전체 로비 · 방 설정
-              </Link>
-              <div className="arena-start">
-                {room.hostId === viewerId ? (
-                  <Button
-                    className="arena-start-button h-auto rounded-2xl"
-                    disabled={pending || !connected || room.players.length < 2}
-                    onClick={() => void client.startGame().catch(() => {})}
-                  >
-                    게임 시작 <span>↗</span>
-                  </Button>
-                ) : (
-                  <p>방장 시작 대기</p>
-                )}
-                {room.players.length < 2 && <small>최소 2명 필요</small>}
-              </div>
-              <RoomChat room={room} />
-            </motion.aside>
-          </div>
-        </>
+        <RoomLounge room={room} leave={leave} copyStatus={copyStatus} onCopy={async () => {
+          try { await navigator.clipboard.writeText(new URL(roomPath, window.location.origin).href); showCopyStatus("방 링크 복사됨"); }
+          catch { showCopyStatus("복사 실패"); }
+        }} />
       )}
     </main>
   );

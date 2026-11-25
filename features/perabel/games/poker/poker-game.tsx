@@ -471,7 +471,9 @@ export function PokerTable({
       aria-label="7홀덤 게임"
     >
       <GoldMotion game={game} table={table} />
-      <div className="pk-spectators-control"><GameSpectators room={room}/></div>
+      <div className="pk-spectators-control">
+        <GameSpectators room={room} />
+      </div>
       {paused && (
         <div className="pk-reconnect-banner" role="status">
           참가자의 재접속을 기다리고 있어요 ·{" "}
@@ -607,13 +609,13 @@ export function PokerTable({
           </motion.div>
         )}
       </AnimatePresence>
-      {finished && room.hostId === viewerId && (
+      {finished && (
         <button
           className="pk-finish-return"
           disabled={pending || status !== "connected"}
           onClick={() => void onReset().catch(() => {})}
         >
-          대기방으로
+          대기실로
         </button>
       )}
     </section>
@@ -630,7 +632,7 @@ export function PokerGame({ room, game }: { room: GameRoom; game: PokerView }) {
       pending={pending}
       status={status}
       onAction={client.pokerAction}
-      onReset={client.resetGame}
+      onReset={client.returnToRoom}
     />
   );
 }
