@@ -17,6 +17,7 @@ function harness(touch = true) {
     "../../shared/room-provider": { useGameClient: () => ({ viewerId: "a", status: "connected", pending: false, client: { gomokuMove: async (...args) => { moves.push(args); } } }) },
     "../../room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "../../shared/use-touch-device": { useTouchDevice: () => touch },
+    "../../room/room-chat": { RoomChat: stub },
     "../../shared/game-spectators": { GameSpectators: stub }, "../../shared/game-dialog": { GameDialog: stub }, "./gomoku.css": {},
   };
   const exports = {};
@@ -66,4 +67,10 @@ test("touch dragging follows the pointer and releases at the final intersection 
   assert.equal(h.moves.length, 0);
   await h.button("gm-place-button").props.onClick();
   assert.deepEqual(h.moves, [["game", 4, 5, 0]]);
+});
+
+ test("unlimited turns allow placement without a countdown", () => {
+  const h = harness(false); h.render({ turnSeconds: 0, endsAt: 0 });
+  h.cell(1).props.onClick();
+  assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
 });

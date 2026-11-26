@@ -3,6 +3,7 @@ import { useState } from "react";
 import { GameDialog } from "../shared/game-dialog";
 import { Settings2 } from "lucide-react";
 import { useGameClient } from "../shared/room-provider";
+import { TurnTimeSlider } from "./turn-time-slider";
 import type { GameRoom } from "../shared/types";
 
 export function RoomOptions({
@@ -133,23 +134,7 @@ export function RoomOptions({
                 </>
               ) : gomoku ? (
                 <>
-                  <label>
-                    한 수 제한 시간
-                    <select
-                      name="gomokuTurnSeconds"
-                      defaultValue={room.gomokuTurnSeconds ?? 60}
-                    >
-                      {[15, 30, 60, 90, 120, 180, 300].map((seconds) => (
-                        <option key={seconds} value={seconds}>
-                          {seconds < 60
-                            ? `${seconds}초`
-                            : seconds % 60 === 0
-                              ? `${seconds / 60}분`
-                              : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <TurnTimeSlider defaultValue={room.gomokuTurnSeconds ?? 60} />
                   <label className="room-option-check">
                     <input
                       type="checkbox"

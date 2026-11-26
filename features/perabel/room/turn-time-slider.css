@@ -1,0 +1,44 @@
+.turn-time-slider {
+  min-width: 0;
+  margin-block: 16px;
+}
+.turn-time-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.turn-time-heading label {
+  margin: 0;
+}
+.turn-time-heading output {
+  color: #2563eb;
+  font-weight: 750;
+}
+.turn-time-slider input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+.turn-time-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  color: #7b879b;
+  font-size: clamp(8px, 2vw, 10px);
+}
+.turn-time-ticks span {
+  text-align: center;
+}
+.turn-time-ticks [data-selected="true"] {
+  color: #2563eb;
+  font-weight: 750;
+}

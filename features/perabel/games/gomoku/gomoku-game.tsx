@@ -29,6 +29,7 @@ import {
   RoomIdentity,
   useRoomProfile,
 } from "../../room/room-profile";
+import { RoomChat } from "../../room/room-chat";
 import { GameSpectators } from "../../shared/game-spectators";
 import { GameDialog } from "../../shared/game-dialog";
 import type { GameRoom, GomokuView } from "../../shared/types";
@@ -84,7 +85,12 @@ export function GomokuGame({
     : turnSeconds;
   const clock = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  const canPlay = myTurn && remaining > 0 && !pending && status === "connected";
+  const unlimited = turnSeconds === 0;
+  const canPlay =
+    myTurn &&
+    (unlimited || remaining > 0) &&
+    !pending &&
+    status === "connected";
   const selected =
     confirmPlacement &&
     candidate &&
@@ -182,69 +188,6 @@ export function GomokuGame({
         initial={reduced ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
       >
-        <header className="gm-header">
-          <h1>{room.name}</h1>
-          <nav className="gm-actions" aria-label="대국 메뉴">
-            <GameSpectators room={room} />
-            <button aria-label="착수 기록" onClick={() => setPanel("history")}>
-              <History size={17} />
-              <span>착수 기록</span>
-            </button>
-            {!finished && !spectator && (
-              <>
-                {game.allowUndo && (
-                  <button
-                    className="gm-undo"
-                    aria-label="무르기 요청"
-                    disabled={
-                      pending ||
-                      paused ||
-                      status !== "connected" ||
-                      !!game.undoRequest ||
-                      !game.moves.some(
-                        (m) => m.stone === game.players.indexOf(viewerId) + 1,
-                      )
-                    }
-                    onClick={() => void undo("request")}
-                  >
-                    <Undo2 size={17} />
-                    <span>
-                      {game.undoRequest?.playerId === viewerId
-                        ? "요청 중"
-                        : "무르기"}
-                    </span>
-                  </button>
-                )}
-                <button
-                  className="gm-surrender"
-                  aria-label="대국 포기"
-                  disabled={pending || status !== "connected"}
-                  onClick={() => setPanel("resign")}
-                >
-                  <Flag size={17} />
-                  <span>포기</span>
-                </button>
-              </>
-            )}
-            {(finished || room.hostId === viewerId) && (
-              <button
-                aria-label={finished ? "대기실로" : "대기방"}
-                disabled={
-                  pending || status !== "connected" || (!finished && paused)
-                }
-                onClick={() =>
-                  finished ? void returnToRoom() : setPanel("return")
-                }
-              >
-                <ArrowLeft size={17} />
-                <span>{finished ? "대기실로" : "대기방"}</span>
-              </button>
-            )}
-            <button aria-label="방 나가기" onClick={() => setPanel("leave")}>
-              <LogOut size={17} />
-            </button>
-          </nav>
-        </header>
         {(paused || status !== "connected") && (
           <div className="gm-connection-message" role="status">
             <Unplug size={15} />
@@ -272,13 +215,22 @@ export function GomokuGame({
                     className="gm-player-clock"
                     data-active={game.turnId === id}
                     data-urgent={
-                      game.turnId === id && remaining <= 10 && !paused
+                      !unlimited &&
+                      game.turnId === id &&
+                      remaining <= 10 &&
+                      !paused
                     }
                     role="timer"
-                    aria-label={`${name(id)} 남은 착수 시간 ${game.turnId === id ? remaining : turnSeconds}초`}
+                    aria-label={
+                      unlimited
+                        ? `${name(id)} 착수 시간 무제한`
+                        : `${name(id)} 남은 착수 시간 ${game.turnId === id ? remaining : turnSeconds}초`
+                    }
                   >
                     <Clock3 size={12} aria-hidden="true" />
-                    {clock(game.turnId === id ? remaining : turnSeconds)}
+                    {unlimited
+                      ? "∞"
+                      : clock(game.turnId === id ? remaining : turnSeconds)}
                   </span>
                 )}
                 <small>
@@ -290,12 +242,15 @@ export function GomokuGame({
                         ? "승리"
                         : ""}
                 </small>
-                {!finished && (
+                {!finished && !unlimited && (
                   <span
                     className="gm-time-track"
                     data-active={game.turnId === id}
                     data-urgent={
-                      game.turnId === id && remaining <= 10 && !paused
+                      !unlimited &&
+                      game.turnId === id &&
+                      remaining <= 10 &&
+                      !paused
                     }
                   >
                     <span
@@ -519,6 +474,69 @@ export function GomokuGame({
             </label>
           </div>
         </div>
+        <aside className="gm-sidebar">
+          <nav className="gm-actions" aria-label="대국 메뉴">
+            <GameSpectators room={room} />
+            <button aria-label="착수 기록" onClick={() => setPanel("history")}>
+              <History size={17} />
+              <span>착수 기록</span>
+            </button>
+            {!finished && !spectator && (
+              <>
+                {game.allowUndo && (
+                  <button
+                    className="gm-undo"
+                    aria-label="무르기 요청"
+                    disabled={
+                      pending ||
+                      paused ||
+                      status !== "connected" ||
+                      !!game.undoRequest ||
+                      !game.moves.some(
+                        (m) => m.stone === game.players.indexOf(viewerId) + 1,
+                      )
+                    }
+                    onClick={() => void undo("request")}
+                  >
+                    <Undo2 size={17} />
+                    <span>
+                      {game.undoRequest?.playerId === viewerId
+                        ? "요청 중"
+                        : "무르기"}
+                    </span>
+                  </button>
+                )}
+                <button
+                  className="gm-surrender"
+                  aria-label="대국 포기"
+                  disabled={pending || status !== "connected"}
+                  onClick={() => setPanel("resign")}
+                >
+                  <Flag size={17} />
+                  <span>포기</span>
+                </button>
+              </>
+            )}
+            {(finished || room.hostId === viewerId) && (
+              <button
+                aria-label={finished ? "대기실로" : "대기방"}
+                disabled={
+                  pending || status !== "connected" || (!finished && paused)
+                }
+                onClick={() =>
+                  finished ? void returnToRoom() : setPanel("return")
+                }
+              >
+                <ArrowLeft size={17} />
+                <span>{finished ? "대기실로" : "대기방"}</span>
+              </button>
+            )}
+            <button aria-label="방 나가기" onClick={() => setPanel("leave")}>
+              <LogOut size={17} />
+            </button>
+          </nav>
+          <RoomChat room={room} />
+        </aside>
         {panel === "resign" && !finished && (
           <GameDialog title="대국을 포기할까요?" onClose={() => setPanel(null)}>
             <p>

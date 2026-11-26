@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { TurnTimeSlider } from "../room/turn-time-slider";
 import type { GameRoom, GameType } from "../shared/types";
 import { useGameClient } from "../shared/room-provider";
 
@@ -34,6 +35,13 @@ export function CreateRoomForm({
         maxPlayers,
         gameType,
         password,
+        ...(gameType === "gomoku"
+          ? {
+              gomokuTurnSeconds: Number(
+                new FormData(event.currentTarget).get("gomokuTurnSeconds"),
+              ),
+            }
+          : {}),
       });
       if (room) onCreated(room);
     } catch (cause) {
@@ -113,6 +121,7 @@ export function CreateRoomForm({
             </option>
           ))}
         </select>
+        {gameType === "gomoku" && <TurnTimeSlider disabled={pending} />}
         {error && (
           <p className="pb-alert" role="alert">
             {error}

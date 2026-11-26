@@ -117,3 +117,118 @@
     font-size: 13px;
   }
 }
+
+/* A single compact row across lobby, room, and game screens. */
+.perabel-header.lounge-header {
+  height: 64px;
+  min-height: 64px;
+  padding: 8px clamp(16px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+}
+.perabel-header .lounge-brand {
+  font-size: 22px;
+  gap: 9px;
+}
+.perabel-header .lounge-brand svg {
+  width: 27px;
+  height: 30px;
+}
+.perabel-header .lounge-code {
+  grid-column: 2;
+  grid-row: 1;
+}
+.perabel-header .lounge-code button {
+  min-height: 44px;
+  padding: 6px 16px;
+  gap: 12px;
+}
+.perabel-header .lounge-code strong {
+  font-size: 20px;
+}
+.perabel-header .lounge-code button > span {
+  font-size: 11px;
+}
+.perabel-header .lounge-profile {
+  grid-column: 3;
+  grid-row: 1;
+}
+.perabel-header .lounge-profile .lounge-avatar {
+  width: 36px;
+  height: 36px;
+}
+.perabel-header .lounge-profile summary {
+  min-height: 44px;
+  gap: 8px;
+}
+.perabel-header .lounge-profile summary strong {
+  font-size: 13px;
+  max-width: 110px;
+}
+.perabel-header-title {
+  grid-column: 2;
+  grid-row: 1;
+}
+.perabel-header-compact.lounge-header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.perabel-header-compact .lounge-code {
+  grid-column: 2;
+  justify-self: end;
+}
+.perabel-header-compact .lounge-profile {
+  grid-column: 3;
+}
+@media (max-width: 760px) {
+  .perabel-header.lounge-header {
+    height: 56px;
+    min-height: 56px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .perabel-header .lounge-brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .perabel-header .lounge-brand svg {
+    width: 21px;
+    height: 24px;
+  }
+  .perabel-header .lounge-code button {
+    padding: 5px 10px;
+    gap: 7px;
+  }
+  .perabel-header .lounge-code strong {
+    font-size: 16px;
+  }
+  .perabel-header .lounge-code button > span {
+    display: none;
+  }
+  .perabel-header .lounge-code svg {
+    width: 16px;
+  }
+  .perabel-header .lounge-profile summary strong {
+    display: none;
+  }
+  .perabel-header-title {
+    font-size: 11px;
+  }
+}
+
+.perabel-header .perabel-game-title {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #202b3d;
+  font-size: 28px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+@media (max-width: 760px) {
+  .perabel-header .perabel-game-title { font-size: 20px; }
+}

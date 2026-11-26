@@ -15,7 +15,11 @@ export function PerabelHeader({
   roomCode,
   onCopy,
   copyStatus,
+  compact = false,
+  roomName,
 }: {
+  compact?: boolean;
+  roomName?: string;
   roomCode?: string;
   onCopy?: () => Promise<void>;
   copyStatus?: string;
@@ -43,25 +47,30 @@ export function PerabelHeader({
   }
   return (
     <RoomIdentity value={{ viewerId, profile }}>
-      <header className="lounge-header perabel-header">
-        <Link href="/" className="lounge-brand" aria-label="PERABEL 로비">
-          <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
-            <path
-              d="M10 6h15c19 0 19 24 1 24H7"
-              stroke="currentColor"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-            <path
-              d="m10 29-3 12"
-              stroke="currentColor"
-              strokeWidth="10"
-              strokeLinecap="round"
-              opacity=".65"
-            />
-          </svg>
-          PERABEL
-        </Link>
+      <header
+        className={`lounge-header perabel-header${compact ? " perabel-header-compact" : ""}`}
+      >
+        {compact && <h1 className="perabel-game-title" title={roomName}>{roomName}</h1>}
+        {!compact && (
+          <Link href="/" className="lounge-brand" aria-label="PERABEL 로비">
+            <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
+              <path
+                d="M10 6h15c19 0 19 24 1 24H7"
+                stroke="currentColor"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d="m10 29-3 12"
+                stroke="currentColor"
+                strokeWidth="10"
+                strokeLinecap="round"
+                opacity=".65"
+              />
+            </svg>
+            PERABEL
+          </Link>
+        )}
         {roomCode ? (
           <div className="lounge-code">
             <button

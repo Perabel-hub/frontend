@@ -1,0 +1,61 @@
+"use client";
+
+import { useId, useState } from "react";
+import "./turn-time-slider.css";
+
+const steps = [15, 30, 60, 90, 120, 150, 180, 0];
+function label(seconds: number) {
+  if (seconds === 0) return "무제한";
+  if (seconds < 60) return `${seconds}초`;
+  return `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`;
+}
+
+export function TurnTimeSlider({
+  defaultValue = 60,
+  disabled = false,
+}: {
+  defaultValue?: number;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const [index, setIndex] = useState(() => {
+    if (defaultValue === 0) return steps.length - 1;
+    return steps
+      .slice(0, -1)
+      .reduce(
+        (best, value, i) =>
+          Math.abs(value - defaultValue) < Math.abs(steps[best] - defaultValue)
+            ? i
+            : best,
+        0,
+      );
+  });
+  const seconds = steps[index];
+  return (
+    <div className="turn-time-slider">
+      <div className="turn-time-heading">
+        <label htmlFor={id}>한 수 제한 시간</label>
+        <output htmlFor={id}>{label(seconds)}</output>
+      </div>
+      <input type="hidden" name="gomokuTurnSeconds" value={seconds} />
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={steps.length - 1}
+        step={1}
+        value={index}
+        disabled={disabled}
+        aria-valuetext={label(seconds)}
+        onChange={(event) => setIndex(Number(event.target.value))}
+      />
+      <div className="turn-time-ticks" aria-hidden="true">
+        {steps.map((value, i) => (
+          <span key={value} data-selected={index === i}>
+            {label(value)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -32,7 +32,7 @@ function RoomSettings({
           <div>
             <dt>한 수 제한 시간</dt>
             <dd>
-              {turnSeconds < 60
+              {turnSeconds === 0 ? "무제한" : turnSeconds < 60
                 ? `${turnSeconds}초`
                 : turnSeconds % 60 === 0
                   ? `${turnSeconds / 60}분`
@@ -140,6 +140,8 @@ export function PerabelRoom({
     >
       {playing && (
         <PerabelHeader
+          compact={room?.gameType === "gomoku"}
+          roomName={room?.name}
           roomCode={room?.roomCode}
           copyStatus={copyStatus}
           onCopy={async () => {

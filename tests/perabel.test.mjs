@@ -347,13 +347,14 @@ test("personal return commands retain the room until the server confirms each me
   h.client.stop();await tick();
 });
 test("gomoku clocks and waiting-room settings validate limits and returned member identities",()=>{
-  for(const value of [14,301,1.5,"60"])assert.equal(types.isGomokuView(gomoku({turnSeconds:value})),false);
+  for(const value of [14,181,300,1.5,"60"])assert.equal(types.isGomokuView(gomoku({turnSeconds:value})),false);
   assert.equal(types.isGomokuView(gomoku({turnSeconds:60,endsAt:123456})),true);
   assert.equal(types.isGomokuView(gomoku({endsAt:-1})),false);
+  assert.equal(types.isGomokuView(gomoku({turnSeconds:0,endsAt:0})),true);
   assert.equal(types.isGameRoom(room({returnedIds:["host"],gomokuTurnSeconds:30})),true);
   assert.equal(types.isGameRoom(room({returnedIds:["outsider"]})),false);
   assert.equal(types.isGameRoom(room({returnedIds:["host","host"]})),false);
-  assert.equal(types.isGameRoom(room({gomokuTurnSeconds:0})),false);
+  assert.equal(types.isGameRoom(room({gomokuTurnSeconds:0})),true);
 });
 
 test("waiting-room reloads preserve membership and resume from the browser back-forward cache", async () => {

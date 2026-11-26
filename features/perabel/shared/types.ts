@@ -167,8 +167,8 @@ export function isGomokuView(value: unknown): value is GomokuView {
         Number.isInteger(g.undoRequest.moveNumber))) &&
     (g.turnSeconds === undefined ||
       (Number.isInteger(g.turnSeconds) &&
-        g.turnSeconds >= 15 &&
-        g.turnSeconds <= 300)) &&
+        (g.turnSeconds === 0 ||
+          (g.turnSeconds >= 15 && g.turnSeconds <= 180)))) &&
     (g.endsAt === undefined || (Number.isFinite(g.endsAt) && g.endsAt >= 0)) &&
     typeof g.id === "string" &&
     g.id.length > 0 &&
@@ -259,8 +259,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
       typeof room.gomokuAllowUndo === "boolean") &&
     (room.gomokuTurnSeconds === undefined ||
       (Number.isInteger(room.gomokuTurnSeconds) &&
-        room.gomokuTurnSeconds >= 15 &&
-        room.gomokuTurnSeconds <= 300)) &&
+        (room.gomokuTurnSeconds === 0 ||
+          (room.gomokuTurnSeconds >= 15 && room.gomokuTurnSeconds <= 180)))) &&
     (room.returnedIds === undefined ||
       (Array.isArray(room.returnedIds) &&
         new Set(room.returnedIds).size === room.returnedIds.length &&
@@ -372,10 +372,10 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
   if (
     input.gomokuTurnSeconds !== undefined &&
     (!Number.isInteger(input.gomokuTurnSeconds) ||
-      input.gomokuTurnSeconds < 15 ||
-      input.gomokuTurnSeconds > 300)
+      (input.gomokuTurnSeconds !== 0 &&
+        (input.gomokuTurnSeconds < 15 || input.gomokuTurnSeconds > 180)))
   )
-    throw new Error("착수 시간은 15~300초로 설정해 주세요.");
+    throw new Error("착수 시간은 15~180초 또는 무제한으로 설정해 주세요.");
   if (
     input.gomokuAllowUndo !== undefined &&
     typeof input.gomokuAllowUndo !== "boolean"

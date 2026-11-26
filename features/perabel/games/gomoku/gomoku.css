@@ -1035,3 +1035,213 @@
 .gm-actions {
   max-width: 100%;
 }
+
+/* Keep the board and the room controls in distinct, usable columns. */
+.gm-room-page .gm-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 16px 28px;
+  width: min(1180px, 100%);
+  margin-inline: auto;
+  min-height: calc(100svh - 64px);
+  padding: 24px;
+}
+.gm-room-page .gm-main {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: min(660px, 100%, max(260px, calc(100svh - 300px)));
+  margin: 0 auto;
+}
+.gm-room-page .gm-connection-message {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.gm-room-page .gm-game:has(.gm-connection-message) .gm-main {
+  grid-row: 2;
+}
+.gm-sidebar {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.gm-room-page .gm-game:has(.gm-connection-message) .gm-sidebar {
+  grid-row: 2;
+}
+.gm-room-page .gm-header {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+}
+.gm-room-page .gm-header h1 {
+  font-size: clamp(24px, 2.5vw, 34px) !important;
+  text-align: left;
+  line-height: 1.3;
+}
+.gm-sidebar .gm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 0;
+  gap: 6px;
+}
+.gm-sidebar .gm-actions button {
+  padding: 8px 10px;
+  gap: 6px;
+  font-size: 12px;
+}
+.gm-sidebar .gm-actions button span {
+  display: inline;
+}
+.gm-sidebar .room-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: clamp(320px, 52svh, 600px);
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #e5e9ef;
+  border-radius: 16px;
+  background: #fff;
+}
+.gm-sidebar .room-chat > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 14px;
+  margin: 0;
+  border-bottom: 1px solid #eef0f4;
+  color: #536072;
+}
+.gm-sidebar .room-chat h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.gm-sidebar .room-chat-log {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+  padding: 16px 0;
+}
+.gm-sidebar .room-chat-message {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0 0 16px;
+  text-align: left;
+}
+.gm-sidebar .room-chat-message .lounge-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.gm-sidebar .room-chat-body > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: #536072;
+}
+.gm-sidebar .room-chat-body time {
+  font-size: 10px;
+  color: #8893a2;
+}
+.gm-sidebar .room-chat-body p {
+  margin: 5px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #243045;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gm-sidebar .room-chat-message.is-mine p {
+  background: #eff5ff;
+}
+.gm-sidebar .room-chat > form {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.gm-sidebar .room-chat form input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  background: #f8fafc;
+  color: #243045;
+  border: 1px solid #e1e7ef;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+}
+.gm-sidebar .room-chat form button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+}
+@media (max-width: 850px) {
+  .gm-room-page .gm-game {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: calc(100svh - 56px);
+    padding: 16px 12px 24px;
+    gap: 24px;
+  }
+  .gm-room-page .gm-main {
+    grid-column: 1;
+    grid-row: auto;
+    width: min(660px, 100%);
+    margin: 0 auto;
+  }
+  .gm-room-page .gm-game .gm-sidebar {
+    grid-column: 1;
+    grid-row: auto;
+    width: min(660px, 100%);
+    margin: 0 auto;
+    gap: 14px;
+  }
+  .gm-room-page .gm-game:has(.gm-connection-message) .gm-main {
+    grid-row: auto;
+  }
+  .gm-room-page .gm-header h1 {
+    font-size: 26px !important;
+  }
+  .gm-sidebar .room-chat {
+    height: 340px;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .gm-room-page .gm-game {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    padding: 12px;
+    gap: 16px;
+  }
+  .gm-room-page .gm-game .gm-main {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: min(100%, 400px);
+  }
+  .gm-room-page .gm-game .gm-sidebar {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .gm-room-page .gm-board-surface {
+    width: min(100%, max(170px, calc(100svh - 205px)));
+  }
+  .gm-room-page .gm-header h1 {
+    font-size: 22px !important;
+  }
+  .gm-sidebar .room-chat {
+    height: 280px;
+  }
+}
