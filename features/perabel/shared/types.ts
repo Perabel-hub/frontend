@@ -1,5 +1,37 @@
 // Keep the server's spelling and singular maxPlayer field at the boundary.
 export type GameType = "poker" | "gomoku";
+export interface MemberProfile {
+  name: string;
+  photo: string;
+}
+export function isMemberProfile(value: unknown): value is MemberProfile {
+  if (!value || typeof value !== "object") return false;
+  const p = value as MemberProfile;
+  return (
+    typeof p.name === "string" &&
+    p.name.trim().length > 0 &&
+    p.name.length <= 16 &&
+    ![...p.name].some(
+      (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+    ) &&
+    typeof p.photo === "string" &&
+    p.photo.length <= 120_000 &&
+    (p.photo === "" ||
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo))
+  );
+}
+export function memberName(
+  room: GameRoom,
+  id: string,
+  viewerId?: string,
+  ownName?: string,
+) {
+  return (
+    (id === viewerId && ownName) ||
+    room.memberProfiles?.[id]?.name ||
+    `플레이어 ${roomMembers(room).indexOf(id) + 1}`
+  );
+}
 export interface RoomMessage {
   id: string;
   playerId: string;
@@ -211,6 +243,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  memberProfiles?: Record<string, MemberProfile>;
   gomokuSeats?: [string | null, string | null];
   returnedIds?: string[];
   gomokuTurnSeconds?: number;
@@ -255,6 +288,17 @@ export function isGameRoom(value: unknown): value is GameRoom {
 
   const room = value as GameRoom;
   return (
+    (room.memberProfiles === undefined ||
+      (!!room.memberProfiles &&
+        typeof room.memberProfiles === "object" &&
+        !Array.isArray(room.memberProfiles) &&
+        Object.entries(room.memberProfiles).every(
+          ([id, profile]) =>
+            Array.isArray(room.players) &&
+            Array.isArray(room.spectatorIds ?? []) &&
+            [...room.players, ...(room.spectatorIds ?? [])].includes(id) &&
+            isMemberProfile(profile),
+        ))) &&
     (room.gomokuAllowUndo === undefined ||
       typeof room.gomokuAllowUndo === "boolean") &&
     (room.gomokuTurnSeconds === undefined ||

@@ -35,7 +35,7 @@ export function PerabelLobby() {
     .filter((room) => filter === "all" || (room.gameType ?? "poker") === filter)
     .map(getLobbyRoom);
   const visibleRooms = availableOnly
-    ? lobbyRooms.filter(({ full, playing }) => !full && !playing)
+    ? lobbyRooms.filter(({ full }) => !full)
     : lobbyRooms;
 
   return (
@@ -49,7 +49,13 @@ export function PerabelLobby() {
           transition={{ duration: 0.45 }}
         >
           <div className="pb-lobby-intro">
-            <h1>로비</h1>
+            <div>
+              <span className="pb-lobby-eyebrow">
+                친구와 함께하는 게임 라운지
+              </span>
+              <h1>로비</h1>
+              <p>방에 참가하거나 진행 중인 대국을 관전해 보세요.</p>
+            </div>
             <Button
               className="primary-button"
               disabled={!canCreate}

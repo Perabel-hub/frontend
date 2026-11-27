@@ -32,6 +32,7 @@ import {
 } from "./role-move";
 import { gomokuSeats, roomMembers, type GameRoom } from "../shared/types";
 
+import { memberName } from "../shared/types";
 import { RoomAvatar, RoomIdentity } from "./room-profile";
 type Role = RoomRole;
 function MemberCard({
@@ -138,7 +139,7 @@ function MemberCard({
       )}
       <RoomAvatar id={id} number={number} />
       <div className="arena-member-name">
-        <strong>{id === viewerId ? profile.name : `플레이어 ${number}`}</strong>
+        <strong>{memberName(room, id, viewerId, profile.name)}</strong>
         {room.disconnected?.[id] && (
           <span className="lounge-reconnecting">재접속 대기</span>
         )}

@@ -9,7 +9,15 @@ async function RoomShortcut({ params }: { params: Promise<{ roomCode: string }> 
 }
 
 export default function RoomShortcutPage(props: { params: Promise<{ roomCode: string }> }) {
-  return <Suspense fallback={<main className="pb-page" role="status">게임방으로 이동 중입니다.</main>}>
-    <RoomShortcut {...props} />
-  </Suspense>;
+  return (
+    <Suspense
+      fallback={
+        <main className="pb-page" role="status">
+          게임방으로 이동 중입니다.
+        </main>
+      }
+    >
+      <RoomShortcut {...props} />
+    </Suspense>
+  );
 }

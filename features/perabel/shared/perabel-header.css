@@ -170,11 +170,11 @@
   grid-row: 1;
 }
 .perabel-header-compact.lounge-header {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 .perabel-header-compact .lounge-code {
   grid-column: 2;
-  justify-self: end;
+  justify-self: center;
 }
 .perabel-header-compact .lounge-profile {
   grid-column: 3;

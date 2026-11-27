@@ -9,6 +9,7 @@ import {
   type ConnectionStatus,
   type CreateRoomInput,
   type GameRoom,
+  type MemberProfile,
   type GameType,
   type RoomSettingsInput,
 } from "./types";
@@ -402,6 +403,8 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         action,
         ...(amount === undefined ? {} : { amount }),
       }),
+    updateProfile: (profile: MemberProfile) =>
+      request("room:profile", { profile }),
     sendChat: (text: string) => gameAction("room:chat", { text }),
     changeSeat: (seat: 1 | 2, playerId?: string) =>
       gameAction("room:seat", { seat, ...(playerId ? { playerId } : {}) }),

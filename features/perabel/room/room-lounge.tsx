@@ -43,7 +43,7 @@ export function RoomLounge({
     pending || status !== "connected" || room.status !== "watting";
   const capacity = Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer);
   return (
-    <RoomIdentity value={{ viewerId, profile }}>
+    <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
       <div className="room-lounge">
         <PerabelHeader
           roomCode={room.roomCode}

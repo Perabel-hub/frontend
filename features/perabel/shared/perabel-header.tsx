@@ -24,7 +24,7 @@ export function PerabelHeader({
   onCopy?: () => Promise<void>;
   copyStatus?: string;
 }) {
-  const { viewerId } = useGameClient();
+  const { viewerId, room } = useGameClient();
   const { profile, save } = useRoomProfile();
   const [notice, setNotice] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -46,11 +46,15 @@ export function PerabelHeader({
     timer.current = setTimeout(() => setNotice(""), 2200);
   }
   return (
-    <RoomIdentity value={{ viewerId, profile }}>
+    <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
       <header
         className={`lounge-header perabel-header${compact ? " perabel-header-compact" : ""}`}
       >
-        {compact && <h1 className="perabel-game-title" title={roomName}>{roomName}</h1>}
+        {compact && (
+          <h1 className="perabel-game-title" title={roomName}>
+            {roomName}
+          </h1>
+        )}
         {!compact && (
           <Link href="/" className="lounge-brand" aria-label="PERABEL 로비">
             <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">

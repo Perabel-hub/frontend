@@ -65,8 +65,7 @@ export function LobbyRoomList({
             spectate,
           }) => {
             const current = currentRoomCode === room.roomCode;
-            const canOpen =
-              current || (canEnter && !currentRoomCode && !full && !playing);
+            const canOpen = current || (canEnter && !currentRoomCode && !full);
             const label = current
               ? "돌아가기"
               : spectate
@@ -135,13 +134,11 @@ export function LobbyRoomList({
                   </Link>
                 ) : (
                   <span className="pb-lobby-unavailable">
-                    {playing
-                      ? "게임 중 · 입장 불가"
-                      : full
-                        ? "입장 마감"
-                        : currentRoomCode
-                          ? "다른 방 참여 중"
-                          : "입장 대기"}
+                    {full
+                      ? "입장 마감"
+                      : currentRoomCode
+                        ? "다른 방 참여 중"
+                        : "입장 대기"}
                   </span>
                 )}
               </motion.li>

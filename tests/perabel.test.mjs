@@ -404,3 +404,18 @@ test("gomoku takebacks and resignations use the current game identity and valida
   const state = gomoku(); assert.equal(types.isGomokuView({ ...state, allowUndo: false, undoRequest: { playerId: state.players[0], moveNumber: 0 } }), false);
   h.client.stop(); await tick();
 });
+
+test("profile commands identify only the current member and snapshots publish authoritative names", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  const profile = { name: "대국자", photo: "" };
+  h.replies.set("room:profile", () => ({ success: true }));
+  await h.client.updateProfile(profile);
+  const call = h.calls.find(call => call.name === "room:profile");
+  assert.equal(call.payload.profile, profile);
+  assert.equal("playerId" in call.payload, false);
+  h.push("room:update", room({ memberProfiles: { host: profile } }));
+  assert.equal(h.client.getSnapshot().room.memberProfiles.host.name, "대국자");
+  h.client.stop(); await tick();
+});

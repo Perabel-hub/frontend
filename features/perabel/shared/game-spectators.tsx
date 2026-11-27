@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Eye, Crown } from "lucide-react";
+import { RoomAvatar } from "../room/room-profile";
 import { GameDialog } from "./game-dialog";
-import { roomMembers, type GameRoom } from "./types";
+import { memberName, roomMembers, type GameRoom } from "./types";
 import { useGameClient } from "./room-provider";
 import "./game-spectators.css";
 
@@ -25,20 +26,29 @@ export function GameSpectators({ room }: { room: GameRoom }) {
       {open && (
         <GameDialog
           title={`관전자 ${ids.length}명`}
+          className="game-spectators-dialog"
           onClose={() => setOpen(false)}
         >
           {ids.length ? (
             <ul className="game-spectators-list">
               {ids.map((id) => (
                 <li key={id}>
-                  <span className="game-spectator-avatar">
-                    <Eye size={18} aria-hidden="true" />
-                  </span>
-                  <strong>
-                    {id === viewerId
-                      ? "나"
-                      : `플레이어 ${members.indexOf(id) + 1}`}
-                  </strong>
+                  <RoomAvatar
+                    id={id}
+                    number={members.indexOf(id) + 1}
+                    person={room.memberProfiles?.[id]}
+                  />
+                  <div className="game-spectator-identity">
+                    <strong>
+                      {memberName(
+                        room,
+                        id,
+                        viewerId,
+                        room.memberProfiles?.[id]?.name,
+                      )}
+                    </strong>
+                    <span>{id === viewerId ? "나 · 관전 중" : "관전 중"}</span>
+                  </div>
                   {id === room.hostId && (
                     <small>
                       <Crown size={12} aria-hidden="true" />

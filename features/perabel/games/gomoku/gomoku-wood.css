@@ -1,0 +1,533 @@
+/* Material and light only: board, players, controls, and chat keep their geometry. */
+.pb-page.pb-room-page.pb-game-page.gm-room-page {
+  --surface: #291b13;
+  --surface-subtle: #47301f;
+  --surface-muted: #5b3d27;
+  --line: #a271407a;
+  --line-strong: #c08e51;
+  --text: #ffedcf;
+  --text-secondary: #d4b997;
+  --text-muted: #c4a583;
+  --action: #eaba78;
+  --action-hover: #ffe2ad;
+  --action-soft: #79522d66;
+  --wood-ink: #fff0d6;
+  --wood-muted: #c4a583;
+  --wood-gold: #ffd397;
+  --wood-line: #b77c3f66;
+  --wood-panel: linear-gradient(135deg, #51321eea, #21140ff5 75%);
+  color-scheme: dark;
+  color: var(--wood-ink);
+  background-color: #28160e;
+  background-image:
+    radial-gradient(ellipse at 77% 0%, #ffb95338, transparent 53%),
+    linear-gradient(90deg, #120b08a6, #26130e38 48%, #1009079c),
+    url("/textures/gomoku-walnut.webp");
+  background-size: auto, auto, cover;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.gm-room-page .gm-game {
+  color: var(--wood-ink);
+}
+.gm-room-page .perabel-header {
+  background: linear-gradient(180deg, #2c1b10f5, #170e0bf0);
+  border-bottom-color: #be844c66;
+  box-shadow:
+    0 5px 22px #0005,
+    inset 0 1px #ffdaab12;
+  color: var(--wood-ink);
+}
+.gm-room-page .perabel-header .perabel-game-title {
+  color: #ffe0af;
+  text-shadow: 0 2px 3px #0009;
+}
+.gm-room-page .perabel-header .lounge-code button {
+  color: var(--wood-gold);
+  background: linear-gradient(135deg, #58371d, #2b190f);
+  box-shadow:
+    inset 0 0 0 1px #bf874b88,
+    inset 0 2px #ffe4b81a,
+    0 3px 8px #0003;
+}
+.gm-room-page .perabel-header .lounge-code strong,
+.gm-room-page .lounge-profile summary strong {
+  color: #ffe8c5;
+}
+.gm-room-page .lounge-code > span {
+  color: #ffe0af;
+}
+.gm-room-page .lounge-profile-menu {
+  background: #2b1b13;
+  border-color: var(--wood-line);
+  color: var(--wood-ink);
+  box-shadow: 0 12px 30px #0008;
+}
+.gm-room-page .lounge-profile-menu button {
+  color: var(--wood-ink);
+}
+.gm-room-page .lounge-profile-menu button:hover {
+  background: #e5b46e18;
+}
+.gm-room-page .gm-players .gm-player,
+.gm-room-page .gm-sidebar .room-chat {
+  background: var(--wood-panel);
+  border-color: var(--wood-line);
+  box-shadow:
+    inset 0 1px 0 #ffe1b322,
+    0 8px 24px #08030266;
+}
+.gm-room-page .gm-player[data-active="true"] {
+  border-color: #f4bd6c;
+  background: var(--wood-panel);
+  box-shadow:
+    inset 0 1px #ffe4b84d,
+    0 0 0 1px #f7a73b33,
+    0 0 24px #ed8a231c;
+}
+.gm-room-page .gm-player-identity strong {
+  color: #fff0d9;
+}
+.gm-room-page .gm-stone-name,
+.gm-room-page .gm-player small,
+.gm-room-page .gm-player-clock {
+  color: #cbae87;
+}
+.gm-room-page .gm-player-clock[data-active="true"] {
+  color: #ffe0a4;
+  text-shadow: 0 0 15px #ffad4e55;
+}
+.gm-room-page .gm-player-clock[data-urgent="true"] {
+  color: #ff9a80;
+}
+.gm-room-page .gm-player:has(.gm-time-track[data-urgent="true"]) {
+  background: linear-gradient(135deg, #633421, #321b12);
+  border-color: #ee9270;
+}
+.gm-room-page .gm-time-track {
+  background: #0f090777;
+  box-shadow: inset 0 1px 3px #0006;
+}
+.gm-room-page .gm-time-track > span {
+  background: #8e6b44;
+}
+.gm-room-page .gm-time-track[data-active="true"] > span {
+  background: linear-gradient(90deg, #c87d2b, #ffe1a0);
+  box-shadow: 0 0 10px #ffc46799;
+}
+.gm-room-page .gm-time-track[data-urgent="true"] > span {
+  background: #ee9270;
+}
+.gm-room-page .gm-board-frame {
+  isolation: isolate;
+  border-color: #f9d295;
+  background-color: #da9b50;
+  background-image:
+    radial-gradient(ellipse at 22% 0%, #fff4d55c, transparent 65%),
+    linear-gradient(115deg, #fff1bf24, transparent 35%, #a15b141f),
+    url("/textures/gomoku-kaya.webp");
+  background-size: cover;
+  box-shadow:
+    inset 0 3px 2px #fff1cbd9,
+    inset 3px 0 3px #ffe4ab99,
+    inset -3px 0 3px #8d4d2066,
+    inset 0 -5px 4px #a36023b3,
+    inset 0 0 0 7px #df9d4f77,
+    0 1px 0 1px #70370d,
+    0 16px 5px #0c0606b3,
+    5px 28px 30px #080401a6;
+}
+/* A lit bevel and a separate end-grain face give the slab real depth.
+   The interactive grid stays flat so touch coordinates remain exact. */
+.gm-room-page .gm-board-frame::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #fff0c675;
+  border-bottom-color: #8a441e99;
+  border-right-color: #9e592a99;
+  border-radius: 11px;
+  box-shadow:
+    0 1px 1px #fff0c655,
+    inset 0 1px 2px #a85b1844;
+  pointer-events: none;
+}
+.gm-room-page .gm-board-frame::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: calc(100% - 9px);
+  height: 25px;
+  border: 1px solid #6f3515;
+  border-top: 2px solid #f3c17a;
+  border-radius: 0 0 15px 15px;
+  background-image:
+    linear-gradient(180deg, #b76f32aa, #683512cc 72%, #3f200ff2),
+    url("/textures/gomoku-walnut.webp");
+  background-size:
+    auto,
+    600px 180px;
+  box-shadow:
+    inset 0 -2px 2px #32170d99,
+    0 3px 1px #10080699;
+  pointer-events: none;
+}
+.gm-room-page .gm-game[data-my-turn="true"] .gm-board-frame {
+  border-color: #ffe8b3;
+  box-shadow:
+    inset 0 3px 2px #fff1cbd9,
+    inset 3px 0 3px #ffe4ab99,
+    inset -3px 0 3px #8d4d2066,
+    inset 0 -5px 4px #a36023b3,
+    inset 0 0 0 7px #df9d4f77,
+    0 1px 0 1px #d49b4f,
+    0 0 28px #ffbe5014,
+    0 16px 5px #0c0606b3,
+    5px 28px 30px #080401a6;
+}
+.gm-room-page .gm-grid line {
+  stroke: #513019;
+  stroke-width: 0.028;
+}
+.gm-room-page .gm-grid circle {
+  fill: #513019;
+}
+.gm-room-page .gm-columns {
+  color: #6e441e;
+  text-shadow: 0 1px #ffe3a566;
+}
+.gm-room-page .gm-rows {
+  color: #dcc09a;
+  text-shadow: 0 1px 2px #000;
+}
+.gm-room-page .gm-stone[data-stone="1"],
+.gm-room-page .gm-player-stone[data-stone="1"] {
+  background: radial-gradient(
+    ellipse at 32% 22%,
+    #80827b 0%,
+    #383b37 19%,
+    #151713 45%,
+    #050604 76%,
+    #181a14 100%
+  );
+  box-shadow:
+    inset 0 1px 2px #e8e3cc44,
+    inset -2px -3px 5px #0009,
+    1px 4px 5px #301b12a6;
+  color: #fff3d8;
+}
+.gm-room-page .gm-stone[data-stone="2"],
+.gm-room-page .gm-player-stone[data-stone="2"] {
+  background: radial-gradient(
+    ellipse at 32% 22%,
+    #fffefa 0%,
+    #f8f3e7 35%,
+    #e4dece 65%,
+    #b4ac9a 100%
+  );
+  box-shadow:
+    inset 0 1px 2px #fff,
+    inset -2px -3px 4px #8e82694d,
+    1px 4px 5px #301b128c;
+  color: #34271c;
+}
+.gm-room-page .gm-last-ring {
+  border-color: #ffe4a1;
+  box-shadow:
+    0 0 5px #ffe9a8,
+    0 0 13px #ffa333bb;
+}
+.gm-room-page .gm-last-dot {
+  background: #dca754;
+}
+.gm-room-page .gm-stone[data-winning="true"] {
+  outline-color: #ffe4a1;
+}
+.gm-room-page .gm-selected-stone {
+  box-shadow:
+    0 0 0 2px #ffe0a0,
+    0 0 14px #ffb748;
+  outline-color: #713f2580;
+}
+.gm-room-page .gm-selected-stone > span {
+  background: #f4bd6c;
+}
+.gm-room-page .gm-board-footer,
+.gm-room-page .gm-board-footer > span:first-child {
+  color: #d6b994;
+}
+.gm-room-page .gm-board-footer input {
+  accent-color: #e7b370;
+}
+.gm-room-page .gm-actions button {
+  color: #f1d7b0;
+  border-color: #a271407a;
+  background: linear-gradient(180deg, #654128ed, #3b2519f2);
+  box-shadow:
+    inset 0 1px #ffe1b329,
+    0 3px 6px #0003;
+  text-shadow: 0 1px #0006;
+}
+.gm-room-page .gm-actions button:hover {
+  color: #fff2d5;
+  border-color: #e3b371;
+  background: linear-gradient(180deg, #7b5230, #4d301d);
+}
+.gm-room-page .gm-actions .gm-surrender {
+  color: #ffbba0;
+  border-color: #bd7a556e;
+}
+.gm-room-page .gm-place-button,
+.gm-room-page .gm-sidebar .room-chat form button {
+  color: #34200f;
+  border-color: #ffda9a;
+  background: linear-gradient(135deg, #ffe2ad, #eaba78);
+  box-shadow:
+    inset 0 1px #fff2d7,
+    0 3px 8px #0003;
+}
+.gm-room-page .gm-sidebar .room-chat > header {
+  color: #ffe0ae;
+  border-bottom-color: var(--wood-line);
+}
+.gm-room-page .gm-sidebar .room-chat h2 {
+  color: #ffe0ae;
+}
+.gm-room-page .gm-sidebar .room-chat-body > span {
+  color: #f3d9b6;
+}
+.gm-room-page .gm-sidebar .room-chat-body time {
+  color: #c0a17d;
+}
+.gm-room-page .gm-sidebar .room-chat-body p {
+  color: #ffedcf;
+  background: #6e492d88;
+}
+.gm-room-page .gm-sidebar .room-chat-message.is-mine p {
+  background: #91603477;
+}
+.gm-room-page .room-chat-empty {
+  color: #bea17e;
+}
+.pb-page.gm-room-page .gm-sidebar .room-chat form input {
+  color-scheme: dark;
+  color: #ffedcf;
+  border-color: #a271407a;
+  background: #160e0a66;
+  box-shadow: inset 0 2px 5px #0002;
+}
+.gm-room-page .room-chat input::placeholder {
+  color: #bfa385;
+  opacity: 1;
+}
+.gm-room-page .gm-connection-message,
+.gm-room-page .room-return-wait {
+  color: #ffe0ae;
+  background: #4c301eed;
+  border-color: var(--wood-line);
+}
+.gm-room-page .game-dialog {
+  background: var(--wood-panel);
+  color: #fff0d6;
+  border-color: #b4844c;
+  box-shadow:
+    inset 0 1px #ffe1b329,
+    0 25px 100px #0009;
+}
+.gm-room-page .game-dialog::backdrop {
+  background: #10090599;
+}
+.gm-room-page .game-dialog p {
+  color: #d4b997;
+}
+.gm-room-page .game-dialog .icon-button,
+.gm-room-page .game-dialog .secondary-button {
+  background: #5b3c26;
+  border-color: #a271407a;
+  color: #ffe5bd;
+}
+.gm-room-page .game-dialog .primary-button {
+  background: linear-gradient(135deg, #ffe2ad, #eaba78);
+  border-color: #ffda9a;
+  color: #34200f;
+}
+.gm-room-page .gm-result-icon,
+.gm-room-page .gm-result.is-win .gm-result-icon {
+  background: #79522d66;
+  color: #ffda9a;
+}
+.gm-room-page .gm-result-content > small,
+.gm-room-page .gm-moves li > span {
+  color: #c4a583;
+}
+.gm-room-page .gm-moves li {
+  border-bottom-color: var(--wood-line);
+}
+.gm-room-page .gm-moves small {
+  color: #ffe0ae;
+}
+.gm-room-page .gm-game button:focus-visible,
+.gm-room-page .perabel-header button:focus-visible,
+.gm-room-page .perabel-header summary:focus-visible {
+  outline-color: #ffe0ae;
+}
+.gm-room-page .gm-cell:focus-visible {
+  outline-color: #623a18;
+}
+
+/* A stitched leather pad frames the board without covering the playing area. */
+.gm-room-page .gm-board-surface {
+  position: relative;
+  isolation: isolate;
+}
+.gm-room-page .gm-board-surface::before,
+.gm-room-page .gm-board-surface::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.gm-room-page .gm-board-surface::before {
+  z-index: -2;
+  inset: -16px -14px -29px 0;
+  border: 1px solid #9b643d;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 20% 0%, #79503955, transparent 80%),
+    repeating-radial-gradient(
+      ellipse at 0 0,
+      #a8754620 0 0.6px,
+      #160d0a00 1px 3px
+    ),
+    linear-gradient(120deg, #3a241c, #20120e);
+  background-size:
+    auto,
+    7px 5px,
+    auto;
+  box-shadow:
+    inset 0 1px 2px #e0a97944,
+    0 3px 0 #140c08,
+    0 9px 20px #0007;
+}
+.gm-room-page .gm-board-surface::after {
+  z-index: -1;
+  inset: -10px -8px -23px 6px;
+  border: 1px dashed #bb845276;
+  border-radius: 19px;
+  box-shadow: 0 0 0 1px #170b0866;
+}
+.gm-room-page .gm-stone::before {
+  content: "";
+  position: absolute;
+  inset: 9% 24% 61% 18%;
+  border-radius: 50%;
+  transform: rotate(-26deg);
+  background: linear-gradient(180deg, #fff7e65c, #fff7e600);
+  filter: blur(0.5px);
+  pointer-events: none;
+}
+.gm-room-page .gm-stone[data-stone="2"]::before {
+  opacity: 0.7;
+}
+.gm-room-page .gm-grid {
+  filter: drop-shadow(0 1px 0.3px #ffe7ae77);
+}
+.gm-room-page .gm-board-footer {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 850px) {
+  .gm-room-page .gm-board-surface::before {
+    inset: -9px -5px -24px 7px;
+    border-radius: 17px;
+  }
+  .gm-room-page .gm-board-surface::after {
+    inset: -5px -1px -20px 11px;
+    border-radius: 13px;
+  }
+  .gm-room-page .gm-board-frame::before {
+    inset: 3px;
+    border-radius: 7px;
+  }
+  .gm-room-page .gm-board-frame::after {
+    height: 21px;
+  }
+}
+
+.gm-room-page .perabel-header .lounge-brand,
+.gm-room-page .perabel-header .lounge-brand svg {
+  color: #ffe0af;
+}
+
+.gm-room-page .gm-controls .gm-player {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    border-color 0.55s ease,
+    box-shadow 0.55s ease;
+}
+.gm-room-page .gm-controls .gm-player::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #bd874546, #ffce7a12 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  pointer-events: none;
+}
+.gm-room-page .gm-controls .gm-player[data-active="true"]::before {
+  opacity: 1;
+}
+.gm-room-page .gm-controls .gm-player-clock {
+  transition:
+    color 0.45s ease,
+    text-shadow 0.45s ease;
+}
+.gm-room-page .gm-controls .gm-player > .gm-turn-status {
+  position: static;
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  margin: 0;
+  color: var(--wood-muted);
+  font-size: 10px;
+}
+.gm-room-page .gm-turn-status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+.gm-room-page .gm-player[data-active="true"] > .gm-turn-status {
+  color: #ffe0a4;
+}
+.gm-room-page .gm-player[data-active="true"] > .gm-turn-status::before {
+  opacity: 1;
+  box-shadow: 0 0 8px #ffc57199;
+}
+.gm-move-count strong,
+.gm-last-move-value {
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-room-page .gm-controls .gm-player,
+  .gm-room-page .gm-controls .gm-player::before,
+  .gm-room-page .gm-controls .gm-player-clock {
+    transition: none;
+  }
+}
+
+/* Shared page headings must not override the dark game dialogs. */
+.gm-room-page .game-dialog .game-dialog-heading h2,
+.gm-room-page .game-dialog h3 {
+  color: #fff0d6;
+  text-shadow: 0 1px 2px #0005;
+}

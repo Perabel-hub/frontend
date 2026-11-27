@@ -23,6 +23,7 @@ function entryHarness(initial) {
     },
     "react/jsx-runtime": { jsx: () => null },
     "./room-socket": {},
+    "../room/room-profile": {},
     "./room-destination": {},
     "next/navigation": {},
   };

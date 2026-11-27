@@ -27,7 +27,8 @@
   overscroll-behavior: contain;
 }
 .game-spectators-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 14px 0;
@@ -82,4 +83,30 @@
     padding: 9px 8px;
   }
 }
-@media(max-width:600px){.pk-spectators-control .game-spectators-button{min-width:44px;min-height:44px}}
+@media (max-width: 600px) {
+  .pk-spectators-control .game-spectators-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.game-spectators-list .lounge-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center;
+}
+.game-spectator-identity {
+  min-width: 0;
+}
+.game-spectator-identity strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.game-spectator-identity > span {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}

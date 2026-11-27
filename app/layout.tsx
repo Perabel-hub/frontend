@@ -4,6 +4,7 @@ import { SessionProvider } from "@/features/auth/session-provider";
 import "./globals.css";
 import "@/features/auth/auth.css";
 import "@/styles/shared.css";
+import "@/features/perabel/styles/wood-theme.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Perabel | 새로운 시작",
-  description: "작은 시작, 새로운 가능성. Perabel에서 함께 시작하세요.",
+  title: "Perabel | 방선택",
+  description: "친구와 오목과 홀덤을 즐기고 진행 중인 대국을 관전하세요.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="perabel-wood min-h-full flex flex-col">
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

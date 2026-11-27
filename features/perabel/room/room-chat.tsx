@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "../shared/room-provider";
-import { roomMembers, type GameRoom } from "../shared/types";
+import { memberName, roomMembers, type GameRoom } from "../shared/types";
 
 import { RoomAvatar, RoomIdentity } from "./room-profile";
 
@@ -16,7 +16,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useEffect(() => {
-    if(follow.current && log.current)
+    if (follow.current && log.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [room.chat]);
   return (
@@ -33,14 +33,12 @@ export function RoomChat({ room }: { room: GameRoom }) {
         aria-relevant="additions"
         onScroll={() => {
           const el = log.current;
-          if(el)
+          if (el)
             follow.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
       >
-        {!room.chat?.length && (
-          <p className="room-chat-empty">메시지 없음</p>
-        )}
+        {!room.chat?.length && <p className="room-chat-empty">메시지 없음</p>}
         {room.chat?.map((message) => {
           const own = message.playerId === viewerId;
           const index = roomMembers(room).indexOf(message.playerId);
@@ -50,14 +48,25 @@ export function RoomChat({ room }: { room: GameRoom }) {
               className={`room-chat-message ${own ? "is-mine" : ""}`}
             >
               <RoomAvatar id={message.playerId} number={index + 1} />
-              <div className="room-chat-body"><span>
-                {own
-                  ? profile.name
-                  : index < 0
+              <div className="room-chat-body">
+                <span>
+                  {index < 0
                     ? "퇴장한 참가자"
-                    : `플레이어 ${index + 1}`}
-                <time dateTime={new Date(message.sentAt).toISOString()}>{new Date(message.sentAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</time></span>
-                <p>{message.text}</p></div>
+                    : memberName(
+                        room,
+                        message.playerId,
+                        viewerId,
+                        profile.name,
+                      )}
+                  <time dateTime={new Date(message.sentAt).toISOString()}>
+                    {new Date(message.sentAt).toLocaleTimeString("ko-KR", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </span>
+                <p>{message.text}</p>
+              </div>
             </div>
           );
         })}
@@ -65,14 +74,14 @@ export function RoomChat({ room }: { room: GameRoom }) {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if(!text.trim() || sending || status !== "connected") return;
+          if (!text.trim() || sending || status !== "connected") return;
           setSending(true);
           setError("");
           try {
             await client.sendChat(text);
             setText("");
             follow.current = true;
-          } catch(cause) {
+          } catch (cause) {
             setError(
               cause instanceof Error ? cause.message : "전송에 실패했어요.",
             );

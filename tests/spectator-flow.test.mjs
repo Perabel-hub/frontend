@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+function load(file, dependencies = {}) {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); } });
+  return exports;
+}
+const types = load("../features/perabel/shared/types.ts");
+const stub = () => null;
+const room = { id: "room", roomCode: "ABC123", name: "대국", gameType: "gomoku", status: "playing", hostId: "a", players: ["a", "b"], spectatorIds: ["watcher"], maxPlayer: 4 };
+function all(node, predicate) {
+  if (!node || typeof node !== "object") return [];
+  return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))];
+}
+const lobby = load("../features/perabel/lobby/lobby-room-list.tsx", {
+  "react/jsx-runtime": jsx, "next/link": { default: "room-link" },
+  "lucide-react": new Proxy({}, { get: () => stub }), "motion/react": { AnimatePresence: "presence", motion: { li: "li" }, useReducedMotion: () => true },
+});
+test("ongoing games expose a spectator entry link while full rooms remain closed", () => {
+  const render = value => lobby.LobbyRoomList({ rooms: [lobby.getLobbyRoom(value)], canEnter: true });
+  const link = all(render(room), node => node.props?.href)[0];
+  assert.equal(link.props.href, "/rooms/ABC123");
+  assert.equal(link.props["aria-label"], "대국 · 관전하기");
+  assert.equal(all(render({ ...room, maxPlayer: 3 }), node => node.props?.href).length, 0);
+});
+test("room profiles validate membership, names and safe image data", () => {
+  const photo = "data:image/png;base64,iVBORw0KGgo=";
+  const value = { ...room, memberProfiles: { watcher: { name: "관전자", photo } } };
+  assert.equal(types.isGameRoom(value), true);
+  assert.equal(types.memberName(value, "watcher"), "관전자");
+  assert.equal(types.isGameRoom({ ...room, memberProfiles: { outsider: { name: "외부인", photo } } }), false);
+  for (const bad of ["javascript:alert(1)", "https://example.com/a.png", "data:image/svg+xml;base64,PHN2Zz4="]) {
+    assert.equal(types.isMemberProfile({ name: "관전자", photo: bad }), false);
+  }
+  assert.equal(types.isMemberProfile({ name: "a\nb", photo: "" }), false);
+});
+test("the spectator list uses the configured name and photo, including one's own identity", () => {
+  const value = { ...room, memberProfiles: { watcher: { name: "구경하는 고양이", photo: "data:image/png;base64,iVBORw0KGgo=" } } };
+  const spectators = load("../features/perabel/shared/game-spectators.tsx", {
+    react: { useState: () => [true, stub] }, "react/jsx-runtime": jsx,
+    "lucide-react": { Eye: stub, Crown: stub }, "./types": types,
+    "./room-provider": { useGameClient: () => ({ viewerId: "watcher" }) },
+    "./game-dialog": { GameDialog: "dialog" }, "../room/room-profile": { RoomAvatar: "avatar" }, "./game-spectators.css": {},
+  });
+  const tree = spectators.GameSpectators({ room: value });
+  const avatar = all(tree, node => node.type === "avatar")[0];
+  assert.equal(avatar.props.person.photo, value.memberProfiles.watcher.photo);
+  assert.equal(all(tree, node => node.type === "strong")[0].props.children, "구경하는 고양이");
+  assert.equal(all(tree, node => node.type === "dialog")[0].props.className, "game-spectators-dialog");
+});
