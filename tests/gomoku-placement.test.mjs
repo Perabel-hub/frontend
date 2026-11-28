@@ -5,7 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
-  const states = [], moves = [];
+  const states = [], moves = [], commands = [];
   let cursor = 0,
     game = {
       id: "game",
@@ -57,6 +57,9 @@ function harness(touch = true) {
           gomokuMove: async (...args) => {
             moves.push(args);
           },
+          gomokuUndo: async (...args) => { commands.push(["undo", ...args]); },
+          stopGame: async () => { commands.push(["stop"]); },
+          returnToRoom: async () => { commands.push(["return"]); },
         },
       }),
     },
@@ -70,6 +73,7 @@ function harness(touch = true) {
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
+    "@/features/perabel/games/gomoku/gomoku-controls.css": {},
   };
   function loadModule(filename) {
     const exports = {};
@@ -108,6 +112,7 @@ function harness(touch = true) {
   render();
   return {
     moves,
+    commands,
     render,
     gameNode: (predicate) => all(parent, predicate)[0],
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
@@ -284,6 +289,46 @@ test("the takeback action explicitly says it sends a request", () => {
   h.render({ allowUndo: true });
   const action = h.gameNode(node => node.props?.className === "gm-undo");
   assert.equal(action.props.children[1].props.children, "무르기 요청");
+});
+
+test("disabled takebacks remain visible and only enabled takebacks can submit a request", async () => {
+  const h = harness(false);
+  const action = () => h.gameNode(node => node.props?.className === "gm-undo");
+  h.render({ allowUndo: false, moves: [{ x: 0, y: 0, stone: 1 }] });
+  assert.equal(action().props.disabled, true);
+  action().props.onClick();
+  assert.equal(h.commands.length, 0);
+  h.render({ allowUndo: true });
+  assert.equal(action().props.disabled, false);
+  action().props.onClick(); await Promise.resolve();
+  assert.deepEqual(h.commands, [["undo", "game", 1, "request"]]);
+  h.render({}, { connection: { viewerId: "watcher" } });
+  assert.equal(action().props.disabled, true);
+});
+
+test("return stays visible for guests but only the host can stop an active game", async () => {
+  const h = harness(false);
+  const action = () => h.gameNode(node => node.props?.className === "gm-return-button");
+  h.render({}, { connection: { viewerId: "b" } });
+  assert.equal(action().props.disabled, true);
+  action().props.onClick(); h.render();
+  assert.equal(h.gameNode(node => node.props?.title === "대국을 중단할까요?"), undefined);
+  h.render({}, { connection: { viewerId: "a" } });
+  assert.equal(action().props.disabled, false);
+  action().props.onClick(); h.render();
+  assert.ok(h.gameNode(node => node.props?.title === "대국을 중단할까요?"));
+  await h.gameNode(node => node.type === "button" && node.props?.children === "대기방으로").props.onClick();
+  assert.deepEqual(h.commands, [["stop"]]);
+});
+
+test("finished games allow guests to return and the game menu has no leave-room action", async () => {
+  const h = harness(false);
+  assert.equal(h.gameNode(node => node.props?.["aria-label"] === "방 나가기"), undefined);
+  h.render({ phase: "finished" }, { connection: { viewerId: "b" } });
+  const action = h.gameNode(node => node.props?.className === "gm-return-button");
+  assert.equal(action.props.disabled, false);
+  action.props.onClick(); await Promise.resolve();
+  assert.deepEqual(h.commands, [["return"]]);
 });
 
 test("desktop actions stay inside the left player panel", () => {
