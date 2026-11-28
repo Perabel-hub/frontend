@@ -164,9 +164,9 @@ export const GomokuBoard = memo(function GomokuBoard({
                 )}
               </svg>
               {game.board.map((stone, index) => {
-                const x = index % size,
-                  y = Math.floor(index / size),
-                  move = moveNumbers[index];
+                const x = index % size;
+                const y = Math.floor(index / size);
+                const move = moveNumbers[index];
                 return (
                   <button
                     type="button"

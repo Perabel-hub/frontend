@@ -19,7 +19,10 @@
   color-scheme: dark;
   color: var(--wood-ink);
   background-color: #28160e;
-  background-image: radial-gradient(ellipse at 77% 0%, #ffb95338, transparent 53%), linear-gradient(90deg, #120b08a6, #26130e38 48%, #1009079c), url("/textures/gomoku-walnut.webp");
+  background-image:
+    radial-gradient(ellipse at 77% 0%, #ffb95338, transparent 53%),
+    linear-gradient(90deg, #120b08a6, #26130e38 48%, #1009079c),
+    url("/textures/gomoku-walnut.webp");
   background-size: auto, auto, cover;
   background-repeat: no-repeat;
   background-position: center;
@@ -119,7 +122,10 @@
   isolation: isolate;
   border-color: #f9d295;
   background-color: #da9b50;
-  background-image: radial-gradient(ellipse at 22% 0%, #fff4d55c, transparent 65%), linear-gradient(115deg, #fff1bf24, transparent 35%, #a15b141f), url("/textures/gomoku-kaya.webp");
+  background-image:
+    radial-gradient(ellipse at 22% 0%, #fff4d55c, transparent 65%),
+    linear-gradient(115deg, #fff1bf24, transparent 35%, #a15b141f),
+    url("/textures/gomoku-kaya.webp");
   background-size: cover;
   box-shadow:
     inset 0 3px 2px #fff1cbd9,
@@ -157,7 +163,9 @@
   border: 1px solid #6f3515;
   border-top: 2px solid #f3c17a;
   border-radius: 0 0 15px 15px;
-  background-image: linear-gradient(180deg, #b76f32aa, #683512cc 72%, #3f200ff2), url("/textures/gomoku-walnut.webp");
+  background-image:
+    linear-gradient(180deg, #b76f32aa, #683512cc 72%, #3f200ff2),
+    url("/textures/gomoku-walnut.webp");
   background-size:
     auto,
     600px 180px;
@@ -196,7 +204,14 @@
 }
 .gm-room-page .gm-stone[data-stone="1"],
 .gm-room-page .gm-player-stone[data-stone="1"] {
-  background: radial-gradient(ellipse at 32% 22%, #80827b 0%, #383b37 19%, #151713 45%, #050604 76%, #181a14 100%);
+  background: radial-gradient(
+    ellipse at 32% 22%,
+    #80827b 0%,
+    #383b37 19%,
+    #151713 45%,
+    #050604 76%,
+    #181a14 100%
+  );
   box-shadow:
     inset 0 1px 2px #e8e3cc44,
     inset -2px -3px 5px #0009,
@@ -205,7 +220,13 @@
 }
 .gm-room-page .gm-stone[data-stone="2"],
 .gm-room-page .gm-player-stone[data-stone="2"] {
-  background: radial-gradient(ellipse at 32% 22%, #fffefa 0%, #f8f3e7 35%, #e4dece 65%, #b4ac9a 100%);
+  background: radial-gradient(
+    ellipse at 32% 22%,
+    #fffefa 0%,
+    #f8f3e7 35%,
+    #e4dece 65%,
+    #b4ac9a 100%
+  );
   box-shadow:
     inset 0 1px 2px #fff,
     inset -2px -3px 4px #8e82694d,
@@ -373,7 +394,13 @@
   border: 1px solid #9b643d;
   border-radius: 24px;
   background:
-    radial-gradient(ellipse at 20% 0%, #79503955, transparent 80%), repeating-radial-gradient(ellipse at 0 0, #a8754620 0 0.6px, #160d0a00 1px 3px), linear-gradient(120deg, #3a241c, #20120e);
+    radial-gradient(ellipse at 20% 0%, #79503955, transparent 80%),
+    repeating-radial-gradient(
+      ellipse at 0 0,
+      #a8754620 0 0.6px,
+      #160d0a00 1px 3px
+    ),
+    linear-gradient(120deg, #3a241c, #20120e);
   background-size:
     auto,
     7px 5px,
