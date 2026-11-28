@@ -175,21 +175,11 @@
   box-shadow: 1px 3px 4px #4738263b;
 }
 .gm-stone[data-stone="1"] {
-  background: radial-gradient(
-    circle at 32% 24%,
-    #58616e,
-    #252b35 48%,
-    #151a22 90%
-  );
+  background: radial-gradient(circle at 32% 24%, #58616e, #252b35 48%, #151a22 90%);
   color: #fff;
 }
 .gm-stone[data-stone="2"] {
-  background: radial-gradient(
-    circle at 32% 24%,
-    #fff,
-    #f9fafb 45%,
-    #dce1e8 95%
-  );
+  background: radial-gradient(circle at 32% 24%, #fff, #f9fafb 45%, #dce1e8 95%);
   color: #202735;
   box-shadow:
     1px 3px 4px #47382629,
@@ -225,9 +215,7 @@
 .gm-board[data-next-stone="2"] .gm-preview {
   background: #fff9;
 }
-.gm-board[data-can-play="true"]
-  .gm-cell:is(:hover, :focus-visible)
-  .gm-preview {
+.gm-board[data-can-play="true"] .gm-cell:is(:hover, :focus-visible) .gm-preview {
   opacity: 1;
 }
 .gm-columns {
@@ -408,8 +396,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: max(18px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom));
+  padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom));
   min-height: 100svh;
   --gm-reserve: 185px;
 }
@@ -545,8 +532,7 @@
     grid-template-columns: minmax(150px, 190px) minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 10px;
-    padding: 12px max(12px, env(safe-area-inset-right)) 12px
-      max(12px, env(safe-area-inset-left));
+    padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
     align-items: center;
   }
   .gm-header {
@@ -1135,22 +1121,13 @@
   --gm-board-size: min(920px, max(280px, calc(100svh - 200px)));
   --gm-panel-gap: 12px;
   --gm-outer-padding: clamp(24px, 3vw, 56px);
-  grid-template-columns: var(--gm-wing-width) minmax(0, 1fr) var(
-      --gm-wing-width
-    );
+  grid-template-columns: var(--gm-wing-width) minmax(0, 1fr) var(--gm-wing-width);
   grid-template-areas: "controls board chat";
   grid-template-rows: auto;
   align-items: stretch;
   align-content: start;
   gap: var(--gm-panel-gap);
-  width: min(
-    1840px,
-    100%,
-    calc(
-      var(--gm-wing-width) * 2 + var(--gm-board-size) + var(--gm-panel-gap) *
-        2 + var(--gm-outer-padding) * 2 + 32px
-    )
-  );
+  width: min(1840px, 100%, calc(var(--gm-wing-width) * 2 + var(--gm-board-size) + var(--gm-panel-gap) * 2 + var(--gm-outer-padding) * 2 + 32px));
   min-height: calc(100svh - 64px);
   margin: 0 auto;
   padding: 28px var(--gm-outer-padding) 36px;

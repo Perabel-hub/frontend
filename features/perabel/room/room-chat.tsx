@@ -9,6 +9,7 @@ import { RoomAvatar, RoomIdentity } from "./room-profile";
 
 export function RoomChat({ room }: { room: GameRoom }) {
   const { client, viewerId, status } = useGameClient();
+  const chatLabel = room.status === "playing" ? "대국 채팅" : "대기방 채팅";
   const { profile } = useContext(RoomIdentity);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -20,7 +21,7 @@ export function RoomChat({ room }: { room: GameRoom }) {
       log.current.scrollTop = log.current.scrollHeight;
   }, [room.chat]);
   return (
-    <section className="room-chat" aria-label="대기방 채팅">
+    <section className="room-chat" aria-label={chatLabel}>
       <header>
         <MessageCircle size={18} />
         <h2>채팅</h2>
@@ -91,7 +92,9 @@ export function RoomChat({ room }: { room: GameRoom }) {
         }}
       >
         <input
-          aria-label="대기방 메시지"
+          aria-label={
+            room.status === "playing" ? "대국 메시지" : "대기방 메시지"
+          }
           placeholder="메시지를 입력하세요..."
           value={text}
           maxLength={200}

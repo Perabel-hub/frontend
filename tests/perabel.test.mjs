@@ -419,3 +419,18 @@ test("profile commands identify only the current member and snapshots publish au
   assert.equal(h.client.getSnapshot().room.memberProfiles.host.name, "대국자");
   h.client.stop(); await tick();
 });
+
+test("gomoku players send chat during a match and receive the room broadcast", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room({ status: "playing", gameType: "gomoku", players: ["host", "guest"], gomoku: gomoku() }) }));
+  await h.client.join("ABC123");
+  h.replies.set("room:chat", payload => {
+    h.push("room:chat", { roomCode: "ABC123", message: { id: "live-chat", playerId: "host", text: payload.text, sentAt: Date.now() } });
+    return { success: true };
+  });
+  await h.client.sendChat("좋은 대국이에요");
+  assert.equal(h.calls.at(-1).name, "room:chat");
+  assert.equal(h.client.getSnapshot().room.chat[0].text, "좋은 대국이에요");
+  assert.equal(h.client.getSnapshot().room.gomoku.turnId, "host");
+  h.client.stop(); await tick();
+});
