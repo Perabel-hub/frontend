@@ -70,7 +70,8 @@ export function GameConnection({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  if (status !== "connected" || (destination && pathname !== destination)) {
+  const reconnectingGomoku = room?.status === "playing" && room.gomoku?.phase === "playing" && destination === pathname;
+  if ((status !== "connected" && !reconnectingGomoku) || (destination && pathname !== destination)) {
     return (
       <main className="pb-page">
         <div className="pb-panel pb-empty" role="status">

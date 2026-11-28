@@ -8,11 +8,13 @@ export function GameDialog({
   onClose,
   children,
   className = "",
+  dismissible = true,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
@@ -26,12 +28,13 @@ export function GameDialog({
       ref={ref}
       className={`game-dialog ${className}`}
       aria-label={title}
+      role={dismissible ? "dialog" : "alertdialog"}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (dismissible && e.target === e.currentTarget) onClose();
       }}
     >
       <motion.div
@@ -39,11 +42,11 @@ export function GameDialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 330, damping: 26 }}
       >
-        <div className="game-dialog-heading">
+        <div className="game-dialog-heading" data-dismissible={dismissible}>
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="닫기" onClick={onClose}>
+          {dismissible && <button className="icon-button" aria-label="닫기" onClick={onClose}>
             <X size={18} />
-          </button>
+          </button>}
         </div>
         {children}
       </motion.div>

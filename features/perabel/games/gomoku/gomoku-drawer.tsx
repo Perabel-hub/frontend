@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useDragControls, useReducedMotion } from "motion/react";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 
 export function GomokuDrawer({
   title,
@@ -61,30 +61,31 @@ export function GomokuDrawer({
     >
       <motion.div
         className="gm-drawer-surface"
-        initial={reduced ? false : { x: "-100%" }}
-        animate={{ x: closing ? "-100%" : 0 }}
+        initial={reduced ? false : { x: "100%" }}
+        animate={{ x: closing ? "100%" : 0 }}
         transition={{ duration: reduced ? 0 : 0.24, ease: "easeOut" }}
         onAnimationComplete={() => { if (closing) onClose(); }}
         drag="x"
         dragControls={drag}
         dragListener={false}
         dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={{ left: 0.65, right: 0 }}
+        dragElastic={{ left: 0, right: 0.65 }}
         dragSnapToOrigin
         onDragEnd={(_, info) => {
-          if (info.offset.x < -70 || (info.offset.x < -20 && info.velocity.x < -450)) dismiss();
+          if (Math.abs(info.offset.x) <= Math.abs(info.offset.y)) return;
+          if (info.offset.x > 70 || (info.offset.x > 20 && info.velocity.x > 450)) dismiss();
         }}
       >
-        {showHeading ? <header className="gm-drawer-heading">
-          <div className="gm-drawer-drag">
-            <ChevronLeft size={18} aria-hidden="true" />
+        <header className="gm-drawer-heading" data-compact={!showHeading}>
+          {showHeading ? <div className="gm-drawer-drag">
+            <ChevronRight size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>화면 어디서든 왼쪽으로 밀어 닫기</span>
+              <span>화면 어디서든 오른쪽으로 밀어 닫기</span>
             </div>
-          </div>
+          </div> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
           <button type="button" aria-label={`${title} 닫기`} onClick={dismiss}><X size={20} /></button>
-        </header> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
+        </header>
         <div className="gm-drawer-body">{children}</div>
       </motion.div>
     </dialog>

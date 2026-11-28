@@ -24,7 +24,7 @@ function harness(reduced = false) {
     },
     "react/jsx-runtime": jsx,
     "motion/react": { motion: { div: "div" }, useReducedMotion: () => reduced, useDragControls: () => ({ start: event => dragStarts.push(event) }) },
-    "lucide-react": { ChevronLeft: stub, X: stub },
+    "lucide-react": { ChevronRight: stub, X: stub },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-drawer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
@@ -37,23 +37,23 @@ function harness(reduced = false) {
   return { render, dragStarts, closed: () => closed };
 }
 
-test("a left swipe dismisses after its exit animation, while short and right swipes remain open", () => {
-  for (const offset of [25, -30, -100]) {
+test("a right swipe dismisses after its exit animation, while short and left swipes remain open", () => {
+  for (const offset of [-25, 30, 100]) {
     const h = harness();
-    h.render().surface.props.onDragEnd(null, { offset: { x: offset }, velocity: { x: 0 } });
+    h.render().surface.props.onDragEnd(null, { offset: { x: offset, y: 0 }, velocity: { x: 0 } });
     const { surface } = h.render();
-    assert.equal(surface.props.animate.x, offset < -70 ? "-100%" : 0);
+    assert.equal(surface.props.animate.x, offset > 70 ? "100%" : 0);
     assert.equal(h.closed(), 0);
     surface.props.onAnimationComplete();
-    assert.equal(h.closed(), offset < -70 ? 1 : 0);
+    assert.equal(h.closed(), offset > 70 ? 1 : 0);
   }
 });
 
 test("a deliberate quick flick dismisses but a tap does not", () => {
-  for (const offset of [-5, -25]) {
+  for (const offset of [5, 25]) {
     const h = harness(true);
-    h.render().surface.props.onDragEnd(null, { offset: { x: offset }, velocity: { x: -600 } });
-    assert.equal(h.closed(), offset < -20 ? 1 : 0);
+    h.render().surface.props.onDragEnd(null, { offset: { x: offset, y: 0 }, velocity: { x: 600 } });
+    assert.equal(h.closed(), offset > 20 ? 1 : 0);
   }
 });
 
@@ -87,10 +87,19 @@ test("swipes can start from the menu body or full-screen backdrop without using 
   assert.equal(h.dragStarts.length, 2);
 });
 
-test("the menu hides its visible heading and close button while retaining an accessible name", () => {
+test("the menu keeps a close button and accessible name without a visible title or swipe hint", () => {
   const { dialog, surface } = harness().render({ showHeading: false });
-  const heading = surface.props.children[0];
+  const header = surface.props.children[0];
+  const heading = header.props.children[0];
   assert.equal(heading.type, "h2");
   assert.equal(heading.props.className, "sr-only");
   assert.equal(heading.props.id, dialog.props["aria-labelledby"]);
+  assert.equal(header.props.children[1].type, "button");
+  assert.equal(header.props.children[1].props["aria-label"], "menu 닫기");
+});
+
+test("vertical scrolling does not dismiss the right drawer", () => {
+  const h = harness(true);
+  h.render().surface.props.onDragEnd(null, { offset: { x: 90, y: 180 }, velocity: { x: 600 } });
+  assert.equal(h.closed(), 0);
 });

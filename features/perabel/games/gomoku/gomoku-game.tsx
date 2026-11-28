@@ -7,6 +7,7 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
+import { useRoomChatUnread } from "@/features/perabel/room/use-room-chat-unread";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { memberName } from "@/features/perabel/shared/types";
@@ -26,6 +27,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
   const size = game.size ?? 15;
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
   const [drawer, setDrawer] = useState<"menu" | "chat" | null>(null);
+  const unreadChat = useRoomChatUnread(client, drawer === "chat");
   const [numbers, setNumbers] = useState(false);
   const confirmPlacement = useTouchDevice();
   const [panel, setPanel] = useState<"history" | "return" | "leave" | "resign" | null>(null);
@@ -34,8 +36,9 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
   const finished = game.phase === "finished";
   const deadline = Math.min(...Object.values(room.disconnected ?? {}));
   const paused = Number.isFinite(deadline);
+  const connectionBlocked = !finished && (paused || status !== "connected");
   const turnSeconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
-  const clockRunning = !finished && (paused || (turnSeconds > 0 && !!game.endsAt));
+  const clockRunning = !finished && (paused || (status === "connected" && turnSeconds > 0 && !!game.endsAt));
   useEffect(() => {
     if (!clockRunning) return;
     const timer = setInterval(() => setNow(Date.now()), 250);
@@ -140,20 +143,18 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
       <motion.section className="gm-game" data-my-turn={myTurn && status === "connected"} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
-        <nav className="gm-mobile-toolbar" aria-label="오목 도구">
+        <header className="gm-mobile-header">
+          <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
+          <nav className="gm-mobile-toolbar" aria-label="오목 도구">
           <button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={drawer === "menu"} aria-controls={drawer === "menu" ? "gm-menu-drawer" : undefined} onClick={() => setDrawer(drawer === "menu" ? null : "menu")}>
             <Menu size={19} /><span>더보기</span>
           </button>
-          <button type="button" aria-label="채팅" aria-haspopup="dialog" aria-expanded={drawer === "chat"} aria-controls={drawer === "chat" ? "gm-chat-drawer" : undefined} onClick={() => setDrawer(drawer === "chat" ? null : "chat")}>
+          <button type="button" aria-label="채팅" aria-describedby={unreadChat > 0 ? "gm-chat-unread" : undefined} aria-haspopup="dialog" aria-expanded={drawer === "chat"} aria-controls={drawer === "chat" ? "gm-chat-drawer" : undefined} onClick={() => setDrawer(drawer === "chat" ? null : "chat")}>
             <MessageCircle size={19} /><span>채팅</span>
+            {unreadChat > 0 && <span id="gm-chat-unread" className="gm-chat-badge" role="status" aria-label={`안 읽은 채팅 ${unreadChat}개`}>{unreadChat}</span>}
           </button>
-        </nav>
-        {(paused || status !== "connected") && (
-          <div className="gm-connection-message" role="status">
-            <Unplug size={15} />
-            {status !== "connected" ? "재연결 중" : `재접속 대기 · ${Math.min(60, Math.max(0, Math.ceil((deadline - now) / 1000)))}초`}
-          </div>
-        )}
+          </nav>
+        </header>
         <aside className="gm-controls" aria-label="대국 정보와 메뉴">
           <header className="gm-controls-heading">
             <h2>{room.name}</h2>
@@ -259,6 +260,14 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             {drawer === "menu" ? (
               <div className="gm-drawer-menu">
                 <div className="gm-drawer-room"><strong>{room.name}</strong></div>
+                <ul className="gm-drawer-players" aria-label="대국 플레이어">
+                  {game.players.map((id, index) => (
+                    <li key={id} data-player-id={id}>
+                      <RoomAvatar id={id} number={index + 1} />
+                      <strong title={name(id)}>{name(id)}</strong>
+                    </li>
+                  ))}
+                </ul>
                 {actions}
                 {sequenceToggle}
               </div>
@@ -402,6 +411,22 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                 </button>
               </div>
             </div>
+          </GameDialog>
+        )}
+        {connectionBlocked && (
+          <GameDialog title="재접속 대기" className="gm-reconnect-dialog" dismissible={false} onClose={() => {}}>
+            <div className="gm-reconnect-icon"><Unplug size={28} aria-hidden="true" /></div>
+            <p className="gm-reconnect-description">
+              {status !== "connected"
+                ? status === "closed" ? "연결이 끊어졌어요. 다시 연결해 주세요." : "서버에 다시 연결하고 있어요."
+                : `${game.players.filter((id) => room.disconnected?.[id]).map(name).join(", ") || "참가자"}님의 재접속을 기다리고 있어요.`}
+            </p>
+            <p>게임이 일시 정지되었습니다. 연결이 복구되면 자동으로 이어집니다.</p>
+            {paused && <div className="gm-reconnect-countdown" role="timer" aria-label="재접속 남은 시간">
+              <Clock3 size={18} aria-hidden="true" />
+              <strong>{Math.min(60, Math.max(0, Math.ceil((deadline - now) / 1000)))}</strong><span>초</span>
+            </div>}
+            {status === "closed" && <div className="dialog-actions"><button className="primary-button" onClick={client.reconnect}>다시 연결</button></div>}
           </GameDialog>
         )}
       </motion.section>

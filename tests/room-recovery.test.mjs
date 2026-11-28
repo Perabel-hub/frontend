@@ -51,3 +51,12 @@ test("expired memberships and explicit exits keep the room finder accessible", (
   h.render({ status: "reconnecting", room, viewerId: "me" });
   assert.deepEqual(h.redirects, []);
 });
+
+test("an interrupted gomoku connection preserves the board so its reconnect modal can block it", () => {
+  const h = harness();
+  const state = { status: "reconnecting", viewerId: "me", room: { ...room, status: "playing", gomoku: { phase: "playing" } } };
+  assert.equal(h.render(state, "/rooms/ABC123/game"), "page content");
+  assert.deepEqual(h.redirects, []);
+  assert.notEqual(h.render(state, "/"), "page content");
+  assert.notEqual(h.render({ ...state, room: { ...state.room, gomoku: null } }, "/rooms/ABC123/game"), "page content");
+});

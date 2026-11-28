@@ -7,7 +7,7 @@ import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
   const states = [],
     moves = [], effects = [];
-  let resizeActions, observerDisconnected = false;
+  let resizeActions, observerDisconnected = false, unread = 0;
   let cursor = 0,
     game = {
       id: "game",
@@ -65,6 +65,7 @@ function harness(touch = true) {
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
+    "@/features/perabel/room/use-room-chat-unread": { useRoomChatUnread: () => unread },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
     "@/features/perabel/games/gomoku/gomoku-drawer": { GomokuDrawer: stub },
@@ -107,6 +108,7 @@ function harness(touch = true) {
     game = { ...game, ...change };
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
+    if (options.unread !== undefined) unread = options.unread;
     cursor = 0;
     effects.length = 0;
     parent = exports.GomokuGame({ room, game });
@@ -319,4 +321,35 @@ test("desktop actions switch between one and two columns as the available panel 
   assert.equal(element.dataset.columns, "1");
   cleanup();
   assert.equal(h.observerDisconnected(), true);
+});
+
+test("the mobile header shows the room title and unread badge, and the menu reserves both player profiles", () => {
+  const h = harness();
+  h.render({}, { room: { name: "우리 오목방", memberProfiles: { b: { name: "상대방", photo: "" } } }, unread: 7 });
+  assert.equal(h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children, "우리 오목방");
+  assert.equal(h.gameNode(node => node.props?.className === "gm-chat-badge").props.children, 7);
+  h.gameNode(node => node.props?.["aria-label"] === "더보기").props.onClick();
+  h.render();
+  const profiles = h.gameNode(node => node.props?.className === "gm-drawer-players").props.children;
+  assert.deepEqual(profiles.map(node => node.props["data-player-id"]), ["a", "b"]);
+  assert.deepEqual(profiles.map(node => node.props.children[1].props.children), ["나", "상대방"]);
+  h.render({}, { unread: 0 });
+  assert.equal(h.gameNode(node => node.props?.className === "gm-chat-badge"), undefined);
+});
+
+test("reconnection blocks play with a modal until the server resumes or finishes the game", () => {
+  const h = harness(false);
+  const popup = () => h.gameNode(node => node.props?.className === "gm-reconnect-dialog");
+  h.render({}, { room: { disconnected: { b: Date.now() + 30000 } } });
+  assert.equal(popup().props.title, "재접속 대기");
+  assert.equal(popup().props.dismissible, false);
+  assert.equal(h.cell(0).props["aria-disabled"], true);
+  h.cell(0).props.onClick();
+  assert.equal(h.moves.length, 0);
+  h.render({}, { room: { disconnected: {} } });
+  assert.equal(popup(), undefined);
+  h.render({}, { connection: { status: "reconnecting" } });
+  assert.equal(popup().props.dismissible, false);
+  h.render({ phase: "finished" });
+  assert.equal(popup(), undefined);
 });
