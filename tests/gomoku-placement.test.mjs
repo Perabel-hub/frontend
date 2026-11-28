@@ -66,6 +66,8 @@ function harness(touch = true) {
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
+    "@/features/perabel/games/gomoku/gomoku-drawer": { GomokuDrawer: stub },
+    "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
   };
@@ -89,7 +91,7 @@ function harness(touch = true) {
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
   const exports = loadModule("gomoku-game.tsx");
-  let tree;
+  let tree, parent;
   function all(node, predicate) {
     if (!node || typeof node !== "object") return [];
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap((child) => all(child, predicate))];
@@ -99,7 +101,7 @@ function harness(touch = true) {
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
     cursor = 0;
-    const parent = exports.GomokuGame({ room, game });
+    parent = exports.GomokuGame({ room, game });
     const board = all(parent, (node) => node.type === GomokuBoard)[0];
     tree = GomokuBoard(board.props);
   }
@@ -107,6 +109,7 @@ function harness(touch = true) {
   return {
     moves,
     render,
+    gameNode: (predicate) => all(parent, predicate)[0],
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
     button: (name) => all(tree, (node) => node.props?.className === name)[0],
     board: () => all(tree, (node) => node.props?.className === "gm-board")[0],
@@ -218,17 +221,28 @@ test("move labels and winning stones follow the current history after a takeback
   assert.equal(h.cell(0).props.children.props["data-winning"], false);
 });
 
-test("keyboard navigation stays within the board and preserves one tab stop", () => {
-  const h = harness(false);
-  let prevented = false;
-  h.cell(0).props.onKeyDown({ key: "ArrowLeft", preventDefault() { prevented = true; } });
+test("keyboard-generated clicks do not select or place stones", () => {
+  for (const touch of [false, true]) {
+    const h = harness(touch);
+    assert.equal(h.cell(0).props.onKeyDown, undefined);
+    assert.equal(h.cell(0).props.tabIndex, -1);
+    h.cell(0).props.onClick({ detail: 0 });
+    h.render();
+    assert.equal(h.moves.length, 0);
+    assert.equal(h.cell(0).props["aria-pressed"], false);
+    if (touch) assert.equal(h.button("gm-place-button").props.disabled, true);
+  }
+});
+
+test("keyboard activation cannot confirm a touch selection", async () => {
+  const h = harness();
+  h.cell(0).props.onClick({ detail: 1 });
   h.render();
-  assert.equal(prevented, true);
-  assert.equal(h.cell(0).props.tabIndex, 0);
-  h.cell(0).props.onKeyDown({ key: "End", preventDefault() {} });
-  h.render();
-  assert.equal(h.cell(0).props.tabIndex, -1);
-  assert.equal(h.cell(14).props.tabIndex, 0);
+  assert.equal(h.button("gm-place-button").props.disabled, false);
+  await h.button("gm-place-button").props.onClick({ detail: 0 });
+  assert.equal(h.moves.length, 0);
+  await h.button("gm-place-button").props.onClick({ detail: 1 });
+  assert.equal(h.moves.length, 1);
 });
 
 test("canceling a touch gesture clears the preview without sending a move", () => {
@@ -239,4 +253,21 @@ test("canceling a touch gesture clears the preview without sending a move", () =
   h.render();
   assert.equal(h.cell(0).props["aria-pressed"], false);
   assert.equal(h.moves.length, 0);
+});
+
+
+test("mobile menu and chat open separately and close through their drawer", () => {
+  const h = harness();
+  const trigger = label => h.gameNode(node => node.type === "button" && node.props["aria-label"] === label);
+  const drawer = () => h.gameNode(node => node.props?.id === "gm-menu-drawer" || node.props?.id === "gm-chat-drawer");
+  assert.equal(drawer(), undefined);
+  trigger("더보기").props.onClick(); h.render();
+  assert.equal(drawer().props.id, "gm-menu-drawer");
+  assert.equal(trigger("더보기").props["aria-expanded"], true);
+  trigger("채팅").props.onClick(); h.render();
+  assert.equal(drawer().props.id, "gm-chat-drawer");
+  assert.equal(trigger("더보기").props["aria-expanded"], false);
+  drawer().props.onClose(); h.render();
+  assert.equal(drawer(), undefined);
+  assert.equal(trigger("채팅").props["aria-expanded"], false);
 });

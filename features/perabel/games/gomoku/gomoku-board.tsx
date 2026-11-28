@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
@@ -30,8 +30,6 @@ export const GomokuBoard = memo(function GomokuBoard({
     gameId: string;
     moveNumber: number;
   } | null>(null);
-  const [focus, setFocus] = useState(Math.floor((size * size) / 2));
-  const board = useRef<HTMLDivElement>(null);
   const activePointer = useRef<number | null>(null);
   const handledPointer = useRef(false);
   const selected = confirmPlacement && candidate && candidate.gameId === game.id && candidate.moveNumber === game.moves.length && canPlay && !game.board[candidate.index] ? candidate.index : null;
@@ -59,23 +57,6 @@ export const GomokuBoard = memo(function GomokuBoard({
     const index = y * size + x;
     setCandidate(game.board[index] ? null : { index, gameId: game.id, moveNumber: game.moves.length });
   }
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const x = index % size,
-      y = Math.floor(index / size);
-    const offsets: Record<string, number> = {
-      ArrowLeft: y * size + Math.max(0, x - 1),
-      ArrowRight: y * size + Math.min(size - 1, x + 1),
-      ArrowUp: Math.max(0, y - 1) * size + x,
-      ArrowDown: Math.min(size - 1, y + 1) * size + x,
-      Home: y * size,
-      End: y * size + size - 1,
-    };
-    const next = offsets[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setFocus(next);
-    board.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
-  }
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
@@ -87,13 +68,12 @@ export const GomokuBoard = memo(function GomokuBoard({
               ))}
             </div>
             <div
-              ref={board}
               className="gm-board"
               style={{
                 gridTemplateColumns: `repeat(${size},minmax(0,1fr))`,
               }}
               role="group"
-              aria-label={`${size}×${size} 오목판. 방향키로 이동하고 Enter 또는 Space로 ${confirmPlacement ? "자리 선택 후 착수 버튼으로 확인" : "착수"}`}
+              aria-label={`${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`}
               data-can-play={canPlay}
               data-touch={confirmPlacement}
               onPointerDown={(event) => {
@@ -137,14 +117,13 @@ export const GomokuBoard = memo(function GomokuBoard({
                     type="button"
                     className="gm-cell"
                     key={index}
-                    tabIndex={focus === index ? 0 : -1}
+                    tabIndex={-1}
                     data-selected={selected === index}
                     aria-pressed={selected === index}
                     aria-disabled={!canPlay || !!stone}
                     aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
-                    onFocus={() => setFocus(index)}
-                    onKeyDown={(e) => navigate(e, index)}
                     onClick={(event) => {
+                      if (event?.detail === 0) return;
                       if (confirmPlacement && handledPointer.current && event?.detail !== 0) return;
                       choose(index);
                     }}
@@ -187,9 +166,11 @@ export const GomokuBoard = memo(function GomokuBoard({
       {confirmPlacement && showPlacement && (
         <div className="gm-placement" aria-label="착수 확인">
           <button
+            type="button"
             className="gm-place-button"
             disabled={selected === null}
-            onClick={() => {
+            onClick={(event) => {
+              if (event?.detail === 0) return;
               if (selected === null) return;
               void onMove(selected)
                 .then(() => setCandidate(null))

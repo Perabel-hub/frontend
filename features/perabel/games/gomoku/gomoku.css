@@ -25,7 +25,7 @@
   display: flex;
   gap: 8px;
 }
-.gm-actions button {
+.gm-actions > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -38,7 +38,7 @@
   font-size: 12px;
   cursor: pointer;
 }
-.gm-actions button:hover {
+.gm-actions > button:hover {
   border-color: #9bbcf5;
   color: #2563eb;
 }
@@ -338,10 +338,10 @@
   .gm-actions {
     gap: 5px;
   }
-  .gm-actions button {
+  .gm-actions > button {
     padding: 9px;
   }
-  .gm-actions button span {
+  .gm-actions > button span {
     display: none;
   }
   .gm-player {
@@ -392,7 +392,7 @@
   align-items: center;
   gap: 6px;
 }
-.gm-actions button {
+.gm-actions > button {
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
@@ -451,7 +451,7 @@
   .gm-actions {
     gap: 4px;
   }
-  .gm-actions button {
+  .gm-actions > button {
     padding: 9px;
     min-height: 44px;
   }
@@ -505,10 +505,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 7px;
   }
-  .gm-actions button {
+  .gm-actions > button {
     padding: 8px;
   }
-  .gm-actions button span {
+  .gm-actions > button span {
     display: none;
   }
   .gm-main {
@@ -777,7 +777,7 @@
 .gm-actions .gm-undo span {
   display: inline;
 }
-.gm-actions button:disabled {
+.gm-actions > button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1181,7 +1181,7 @@
   gap: 8px;
   margin: 0;
 }
-.gm-room-page .gm-controls .gm-actions button {
+.gm-room-page .gm-controls .gm-actions > button {
   min-width: 0;
   min-height: 44px;
   width: 100%;
@@ -1190,7 +1190,7 @@
   font-size: 12px;
   justify-content: center;
 }
-.gm-room-page .gm-controls .gm-actions button span {
+.gm-room-page .gm-controls .gm-actions > button span {
   display: inline;
 }
 .gm-room-page .gm-main {
