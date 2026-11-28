@@ -25,7 +25,7 @@ function harness(touch = true) {
   let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
   const dependencies = {
-    "../../shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
+    "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
       useState: (initial) => {
         const i = cursor++;
@@ -51,7 +51,7 @@ function harness(touch = true) {
     "motion/react": { motion: { section: "section", span: "span", small: "small", strong: "strong", div: "div", i: "i" }, useReducedMotion: () => true },
     "lucide-react": new Proxy({}, { get: () => stub }),
     "next/navigation": { useRouter: () => ({}) },
-    "../../shared/room-provider": {
+    "@/features/perabel/shared/room-provider": {
       useGameClient: () => ({
         ...connection,
         client: {
@@ -61,13 +61,13 @@ function harness(touch = true) {
         },
       }),
     },
-    "../../room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
-    "../../shared/use-touch-device": { useTouchDevice: () => touch },
-    "../../room/room-chat": { RoomChat: stub },
-    "../../shared/game-spectators": { GameSpectators: stub },
-    "../../shared/game-dialog": { GameDialog: stub },
-    "./gomoku.css": {},
-    "./gomoku-wood.css": {},
+    "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
+    "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
+    "@/features/perabel/room/room-chat": { RoomChat: stub },
+    "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
+    "@/features/perabel/shared/game-dialog": { GameDialog: stub },
+    "@/features/perabel/games/gomoku/gomoku.css": {},
+    "@/features/perabel/games/gomoku/gomoku-wood.css": {},
   };
   function loadModule(filename) {
     const exports = {};
@@ -85,9 +85,9 @@ function harness(touch = true) {
     );
     return exports;
   }
-  dependencies["./gomoku-format"] = loadModule("gomoku-format.ts");
-  dependencies["./gomoku-board"] = loadModule("gomoku-board.tsx");
-  const { GomokuBoard } = dependencies["./gomoku-board"];
+  dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
+  dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
+  const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
   const exports = loadModule("gomoku-game.tsx");
   let tree;
   function all(node, predicate) {

@@ -1,4 +1,4 @@
-import type { PokerView } from "../../shared/types";
+import type { PokerView } from "@/features/perabel/shared/types";
 
 export type GoldTransfer = { playerId: string; amount: number; kind: "bet" | "payout" };
 

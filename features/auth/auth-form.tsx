@@ -6,9 +6,9 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { CardFan } from "@/features/perabel/shared/card-fan";
 import { Brand } from "@/components/brand";
-import { useAuthSession } from "./use-auth-session";
-import { safeDestination } from "./redirect";
-import "./auth.css";
+import { useAuthSession } from "@/features/auth/use-auth-session";
+import { safeDestination } from "@/features/auth/redirect";
+import "@/features/auth/auth.css";
 
 export function AuthForm() {
   const reduced = useReducedMotion();

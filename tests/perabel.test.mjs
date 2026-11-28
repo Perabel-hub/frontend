@@ -20,7 +20,7 @@ function load(file, globals = {}, dependencies = {}) {
 const types = load("../features/perabel/shared/types.ts");
 const clientModule = load("../features/perabel/shared/room-socket.ts", {
   process: { env: {} },
-}, { "./types": types, "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } } });
+}, { "@/features/perabel/shared/types": types, "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } } });
 const room = (change = {}) => ({
   id: "internal-id", roomCode: "ABC123", name: "함께 즐겨요", hostId: "host", maxPlayer: 4,
   players: ["host"], status: "watting", ...change,

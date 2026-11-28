@@ -1,4 +1,4 @@
-import type { GameRoom } from "./types";
+import type { GameRoom } from "@/features/perabel/shared/types";
 
 // Room membership from the server is the source of truth after reconnecting.
 export function roomDestination(room: GameRoom, viewerId: string) {

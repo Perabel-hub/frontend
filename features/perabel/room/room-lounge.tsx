@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { PerabelHeader } from "../shared/perabel-header";
+import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { motion, useReducedMotion } from "motion/react";
 import {
   Check,
@@ -13,14 +13,14 @@ import {
   Spade,
   LockKeyhole,
 } from "lucide-react";
-import { RoomRoster } from "./room-roster";
-import { RoomChat } from "./room-chat";
-import { RoomOptions } from "./room-options";
-import { RoomIdentity, useRoomProfile } from "./room-profile";
-import { GameDialog } from "../shared/game-dialog";
-import { useGameClient } from "../shared/room-provider";
-import type { GameRoom } from "../shared/types";
-import "./room-lounge.css";
+import { RoomRoster } from "@/features/perabel/room/room-roster";
+import { RoomChat } from "@/features/perabel/room/room-chat";
+import { RoomOptions } from "@/features/perabel/room/room-options";
+import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import type { GameRoom } from "@/features/perabel/shared/types";
+import "@/features/perabel/room/room-lounge.css";
 export function RoomLounge({
   room,
   leave,

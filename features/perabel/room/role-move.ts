@@ -1,4 +1,4 @@
-import { gomokuSeats, roomMembers, type GameRoom } from "../shared/types";
+import { gomokuSeats, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {

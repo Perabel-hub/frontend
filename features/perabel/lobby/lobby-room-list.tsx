@@ -8,7 +8,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { GameRoom, GameType } from "../shared/types";
+import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 
 const gameDetails = {
   gomoku: { label: "오목", icon: Grid3X3, tone: "green", playerLimit: 2 },

@@ -1,8 +1,8 @@
 import { memo, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
-import type { GomokuView } from "../../shared/types";
-import { GOMOKU_COLUMNS, gomokuCoordinate } from "./gomoku-format";
+import type { GomokuView } from "@/features/perabel/shared/types";
+import { GOMOKU_COLUMNS, gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
 
 type GomokuBoardProps = {
   game: GomokuView;

@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
-import "./game-dialog.css";
+import "@/features/perabel/shared/game-dialog.css";
 export function GameDialog({
   title,
   onClose,

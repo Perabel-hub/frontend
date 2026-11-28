@@ -29,7 +29,7 @@ function harness({ status = 200 } = {}) {
     fetch: async (url, options) => { requests.push({ url, options }); return Response.json({ accessToken: "memory-only" }, { status }); },
     require: name => {
       if (name === "socket.io-client") return { io: (_url, options) => { config = options; return socket; } };
-      if (name === "./types") return { isRoomList: Array.isArray };
+      if (name === "@/features/perabel/shared/types") return { isRoomList: Array.isArray };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

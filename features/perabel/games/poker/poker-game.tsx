@@ -9,13 +9,13 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { ArrowUpRight, Check, Coins, Spade, Trophy, X } from "lucide-react";
-import { useGameClient } from "../../shared/room-provider";
-import type { ConnectionStatus, GameRoom, PokerView } from "../../shared/types";
-import { GameSpectators } from "../../shared/game-spectators";
-import { GoldMotion } from "./gold-motion";
-import { bettingOptions, tableOpponents } from "./betting";
-import "./poker.css";
-import "./poker-table.css";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import type { ConnectionStatus, GameRoom, PokerView } from "@/features/perabel/shared/types";
+import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { GoldMotion } from "@/features/perabel/games/poker/gold-motion";
+import { bettingOptions, tableOpponents } from "@/features/perabel/games/poker/betting";
+import "@/features/perabel/games/poker/poker.css";
+import "@/features/perabel/games/poker/poker-table.css";
 
 const suits = ["♣", "♦", "♥", "♠"];
 const suitNames = ["클로버", "다이아몬드", "하트", "스페이드"];

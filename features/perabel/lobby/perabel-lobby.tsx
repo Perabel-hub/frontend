@@ -1,18 +1,18 @@
 "use client";
 
-import { RoomOptions } from "../room/room-options";
+import { RoomOptions } from "@/features/perabel/room/room-options";
 import Link from "next/link";
 import { ArrowRight, Plus, RefreshCw, Spade, WifiOff } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import type { GameType } from "../shared/types";
+import type { GameType } from "@/features/perabel/shared/types";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "../shared/room-provider";
-import { PerabelHeader } from "../shared/perabel-header";
-import { CreateRoomForm } from "./create-room-form";
-import { getLobbyRoom, LobbyRoomList } from "./lobby-room-list";
-import "./lobby.css";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
+import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
+import { getLobbyRoom, LobbyRoomList } from "@/features/perabel/lobby/lobby-room-list";
+import "@/features/perabel/lobby/lobby.css";
 
 export function PerabelLobby() {
   const {

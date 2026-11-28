@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { Eye, Crown } from "lucide-react";
-import { RoomAvatar } from "../room/room-profile";
-import { GameDialog } from "./game-dialog";
-import { memberName, roomMembers, type GameRoom } from "./types";
-import { useGameClient } from "./room-provider";
-import "./game-spectators.css";
+import { RoomAvatar } from "@/features/perabel/room/room-profile";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import "@/features/perabel/shared/game-spectators.css";
 
 export function GameSpectators({ room }: { room: GameRoom }) {
   const { viewerId } = useGameClient();

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import "./card-fan.css";
+import "@/features/perabel/shared/card-fan.css";
 
 export function CardFan() {
   const reduced = useReducedMotion();

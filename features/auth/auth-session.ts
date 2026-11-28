@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { Session } from "./types";
+import type { Session } from "@/features/auth/types";
 
 type SessionState = Session & {
   ready: boolean;

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { animate, useReducedMotion } from "motion/react";
-import type { PokerView } from "../../shared/types";
-import { goldTransfers } from "./gold-transfers";
+import type { PokerView } from "@/features/perabel/shared/types";
+import { goldTransfers } from "@/features/perabel/games/poker/gold-transfers";
 
 export function GoldMotion({ game, table }: { game: PokerView; table: RefObject<HTMLElement | null> }) {
   const previous = useRef(game);

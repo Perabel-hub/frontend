@@ -18,7 +18,7 @@ function load(file, dependencies = {}) {
 }
 const types = load("../features/perabel/shared/types.ts");
 const { createGameClient, gameServerUrl } = load("../features/perabel/shared/room-socket.ts", {
-  "./types": types, "socket.io-client": { io },
+  "@/features/perabel/shared/types": types, "socket.io-client": { io },
 });
 const clients = [createGameClient(), createGameClient()];
 function until(client, predicate) {

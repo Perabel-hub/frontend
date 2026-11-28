@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import "./turn-time-slider.css";
+import "@/features/perabel/room/turn-time-slider.css";
 
 const steps = [15, 30, 60, 90, 120, 150, 180, 0];
 function label(seconds: number) {

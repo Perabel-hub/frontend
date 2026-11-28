@@ -42,9 +42,9 @@ test("the spectator list uses the configured name and photo, including one's own
   const value = { ...room, memberProfiles: { watcher: { name: "구경하는 고양이", photo: "data:image/png;base64,iVBORw0KGgo=" } } };
   const spectators = load("../features/perabel/shared/game-spectators.tsx", {
     react: { useState: () => [true, stub] }, "react/jsx-runtime": jsx,
-    "lucide-react": { Eye: stub, Crown: stub }, "./types": types,
-    "./room-provider": { useGameClient: () => ({ viewerId: "watcher" }) },
-    "./game-dialog": { GameDialog: "dialog" }, "../room/room-profile": { RoomAvatar: "avatar" }, "./game-spectators.css": {},
+    "lucide-react": { Eye: stub, Crown: stub }, "@/features/perabel/shared/types": types,
+    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ viewerId: "watcher" }) },
+    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog" }, "@/features/perabel/room/room-profile": { RoomAvatar: "avatar" }, "@/features/perabel/shared/game-spectators.css": {},
   });
   const tree = spectators.GameSpectators({ room: value });
   const avatar = all(tree, node => node.type === "avatar")[0];

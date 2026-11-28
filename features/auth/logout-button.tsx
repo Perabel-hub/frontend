@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, LogOut } from "lucide-react";
-import { useAuthSession } from "./use-auth-session";
+import { useAuthSession } from "@/features/auth/use-auth-session";
 
 export function LogoutButton() {
   const { update } = useAuthSession();

@@ -12,7 +12,7 @@ function load(file, dependencies = {}, globals = {}) {
 }
 const types = load("../features/perabel/shared/types.ts");
 const timers = new Map(); let timerId = 0;
-const { createRoleMoveController, projectRoleMove } = load("../features/perabel/room/role-move.ts", { "../shared/types": types }, {
+const { createRoleMoveController, projectRoleMove } = load("../features/perabel/room/role-move.ts", { "@/features/perabel/shared/types": types }, {
   setTimeout: callback => { timers.set(++timerId, callback); return timerId; }, clearTimeout: id => timers.delete(id),
 });
 const room = (extra = {}) => ({ roomCode: "ABC123", hostId: "a", status: "watting", players: ["a", "b"], spectatorIds: ["c"], ...extra });

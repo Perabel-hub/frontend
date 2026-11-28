@@ -12,7 +12,7 @@ import {
   type MemberProfile,
   type GameType,
   type RoomSettingsInput,
-} from "./types";
+} from "@/features/perabel/shared/types";
 
 export const gameServerUrl =
   process.env.NEXT_PUBLIC_PERABEL_SERVER_URL ||

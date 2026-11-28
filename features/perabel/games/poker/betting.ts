@@ -1,4 +1,4 @@
-import type { PokerView } from "../../shared/types";
+import type { PokerView } from "@/features/perabel/shared/types";
 
 export function bettingOptions(
   game: PokerView,

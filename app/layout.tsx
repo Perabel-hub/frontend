@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SessionProvider } from "@/features/auth/session-provider";
-import "./globals.css";
+import "@/app/globals.css";
 import "@/features/auth/auth.css";
 import "@/styles/shared.css";
 import "@/features/perabel/styles/wood-theme.css";

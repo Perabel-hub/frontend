@@ -22,9 +22,9 @@ function entryHarness(initial) {
       useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     },
     "react/jsx-runtime": { jsx: () => null },
-    "./room-socket": {},
-    "../room/room-profile": {},
-    "./room-destination": {},
+    "@/features/perabel/shared/room-socket": {},
+    "@/features/perabel/room/room-profile": {},
+    "@/features/perabel/shared/room-destination": {},
     "next/navigation": {},
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-provider.tsx", import.meta.url), "utf8"), {

@@ -1,15 +1,15 @@
 "use client";
-import "../lobby/lobby.css";
-import { RoomLounge } from "./room-lounge";
-import { GomokuGame } from "../games/gomoku/gomoku-game";
-import { PokerGame } from "../games/poker/poker-game";
-import { PerabelHeader } from "../shared/perabel-header";
+import "@/features/perabel/lobby/lobby.css";
+import { RoomLounge } from "@/features/perabel/room/room-lounge";
+import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
+import { PokerGame } from "@/features/perabel/games/poker/poker-game";
+import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
-import { RoomRoster } from "./room-roster";
+import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
-import { useGameClient } from "../shared/room-provider";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 function RoomSettings({
   gomoku = false,

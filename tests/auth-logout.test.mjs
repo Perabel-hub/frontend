@@ -12,7 +12,7 @@ function harness(request) {
     "react/jsx-runtime": jsx,
     "next/navigation": { useRouter: () => ({ replace: value => destinations.push(value) }) },
     "lucide-react": { LoaderCircle: () => null, LogOut: () => null },
-    "./use-auth-session": { useAuthSession: () => ({ update: value => updates.push(value) }) },
+    "@/features/auth/use-auth-session": { useAuthSession: () => ({ update: value => updates.push(value) }) },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/logout-button.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },

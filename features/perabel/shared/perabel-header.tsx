@@ -6,10 +6,10 @@ import {
   RoomIdentity,
   RoomProfileMenu,
   useRoomProfile,
-} from "../room/room-profile";
-import { useGameClient } from "./room-provider";
-import "../room/room-lounge.css";
-import "./perabel-header.css";
+} from "@/features/perabel/room/room-profile";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import "@/features/perabel/room/room-lounge.css";
+import "@/features/perabel/shared/perabel-header.css";
 
 export function PerabelHeader({
   roomCode,

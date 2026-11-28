@@ -24,16 +24,16 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "../shared/room-provider";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
 import {
   createRoleMoveController,
   projectRoleMove,
   type RoomRole,
-} from "./role-move";
-import { gomokuSeats, roomMembers, type GameRoom } from "../shared/types";
+} from "@/features/perabel/room/role-move";
+import { gomokuSeats, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
-import { memberName } from "../shared/types";
-import { RoomAvatar, RoomIdentity } from "./room-profile";
+import { memberName } from "@/features/perabel/shared/types";
+import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
 function MemberCard({
   id,

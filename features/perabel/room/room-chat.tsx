@@ -2,10 +2,10 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGameClient } from "../shared/room-provider";
-import { memberName, roomMembers, type GameRoom } from "../shared/types";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
-import { RoomAvatar, RoomIdentity } from "./room-profile";
+import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 
 export function RoomChat({ room }: { room: GameRoom }) {
   const { client, viewerId, status } = useGameClient();

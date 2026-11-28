@@ -20,7 +20,7 @@ function harness() {
     react: { createContext: () => ({}), useContext: () => client, useEffect: effect => effect(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
     "react/jsx-runtime": { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     "next/navigation": { usePathname: () => pathname, useRouter: () => router },
-    "./room-destination": destinations, "./room-socket": {},
+    "@/features/perabel/shared/room-destination": destinations, "@/features/perabel/shared/room-socket": {},
   });
   return { redirects, render(next, path = "/") { state = next; pathname = path; return provider.GameConnection({ children: "page content" }); } };
 }

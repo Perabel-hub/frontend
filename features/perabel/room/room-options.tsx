@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { GameDialog } from "../shared/game-dialog";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { Settings2 } from "lucide-react";
-import { useGameClient } from "../shared/room-provider";
-import { TurnTimeSlider } from "./turn-time-slider";
-import type { GameRoom } from "../shared/types";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
+import { TurnTimeSlider } from "@/features/perabel/room/turn-time-slider";
+import type { GameRoom } from "@/features/perabel/shared/types";
 
 export function RoomOptions({
   room,

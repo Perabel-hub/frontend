@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { createSessionStore, createSessionSync } from "./auth-session";
+import { createSessionStore, createSessionSync } from "@/features/auth/auth-session";
 
-import { SessionContext } from "./session-context";
+import { SessionContext } from "@/features/auth/session-context";
 
 // Export only the component so Fast Refresh has a clear boundary.
 export function SessionProvider({ children }: { children: ReactNode }) {

@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { roomDestination } from "./room-destination";
-import { useRoomProfile, compactProfilePhoto } from "../room/room-profile";
-import { createGameClient, type GameClient } from "./room-socket";
+import { roomDestination } from "@/features/perabel/shared/room-destination";
+import { useRoomProfile, compactProfilePhoto } from "@/features/perabel/room/room-profile";
+import { createGameClient, type GameClient } from "@/features/perabel/shared/room-socket";
 
 const GameContext = createContext<GameClient | null>(null);
 

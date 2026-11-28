@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { TurnTimeSlider } from "../room/turn-time-slider";
-import type { GameRoom, GameType } from "../shared/types";
-import { useGameClient } from "../shared/room-provider";
+import { TurnTimeSlider } from "@/features/perabel/room/turn-time-slider";
+import type { GameRoom, GameType } from "@/features/perabel/shared/types";
+import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 export function CreateRoomForm({
   onClose,

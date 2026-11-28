@@ -1,5 +1,19 @@
 # Perabel Frontend
 
+## Path Alias
+
+`@/`는 `frontend/` 루트를 가리킵니다. `tsconfig.json`의 `paths` 설정을 Next.js와 TypeScript가 함께 사용합니다.
+
+프로젝트 내부 import는 같은 폴더의 파일과 CSS를 포함해 `@/`로 통일합니다. 패키지 import와 `public/` 파일의 URL은 기존 방식으로 사용합니다.
+
+```tsx
+import { useAuthSession } from "@/features/auth/use-auth-session";
+import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
+import "@/features/perabel/games/gomoku/gomoku.css";
+```
+
+VS Code 자동 import도 `.vscode/settings.json`에서 상대 경로 대신 alias를 우선하도록 설정했습니다. 소스의 상대 경로 import는 ESLint로 검사합니다. Node.js 테스트의 `new URL(..., import.meta.url)`은 파일을 읽는 경로이므로 상대 경로를 사용합니다.
+
 Perabel은 최대 7명이 개인 카드 2장과 공용 카드 5장으로 승부하는 7홀덤을 제공합니다. `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.

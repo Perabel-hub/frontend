@@ -8,8 +8,8 @@ import {
 import { ChevronDown, UserRound } from "lucide-react";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
-import type { MemberProfile } from "../shared/types";
-import { GameDialog } from "../shared/game-dialog";
+import type { MemberProfile } from "@/features/perabel/shared/types";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
 export type RoomProfile = MemberProfile;
 export const RoomIdentity = createContext<{
   viewerId: string;
