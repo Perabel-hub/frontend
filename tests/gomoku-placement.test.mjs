@@ -299,6 +299,9 @@ test("the mobile header shows the room title and the menu reserves both player p
   const h = harness();
   h.render({}, { room: { name: "우리 오목방", memberProfiles: { b: { name: "상대방", photo: "" } } }, unread: 7 });
   assert.equal(h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children, "우리 오목방");
+  const more = h.gameNode(node => node.type === "button" && node.props["aria-label"] === "더보기");
+  assert.equal(String(more.props.children.props["aria-hidden"]), "true");
+  assert.equal(typeof more.props.children, "object");
   h.gameNode(node => node.props?.["aria-label"] === "더보기").props.onClick();
   h.render();
   const profiles = h.gameNode(node => node.props?.className === "gm-drawer-players").props.children;

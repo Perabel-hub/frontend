@@ -13,6 +13,7 @@ function load(path, dependencies = {}, globals = {}) {
   return exports;
 }
 const scroll = load("../features/perabel/room/room-chat-scroll.ts");
+const delivery = load("../features/perabel/room/room-chat-messages.ts");
 const position = () => ({ initialized: false, anchorId: null, offset: 0, scrollTop: 0 });
 function log(count, own = []) {
   let top = 0;
@@ -54,11 +55,20 @@ test("fully read history opens at the bottom and an expired saved anchor falls b
 function chatHarness() {
   const states = [], effects = [], calls = [];
   let cursor = 0, tree, props = { room: { roomCode: "ROOM01", status: "playing", chat: [] } };
-  let resolveSend, notifyResize, cleanup;
+  let notifyResize, cleanup;
+  const pending = [];
+  const connection = { viewerId: "me", status: "connected", chatOutbox: [] };
+  const client = { sendChat(text) {
+    const id = `outgoing-${calls.length + 1}`;
+    const message = { id, clientMessageId: id, roomCode: props.room.roomCode, playerId: "me", text, sentAt: 1, delivery: "sending" };
+    calls.push(text); connection.chatOutbox = [...connection.chatOutbox, message];
+    return new Promise((resolve, reject) => pending.push({ message, resolve, reject }));
+  } };
   const stub = () => null;
   const { RoomChat } = load("../features/perabel/room/room-chat.tsx", {
     react: {
       memo: component => component,
+      useMemo: factory => factory(),
       useContext: () => ({ profile: { name: "나" } }),
       useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], next => { states[index] = typeof next === "function" ? next(states[index]) : next; }]; },
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
@@ -67,10 +77,11 @@ function chatHarness() {
     "react/jsx-runtime": jsx,
     "lucide-react": { LoaderCircle: stub, MessageCircle: stub, Send: stub },
     "@/components/ui/button": { Button: stub },
-    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ viewerId: "me", status: "connected", client: { sendChat(text) { calls.push(text); return new Promise(resolve => { resolveSend = resolve; }); } } }) },
+    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ ...connection, client }) },
     "@/features/perabel/shared/types": { memberName: () => "name", roomMembers: () => ["me", "other"] },
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: {} },
     "@/features/perabel/room/room-chat-scroll": scroll,
+    "@/features/perabel/room/room-chat-messages": delivery,
     "@/features/perabel/room/room-chat.css": {},
   }, { ResizeObserver: class { constructor(callback) { notifyResize = callback; } observe() {} disconnect() {} } });
   function all(node, predicate) {
@@ -79,26 +90,55 @@ function chatHarness() {
   }
   function render(next = {}) { props = { ...props, ...next }; cursor = 0; effects.length = 0; tree = RoomChat(props); }
   render();
-  return { render, calls, resolve: () => resolveSend(), find: predicate => all(tree, predicate)[0],
+  return { render, calls, find: predicate => all(tree, predicate)[0],
+    resolve(index = 0) {
+      const item = pending[index], message = item.message;
+      connection.chatOutbox = connection.chatOutbox.filter(other => other.clientMessageId !== message.clientMessageId);
+      props.room = { ...props.room, chat: [...props.room.chat, { id: `server-${index}`, clientMessageId: message.clientMessageId, playerId: message.playerId, text: message.text, sentAt: 1000 }] };
+      item.resolve();
+    },
+    fail(index = 0) {
+      const item = pending[index];
+      connection.chatOutbox = connection.chatOutbox.map(message => message.clientMessageId === item.message.clientMessageId ? { ...message, delivery: "failed", error: "offline" } : message);
+      item.reject(new Error("offline"));
+    },
     attach(element) { cleanup?.(); all(tree, node => node.props?.className === "room-chat-log")[0].props.ref.current = element; cleanup = effects[0](); },
     resize: () => notifyResize(),
   };
 }
 
-test("pending chat shows loading, ignores repeated submits, and preserves a newer draft", async () => {
+test("chat immediately displays pending messages and accepts more messages before earlier sends finish", async () => {
   const h = chatHarness();
   h.find(node => node.type === "input").props.onChange({ target: { value: "first" } }); h.render();
   const submit = h.find(node => node.type === "form").props.onSubmit;
-  const sending = submit({ preventDefault() {} });
-  await submit({ preventDefault() {} });
+  submit({ preventDefault() {} });
+  submit({ preventDefault() {} });
   h.render();
   assert.equal(h.calls.length, 1);
-  assert.equal(h.find(node => node.type === "form").props["aria-busy"], true);
-  assert.equal(h.find(node => node.props?.className === "room-chat-sending").props.role, "status");
+  assert.equal(h.find(node => node.type === "input").props.value, "");
+  assert.equal(h.find(node => node.props?.className === "room-chat-delivery").props.role, "status");
+  assert.equal(h.find(node => node.type === "time"), undefined);
+  h.find(node => node.type === "input").props.onChange({ target: { value: "second" } }); h.render();
+  assert.equal(h.find(node => node.props?.type === "submit").props.disabled, false);
+  h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} }); h.render();
+  assert.deepEqual(h.calls, ["first", "second"]);
   h.find(node => node.type === "input").props.onChange({ target: { value: "next draft" } });
-  h.resolve(); await sending; h.render();
+  h.resolve(0); await Promise.resolve(); h.render();
   assert.equal(h.find(node => node.type === "input").props.value, "next draft");
-  assert.equal(h.find(node => node.type === "form").props["aria-busy"], false);
+  assert.ok(h.find(node => node.type === "time"));
+  assert.ok(h.find(node => node.props?.className === "room-chat-delivery"));
+  h.resolve(1); h.render();
+  assert.equal(h.find(node => node.props?.className === "room-chat-delivery"), undefined);
+});
+
+test("a failed message keeps its text and shows a failure indicator instead of a permanent spinner", async () => {
+  const h = chatHarness();
+  h.find(node => node.type === "input").props.onChange({ target: { value: "keep this message" } }); h.render();
+  h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
+  h.fail(); await Promise.resolve(); h.render();
+  assert.equal(h.find(node => node.type === "p" && node.props.children === "keep this message").props.children, "keep this message");
+  assert.equal(h.find(node => node.props?.className === "room-chat-delivery"), undefined);
+  assert.equal(h.find(node => node.props?.className === "room-chat-failed").props.children, "전송 실패");
 });
 
 test("new messages do not scroll a mobile reader away from restored history", () => {

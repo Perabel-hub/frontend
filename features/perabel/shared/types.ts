@@ -37,6 +37,7 @@ export interface RoomMessage {
   playerId: string;
   text: string;
   sentAt: number;
+  clientMessageId?: string;
 }
 export function isRoomMessage(value: unknown): value is RoomMessage {
   if (!value || typeof value !== "object") return false;
@@ -46,7 +47,9 @@ export function isRoomMessage(value: unknown): value is RoomMessage {
     typeof m.playerId === "string" &&
     typeof m.text === "string" &&
     m.text.length <= 200 &&
-    Number.isFinite(m.sentAt)
+    Number.isFinite(m.sentAt) &&
+    (m.clientMessageId === undefined ||
+      (typeof m.clientMessageId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(m.clientMessageId)))
   );
 }
 export interface PokerPot {

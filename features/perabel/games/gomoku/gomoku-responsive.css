@@ -80,20 +80,22 @@
     flex: none;
     gap: 8px;
     align-self: flex-start;
-    padding-right: 72px;
+    padding-left: 68px;
   }
   .gm-mobile-toolbar button {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    width: 44px;
+    height: 44px;
     min-height: 44px;
-    padding: 9px 13px;
+    padding: 0;
     border: 1px solid var(--wood-line);
-    border-radius: 12px;
+    border-radius: 50%;
     color: var(--wood-ink);
-    background: linear-gradient(180deg, #654128ed, #3b2519f2);
+    background: linear-gradient(180deg, #654128b3, #3b2519b3);
+    backdrop-filter: blur(10px);
     box-shadow: inset 0 1px #ffe1b329, 0 3px 6px #0003;
     font-size: 12px;
     cursor: pointer;

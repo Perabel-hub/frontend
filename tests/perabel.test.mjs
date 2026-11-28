@@ -495,3 +495,50 @@ test("ambiguous chat failures are not retried and queued sends cannot enter anot
   h.advance(); await rejected;
   assert.equal(h.calls.filter(call => call.name === "room:chat").length, 2);
 });
+
+test("multiple identical optimistic messages reconcile once across broadcasts and acknowledgments", async () => {
+  const h = await chatHarness();
+  let reply;
+  h.replies.set("room:chat", payload => new Promise(resolve => { reply = { payload, resolve }; }));
+  const first = h.client.sendChat("same"), second = h.client.sendChat("same");
+  const [one, two] = h.client.getSnapshot().chatOutbox;
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 2);
+  assert.notEqual(one.clientMessageId, two.clientMessageId);
+  assert.equal(one.delivery, "sending");
+  await tick();
+  const received = { id: "server-one", clientMessageId: reply.payload.clientMessageId, playerId: "host", text: "same", sentAt: 2000 };
+  h.push("room:chat", { roomCode: "ABC123", message: received });
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 1);
+  reply.resolve({ success: true, roomCode: "ABC123", message: received }); await first; await tick();
+  const secondReceived = { id: "server-two", clientMessageId: two.clientMessageId, playerId: "host", text: "same", sentAt: 3000 };
+  h.replies.set("room:chat", () => ({ success: true, roomCode: "ABC123", message: secondReceived }));
+  h.advance(); await second;
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 0);
+  assert.equal(h.client.getSnapshot().room.chat.length, 2);
+  h.push("room:chat", { roomCode: "ABC123", message: received });
+  h.push("room:chat", { roomCode: "ABC123", message: secondReceived });
+  assert.equal(h.client.getSnapshot().room.chat.length, 2);
+});
+
+test("a failed queued message keeps its text without blocking a later successful message", async () => {
+  const h = await chatHarness(); let attempts = 0;
+  h.replies.set("room:chat", () => ++attempts === 1 ? { success: false, message: "전송 거절" } : { success: true });
+  const failed = h.client.sendChat("first"), next = h.client.sendChat("second");
+  await assert.rejects(failed, /전송 거절/); await next;
+  const outbox = h.client.getSnapshot().chatOutbox;
+  assert.equal(outbox.length, 1);
+  assert.equal(outbox[0].text, "first"); assert.equal(outbox[0].delivery, "failed");
+  assert.equal(h.client.getSnapshot().room.chat[0].text, "second");
+  assert.equal(h.client.getSnapshot().error, "");
+});
+
+test("a server broadcast confirms delivery even when its acknowledgment is lost", async () => {
+  const h = await chatHarness();
+  h.replies.set("room:chat", payload => {
+    h.push("room:chat", { roomCode: "ABC123", message: { id: "confirmed", clientMessageId: payload.clientMessageId, playerId: "host", text: payload.text, sentAt: 2000 } });
+    throw new Error("operation has timed out");
+  });
+  await h.client.sendChat("arrived");
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 0);
+  assert.equal(h.client.getSnapshot().room.chat[0].id, "confirmed");
+});

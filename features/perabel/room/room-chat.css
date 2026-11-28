@@ -1,10 +1,9 @@
-.room-chat .room-chat-sending {
-  display: flex;
-  justify-content: flex-end;
-  min-height: 16px;
+.room-chat .room-chat-delivery {
+  display: inline-flex;
+  align-items: center;
   color: var(--wood-muted, #7c8796);
-  font-size: 11px;
 }
+.room-chat .room-chat-failed { color: var(--danger, #ef8f7d); font-size: 10px; }
 .room-chat-sending-spinner { animation: room-chat-spin 0.8s linear infinite; }
 @keyframes room-chat-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

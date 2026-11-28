@@ -12,7 +12,9 @@ import {
   type MemberProfile,
   type GameType,
   type RoomSettingsInput,
+  type RoomMessage,
 } from "@/features/perabel/shared/types";
+import type { OutgoingRoomMessage } from "@/features/perabel/room/room-chat-messages";
 
 export const gameServerUrl =
   process.env.NEXT_PUBLIC_PERABEL_SERVER_URL ||
@@ -28,6 +30,7 @@ type Snapshot = {
   pending: boolean;
   error: string;
   replaced: boolean;
+  chatOutbox: OutgoingRoomMessage[];
 };
 
 // Access tokens live only in memory; the long-lived session stays in an HttpOnly cookie.
@@ -100,6 +103,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     pending: false,
     error: "",
     replaced: false,
+    chatOutbox: [],
   };
   const initialSnapshot = snapshot;
   const listeners = new Set<() => void>();
@@ -111,10 +115,16 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   let desiredRoomCode: string | null = null;
   let chatReadyAt = 0;
   let chatQueue: Promise<void> = Promise.resolve();
+  let chatSequence = 0;
+  let activeChatId: string | null = null;
 
   function update(next: Partial<Snapshot>) {
     if (snapshot.replaced && !("replaced" in next)) return;
     snapshot = { ...snapshot, ...next };
+    if ("room" in next) {
+      const room = snapshot.room;
+      snapshot.chatOutbox = snapshot.chatOutbox.filter((pending) => pending.roomCode === room?.roomCode && !room.chat?.some((message) => message.playerId === pending.playerId && message.clientMessageId === pending.clientMessageId));
+    }
     listeners.forEach((listener) => listener());
   }
 
@@ -338,6 +348,14 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     desiredRoomCode = null;
     update({ room: null, error: "방장에 의해 퇴장했어요." });
   });
+  function receiveChat(roomCode: string, message: RoomMessage) {
+    const room = snapshot.room;
+    if (!room || room.roomCode !== roomCode) return;
+    const previous = room.chat ?? [];
+    const index = previous.findIndex((item) => item.id === message.id || (message.clientMessageId && item.clientMessageId === message.clientMessageId && item.playerId === message.playerId));
+    const chat = index < 0 ? [...previous, message].slice(-100) : previous.map((item, i) => i === index ? message : item);
+    update({ room: { ...room, chat } });
+  }
   socket.on("room:chat", (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const event = value as { roomCode?: string; message?: unknown };
@@ -348,14 +366,11 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       !isRoomMessage(event.message)
     )
       return;
-    const message = event.message;
-    if (room.chat?.some((m) => m.id === message.id)) return;
-    update({
-      room: {
-        ...room,
-        chat: [...(room.chat ?? []), event.message].slice(-100),
-      },
-    });
+    let message = event.message;
+    // Older servers broadcast before acknowledging and do not echo client IDs.
+    const pending = snapshot.chatOutbox.find((item) => item.clientMessageId === activeChatId && item.playerId === message.playerId && item.text === message.text);
+    if (!message.clientMessageId && pending) message = { ...message, clientMessageId: pending.clientMessageId };
+    receiveChat(room.roomCode, message);
   });
   socket.on("room:update", (room: unknown) => {
     if (!isGameRoom(room)) {
@@ -386,6 +401,10 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   function sendChat(text: string) {
     const code = snapshot.room?.roomCode;
     const version = connectionVersion;
+    if (!code) return Promise.reject(new Error("메시지를 보낼 방을 확인해 주세요."));
+    const clientMessageId = globalThis.crypto?.randomUUID?.() ?? `chat-${Date.now().toString(36)}-${++chatSequence}`;
+    const message: OutgoingRoomMessage = { id: `local:${clientMessageId}`, clientMessageId, roomCode: code, playerId: snapshot.viewerId, text: text.trim(), sentAt: Date.now(), delivery: "sending" };
+    update({ chatOutbox: [...snapshot.chatOutbox, message] });
     const send = async () => {
       for (;;) {
         const delay = chatReadyAt - Date.now();
@@ -393,10 +412,18 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         if (!active || version !== connectionVersion || snapshot.room?.roomCode !== code || !code)
           throw new Error("연결이 변경되었습니다. 메시지를 다시 확인해 주세요.");
         try {
-          const response = await request("room:chat", { text });
+          activeChatId = clientMessageId;
+          const response = await request("room:chat", { text: message.text, clientMessageId });
           if (!response || typeof response !== "object" || !("success" in response) || response.success !== true)
             throw new Error("채팅 응답을 확인해 주세요.");
           chatReadyAt = Date.now() + 750;
+          if ("message" in response) {
+            if (!isRoomMessage(response.message) || response.message.clientMessageId !== clientMessageId || response.message.playerId !== message.playerId || !("roomCode" in response) || response.roomCode !== code)
+              throw new Error("채팅 전송 결과를 확인해 주세요.");
+            receiveChat(code, response.message);
+          } else if (!snapshot.room?.chat?.some((item) => item.clientMessageId === clientMessageId && item.playerId === message.playerId)) {
+            receiveChat(code, { id: message.id, clientMessageId, playerId: message.playerId, text: message.text, sentAt: Date.now() });
+          }
           return;
         } catch (cause) {
           // Only retry an explicit rate-limit rejection; delivery is still pending.
@@ -405,10 +432,16 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
             continue;
           }
           throw cause;
+        } finally {
+          if (activeChatId === clientMessageId) activeChatId = null;
         }
       }
     };
-    const queued = chatQueue.catch(() => {}).then(send);
+    const queued = chatQueue.catch(() => {}).then(send).catch((cause: unknown) => {
+      if (snapshot.room?.chat?.some((item) => item.clientMessageId === clientMessageId && item.playerId === message.playerId)) return;
+      update({ chatOutbox: snapshot.chatOutbox.map((item) => item.clientMessageId === clientMessageId ? { ...item, delivery: "failed", error: cause instanceof Error ? cause.message : "전송에 실패했어요." } : item) });
+      throw cause;
+    });
     chatQueue = queued;
     return queued;
   }

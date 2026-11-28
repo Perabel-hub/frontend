@@ -29,7 +29,7 @@
   .room-lounge .lounge-layout { grid-template-columns: minmax(0, 1fr); }
   .room-lounge .lounge-heading { padding-right: 72px; }
   .room-lounge .lounge-layout > .room-chat { display: none; }
-  .gm-room-page .mobile-chat-button { right: max(18px, calc((100vw - 700px) / 2 + 14px), env(safe-area-inset-right)); }
+  .gm-room-page .mobile-chat-button { right: max(66px, calc((100vw - 700px) / 2 + 66px), calc(env(safe-area-inset-right) + 52px)); }
 }
 @media (max-width: 760px) {
   .mobile-chat-button { top: calc(72px + env(safe-area-inset-top)); }

@@ -1,5 +1,5 @@
 "use client";
-import { memo, useContext, useLayoutEffect, useRef, useState } from "react";
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
@@ -7,19 +7,19 @@ import { memberName, roomMembers, type GameRoom } from "@/features/perabel/share
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 import { rememberRoomChatScroll, restoreRoomChatScroll, type RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
+import { roomChatMessages, roomChatMessageKey } from "@/features/perabel/room/room-chat-messages";
 import "@/features/perabel/room/room-chat.css";
 
 export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCount = 0, onAtBottomChange }: { room: GameRoom; scrollPosition?: RoomChatScrollPosition; unreadCount?: number; onAtBottomChange?: (atBottom: boolean) => void }) {
-  const { client, viewerId, status } = useGameClient();
+  const { client, viewerId, status, chatOutbox = [] } = useGameClient();
   const chatLabel = room.status === "playing" ? "대국 채팅" : "대기방 채팅";
   const { profile } = useContext(RoomIdentity);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const draft = useRef("");
+  const messages = useMemo(() => roomChatMessages(room.roomCode, room.chat ?? [], chatOutbox), [room.roomCode, room.chat, chatOutbox]);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const restored = useRef(false);
-  const inFlight = useRef(false);
   useLayoutEffect(() => {
     const element = log.current;
     if (!element) return;
@@ -38,7 +38,7 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncScroll);
     observer?.observe(element);
     return () => observer?.disconnect();
-  }, [room.chat, scrollPosition, unreadCount, viewerId, onAtBottomChange]);
+  }, [room.chat, chatOutbox, scrollPosition, unreadCount, viewerId, onAtBottomChange]);
   return (
     <section className="room-chat" aria-label={chatLabel}>
       <header>
@@ -61,15 +61,16 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
           }
         }}
       >
-        {!room.chat?.length && <p className="room-chat-empty">메시지 없음</p>}
-        {room.chat?.map((message) => {
+        {!messages.length && <p className="room-chat-empty">메시지 없음</p>}
+        {messages.map((message) => {
           const own = message.playerId === viewerId;
           const index = roomMembers(room).indexOf(message.playerId);
           return (
             <div
-              key={message.id}
-              data-chat-message={message.id}
+              key={roomChatMessageKey(message)}
+              data-chat-message={roomChatMessageKey(message)}
               data-player-id={message.playerId}
+              data-delivery={message.delivery ?? "sent"}
               className={`room-chat-message ${own ? "is-mine" : ""}`}
             >
               <RoomAvatar id={message.playerId} number={index + 1} />
@@ -83,12 +84,12 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
                         viewerId,
                         profile.name,
                       )}
-                  <time dateTime={new Date(message.sentAt).toISOString()}>
+                  {message.delivery === "sending" ? <span className="room-chat-delivery" role="status" aria-label="전송 중"><LoaderCircle className="room-chat-sending-spinner" size={13} aria-hidden="true" /></span> : message.delivery === "failed" ? <span className="room-chat-failed" role="status" title={message.error}>전송 실패</span> : <time dateTime={new Date(message.sentAt).toISOString()}>
                     {new Date(message.sentAt).toLocaleTimeString("ko-KR", {
                       hour: "numeric",
                       minute: "2-digit",
                     })}
-                  </time>
+                  </time>}
                 </span>
                 <p>{message.text}</p>
               </div>
@@ -97,31 +98,14 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
         })}
       </div>
       <form
-        aria-busy={sending}
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          if (!text.trim() || inFlight.current || status !== "connected") return;
-          inFlight.current = true;
-          const submitted = text;
-          setSending(true);
-          setError("");
-          try {
-            await client.sendChat(submitted);
-            setText((current) => current === submitted ? "" : current);
-            follow.current = true;
-            if (log.current) {
-              log.current.scrollTop = log.current.scrollHeight;
-              if (scrollPosition) rememberRoomChatScroll(log.current, scrollPosition);
-              onAtBottomChange?.(true);
-            }
-          } catch (cause) {
-            setError(
-              cause instanceof Error ? cause.message : "전송에 실패했어요.",
-            );
-          } finally {
-            inFlight.current = false;
-            setSending(false);
-          }
+          const submitted = draft.current.trim();
+          if (!submitted || status !== "connected") return;
+          draft.current = "";
+          setText("");
+          follow.current = true;
+          void client.sendChat(submitted).catch(() => {});
         }}
       >
         <input
@@ -132,22 +116,16 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
           value={text}
           maxLength={200}
           disabled={status !== "connected"}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => { draft.current = e.target.value; setText(e.target.value); }}
         />
         <Button
           type="submit"
-          aria-label={sending ? "메시지 전송 중" : "메시지 보내기"}
-          disabled={sending || status !== "connected" || !text.trim()}
+          aria-label="메시지 보내기"
+          disabled={status !== "connected" || !text.trim()}
         >
-          {sending ? <LoaderCircle className="room-chat-sending-spinner" size={17} aria-hidden="true" /> : <Send size={17} />}
+          <Send size={17} />
         </Button>
       </form>
-      {sending && <div className="room-chat-sending" role="status">전송 중<span aria-hidden="true">…</span></div>}
-      {error && (
-        <p className="room-chat-error" role="alert">
-          {error}
-        </p>
-      )}
     </section>
   );
 });

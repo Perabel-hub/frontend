@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
+import { Ellipsis, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
@@ -129,7 +129,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
           <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
           <nav className="gm-mobile-toolbar" aria-label="오목 도구">
           <button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={drawer === "menu"} aria-controls={drawer === "menu" ? "gm-menu-drawer" : undefined} onClick={() => setDrawer(drawer === "menu" ? null : "menu")}>
-            <Menu size={19} /><span>더보기</span>
+            <Ellipsis size={21} aria-hidden="true" />
           </button>
           </nav>
         </header>
