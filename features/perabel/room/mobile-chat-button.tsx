@@ -8,12 +8,14 @@ const positionKey = "perabel:chat-button-position:v2";
 
 export function MobileChatButton({ unread, open, onOpen }: { unread: number; open: boolean; onOpen: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement | null>(null);
   const gesture = useRef<{ id: number; start: ChatButtonPoint; origin: ChatButtonPoint; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
   function place(element: HTMLButtonElement, point: ChatButtonPoint) {
     const size = element.offsetWidth || 56;
-    const next = clampChatButton(point, window.innerWidth, window.innerHeight, size);
+    const navBottom = navigation.current?.getBoundingClientRect().bottom ?? 0;
+    const next = clampChatButton(point, window.innerWidth, window.innerHeight, size, navBottom + 12);
     Object.assign(element.style, { left: `${next.x}px`, top: `${next.y}px`, right: "auto", bottom: "auto" });
     return next;
   }
@@ -21,16 +23,32 @@ export function MobileChatButton({ unread, open, onOpen }: { unread: number; ope
   useEffect(() => {
     const element = button.current;
     if (!element) return;
+    navigation.current = element.closest(".pb-room-page, .room-lounge")?.querySelector<HTMLElement>(".perabel-header") ?? null;
+    const keepInBounds = () => {
+      const rect = element.getBoundingClientRect();
+      const size = element.offsetWidth || 56;
+      const navBottom = navigation.current?.getBoundingClientRect().bottom ?? 0;
+      const next = clampChatButton({ x: rect.left, y: rect.top }, window.innerWidth, window.innerHeight, size, navBottom + 12);
+      if (next.x !== rect.left || next.y !== rect.top) place(element, next);
+    };
     const restore = () => {
       try {
         const saved = JSON.parse(sessionStorage.getItem(positionKey) ?? "null");
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y))
           place(element, { x: saved.x * window.innerWidth, y: saved.y * window.innerHeight });
       } catch {}
+      keepInBounds();
     };
     restore();
     window.addEventListener("resize", restore);
-    return () => window.removeEventListener("resize", restore);
+    window.addEventListener("scroll", keepInBounds, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keepInBounds);
+    if (navigation.current) observer?.observe(navigation.current);
+    return () => {
+      window.removeEventListener("resize", restore);
+      window.removeEventListener("scroll", keepInBounds);
+      observer?.disconnect();
+    };
   }, []);
 
   function move(event: PointerEvent<HTMLButtonElement>) {

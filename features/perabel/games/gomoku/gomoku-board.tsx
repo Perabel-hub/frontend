@@ -2,7 +2,10 @@ import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
-import { GOMOKU_COLUMNS, gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
+import {
+  GOMOKU_COLUMNS,
+  gomokuCoordinate,
+} from "@/features/perabel/games/gomoku/gomoku-format";
 
 type GomokuBoardProps = {
   game: GomokuView;
@@ -32,7 +35,15 @@ export const GomokuBoard = memo(function GomokuBoard({
   } | null>(null);
   const activePointer = useRef<number | null>(null);
   const handledPointer = useRef(false);
-  const selected = confirmPlacement && candidate && candidate.gameId === game.id && candidate.moveNumber === game.moves.length && canPlay && !game.board[candidate.index] ? candidate.index : null;
+  const selected =
+    confirmPlacement &&
+    candidate &&
+    candidate.gameId === game.id &&
+    candidate.moveNumber === game.moves.length &&
+    canPlay &&
+    !game.board[candidate.index]
+      ? candidate.index
+      : null;
   const moveNumbers = useMemo(() => {
     const numbers = Array<number>(size * size).fill(0);
     game.moves.forEach((move, index) => {
@@ -40,29 +51,53 @@ export const GomokuBoard = memo(function GomokuBoard({
     });
     return numbers;
   }, [game.moves, size]);
-  const winningCells = useMemo(() => new Set(game.winningCells), [game.winningCells]);
+  const winningCells = useMemo(
+    () => new Set(game.winningCells),
+    [game.winningCells],
+  );
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
   const starPoints = [3, Math.floor(size / 2), size - 4];
   function choose(index: number) {
     if (!canPlay || game.board[index]) return;
-    if (confirmPlacement) setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
+    if (confirmPlacement)
+      setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
     else void onMove(index).catch(() => {});
   }
   function pointAt(event: PointerEvent<HTMLDivElement>) {
     if (!canPlay) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(size - 1, Math.floor(((event.clientX - rect.left) / rect.width) * size)));
-    const y = Math.max(0, Math.min(size - 1, Math.floor(((event.clientY - rect.top) / rect.height) * size)));
+    const x = Math.max(
+      0,
+      Math.min(
+        size - 1,
+        Math.floor(((event.clientX - rect.left) / rect.width) * size),
+      ),
+    );
+    const y = Math.max(
+      0,
+      Math.min(
+        size - 1,
+        Math.floor(((event.clientY - rect.top) / rect.height) * size),
+      ),
+    );
     const index = y * size + x;
-    setCandidate(game.board[index] ? null : { index, gameId: game.id, moveNumber: game.moves.length });
+    setCandidate(
+      game.board[index]
+        ? null
+        : { index, gameId: game.id, moveNumber: game.moves.length },
+    );
   }
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
         <div className="gm-board-surface">
           <div className="gm-board-frame">
-            <div className="gm-rows" style={{ gridTemplateRows: `repeat(${size},1fr)` }} aria-hidden="true">
+            <div
+              className="gm-rows"
+              style={{ gridTemplateRows: `repeat(${size},1fr)` }}
+              aria-hidden="true"
+            >
               {Array.from({ length: size }, (_, i) => (
                 <span key={i}>{size - i}</span>
               ))}
@@ -77,7 +112,13 @@ export const GomokuBoard = memo(function GomokuBoard({
               data-can-play={canPlay}
               data-touch={confirmPlacement}
               onPointerDown={(event) => {
-                if (!confirmPlacement || !canPlay || event.button !== 0 || activePointer.current !== null) return;
+                if (
+                  !confirmPlacement ||
+                  !canPlay ||
+                  event.button !== 0 ||
+                  activePointer.current !== null
+                )
+                  return;
                 event.preventDefault();
                 activePointer.current = event.pointerId;
                 handledPointer.current = true;
@@ -91,7 +132,8 @@ export const GomokuBoard = memo(function GomokuBoard({
                 if (activePointer.current !== event.pointerId) return;
                 pointAt(event);
                 activePointer.current = null;
-                if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                if (event.currentTarget.hasPointerCapture(event.pointerId))
+                  event.currentTarget.releasePointerCapture(event.pointerId);
               }}
               onPointerCancel={() => {
                 activePointer.current = null;
@@ -99,14 +141,27 @@ export const GomokuBoard = memo(function GomokuBoard({
               }}
               data-next-stone={(game.moves.length % 2) + 1}
             >
-              <svg className="gm-grid" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+              <svg
+                className="gm-grid"
+                viewBox={`0 0 ${size} ${size}`}
+                aria-hidden="true"
+              >
                 {Array.from({ length: size }, (_, i) => (
                   <g key={i}>
                     <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
                     <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
                   </g>
                 ))}
-                {starPoints.flatMap((y) => starPoints.map((x) => <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r=".065" />))}
+                {starPoints.flatMap((y) =>
+                  starPoints.map((x) => (
+                    <circle
+                      key={`${x}-${y}`}
+                      cx={x + 0.5}
+                      cy={y + 0.5}
+                      r=".065"
+                    />
+                  )),
+                )}
               </svg>
               {game.board.map((stone, index) => {
                 const x = index % size,
@@ -124,7 +179,12 @@ export const GomokuBoard = memo(function GomokuBoard({
                     aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
                     onClick={(event) => {
                       if (event?.detail === 0) return;
-                      if (confirmPlacement && handledPointer.current && event?.detail !== 0) return;
+                      if (
+                        confirmPlacement &&
+                        handledPointer.current &&
+                        event?.detail !== 0
+                      )
+                        return;
                       choose(index);
                     }}
                   >
@@ -133,7 +193,9 @@ export const GomokuBoard = memo(function GomokuBoard({
                         className="gm-stone"
                         data-stone={stone}
                         data-winning={winningCells.has(index)}
-                        initial={reduced ? false : { scale: 0.4, opacity: 0, y: -10 }}
+                        initial={
+                          reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
+                        }
                         animate={{ scale: 1, opacity: 1, y: 0 }}
                         transition={{
                           type: "spring",
@@ -141,11 +203,20 @@ export const GomokuBoard = memo(function GomokuBoard({
                           damping: 23,
                         }}
                       >
-                        {numbers ? <span className="gm-move-number">{move}</span> : lastIndex === index ? <span className="gm-last-dot" /> : null}
-                        {lastIndex === index && <span className="gm-last-ring" />}
+                        {numbers ? (
+                          <span className="gm-move-number">{move}</span>
+                        ) : lastIndex === index ? (
+                          <span className="gm-last-dot" />
+                        ) : null}
+                        {lastIndex === index && (
+                          <span className="gm-last-ring" />
+                        )}
                       </motion.span>
                     ) : selected === index ? (
-                      <span className="gm-selected-stone" data-stone={(game.moves.length % 2) + 1}>
+                      <span
+                        className="gm-selected-stone"
+                        data-stone={(game.moves.length % 2) + 1}
+                      >
                         <span />
                       </span>
                     ) : !confirmPlacement ? (
@@ -155,7 +226,11 @@ export const GomokuBoard = memo(function GomokuBoard({
                 );
               })}
             </div>
-            <div className="gm-columns" style={{ gridTemplateColumns: `repeat(${size},1fr)` }} aria-hidden="true">
+            <div
+              className="gm-columns"
+              style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
+              aria-hidden="true"
+            >
               {[...GOMOKU_COLUMNS.slice(0, size)].map((c) => (
                 <span key={c}>{c}</span>
               ))}
@@ -178,7 +253,9 @@ export const GomokuBoard = memo(function GomokuBoard({
             }}
           >
             <Check size={18} />
-            {selected === null ? "착수" : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
+            {selected === null
+              ? "착수"
+              : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
           </button>
         </div>
       )}

@@ -58,7 +58,7 @@ function chatHarness() {
   let notifyResize, cleanup;
   const pending = [];
   const connection = { viewerId: "me", status: "connected", chatOutbox: [] };
-  const client = { sendChat(text) {
+  const client = { getSnapshot: () => connection, sendChat(text) {
     const id = `outgoing-${calls.length + 1}`;
     const message = { id, clientMessageId: id, roomCode: props.room.roomCode, playerId: "me", text, sentAt: 1, delivery: "sending" };
     calls.push(text); connection.chatOutbox = [...connection.chatOutbox, message];
@@ -78,7 +78,7 @@ function chatHarness() {
     "lucide-react": { LoaderCircle: stub, MessageCircle: stub, Send: stub },
     "@/components/ui/button": { Button: stub },
     "@/features/perabel/shared/room-provider": { useGameClient: () => ({ ...connection, client }) },
-    "@/features/perabel/shared/types": { memberName: () => "name", roomMembers: () => ["me", "other"] },
+    "@/features/perabel/shared/types": { memberName: () => "name", roomMembers: () => ["me", "other"], ROOM_CHAT_PENDING_LIMIT: 5 },
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: {} },
     "@/features/perabel/room/room-chat-scroll": scroll,
     "@/features/perabel/room/room-chat-messages": delivery,
@@ -139,6 +139,27 @@ test("a failed message keeps its text and shows a failure indicator instead of a
   assert.equal(h.find(node => node.type === "p" && node.props.children === "keep this message").props.children, "keep this message");
   assert.equal(h.find(node => node.props?.className === "room-chat-delivery"), undefined);
   assert.equal(h.find(node => node.props?.className === "room-chat-failed").props.children, "전송 실패");
+});
+
+test("five pending sends disable chat until one completes, preserving the blocked draft", () => {
+  const h = chatHarness();
+  const input = h.find(node => node.type === "input"), submit = h.find(node => node.type === "form").props.onSubmit;
+  for (let index = 1; index <= 6; index++) {
+    input.props.onChange({ target: { value: `message-${index}` } });
+    submit({ preventDefault() {} });
+  }
+  h.render();
+  assert.equal(h.calls.length, 5);
+  assert.equal(h.find(node => node.type === "input").props.disabled, true);
+  assert.equal(h.find(node => node.props?.type === "submit").props.disabled, true);
+  assert.equal(h.find(node => node.props?.className === "room-chat-waiting").props.role, "status");
+  assert.equal(h.find(node => node.type === "input").props.value, "message-6");
+  h.resolve(0); h.render();
+  assert.equal(h.find(node => node.type === "input").props.disabled, false);
+  assert.equal(h.find(node => node.props?.type === "submit").props.disabled, false);
+  h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} }); h.render();
+  assert.equal(h.calls.length, 6);
+  assert.equal(h.find(node => node.type === "input").props.disabled, true);
 });
 
 test("new messages do not scroll a mobile reader away from restored history", () => {

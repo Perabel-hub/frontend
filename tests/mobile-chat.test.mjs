@@ -17,8 +17,9 @@ const positioning = load("../features/perabel/room/chat-button-position.ts");
 function buttonHarness(storage = new Map()) {
   let opened = 0, cursor = 0, effect;
   const states = [], listeners = new Map(), captures = new Set();
+  const navigation = { bottom: 56, getBoundingClientRect() { return { bottom: this.bottom }; } };
   const window = { innerWidth: 400, innerHeight: 800, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
-  const target = { offsetWidth: 56, style: {}, setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id), releasePointerCapture: id => captures.delete(id), getBoundingClientRect() { return { left: parseFloat(this.style.left ?? "324"), top: parseFloat(this.style.top ?? "72") }; } };
+  const target = { offsetWidth: 56, style: {}, closest: () => ({ querySelector: () => navigation }), setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id), releasePointerCapture: id => captures.delete(id), getBoundingClientRect() { return { left: parseFloat(this.style.left ?? "324"), top: parseFloat(this.style.top ?? "72") }; } };
   const { MobileChatButton } = load("../features/perabel/room/mobile-chat-button.tsx", {
     react: { useRef(initial) { return states[cursor++] ??= { current: initial }; }, useEffect: fn => { effect = fn; } },
     "react/jsx-runtime": jsx,
@@ -29,7 +30,7 @@ function buttonHarness(storage = new Map()) {
   const button = render(); button.props.ref.current = target;
   const cleanup = effect();
   const event = (x, y, change = {}) => ({ clientX: x, clientY: y, currentTarget: target, pointerId: 1, button: 0, isPrimary: true, ...change });
-  return { button, target, render, event, storage, window, listeners, cleanup, opened: () => opened };
+  return { button, target, navigation, render, event, storage, window, listeners, cleanup, opened: () => opened };
 }
 
 test("one tap opens chat and small touch movement does not count as a drag", () => {
@@ -43,7 +44,7 @@ test("dragging relocates the button without opening chat, clamps it inside the s
   const h = buttonHarness(), p = h.button.props;
   p.onPointerDown(h.event(340, 660)); p.onPointerMove(h.event(-200, -200)); p.onPointerUp(h.event(-200, -200)); p.onClick({ detail: 1 });
   assert.equal(h.opened(), 0);
-  assert.equal(h.target.style.left, "12px"); assert.equal(h.target.style.top, "12px");
+  assert.equal(h.target.style.left, "12px"); assert.equal(h.target.style.top, "68px");
   p.onPointerDown(h.event(25, 25)); p.onPointerMove(h.event(999, 999)); p.onPointerUp(h.event(999, 999)); p.onClick({ detail: 1 });
   assert.equal(h.target.style.left, "332px"); assert.equal(h.target.style.top, "732px");
   const next = buttonHarness(h.storage);
@@ -52,6 +53,19 @@ test("dragging relocates the button without opening chat, clamps it inside the s
   assert.ok(parseFloat(next.target.style.left) <= 132);
   assert.ok(parseFloat(next.target.style.top) <= 232);
   next.cleanup(); assert.equal(next.listeners.size, 0);
+});
+
+test("dragged and restored chat buttons stay below navigation as it reappears", () => {
+  const h = buttonHarness(), p = h.button.props;
+  p.onPointerDown(h.event(340, 90)); p.onPointerMove(h.event(200, -500)); p.onPointerUp(h.event(200, -500));
+  assert.equal(h.target.style.top, "68px");
+  h.navigation.bottom = 100; h.listeners.get("scroll")();
+  assert.equal(h.target.style.top, "112px");
+  h.navigation.bottom = -20;
+  p.onPointerDown(h.event(200, 120)); p.onPointerMove(h.event(200, -100)); p.onPointerUp(h.event(200, -100));
+  assert.equal(h.target.style.top, "12px");
+  const restored = buttonHarness(h.storage);
+  assert.equal(restored.target.style.top, "68px");
 });
 
 test("cancelled gestures never open chat, while a later tap and keyboard activation still work", () => {

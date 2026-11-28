@@ -3,7 +3,7 @@ import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from "re
 import { LoaderCircle, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
+import { memberName, roomMembers, ROOM_CHAT_PENDING_LIMIT, type GameRoom } from "@/features/perabel/shared/types";
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 import { rememberRoomChatScroll, restoreRoomChatScroll, type RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
@@ -16,6 +16,8 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
   const { profile } = useContext(RoomIdentity);
   const [text, setText] = useState("");
   const draft = useRef("");
+  const pendingCount = chatOutbox.filter((message) => message.roomCode === room.roomCode && message.delivery === "sending").length;
+  const waiting = pendingCount >= ROOM_CHAT_PENDING_LIMIT;
   const messages = useMemo(() => roomChatMessages(room.roomCode, room.chat ?? [], chatOutbox), [room.roomCode, room.chat, chatOutbox]);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -102,6 +104,7 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
           e.preventDefault();
           const submitted = draft.current.trim();
           if (!submitted || status !== "connected") return;
+          if (client.getSnapshot().chatOutbox.filter((message) => message.roomCode === room.roomCode && message.delivery === "sending").length >= ROOM_CHAT_PENDING_LIMIT) return;
           draft.current = "";
           setText("");
           follow.current = true;
@@ -112,20 +115,21 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
           aria-label={
             room.status === "playing" ? "대국 메시지" : "대기방 메시지"
           }
-          placeholder="메시지를 입력하세요..."
+          placeholder={waiting ? "전송 완료를 기다리는 중…" : "메시지를 입력하세요..."}
           value={text}
           maxLength={200}
-          disabled={status !== "connected"}
+          disabled={status !== "connected" || waiting}
           onChange={(e) => { draft.current = e.target.value; setText(e.target.value); }}
         />
         <Button
           type="submit"
-          aria-label="메시지 보내기"
-          disabled={status !== "connected" || !text.trim()}
+          aria-label={waiting ? "전송 대기 중" : "메시지 보내기"}
+          disabled={status !== "connected" || waiting || !text.trim()}
         >
-          <Send size={17} />
+          {waiting ? <LoaderCircle className="room-chat-sending-spinner" size={17} aria-hidden="true" /> : <Send size={17} />}
         </Button>
       </form>
+      {waiting && <div className="room-chat-waiting" role="status">메시지 {ROOM_CHAT_PENDING_LIMIT}개를 전송 중이에요. 잠시만 기다려 주세요.</div>}
     </section>
   );
 });

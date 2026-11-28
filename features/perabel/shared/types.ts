@@ -32,6 +32,8 @@ export function memberName(
     `플레이어 ${roomMembers(room).indexOf(id) + 1}`
   );
 }
+export const ROOM_CHAT_PENDING_LIMIT = 5;
+
 export interface RoomMessage {
   id: string;
   playerId: string;

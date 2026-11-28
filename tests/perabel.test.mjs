@@ -542,3 +542,21 @@ test("a server broadcast confirms delivery even when its acknowledgment is lost"
   assert.equal(h.client.getSnapshot().chatOutbox.length, 0);
   assert.equal(h.client.getSnapshot().room.chat[0].id, "confirmed");
 });
+
+test("the client enforces five pending sends before rendering and frees a slot after confirmation", async () => {
+  const h = await chatHarness(); let confirm;
+  h.replies.set("room:chat", () => new Promise(resolve => { confirm = resolve; }));
+  const accepted = Array.from({ length: 5 }, (_, index) => h.client.sendChat(`message-${index}`));
+  await assert.rejects(h.client.sendChat("blocked"), /잠시 기다려/);
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 5);
+  assert.equal(h.client.getSnapshot().error, "");
+  await tick(); confirm({ success: true }); await accepted[0]; await tick();
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 4);
+  h.replies.set("room:chat", () => ({ success: true }));
+  const next = h.client.sendChat("sixth");
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 5);
+  for (let index = 0; index < 5; index++) { h.advance(); await tick(); }
+  await Promise.all([...accepted, next]);
+  assert.equal(h.client.getSnapshot().chatOutbox.length, 0);
+  assert.equal(h.client.getSnapshot().room.chat.length, 6);
+});

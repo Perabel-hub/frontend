@@ -1,6 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import {
   isRoomMessage,
+  ROOM_CHAT_PENDING_LIMIT,
   roomMembers,
   isGameRoom,
   isRoomList,
@@ -402,6 +403,8 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     const code = snapshot.room?.roomCode;
     const version = connectionVersion;
     if (!code) return Promise.reject(new Error("메시지를 보낼 방을 확인해 주세요."));
+    if (snapshot.chatOutbox.filter((item) => item.roomCode === code && item.delivery === "sending").length >= ROOM_CHAT_PENDING_LIMIT)
+      return Promise.reject(new Error("전송 대기 메시지가 5개예요. 잠시 기다려 주세요."));
     const clientMessageId = globalThis.crypto?.randomUUID?.() ?? `chat-${Date.now().toString(36)}-${++chatSequence}`;
     const message: OutgoingRoomMessage = { id: `local:${clientMessageId}`, clientMessageId, roomCode: code, playerId: snapshot.viewerId, text: text.trim(), sentAt: Date.now(), delivery: "sending" };
     update({ chatOutbox: [...snapshot.chatOutbox, message] });
