@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { roomDestination } from "./room-destination";
 import { useRoomProfile, compactProfilePhoto } from "../room/room-profile";
@@ -45,8 +37,7 @@ function RoomProfileSync() {
     let cancelled = false;
     void compactProfilePhoto(profile.photo)
       .then((photo) => {
-        if (!cancelled)
-          return client.updateProfile({ name: profile.name, photo });
+        if (!cancelled) return client.updateProfile({ name: profile.name, photo });
       })
       .catch(() => {});
     return () => {
@@ -62,13 +53,7 @@ export function GameConnection({ children }: { children: ReactNode }) {
   const router = useRouter();
   const destination = room ? roomDestination(room, viewerId) : null;
   useEffect(() => {
-    if (
-      !replaced &&
-      status === "connected" &&
-      destination &&
-      pathname !== destination
-    )
-      router.replace(destination);
+    if (!replaced && status === "connected" && destination && pathname !== destination) router.replace(destination);
   }, [replaced, status, destination, pathname, router]);
   if (replaced) {
     return (
@@ -76,9 +61,7 @@ export function GameConnection({ children }: { children: ReactNode }) {
         <div role="alert">
           <span>PERABEL / CONNECTION</span>
           <h1>다른 기기에서 접속했어요</h1>
-          <p>
-            계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.
-          </p>
+          <p>계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.</p>
           <button className="primary-button" onClick={client.reconnect}>
             이 기기에서 다시 접속
           </button>
@@ -91,11 +74,7 @@ export function GameConnection({ children }: { children: ReactNode }) {
     return (
       <main className="pb-page">
         <div className="pb-panel pb-empty" role="status">
-          <p>
-            {status === "closed"
-              ? "서버 연결이 끊어졌어요."
-              : "참여 중인 방을 확인하고 있어요."}
-          </p>
+          <p>{status === "closed" ? "서버 연결이 끊어졌어요." : "참여 중인 방을 확인하고 있어요."}</p>
           {status === "closed" && (
             <button className="primary-button" onClick={client.reconnect}>
               다시 연결
@@ -114,21 +93,11 @@ export function useGameClient() {
     throw new Error("useGameClient requires GameProvider");
   }
 
-  const state = useSyncExternalStore(
-    client.subscribe,
-    client.getSnapshot,
-    client.getServerSnapshot,
-  );
+  const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
   return { ...state, client };
 }
 
-export function RoomEntry({
-  roomCode,
-  children,
-}: {
-  roomCode: string;
-  children: ReactNode;
-}) {
+export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
   const { client, status, viewerId, room, pending } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {

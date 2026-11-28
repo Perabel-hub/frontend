@@ -21,19 +21,6 @@
   padding: 26px 32px 36px;
   position: relative;
 }
-.gm-header {
-  max-width: 1200px;
-  margin: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.gm-header h1 {
-  font-size: 17px !important;
-  margin: 0 !important;
-  letter-spacing: -0.03em !important;
-}
 .gm-actions {
   display: flex;
   gap: 8px;
@@ -357,9 +344,6 @@
   .gm-actions button span {
     display: none;
   }
-  .gm-header h1 {
-    font-size: 15px !important;
-  }
   .gm-player {
     padding: 11px 10px;
   }
@@ -402,19 +386,6 @@
 }
 .gm-game:has(.gm-connection-message) {
   --gm-reserve: 225px;
-}
-.gm-header {
-  width: 100%;
-  min-width: 0;
-  gap: 12px;
-  flex-shrink: 0;
-}
-.gm-header h1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .gm-actions {
   flex-shrink: 0;
@@ -477,12 +448,6 @@
     gap: 14px;
     --gm-reserve: 170px;
   }
-  .gm-header {
-    gap: 6px;
-  }
-  .gm-header h1 {
-    font-size: 14px !important;
-  }
   .gm-actions {
     gap: 4px;
   }
@@ -534,20 +499,6 @@
     gap: 10px;
     padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
     align-items: center;
-  }
-  .gm-header {
-    grid-column: 1;
-    grid-row: 1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 18px;
-    margin: auto;
-  }
-  .gm-header h1 {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-    font-size: 14px !important;
   }
   .gm-actions {
     display: grid;
@@ -641,14 +592,6 @@
   overflow-x: hidden;
 }
 
-.gm-header {
-  margin: 0 auto;
-}
-@media (max-height: 520px) and (min-width: 480px) {
-  .gm-header {
-    margin: auto;
-  }
-}
 .gm-player-clock {
   display: inline-flex;
   align-items: center;
@@ -778,15 +721,6 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-.gm-header h1 {
-  font-size: 26px !important;
-  font-weight: 800;
-  line-height: 1.35;
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  color: #202b3d;
-}
 @media (max-width: 760px) {
   .gm-room-page .gm-game {
     min-height: calc(100svh - 100px);
@@ -796,14 +730,6 @@
   .gm-room-page .gm-main {
     width: 100%;
     margin-top: 0;
-  }
-  .gm-header {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .gm-header h1 {
-    flex-basis: 100%;
-    font-size: 22px !important;
   }
   .gm-actions {
     margin-left: auto;
@@ -825,12 +751,6 @@
     width: min(100%, 500px);
     margin: 0 auto;
   }
-  .gm-header {
-    gap: 12px;
-  }
-  .gm-header h1 {
-    font-size: 20px !important;
-  }
   .gm-actions {
     margin: 0;
   }
@@ -845,11 +765,6 @@
   }
 }
 /* Player identity and the current clock remain readable beside each other. */
-.gm-header h1 {
-  font-size: 32px !important;
-  font-weight: 850;
-  letter-spacing: -0.04em !important;
-}
 .gm-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -949,9 +864,6 @@
   -webkit-user-select: none;
 }
 @media (max-width: 600px) {
-  .gm-header h1 {
-    font-size: 26px !important;
-  }
   .gm-players {
     gap: 8px;
   }
@@ -989,9 +901,6 @@
   }
 }
 @media (max-height: 520px) and (min-width: 480px) {
-  .gm-header h1 {
-    font-size: 24px !important;
-  }
   .gm-players .gm-player {
     padding: 7px;
     grid-template-columns: 30px minmax(0, 1fr);

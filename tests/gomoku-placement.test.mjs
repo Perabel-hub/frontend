@@ -21,6 +21,8 @@ function harness(touch = true) {
       winnerId: null,
       winningCells: [],
     };
+  const connection = { viewerId: "a", status: "connected", pending: false };
+  let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
   const dependencies = {
     "../../shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
@@ -36,7 +38,14 @@ function harness(touch = true) {
         ];
       },
       useEffect: stub,
-      useRef: () => ({ current: null }),
+      useMemo: (factory) => factory(),
+      useCallback: (callback) => callback,
+      memo: (component) => component,
+      useRef: (initial) => {
+        const i = cursor++;
+        if (!(i in states)) states[i] = { current: initial };
+        return states[i];
+      },
     },
     "react/jsx-runtime": jsx,
     "motion/react": { motion: { section: "section", span: "span", small: "small", strong: "strong", div: "div", i: "i" }, useReducedMotion: () => true },
@@ -44,9 +53,7 @@ function harness(touch = true) {
     "next/navigation": { useRouter: () => ({}) },
     "../../shared/room-provider": {
       useGameClient: () => ({
-        viewerId: "a",
-        status: "connected",
-        pending: false,
+        ...connection,
         client: {
           gomokuMove: async (...args) => {
             moves.push(args);
@@ -62,28 +69,39 @@ function harness(touch = true) {
     "./gomoku.css": {},
     "./gomoku-wood.css": {},
   };
-  const exports = {};
-  vm.runInNewContext(
-    ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-game.tsx", import.meta.url), "utf8"), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    {
-      exports,
-      require: (name) => {
-        if (name in dependencies) return dependencies[name];
-        throw new Error(name);
+  function loadModule(filename) {
+    const exports = {};
+    vm.runInNewContext(
+      ts.transpileModule(readFileSync(new URL(`../features/perabel/games/gomoku/${filename}`, import.meta.url), "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+      }).outputText,
+      {
+        exports,
+        require: (name) => {
+          if (name in dependencies) return dependencies[name];
+          throw new Error(name);
+        },
       },
-    },
-  );
+    );
+    return exports;
+  }
+  dependencies["./gomoku-format"] = loadModule("gomoku-format.ts");
+  dependencies["./gomoku-board"] = loadModule("gomoku-board.tsx");
+  const { GomokuBoard } = dependencies["./gomoku-board"];
+  const exports = loadModule("gomoku-game.tsx");
   let tree;
   function all(node, predicate) {
     if (!node || typeof node !== "object") return [];
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap((child) => all(child, predicate))];
   }
-  function render(change = {}) {
+  function render(change = {}, options = {}) {
     game = { ...game, ...change };
+    Object.assign(connection, options.connection);
+    room = { ...room, ...options.room };
     cursor = 0;
-    tree = exports.GomokuGame({ room: { name: "room", hostId: "a", disconnected: {} }, game });
+    const parent = exports.GomokuGame({ room, game });
+    const board = all(parent, (node) => node.type === GomokuBoard)[0];
+    tree = GomokuBoard(board.props);
   }
   render();
   return {
@@ -92,7 +110,6 @@ function harness(touch = true) {
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
     button: (name) => all(tree, (node) => node.props?.className === name)[0],
     board: () => all(tree, (node) => node.props?.className === "gm-board")[0],
-    confirmation: () => all(tree, (node) => node.type === "input" && node.props?.checked !== undefined)[0],
   };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
@@ -156,4 +173,70 @@ test("unlimited turns allow placement without a countdown", () => {
   h.render({ turnSeconds: 0, endsAt: 0 });
   h.cell(1).props.onClick();
   assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
+});
+
+for (const [label, game, options] of [
+  ["a finished game", { phase: "finished" }, {}],
+  ["an expired turn", { endsAt: 1 }, {}],
+  ["a pending command", {}, { connection: { pending: true } }],
+  ["a disconnected client", {}, { connection: { status: "closed" } }],
+  ["a paused match", {}, { room: { disconnected: { b: Date.now() + 60000 } } }],
+  ["a spectator", {}, { connection: { viewerId: "watcher" } }],
+]) {
+  test(`placement is blocked for ${label}`, () => {
+    const h = harness(false);
+    h.render(game, options);
+    h.cell(0).props.onClick();
+    assert.equal(h.cell(0).props["aria-disabled"], true);
+    assert.equal(h.moves.length, 0);
+  });
+}
+
+test("a new game or updated move sequence invalidates the previous candidate", () => {
+  for (const change of [{ id: "next-game" }, { moves: [{ x: 1, y: 1, stone: 1 }] }]) {
+    const h = harness();
+    h.cell(0).props.onClick();
+    h.render(change);
+    assert.equal(h.cell(0).props["aria-pressed"], false);
+    assert.equal(h.button("gm-place-button").props.disabled, true);
+  }
+});
+
+test("move labels and winning stones follow the current history after a takeback", () => {
+  const h = harness(false);
+  const board = Array(225).fill(0);
+  board[0] = 1;
+  board[1] = 2;
+  h.render({ board, moves: [{ x: 0, y: 0, stone: 1 }, { x: 1, y: 0, stone: 2 }], winningCells: [0, 1] });
+  assert.equal(h.cell(0).props["aria-label"], "A15 흑, 1수");
+  assert.equal(h.cell(1).props["aria-label"], "B15 백, 2수, 마지막 착수");
+  assert.equal(h.cell(1).props.children.props["data-winning"], true);
+
+  h.render({ board: [1, ...Array(224).fill(0)], moves: [{ x: 0, y: 0, stone: 1 }], winningCells: [] });
+  assert.equal(h.cell(0).props["aria-label"], "A15 흑, 1수, 마지막 착수");
+  assert.equal(h.cell(1).props["aria-label"], "B15 빈 자리");
+  assert.equal(h.cell(0).props.children.props["data-winning"], false);
+});
+
+test("keyboard navigation stays within the board and preserves one tab stop", () => {
+  const h = harness(false);
+  let prevented = false;
+  h.cell(0).props.onKeyDown({ key: "ArrowLeft", preventDefault() { prevented = true; } });
+  h.render();
+  assert.equal(prevented, true);
+  assert.equal(h.cell(0).props.tabIndex, 0);
+  h.cell(0).props.onKeyDown({ key: "End", preventDefault() {} });
+  h.render();
+  assert.equal(h.cell(0).props.tabIndex, -1);
+  assert.equal(h.cell(14).props.tabIndex, 0);
+});
+
+test("canceling a touch gesture clears the preview without sending a move", () => {
+  const h = harness();
+  h.cell(0).props.onClick();
+  h.render();
+  h.board().props.onPointerCancel();
+  h.render();
+  assert.equal(h.cell(0).props["aria-pressed"], false);
+  assert.equal(h.moves.length, 0);
 });

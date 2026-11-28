@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -11,88 +11,48 @@ import { GameSpectators } from "../../shared/game-spectators";
 import { GameDialog } from "../../shared/game-dialog";
 import { memberName } from "../../shared/types";
 import type { GameRoom, GomokuView } from "../../shared/types";
+import { GomokuBoard } from "./gomoku-board";
+import { formatGomokuClock, gomokuCoordinate } from "./gomoku-format";
 import "./gomoku.css";
 import "./gomoku-wood.css";
 
-const alphabet = "ABCDEFGHIJKLMNOPQRS";
 export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView }) {
   const { viewerId, client, pending, status } = useGameClient();
   const router = useRouter();
   const { profile } = useRoomProfile();
   const reduced = useReducedMotion();
   const size = game.size ?? 15;
-  const coordinate = (x: number, y: number) => `${alphabet[x]}${size - y}`;
+  const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
   const [numbers, setNumbers] = useState(false);
   const confirmPlacement = useTouchDevice();
-  const [candidate, setCandidate] = useState<{
-    index: number;
-    gameId: string;
-    moveNumber: number;
-  } | null>(null);
-  const [focus, setFocus] = useState(Math.floor((size * size) / 2));
   const [panel, setPanel] = useState<"history" | "return" | "leave" | "resign" | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const board = useRef<HTMLDivElement>(null);
-  const activePointer = useRef<number | null>(null);
-  const handledPointer = useRef(false);
   const finished = game.phase === "finished";
   const deadline = Math.min(...Object.values(room.disconnected ?? {}));
   const paused = Number.isFinite(deadline);
+  const turnSeconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
+  const clockRunning = !finished && (paused || (turnSeconds > 0 && !!game.endsAt));
   useEffect(() => {
-    if (finished) return;
+    if (!clockRunning) return;
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
-  }, [finished]);
+  }, [clockRunning]);
   const spectator = !game.players.includes(viewerId);
   const myTurn = !finished && !paused && game.turnId === viewerId;
-  const turnSeconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
   const effectiveNow = paused ? deadline - 60_000 : now;
   const remaining = game.endsAt ? Math.min(turnSeconds, Math.max(0, Math.ceil((game.endsAt - effectiveNow) / 1000))) : turnSeconds;
-  const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const unlimited = turnSeconds === 0;
   const canPlay = myTurn && (unlimited || remaining > 0) && !pending && status === "connected";
-  const selected = confirmPlacement && candidate && candidate.gameId === game.id && candidate.moveNumber === game.moves.length && canPlay && !game.board[candidate.index] ? candidate.index : null;
-  function choose(index: number) {
-    if (!canPlay || game.board[index]) return;
-    if (confirmPlacement) setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
-    else void client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length).catch(() => {});
-  }
-  function pointAt(event: PointerEvent<HTMLDivElement>) {
-    if (!canPlay) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(size - 1, Math.floor(((event.clientX - rect.left) / rect.width) * size)));
-    const y = Math.max(0, Math.min(size - 1, Math.floor(((event.clientY - rect.top) / rect.height) * size)));
-    const index = y * size + x;
-    setCandidate(game.board[index] ? null : { index, gameId: game.id, moveNumber: game.moves.length });
-  }
   async function undo(action: "request" | "accept" | "reject") {
     try {
       await client.gomokuUndo(game.id, game.moves.length, action);
     } catch {}
   }
   const last = game.moves.at(-1);
-  const lastIndex = last ? last.y * size + last.x : -1;
   const name = (id: string) => memberName(room, id, viewerId, profile.name);
   const won = game.winnerId === viewerId;
   const resultTitle = !game.winnerId ? "무승부" : spectator ? `${name(game.winnerId)} 승리` : won ? "승리!" : "패배";
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const x = index % size,
-      y = Math.floor(index / size);
-    const offsets: Record<string, number> = {
-      ArrowLeft: y * size + Math.max(0, x - 1),
-      ArrowRight: y * size + Math.min(size - 1, x + 1),
-      ArrowUp: Math.max(0, y - 1) * size + x,
-      ArrowDown: Math.min(size - 1, y + 1) * size + x,
-      Home: y * size,
-      End: y * size + size - 1,
-    };
-    const next = offsets[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setFocus(next);
-    board.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
-  }
   async function returnToRoom() {
     try {
       if (finished) await client.returnToRoom();
@@ -100,14 +60,17 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
       setPanel(null);
     } catch {}
   }
-  const starPoints = [3, Math.floor(size / 2), size - 4];
+  const placeStone = useCallback(
+    (index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length),
+    [client, game.id, game.moves.length, size],
+  );
   const detailEntrance = reduced ? false : { opacity: 0, y: 6 };
   const detailTransition = {
     duration: reduced ? 0 : 0.45,
     ease: "easeOut" as const,
   };
   return (
-    <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
+    <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
       <motion.section className="gm-game" data-my-turn={myTurn && status === "connected"} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
         {(paused || status !== "connected") && (
           <div className="gm-connection-message" role="status">
@@ -140,7 +103,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                     aria-label={unlimited ? `${name(id)} 착수 시간 무제한` : `${name(id)} 남은 착수 시간 ${game.turnId === id ? remaining : turnSeconds}초`}
                   >
                     <Clock3 size={12} aria-hidden="true" />
-                    {unlimited ? "∞" : clock(game.turnId === id ? remaining : turnSeconds)}
+                    {unlimited ? "∞" : formatGomokuClock(game.turnId === id ? remaining : turnSeconds)}
                   </span>
                 )}
                 <motion.small
@@ -166,7 +129,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                             : "대기 중"}
                 </motion.small>
                 {!finished && !unlimited && (
-                  <span className="gm-time-track" data-active={game.turnId === id} data-urgent={!unlimited && game.turnId === id && remaining <= 10 && !paused}>
+                  <span className="gm-time-track" data-active={game.turnId === id} data-urgent={game.turnId === id && remaining <= 10 && !paused}>
                     <span
                       style={{
                         width: `${(game.turnId === id ? remaining / turnSeconds : 1) * 100}%`,
@@ -255,132 +218,14 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             </button>
           </nav>
         </aside>
-        <div className="gm-main">
-          <div className="gm-board-scroll">
-            <div className="gm-board-surface">
-              <div className="gm-board-frame">
-                <div className="gm-rows" style={{ gridTemplateRows: `repeat(${size},1fr)` }} aria-hidden="true">
-                  {Array.from({ length: size }, (_, i) => (
-                    <span key={i}>{size - i}</span>
-                  ))}
-                </div>
-                <div
-                  ref={board}
-                  className="gm-board"
-                  style={{
-                    gridTemplateColumns: `repeat(${size},minmax(0,1fr))`,
-                  }}
-                  role="group"
-                  aria-label={`${size}×${size} 오목판. 방향키로 이동하고 Enter 또는 Space로 ${confirmPlacement ? "자리 선택 후 착수 버튼으로 확인" : "착수"}`}
-                  data-can-play={canPlay}
-                  data-touch={confirmPlacement}
-                  onPointerDown={(event) => {
-                    if (!confirmPlacement || !canPlay || event.button !== 0 || activePointer.current !== null) return;
-                    event.preventDefault();
-                    activePointer.current = event.pointerId;
-                    handledPointer.current = true;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    pointAt(event);
-                  }}
-                  onPointerMove={(event) => {
-                    if (activePointer.current === event.pointerId) pointAt(event);
-                  }}
-                  onPointerUp={(event) => {
-                    if (activePointer.current !== event.pointerId) return;
-                    pointAt(event);
-                    activePointer.current = null;
-                    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-                  }}
-                  onPointerCancel={() => {
-                    activePointer.current = null;
-                    setCandidate(null);
-                  }}
-                  data-next-stone={(game.moves.length % 2) + 1}
-                >
-                  <svg className="gm-grid" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-                    {Array.from({ length: size }, (_, i) => (
-                      <g key={i}>
-                        <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
-                        <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
-                      </g>
-                    ))}
-                    {starPoints.flatMap((y) => starPoints.map((x) => <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r=".065" />))}
-                  </svg>
-                  {game.board.map((stone, index) => {
-                    const x = index % size,
-                      y = Math.floor(index / size),
-                      move = stone ? game.moves.findIndex((m) => m.x === x && m.y === y) + 1 : 0;
-                    return (
-                      <button
-                        type="button"
-                        className="gm-cell"
-                        key={index}
-                        tabIndex={focus === index ? 0 : -1}
-                        data-selected={selected === index}
-                        aria-pressed={selected === index}
-                        aria-disabled={!canPlay || !!stone}
-                        aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
-                        onFocus={() => setFocus(index)}
-                        onKeyDown={(e) => navigate(e, index)}
-                        onClick={(event) => {
-                          if (confirmPlacement && handledPointer.current && event?.detail !== 0) return;
-                          choose(index);
-                        }}
-                      >
-                        {stone ? (
-                          <motion.span
-                            className="gm-stone"
-                            data-stone={stone}
-                            data-winning={game.winningCells.includes(index)}
-                            initial={reduced ? false : { scale: 0.4, opacity: 0, y: -10 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            transition={{
-                              type: "spring",
-                              stiffness: 480,
-                              damping: 23,
-                            }}
-                          >
-                            {numbers ? <span className="gm-move-number">{move}</span> : lastIndex === index ? <span className="gm-last-dot" /> : null}
-                            {lastIndex === index && <span className="gm-last-ring" />}
-                          </motion.span>
-                        ) : selected === index ? (
-                          <span className="gm-selected-stone" data-stone={(game.moves.length % 2) + 1}>
-                            <span />
-                          </span>
-                        ) : (
-                          <span className="gm-preview" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="gm-columns" style={{ gridTemplateColumns: `repeat(${size},1fr)` }} aria-hidden="true">
-                  {[...alphabet.slice(0, size)].map((c) => (
-                    <span key={c}>{c}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-          {confirmPlacement && !spectator && !finished && (
-            <div className="gm-placement" aria-label="착수 확인">
-              <button
-                className="gm-place-button"
-                disabled={selected === null}
-                onClick={() => {
-                  if (selected === null) return;
-                  void client
-                    .gomokuMove(game.id, selected % size, Math.floor(selected / size), game.moves.length)
-                    .then(() => setCandidate(null))
-                    .catch(() => {});
-                }}
-              >
-                <Check size={18} />
-                {selected === null ? "착수" : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
-              </button>
-            </div>
-          )}
-        </div>
+        <GomokuBoard
+          game={game}
+          canPlay={canPlay}
+          numbers={numbers}
+          confirmPlacement={confirmPlacement}
+          showPlacement={!spectator && !finished}
+          onMove={placeStone}
+        />
         <aside className="gm-sidebar">
           <section className="gm-ad-slot" aria-label="광고 예정 공간" data-ad-placeholder>
             <span>광고</span>
@@ -425,7 +270,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
         {panel === "history" && (
           <GameDialog title="착수 기록" onClose={() => setPanel(null)}>
             <ol className="gm-moves">
-              {[...game.moves]
+              {game.moves
                 .map((m, i) => ({ ...m, number: i + 1 }))
                 .reverse()
                 .map((m) => (
@@ -447,7 +292,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
               <button className="secondary-button" onClick={() => setPanel(null)}>
                 계속 두기
               </button>
-              <button className="primary-button" disabled={pending || paused} onClick={() => void returnToRoom()}>
+              <button className="primary-button" disabled={pending || paused || status !== "connected"} onClick={() => void returnToRoom()}>
                 대기방으로
               </button>
             </div>
