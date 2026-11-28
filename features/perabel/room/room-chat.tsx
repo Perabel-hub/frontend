@@ -1,5 +1,5 @@
 "use client";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { memo, useContext, useLayoutEffect, useRef, useState } from "react";
 import { LoaderCircle, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
@@ -9,7 +9,7 @@ import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 import { rememberRoomChatScroll, restoreRoomChatScroll, type RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
 import "@/features/perabel/room/room-chat.css";
 
-export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: GameRoom; scrollPosition?: RoomChatScrollPosition; unreadCount?: number }) {
+export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCount = 0, onAtBottomChange }: { room: GameRoom; scrollPosition?: RoomChatScrollPosition; unreadCount?: number; onAtBottomChange?: (atBottom: boolean) => void }) {
   const { client, viewerId, status } = useGameClient();
   const chatLabel = room.status === "playing" ? "대국 채팅" : "대기방 채팅";
   const { profile } = useContext(RoomIdentity);
@@ -29,7 +29,8 @@ export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: Game
     } else if (follow.current) element.scrollTop = element.scrollHeight;
     restored.current = true;
     if (scrollPosition) rememberRoomChatScroll(element, scrollPosition);
-  }, [room.chat, scrollPosition, unreadCount, viewerId]);
+    onAtBottomChange?.(element.scrollHeight - element.scrollTop - element.clientHeight <= 2);
+  }, [room.chat, scrollPosition, unreadCount, viewerId, onAtBottomChange]);
   return (
     <section className="room-chat" aria-label={chatLabel}>
       <header>
@@ -48,6 +49,7 @@ export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: Game
             follow.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 60;
             if (scrollPosition) rememberRoomChatScroll(el, scrollPosition);
+            onAtBottomChange?.(el.scrollHeight - el.scrollTop - el.clientHeight <= 2);
           }
         }}
       >
@@ -102,6 +104,7 @@ export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: Game
             if (log.current) {
               log.current.scrollTop = log.current.scrollHeight;
               if (scrollPosition) rememberRoomChatScroll(log.current, scrollPosition);
+              onAtBottomChange?.(true);
             }
           } catch (cause) {
             setError(
@@ -139,4 +142,4 @@ export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: Game
       )}
     </section>
   );
-}
+});

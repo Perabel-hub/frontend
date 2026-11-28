@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { RoomChat } from "@/features/perabel/room/room-chat";
+import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -157,6 +158,7 @@ export function RoomLounge({
             </button>
           </div>
         </footer>
+        <MobileRoomChat room={room} />
         {selecting && (
           <GameDialog
             title="게임 선택"

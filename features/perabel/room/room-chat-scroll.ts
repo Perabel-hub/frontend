@@ -21,7 +21,9 @@ export function rememberRoomChatScroll(log: HTMLElement, position: RoomChatScrol
 export function restoreRoomChatScroll(log: HTMLElement, position: RoomChatScrollPosition, unreadCount: number, viewerId: string) {
   const items = messages(log);
   let anchor: HTMLElement | undefined;
-  if (position.initialized) {
+  if (unreadCount === 0) {
+    log.scrollTop = log.scrollHeight;
+  } else if (position.initialized) {
     anchor = items.find((message) => message.dataset.chatMessage === position.anchorId);
     log.scrollTop = anchor
       ? log.scrollTop + anchor.getBoundingClientRect().top - log.getBoundingClientRect().top - position.offset

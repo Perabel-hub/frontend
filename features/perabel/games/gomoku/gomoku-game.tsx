@@ -1,19 +1,18 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, MessageCircle, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
+import { Menu, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
-import type { RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
-import { useRoomChatUnread } from "@/features/perabel/room/use-room-chat-unread";
+import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { memberName } from "@/features/perabel/shared/types";
 import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
-import { GomokuDrawer } from "@/features/perabel/games/gomoku/gomoku-drawer";
+import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { formatGomokuClock, gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
 import "@/features/perabel/games/gomoku/gomoku.css";
@@ -27,9 +26,8 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
   const reduced = useReducedMotion();
   const size = game.size ?? 15;
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
-  const [drawer, setDrawer] = useState<"menu" | "chat" | null>(null);
-  const unreadChat = useRoomChatUnread(client, drawer === "chat");
-  const [chatPosition] = useState<RoomChatScrollPosition>(() => ({ initialized: false, anchorId: null, offset: 0, scrollTop: 0 }));
+  const [drawer, setDrawer] = useState<"menu" | null>(null);
+  const closeMenu = useCallback(() => setDrawer(null), []);
   const [numbers, setNumbers] = useState(false);
   const confirmPlacement = useTouchDevice();
   const [panel, setPanel] = useState<"history" | "return" | "leave" | "resign" | null>(null);
@@ -133,10 +131,6 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
           <button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={drawer === "menu"} aria-controls={drawer === "menu" ? "gm-menu-drawer" : undefined} onClick={() => setDrawer(drawer === "menu" ? null : "menu")}>
             <Menu size={19} /><span>더보기</span>
           </button>
-          <button type="button" aria-label="채팅" aria-describedby={unreadChat > 0 ? "gm-chat-unread" : undefined} aria-haspopup="dialog" aria-expanded={drawer === "chat"} aria-controls={drawer === "chat" ? "gm-chat-drawer" : undefined} onClick={() => setDrawer(drawer === "chat" ? null : "chat")}>
-            <MessageCircle size={19} /><span>채팅</span>
-            {unreadChat > 0 && <span id="gm-chat-unread" className="gm-chat-badge" role="status" aria-label={`안 읽은 채팅 ${unreadChat}개`}>{unreadChat}</span>}
-          </button>
           </nav>
         </header>
         <aside className="gm-controls" aria-label="대국 정보와 메뉴">
@@ -230,9 +224,9 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             </div>
             <div className="gm-desktop-sequence">{sequenceToggle}</div>
           </div>
+          <div className="gm-desktop-actions">{actions}</div>
         </aside>
         <GomokuBoard game={game} canPlay={canPlay} numbers={numbers} confirmPlacement={confirmPlacement} showPlacement={!spectator && !finished} onMove={placeStone} />
-        <div className="gm-desktop-actions">{actions}</div>
         <aside className="gm-sidebar">
           <section className="gm-ad-slot" aria-label="광고 예정 공간" data-ad-placeholder>
             <span>광고</span>
@@ -240,8 +234,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
           <RoomChat room={room} />
         </aside>
         {drawer && (
-          <GomokuDrawer key={drawer} id={drawer === "menu" ? "gm-menu-drawer" : "gm-chat-drawer"} title={drawer === "menu" ? "더보기" : "대국 채팅"} showHeading={drawer !== "menu"} onClose={() => setDrawer(null)}>
-            {drawer === "menu" ? (
+          <RoomDrawer id="gm-menu-drawer" title="더보기" showHeading={false} onClose={() => setDrawer(null)}>
               <div className="gm-drawer-menu">
                 <div className="gm-drawer-room"><strong>{room.name}</strong></div>
                 <ul className="gm-drawer-players" aria-label="대국 플레이어">
@@ -255,9 +248,9 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                 {actions}
                 {sequenceToggle}
               </div>
-            ) : <div className="gm-sidebar gm-drawer-chat"><RoomChat room={room} scrollPosition={chatPosition} unreadCount={unreadChat} /></div>}
-          </GomokuDrawer>
+          </RoomDrawer>
         )}
+        <MobileRoomChat room={room} onOpen={closeMenu} />
         {panel === "resign" && !finished && (
           <GameDialog title="대국을 포기할까요?" onClose={() => setPanel(null)}>
             <p>상대의 승리로 대국이 끝납니다. 방에는 그대로 남아 결과를 확인할 수 있어요.</p>

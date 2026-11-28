@@ -25,13 +25,14 @@ function harness(reduced = false) {
     "react/jsx-runtime": jsx,
     "motion/react": { motion: { div: "div" }, useReducedMotion: () => reduced, useDragControls: () => ({ start: event => dragStarts.push(event) }) },
     "lucide-react": { ChevronRight: stub, X: stub },
+    "@/features/perabel/shared/room-drawer.css": {},
   };
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-drawer.tsx", import.meta.url), "utf8"), {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-drawer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText, { exports, require: name => dependencies[name] });
   function render(options = {}) {
     cursor = 0;
-    const dialog = exports.GomokuDrawer({ title: "menu", id: "menu", onClose: () => closed++, children: "content", ...options });
+    const dialog = exports.RoomDrawer({ title: "menu", id: "menu", onClose: () => closed++, children: "content", ...options });
     return { dialog, surface: dialog.props.children };
   }
   return { render, dragStarts, closed: () => closed };

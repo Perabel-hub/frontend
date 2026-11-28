@@ -58,6 +58,7 @@ function chatHarness() {
   const stub = () => null;
   const { RoomChat } = load("../features/perabel/room/room-chat.tsx", {
     react: {
+      memo: component => component,
       useContext: () => ({ profile: { name: "나" } }),
       useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], next => { states[index] = typeof next === "function" ? next(states[index]) : next; }]; },
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
@@ -107,4 +108,22 @@ test("new messages do not scroll a mobile reader away from restored history", ()
   element.scrollHeight += 50;
   h.render({ room: { roomCode: "ROOM01", status: "playing", chat: [{ id: "new", playerId: "other", text: "new", sentAt: 0 }] }, unreadCount: 0 }); h.attach(element);
   assert.equal(element.scrollTop, 275);
+});
+
+test("a fully read chat reopens at the bottom even when an older scroll anchor was saved", () => {
+  const saved = { ...position(), initialized: true, anchorId: "5", offset: -25, scrollTop: 275 };
+  const element = log(20);
+  scroll.restoreRoomChatScroll(element, saved, 0, "me");
+  assert.equal(element.scrollTop, 850);
+});
+
+test("chat reports fully read only when the reader reaches the bottom", () => {
+  const h = chatHarness(), seen = [];
+  const saved = { ...position(), initialized: true, anchorId: "5", offset: -25, scrollTop: 275 };
+  const element = log(20);
+  h.render({ scrollPosition: saved, unreadCount: 3, onAtBottomChange: value => seen.push(value) }); h.attach(element);
+  assert.equal(seen.at(-1), false);
+  element.scrollTop = element.scrollHeight;
+  h.find(node => node.props?.className === "room-chat-log").props.onScroll();
+  assert.equal(seen.at(-1), true);
 });

@@ -1,0 +1,39 @@
+.room-drawer {
+  --wood-ink: var(--text, #fff0d6);
+  --wood-muted: var(--text-muted, #c4a583);
+  --wood-line: var(--line, #b77c3f66);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wood-ink);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.room-drawer::backdrop { background: #100905aa; backdrop-filter: blur(3px); }
+.room-drawer-surface {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: min(360px, calc(100% - 28px));
+  margin-left: auto;
+  min-height: 0;
+  touch-action: pan-y;
+  border-left: 1px solid #b5834e;
+  background: linear-gradient(150deg, #4c301f, #21150f 65%);
+  box-shadow: -12px 0 60px #0007;
+}
+.room-drawer-heading { display: flex; align-items: center; gap: 8px; flex: none; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 16px 14px; border-bottom: 1px solid var(--wood-line); }
+.room-drawer-drag { display: flex; align-items: center; gap: 8px; flex: 1; cursor: grab; user-select: none; }
+.room-drawer-drag:active { cursor: grabbing; }
+.room-drawer .room-drawer-heading h2 { margin: 0; font-size: 18px; color: var(--wood-ink); }
+.room-drawer-heading span { display: block; margin-top: 4px; font-size: 11px; color: var(--wood-muted); }
+.room-drawer-heading > button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--wood-line); border-radius: 12px; background: #ffffff08; color: var(--wood-ink); cursor: pointer; }
+.room-drawer-heading[data-compact="true"] { justify-content: flex-end; padding-bottom: 0; border-bottom: 0; }
+.room-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }

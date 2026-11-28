@@ -6,7 +6,6 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
   const states = [], moves = [];
-  let unread = 0;
   let cursor = 0,
     game = {
       id: "game",
@@ -64,10 +63,10 @@ function harness(touch = true) {
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
-    "@/features/perabel/room/use-room-chat-unread": { useRoomChatUnread: () => unread },
+    "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
-    "@/features/perabel/games/gomoku/gomoku-drawer": { GomokuDrawer: stub },
+    "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
@@ -101,7 +100,6 @@ function harness(touch = true) {
     game = { ...game, ...change };
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
-    if (options.unread !== undefined) unread = options.unread;
     cursor = 0;
     parent = exports.GomokuGame({ room, game });
     const board = all(parent, (node) => node.type === GomokuBoard)[0];
@@ -267,7 +265,7 @@ test("canceling a touch gesture clears the preview without sending a move", () =
 });
 
 
-test("mobile menu and chat open separately and close through their drawer", () => {
+test("opening the shared mobile chat closes the game menu", () => {
   const h = harness();
   const trigger = label => h.gameNode(node => node.type === "button" && node.props["aria-label"] === label);
   const drawer = () => h.gameNode(node => node.props?.id === "gm-menu-drawer" || node.props?.id === "gm-chat-drawer");
@@ -276,13 +274,9 @@ test("mobile menu and chat open separately and close through their drawer", () =
   assert.equal(drawer().props.id, "gm-menu-drawer");
   assert.equal(drawer().props.showHeading, false);
   assert.equal(trigger("더보기").props["aria-expanded"], true);
-  trigger("채팅").props.onClick(); h.render();
-  assert.equal(drawer().props.id, "gm-chat-drawer");
-  assert.equal(drawer().props.showHeading, true);
-  assert.equal(trigger("더보기").props["aria-expanded"], false);
-  drawer().props.onClose(); h.render();
+  h.gameNode(node => node.type === "mobile-room-chat").props.onOpen(); h.render();
   assert.equal(drawer(), undefined);
-  assert.equal(trigger("채팅").props["aria-expanded"], false);
+  assert.equal(trigger("더보기").props["aria-expanded"], false);
 });
 
 test("the takeback action explicitly says it sends a request", () => {
@@ -292,27 +286,24 @@ test("the takeback action explicitly says it sends a request", () => {
   assert.equal(action.props.children[1].props.children, "무르기 요청");
 });
 
-test("desktop actions have a full-width area outside the narrow player panel", () => {
+test("desktop actions stay inside the left player panel", () => {
   const h = harness(false);
   h.render({ allowUndo: true });
   const game = h.gameNode(node => node.props?.className === "gm-game");
-  assert.equal(game.props.children.some(node => node?.props?.className === "gm-desktop-actions"), true);
+  assert.equal(game.props.children.some(node => node?.props?.className === "gm-desktop-actions"), false);
   const controls = h.gameNode(node => node.props?.className === "gm-controls");
-  assert.equal(controls.props.children.some(node => node?.props?.className === "gm-desktop-actions"), false);
+  assert.equal(controls.props.children.some(node => node?.props?.className === "gm-desktop-actions"), true);
 });
 
-test("the mobile header shows the room title and unread badge, and the menu reserves both player profiles", () => {
+test("the mobile header shows the room title and the menu reserves both player profiles", () => {
   const h = harness();
   h.render({}, { room: { name: "우리 오목방", memberProfiles: { b: { name: "상대방", photo: "" } } }, unread: 7 });
   assert.equal(h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children, "우리 오목방");
-  assert.equal(h.gameNode(node => node.props?.className === "gm-chat-badge").props.children, 7);
   h.gameNode(node => node.props?.["aria-label"] === "더보기").props.onClick();
   h.render();
   const profiles = h.gameNode(node => node.props?.className === "gm-drawer-players").props.children;
   assert.deepEqual(profiles.map(node => node.props["data-player-id"]), ["a", "b"]);
   assert.deepEqual(profiles.map(node => node.props.children[1].props.children), ["나", "상대방"]);
-  h.render({}, { unread: 0 });
-  assert.equal(h.gameNode(node => node.props?.className === "gm-chat-badge"), undefined);
 });
 
 test("reconnection blocks play with a modal until the server resumes or finishes the game", () => {

@@ -3,19 +3,22 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useDragControls, useReducedMotion } from "motion/react";
 import { ChevronRight, X } from "lucide-react";
+import "@/features/perabel/shared/room-drawer.css";
 
-export function GomokuDrawer({
+export function RoomDrawer({
   title,
   id,
   onClose,
   children,
   showHeading = true,
+  bodyClassName = "",
 }: {
   title: string;
   id: string;
   onClose: () => void;
   children: ReactNode;
   showHeading?: boolean;
+  bodyClassName?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
@@ -49,7 +52,7 @@ export function GomokuDrawer({
     <dialog
       ref={dialog}
       id={id}
-      className="gm-drawer"
+      className="room-drawer"
       aria-labelledby={`${id}-title`}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
@@ -60,7 +63,7 @@ export function GomokuDrawer({
       }}
     >
       <motion.div
-        className="gm-drawer-surface"
+        className="room-drawer-surface"
         initial={reduced ? false : { x: "100%" }}
         animate={{ x: closing ? "100%" : 0 }}
         transition={{ duration: reduced ? 0 : 0.24, ease: "easeOut" }}
@@ -76,8 +79,8 @@ export function GomokuDrawer({
           if (info.offset.x > 70 || (info.offset.x > 20 && info.velocity.x > 450)) dismiss();
         }}
       >
-        <header className="gm-drawer-heading" data-compact={!showHeading}>
-          {showHeading ? <div className="gm-drawer-drag">
+        <header className="room-drawer-heading" data-compact={!showHeading}>
+          {showHeading ? <div className="room-drawer-drag">
             <ChevronRight size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
@@ -86,7 +89,7 @@ export function GomokuDrawer({
           </div> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
           <button type="button" aria-label={`${title} 닫기`} onClick={dismiss}><X size={20} /></button>
         </header>
-        <div className="gm-drawer-body">{children}</div>
+        <div className={`room-drawer-body ${bodyClassName}`}>{children}</div>
       </motion.div>
     </dialog>
   );
