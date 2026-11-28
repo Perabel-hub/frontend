@@ -6,7 +6,8 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
   const states = [],
-    moves = [];
+    moves = [], effects = [];
+  let resizeActions, observerDisconnected = false;
   let cursor = 0,
     game = {
       id: "game",
@@ -37,7 +38,7 @@ function harness(touch = true) {
           },
         ];
       },
-      useEffect: stub,
+      useEffect: effect => effects.push(effect),
       useMemo: (factory) => factory(),
       useCallback: (callback) => callback,
       memo: (component) => component,
@@ -79,6 +80,12 @@ function harness(touch = true) {
       }).outputText,
       {
         exports,
+        ResizeObserver: class {
+          constructor(callback) { resizeActions = callback; }
+          observe() {}
+          disconnect() { observerDisconnected = true; }
+        },
+        getComputedStyle: () => ({ rowGap: "8px" }),
         require: (name) => {
           if (name in dependencies) return dependencies[name];
           throw new Error(name);
@@ -101,6 +108,7 @@ function harness(touch = true) {
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
     cursor = 0;
+    effects.length = 0;
     parent = exports.GomokuGame({ room, game });
     const board = all(parent, (node) => node.type === GomokuBoard)[0];
     tree = GomokuBoard(board.props);
@@ -113,6 +121,12 @@ function harness(touch = true) {
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
     button: (name) => all(tree, (node) => node.props?.className === name)[0],
     board: () => all(tree, (node) => node.props?.className === "gm-board")[0],
+    mountActionLayout(element) {
+      all(parent, node => node.props?.className === "gm-desktop-actions")[0].props.ref.current = element;
+      return effects.at(-1)();
+    },
+    resizeActions: () => resizeActions(),
+    observerDisconnected: () => observerDisconnected,
   };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
@@ -165,10 +179,19 @@ test("touch dragging follows the pointer and releases at the final intersection 
   handlers.onPointerMove(event(25, 35));
   handlers.onPointerUp(event(45, 55));
   h.render();
+  assert.equal(h.cell(0).props["aria-pressed"], false);
+  assert.equal(h.cell(0).props.children, null);
+  assert.equal(Array.from({ length: 225 }, (_, index) => h.cell(index)).filter(cell => cell.props["aria-pressed"]).length, 1);
   assert.equal(h.cell(5 * 15 + 4).props["aria-pressed"], true);
   assert.equal(h.moves.length, 0);
   await h.button("gm-place-button").props.onClick();
   assert.deepEqual(h.moves, [["game", 4, 5, 0]]);
+});
+
+test("touch intersections never render a second hover preview, while desktop intersections keep it", () => {
+  const touch = harness(), desktop = harness(false);
+  for (let index = 0; index < 225; index++) assert.equal(touch.cell(index).props.children, null);
+  assert.equal(desktop.cell(0).props.children.props.className, "gm-preview");
 });
 
 test("unlimited turns allow placement without a countdown", () => {
@@ -263,11 +286,37 @@ test("mobile menu and chat open separately and close through their drawer", () =
   assert.equal(drawer(), undefined);
   trigger("더보기").props.onClick(); h.render();
   assert.equal(drawer().props.id, "gm-menu-drawer");
+  assert.equal(drawer().props.showHeading, false);
   assert.equal(trigger("더보기").props["aria-expanded"], true);
   trigger("채팅").props.onClick(); h.render();
   assert.equal(drawer().props.id, "gm-chat-drawer");
+  assert.equal(drawer().props.showHeading, true);
   assert.equal(trigger("더보기").props["aria-expanded"], false);
   drawer().props.onClose(); h.render();
   assert.equal(drawer(), undefined);
   assert.equal(trigger("채팅").props["aria-expanded"], false);
+});
+
+test("the takeback action explicitly says it sends a request", () => {
+  const h = harness();
+  h.render({ allowUndo: true });
+  const action = h.gameNode(node => node.props?.className === "gm-undo");
+  assert.equal(action.props.children[1].props.children, "무르기 요청");
+});
+
+test("desktop actions switch between one and two columns as the available panel height changes", () => {
+  const h = harness(false);
+  h.render({ allowUndo: true });
+  const buttons = Array.from({ length: 6 }, () => ({ tagName: "BUTTON", getBoundingClientRect: () => ({ height: 44 }) }));
+  const element = { clientHeight: 350, dataset: {}, querySelector: () => ({ children: buttons }) };
+  const cleanup = h.mountActionLayout(element);
+  assert.equal(element.dataset.columns, "1");
+  element.clientHeight = 200;
+  h.resizeActions();
+  assert.equal(element.dataset.columns, "2");
+  element.clientHeight = 304;
+  h.resizeActions();
+  assert.equal(element.dataset.columns, "1");
+  cleanup();
+  assert.equal(h.observerDisconnected(), true);
 });

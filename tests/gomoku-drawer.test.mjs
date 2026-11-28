@@ -7,7 +7,7 @@ import * as jsx from "react/jsx-runtime";
 
 function harness(reduced = false) {
   let cursor = 0, closed = 0;
-  const states = [], exports = {};
+  const states = [], exports = {}, dragStarts = [];
   const stub = () => null;
   const dependencies = {
     react: {
@@ -23,18 +23,18 @@ function harness(reduced = false) {
       },
     },
     "react/jsx-runtime": jsx,
-    "motion/react": { motion: { div: "div" }, useReducedMotion: () => reduced, useDragControls: () => ({ start: stub }) },
+    "motion/react": { motion: { div: "div" }, useReducedMotion: () => reduced, useDragControls: () => ({ start: event => dragStarts.push(event) }) },
     "lucide-react": { ChevronLeft: stub, X: stub },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-drawer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText, { exports, require: name => dependencies[name] });
-  function render() {
+  function render(options = {}) {
     cursor = 0;
-    const dialog = exports.GomokuDrawer({ title: "menu", id: "menu", onClose: () => closed++, children: "content" });
+    const dialog = exports.GomokuDrawer({ title: "menu", id: "menu", onClose: () => closed++, children: "content", ...options });
     return { dialog, surface: dialog.props.children };
   }
-  return { render, closed: () => closed };
+  return { render, dragStarts, closed: () => closed };
 }
 
 test("a left swipe dismisses after its exit animation, while short and right swipes remain open", () => {
@@ -69,4 +69,28 @@ test("Escape and backdrop dismiss the drawer, while content clicks keep it open"
   dialog.props.onCancel({ preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(h.closed(), 2);
+});
+
+test("swipes can start from the menu body or full-screen backdrop without using the heading", () => {
+  const h = harness();
+  const { dialog } = h.render({ showHeading: false });
+  const root = {};
+  for (const target of [root, { closest: () => root }]) {
+    root.closest = () => root;
+    const event = { button: 0, isPrimary: true, currentTarget: root, target };
+    dialog.props.onPointerDownCapture(event);
+    assert.equal(h.dragStarts.at(-1), event);
+  }
+  assert.equal(h.dragStarts.length, 2);
+  dialog.props.onPointerDownCapture({ button: 0, isPrimary: false });
+  dialog.props.onPointerDownCapture({ button: 0, isPrimary: true, currentTarget: root, target: { closest: () => ({}) } });
+  assert.equal(h.dragStarts.length, 2);
+});
+
+test("the menu hides its visible heading and close button while retaining an accessible name", () => {
+  const { dialog, surface } = harness().render({ showHeading: false });
+  const heading = surface.props.children[0];
+  assert.equal(heading.type, "h2");
+  assert.equal(heading.props.className, "sr-only");
+  assert.equal(heading.props.id, dialog.props["aria-labelledby"]);
 });

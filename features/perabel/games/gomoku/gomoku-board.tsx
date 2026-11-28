@@ -148,9 +148,9 @@ export const GomokuBoard = memo(function GomokuBoard({
                       <span className="gm-selected-stone" data-stone={(game.moves.length % 2) + 1}>
                         <span />
                       </span>
-                    ) : (
+                    ) : !confirmPlacement ? (
                       <span className="gm-preview" />
-                    )}
+                    ) : null}
                   </button>
                 );
               })}

@@ -202,8 +202,10 @@
 .gm-board[data-next-stone="2"] .gm-preview {
   background: #fff9;
 }
-.gm-board[data-can-play="true"] .gm-cell:is(:hover, :focus-visible) .gm-preview {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .gm-board[data-can-play="true"][data-touch="false"] .gm-cell:hover .gm-preview {
+    opacity: 1;
+  }
 }
 .gm-columns {
   display: grid;

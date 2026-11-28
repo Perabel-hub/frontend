@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Menu, MessageCircle, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -42,6 +42,24 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
     return () => clearInterval(timer);
   }, [clockRunning]);
   const spectator = !game.players.includes(viewerId);
+  const actionCount = 3 + Number(!finished && !spectator) + Number(!finished && !spectator && game.allowUndo) + Number(finished || room.hostId === viewerId);
+  const desktopActions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = desktopActions.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const updateColumns = () => {
+      const menu = element.querySelector("nav");
+      if (!menu) return;
+      const buttons = Array.from(menu.children).filter((child) => child.tagName === "BUTTON");
+      const gap = parseFloat(getComputedStyle(menu).rowGap) || 0;
+      const singleColumnHeight = buttons.reduce((height, button) => height + button.getBoundingClientRect().height, 0) + Math.max(0, buttons.length - 1) * gap;
+      element.dataset.columns = element.clientHeight >= singleColumnHeight ? "1" : "2";
+    };
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(element);
+    updateColumns();
+    return () => observer.disconnect();
+  }, [finished, spectator, game.allowUndo, room.hostId, viewerId]);
   const myTurn = !finished && !paused && game.turnId === viewerId;
   const effectiveNow = paused ? deadline - 60_000 : now;
   const remaining = game.endsAt ? Math.min(turnSeconds, Math.max(0, Math.ceil((game.endsAt - effectiveNow) / 1000))) : turnSeconds;
@@ -90,7 +108,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                     onClick={() => void undo("request")}
                   >
                     <Undo2 size={17} />
-                    <span>{game.undoRequest?.playerId === viewerId ? "요청 중" : "무르기"}</span>
+                    <span>{game.undoRequest?.playerId === viewerId ? "요청 중" : "무르기 요청"}</span>
                   </button>
                 )}
                 <button className="gm-surrender" aria-label="대국 포기" disabled={pending || status !== "connected"} onClick={() => openPanel("resign")}>
@@ -129,7 +147,6 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
           <button type="button" aria-label="채팅" aria-haspopup="dialog" aria-expanded={drawer === "chat"} aria-controls={drawer === "chat" ? "gm-chat-drawer" : undefined} onClick={() => setDrawer(drawer === "chat" ? null : "chat")}>
             <MessageCircle size={19} /><span>채팅</span>
           </button>
-          <span className="gm-mobile-mode">{spectator ? "관전 중" : finished ? "대국 종료" : "오목 대국"}</span>
         </nav>
         {(paused || status !== "connected") && (
           <div className="gm-connection-message" role="status">
@@ -139,9 +156,6 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
         )}
         <aside className="gm-controls" aria-label="대국 정보와 메뉴">
           <header className="gm-controls-heading">
-            <span>
-              오목 · {size} × {size}
-            </span>
             <h2>{room.name}</h2>
           </header>
           <div className="gm-players">
@@ -231,7 +245,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             </div>
             <div className="gm-desktop-sequence">{sequenceToggle}</div>
           </div>
-          <div className="gm-desktop-actions">{actions}</div>
+          <div ref={desktopActions} className="gm-desktop-actions" style={{ "--gm-action-rows": Math.ceil(actionCount / 2) } as CSSProperties}>{actions}</div>
         </aside>
         <GomokuBoard game={game} canPlay={canPlay} numbers={numbers} confirmPlacement={confirmPlacement} showPlacement={!spectator && !finished} onMove={placeStone} />
         <aside className="gm-sidebar">
@@ -241,10 +255,10 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
           <RoomChat room={room} />
         </aside>
         {drawer && (
-          <GomokuDrawer key={drawer} id={drawer === "menu" ? "gm-menu-drawer" : "gm-chat-drawer"} title={drawer === "menu" ? "더보기" : "대국 채팅"} onClose={() => setDrawer(null)}>
+          <GomokuDrawer key={drawer} id={drawer === "menu" ? "gm-menu-drawer" : "gm-chat-drawer"} title={drawer === "menu" ? "더보기" : "대국 채팅"} showHeading={drawer !== "menu"} onClose={() => setDrawer(null)}>
             {drawer === "menu" ? (
               <div className="gm-drawer-menu">
-                <div className="gm-drawer-room"><span>오목 · {size} × {size}</span><strong>{room.name}</strong></div>
+                <div className="gm-drawer-room"><strong>{room.name}</strong></div>
                 {actions}
                 {sequenceToggle}
               </div>

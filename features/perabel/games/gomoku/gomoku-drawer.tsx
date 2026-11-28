@@ -9,11 +9,13 @@ export function GomokuDrawer({
   id,
   onClose,
   children,
+  showHeading = true,
 }: {
   title: string;
   id: string;
   onClose: () => void;
   children: ReactNode;
+  showHeading?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
@@ -51,6 +53,11 @@ export function GomokuDrawer({
       aria-labelledby={`${id}-title`}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
+      onPointerDownCapture={(event) => {
+        if (event.button !== 0 || !event.isPrimary || closing) return;
+        if ((event.target as Element).closest("dialog") !== event.currentTarget) return;
+        drag.start(event);
+      }}
     >
       <motion.div
         className="gm-drawer-surface"
@@ -68,16 +75,16 @@ export function GomokuDrawer({
           if (info.offset.x < -70 || (info.offset.x < -20 && info.velocity.x < -450)) dismiss();
         }}
       >
-        <header className="gm-drawer-heading">
-          <div className="gm-drawer-drag" onPointerDown={(event) => drag.start(event)}>
+        {showHeading ? <header className="gm-drawer-heading">
+          <div className="gm-drawer-drag">
             <ChevronLeft size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>왼쪽으로 밀어서 닫기</span>
+              <span>화면 어디서든 왼쪽으로 밀어 닫기</span>
             </div>
           </div>
           <button type="button" aria-label={`${title} 닫기`} onClick={dismiss}><X size={20} /></button>
-        </header>
+        </header> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
         <div className="gm-drawer-body">{children}</div>
       </motion.div>
     </dialog>
