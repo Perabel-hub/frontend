@@ -6,6 +6,8 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
   const states = [], moves = [], commands = [];
+  let activeStates = states;
+  const componentStates = new Map();
   let cursor = 0,
     game = {
       id: "game",
@@ -27,12 +29,12 @@ function harness(touch = true) {
     "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
       useState: (initial) => {
-        const i = cursor++;
-        if (!(i in states)) states[i] = typeof initial === "function" ? initial() : initial;
+        const i = cursor++, bucket = activeStates;
+        if (!(i in bucket)) bucket[i] = typeof initial === "function" ? initial() : initial;
         return [
-          states[i],
+          bucket[i],
           (next) => {
-            states[i] = typeof next === "function" ? next(states[i]) : next;
+            bucket[i] = typeof next === "function" ? next(bucket[i]) : next;
           },
         ];
       },
@@ -42,8 +44,8 @@ function harness(touch = true) {
       memo: (component) => component,
       useRef: (initial) => {
         const i = cursor++;
-        if (!(i in states)) states[i] = { current: initial };
-        return states[i];
+        if (!(i in activeStates)) activeStates[i] = { current: initial };
+        return activeStates[i];
       },
     },
     "react/jsx-runtime": jsx,
@@ -51,6 +53,8 @@ function harness(touch = true) {
     "lucide-react": new Proxy({}, { get: () => stub }),
     "next/navigation": { useRouter: () => ({}) },
     "@/features/perabel/shared/room-provider": {
+      useGameActions: () => dependencies["@/features/perabel/shared/room-provider"].useGameClient().client,
+      useGameSelector: (select) => select(connection),
       useGameClient: () => ({
         ...connection,
         client: {
@@ -85,6 +89,11 @@ function harness(touch = true) {
         exports,
         require: (name) => {
           if (name in dependencies) return dependencies[name];
+          if (name.startsWith("@/features/perabel/games/gomoku/")) {
+            const basename = name.split("/").at(-1);
+            const filename = basename + (basename.startsWith("use-") || ["gomoku-clock", "gomoku-permissions"].includes(basename) ? ".ts" : ".tsx");
+            return dependencies[name] = loadModule(filename);
+          }
           throw new Error(name);
         },
       },
@@ -104,8 +113,22 @@ function harness(touch = true) {
     game = { ...game, ...change };
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
-    cursor = 0;
-    parent = exports.GomokuGame({ room, game });
+    cursor = 0; activeStates = states;
+    const shell = exports.GomokuGame({ room, game });
+    function expand(node, key = "root") {
+      if (!node || typeof node !== "object") return node;
+      if (Array.isArray(node)) return node.map((child, i) => expand(child, key + ":" + i));
+      if (typeof node.type === "function" && node.type !== GomokuBoard && node.type.name.startsWith("Gomoku")) {
+        const componentKey = key + ":" + node.type.name;
+        if (!componentStates.has(componentKey)) componentStates.set(componentKey, []);
+        activeStates = componentStates.get(componentKey); cursor = 0;
+        return expand(node.type(node.props), componentKey);
+      }
+      return { ...node, props: { ...node.props, children: expand(node.props?.children, key + ":children") } };
+    }
+    parent = expand(shell);
+    activeStates = componentStates.get("board") ?? [];
+    componentStates.set("board", activeStates); cursor = 0;
     const board = all(parent, (node) => node.type === GomokuBoard)[0];
     tree = GomokuBoard(board.props);
   }

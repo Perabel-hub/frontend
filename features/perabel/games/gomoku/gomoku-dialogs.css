@@ -1,0 +1,196 @@
+/* History, results, and reconnect dialogs. */
+
+.gm-moves {
+  max-height: 55dvh;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.gm-moves li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 2px;
+  border-bottom: 1px solid #eef0f4;
+  font-size: 13px;
+}
+.gm-moves li > span {
+  font-size: 11px;
+  color: #8d96a3;
+  min-width: 24px;
+}
+.gm-moves .gm-player-stone {
+  width: 20px;
+  height: 20px;
+}
+.gm-moves small {
+  margin-left: auto;
+  color: #2563eb;
+  font-size: 10px;
+}
+.gm-empty {
+  padding: 36px;
+  text-align: center;
+  color: #8993a1;
+}
+.gm-result-content {
+  position: relative;
+  text-align: center;
+  padding: 14px 0 6px;
+}
+.gm-result-icon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  margin: 0 auto 22px;
+  background: #f3f5f8;
+  color: #8c98aa;
+}
+.gm-result.is-win .gm-result-icon {
+  background: #edf3ff;
+  color: #2563eb;
+}
+.gm-result h3 {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  margin-bottom: 10px;
+}
+.gm-result-content > small {
+  display: block;
+  font-size: 11px;
+  color: #8d96a3;
+  margin-top: 18px;
+}
+.gm-confetti {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  pointer-events: none;
+}
+.gm-confetti i {
+  position: absolute;
+  display: block;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--confetti-color);
+}
+@media (max-width: 600px) {
+  .gm-result-icon {
+    width: 68px;
+    height: 68px;
+    margin-bottom: 16px;
+  }
+  .gm-result h3 {
+    font-size: 32px;
+  }
+}
+@media (max-height: 520px) and (min-width: 480px) {
+  .gm-result-content {
+    padding: 0;
+  }
+  .gm-result-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: 15px;
+  }
+  .gm-result-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .gm-result h3 {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+}
+.gm-result {
+  overflow-x: hidden;
+}
+.gm-room-page .game-dialog {
+  background: var(--wood-panel);
+  color: #fff0d6;
+  border-color: #b4844c;
+  box-shadow:
+    inset 0 1px #ffe1b329,
+    0 25px 100px #0009;
+}
+.gm-room-page .game-dialog::backdrop {
+  background: #10090599;
+}
+.gm-room-page .game-dialog p {
+  color: #d4b997;
+}
+.gm-room-page .game-dialog .icon-button,
+.gm-room-page .game-dialog .secondary-button {
+  background: #5b3c26;
+  border-color: #a271407a;
+  color: #ffe5bd;
+}
+.gm-room-page .game-dialog .primary-button {
+  background: linear-gradient(135deg, #ffe2ad, #eaba78);
+  border-color: #ffda9a;
+  color: #34200f;
+}
+.gm-room-page .gm-result-icon,
+.gm-room-page .gm-result.is-win .gm-result-icon {
+  background: #79522d66;
+  color: #ffda9a;
+}
+.gm-room-page .gm-result-content > small,
+.gm-room-page .gm-moves li > span {
+  color: #c4a583;
+}
+.gm-room-page .gm-moves li {
+  border-bottom-color: var(--wood-line);
+}
+.gm-room-page .gm-moves small {
+  color: #ffe0ae;
+}
+.gm-room-page .game-dialog .game-dialog-heading h2,
+.gm-room-page .game-dialog h3 {
+  color: #fff0d6;
+  text-shadow: 0 1px 2px #0005;
+}
+.gm-reconnect-dialog {
+  text-align: center;
+}
+.gm-reconnect-dialog .game-dialog-heading {
+  text-align: left;
+  margin-bottom: 12px;
+}
+.gm-reconnect-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 8px auto 18px;
+  border: 1px solid var(--wood-line);
+  border-radius: 20px;
+  background: #eaba7812;
+  color: var(--wood-gold);
+}
+.gm-room-page .gm-reconnect-dialog .gm-reconnect-description {
+  color: var(--wood-ink);
+  overflow-wrap: anywhere;
+}
+.gm-reconnect-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: var(--wood-gold);
+}
+.gm-reconnect-countdown strong {
+  font-size: 36px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gm-reconnect-countdown span {
+  font-size: 13px;
+}

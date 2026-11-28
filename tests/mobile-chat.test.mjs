@@ -85,7 +85,7 @@ test("shared mobile chat opens and closes, preserves reading position, and marks
   const { MobileRoomChat } = load("../features/perabel/room/mobile-room-chat.tsx", {
     react: { memo: component => component, useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === "function" ? initial() : initial; return [states[index], value => { states[index] = value; }]; } },
     "react/jsx-runtime": jsx,
-    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ client: {} }) },
+    "@/features/perabel/shared/room-provider": { useGameActions: () => ({}) },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "drawer" },
     "@/features/perabel/room/mobile-chat-button": { MobileChatButton: "chat-button" },
     "@/features/perabel/room/room-chat": { RoomChat: "chat" },

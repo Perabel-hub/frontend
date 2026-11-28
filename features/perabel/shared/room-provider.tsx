@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile, compactProfilePhoto } from "@/features/perabel/room/room-profile";
-import { createGameClient, type GameClient } from "@/features/perabel/shared/room-socket";
+import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 
-const GameContext = createContext<GameClient | null>(null);
+export const GameContext = createContext<GameClient | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => createGameClient());
@@ -88,12 +88,26 @@ export function GameConnection({ children }: { children: ReactNode }) {
   return children;
 }
 
-export function useGameClient() {
+/** Commands do not need a subscription to the changing room snapshot. */
+export function useGameActions() {
   const client = useContext(GameContext);
   if (!client) {
     throw new Error("useGameClient requires GameProvider");
   }
 
+  return client;
+}
+
+/** Select a primitive or an existing snapshot reference, rather than a new object. */
+export function useGameSelector<T>(select: (snapshot: GameSnapshot) => T): T {
+  const client = useGameActions();
+  const getSnapshot = useCallback(() => select(client.getSnapshot()), [client, select]);
+  const getServerSnapshot = useCallback(() => select(client.getServerSnapshot()), [client, select]);
+  return useSyncExternalStore(client.subscribe, getSnapshot, getServerSnapshot);
+}
+
+export function useGameClient() {
+  const client = useGameActions();
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
   return { ...state, client };
 }

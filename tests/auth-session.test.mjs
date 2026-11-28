@@ -20,6 +20,20 @@ const { createSessionStore, createSessionSync } = exports;
 const signedOut = { authenticated: false, userId: null };
 const signedIn = { authenticated: true, userId: "member" };
 const response = session => new Response(JSON.stringify(session), { status: 200 });
+test("nicknames refresh from the account and stale saves cannot update another account or a signed-out session", async () => {
+  const store = createSessionStore();
+  store.getState().update({ ...signedIn, nickname: "이전 이름" });
+  assert.equal(store.getState().setNickname("other", "잘못된 이름"), false);
+  assert.equal(store.getState().nickname, "이전 이름");
+  assert.equal(store.getState().setNickname("member", "새 이름"), true);
+  const sync = createSessionSync(store, async () => response({ ...signedIn, nickname: "계정 이름" }));
+  await sync.refresh();
+  assert.equal(store.getState().nickname, "계정 이름");
+  store.getState().update(signedOut);
+  assert.equal(store.getState().nickname, null);
+  assert.equal(store.getState().setNickname("member", "늦게 도착한 저장"), false);
+  sync.dispose();
+});
 function deferred() {
   let resolve;
   const promise = new Promise(done => { resolve = done; });

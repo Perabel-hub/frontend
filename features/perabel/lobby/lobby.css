@@ -42,6 +42,8 @@
   background: var(--surface);
   font-size: 14px;
 }
+.pb-create-form .room-option-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.pb-create-form .room-option-check input { width: 18px; height: 18px; margin: 0; padding: 0; border-radius: 4px; accent-color: var(--action); }
 .pb-create-form input:focus-visible,
 .pb-create-form select:focus-visible {
   outline: 2px solid var(--perabel-blue);
@@ -55,6 +57,12 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 8px;
+}
+.pb-form-actions > button { min-height: 44px; white-space: nowrap; }
+.pb-form-actions > .secondary-button { flex: none; min-width: 64px; }
+.pb-form-actions > .primary-button { flex: 1; min-width: 0; }
+@media (max-width: 480px) {
+  .pb-create-form { padding: 24px 22px; gap: 12px; }
 }
 
 .pb-page.pb-lobby {

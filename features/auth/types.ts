@@ -1,1 +1,1 @@
-export type Session = { authenticated: boolean; userId: string | null };
+export type Session = { authenticated: boolean; userId: string | null; nickname?: string | null };

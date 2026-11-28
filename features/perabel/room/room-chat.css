@@ -3,11 +3,65 @@
   align-items: center;
   color: var(--wood-muted, #7c8796);
 }
-.room-chat .room-chat-failed { color: var(--danger, #ef8f7d); font-size: 10px; }
-section.room-chat > .room-chat-log { padding-inline: 8px; }
-.room-chat .room-chat-waiting { flex: none; padding-top: 6px; color: var(--wood-muted, #7c8796); font-size: 11px; line-height: 1.5; }
-.room-chat-sending-spinner { animation: room-chat-spin 0.8s linear infinite; }
-@keyframes room-chat-spin { to { transform: rotate(360deg); } }
+.room-chat .room-chat-failed {
+  color: var(--danger, #ef8f7d);
+  font-size: 10px;
+}
+/* The bubble width is independent of the delivery label's intrinsic width. */
+section.room-chat .room-chat-message .room-chat-body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+section.room-chat .room-chat-body > .room-chat-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 16px;
+}
+section.room-chat .room-chat-meta > .room-chat-author {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+section.room-chat .room-chat-meta > .room-chat-delivery-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 72px;
+  min-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+section.room-chat .room-chat-body > p {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+section.room-chat > .room-chat-log {
+  padding-inline: 8px;
+}
+.room-chat .room-chat-waiting {
+  flex: none;
+  padding-top: 6px;
+  color: var(--wood-muted, #7c8796);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.room-chat-sending-spinner {
+  animation: room-chat-spin 0.8s linear infinite;
+}
+@keyframes room-chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .room-chat-sending-spinner { animation: none; }
+  .room-chat-sending-spinner {
+    animation: none;
+  }
 }

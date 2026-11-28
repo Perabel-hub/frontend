@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
+    "test:gomoku:browser": "node tests/gomoku-browser.mjs",
     "test:perabel:live": "node tests/perabel-live.mjs"
   },
   "dependencies": {

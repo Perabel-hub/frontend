@@ -92,13 +92,13 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
     if (!response.ok) throw new Error();
     const session = await response.json();
     if (!session.authenticated || typeof session.userId !== "string") throw new Error();
-    return json({ authenticated: true, userId: session.userId });
+    return json({ authenticated: true, userId: session.userId, ...(typeof session.nickname === "string" ? { nickname: session.nickname } : {}) });
   } catch { return json({ message: "로그인 상태를 확인하지 못했습니다." }, 503); }
 }
 
 export async function POST(request: Request, context: RouteContext<"/api/auth/[action]">) {
   const { action } = await context.params;
-  if (!["logout", "token"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
+  if (!["logout", "token", "profile"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
   // Every browser mutation must originate from this app, including token issuance.
   const expectedOrigin = localOrigin(request) || new URL(process.env.APP_ORIGIN || request.url).origin;
   if (request.headers.get("origin") !== expectedOrigin || request.headers.get("sec-fetch-site") === "cross-site")
@@ -107,13 +107,29 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
   const refreshToken = jar.get(refreshCookie)?.value;
   if (!refreshToken) return action === "logout" ? json(signedOut) : json({ message: "로그인이 필요합니다." }, 401);
   try {
-    const response = await backend(action === "token" ? "accessToken" : "logout", { refreshToken });
+    let nickname: string | undefined;
+    if (action === "profile") {
+      let input: unknown;
+      try { input = await request.json(); } catch { return json({ message: "닉네임을 확인해 주세요." }, 400); }
+      if (!input || typeof input !== "object" || !("nickname" in input) || typeof input.nickname !== "string")
+        return json({ message: "닉네임을 확인해 주세요." }, 400);
+      nickname = input.nickname.trim().normalize("NFC");
+      if (!nickname || nickname.length > 16 || /[\u0000-\u001f\u007f]/u.test(nickname))
+        return json({ message: "닉네임은 제어 문자를 제외한 1~16자로 입력해 주세요." }, 400);
+    }
+    const response = await backend(action === "token" ? "accessToken" : action, { refreshToken, ...(nickname !== undefined ? { nickname } : {}) });
     if (response.status === 401 || (action === "logout" && response.ok)) {
       jar.delete(refreshCookie);
       jar.delete("moa-refresh-token"); jar.delete("moa-user-id");
       return action === "logout" ? json(signedOut) : json({ message: "다시 로그인해 주세요." }, 401);
     }
+    if (action === "profile" && response.status === 400) return json({ message: "닉네임을 확인해 주세요." }, 400);
     if (!response.ok) throw new Error();
+    if (action === "profile") {
+      const profile = await response.json();
+      if (typeof profile.userId !== "string" || !profile.userId || typeof profile.nickname !== "string" || !profile.nickname.trim() || profile.nickname.length > 16) throw new Error();
+      return json({ userId: profile.userId, nickname: profile.nickname });
+    }
     const tokens = await response.json();
     if (typeof tokens.accessToken !== "string" || typeof tokens.expiresIn !== "number") throw new Error();
     return json({ accessToken: tokens.accessToken, expiresIn: tokens.expiresIn });

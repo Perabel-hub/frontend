@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+
+function harness(filename, component, props, extra = {}) {
+  const states = [], calls = [], routes = [];
+  let cursor = 0, tree, failure = false;
+  const stub = () => null;
+  const connection = { viewerId: "a", pending: false, status: "connected", room: { roomCode: "ROOM01", status: "watting", players: ["a", "b"] } };
+  const client = { create: async input => { calls.push(input); return { roomCode: "NEW001" }; }, leave: async () => { calls.push("leave"); if (failure) throw new Error("offline"); } };
+  const dependencies = {
+    react: {
+      useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], value => { states[index] = value; }]; },
+      useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
+      useEffect: stub, useMemo: factory => factory(), createContext: () => ({}), useSyncExternalStore: () => "",
+    },
+    "react/jsx-runtime": jsx,
+    "next/link": { default: "link" }, "next/navigation": { useRouter: () => ({ push: path => routes.push(path) }) },
+    "lucide-react": new Proxy({}, { get: () => stub }),
+    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ ...connection, client }) },
+    "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: "identity", RoomProfileMenu: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" }, save: stub }) },
+    "@/features/auth/use-auth-session": { useAuthSession: () => ({ userId: "a" }) },
+    "@/features/auth/logout-button": { LogoutButton: stub },
+    "@/features/auth/account-profile": {},
+    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog" },
+    "@/features/perabel/room/turn-time-slider": { TurnTimeSlider: "time-slider" },
+    "@/features/perabel/room/room-lounge.css": {}, "@/features/perabel/shared/perabel-header.css": {},
+  };
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${filename}`, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports, require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); },
+    FormData: class { constructor(values) { this.values = values; } get(key) { return this.values[key] ?? null; } },
+    Error, setTimeout, clearTimeout, ...extra,
+  });
+  function all(node, predicate) {
+    if (!node || typeof node !== "object") return [];
+    return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))];
+  }
+  const render = () => { cursor = 0; tree = exports[component](props); };
+  render();
+  return { calls, routes, connection, render, all: predicate => all(tree, predicate), find: predicate => all(tree, predicate)[0], fail: () => { failure = true; } };
+}
+
+test("room creation contains only name, game and optional password, and reserves spectator capacity", async () => {
+  const h = harness("features/perabel/lobby/create-room-form.tsx", "CreateRoomForm", { onClose() {}, onCreated() {} });
+  assert.equal(h.find(node => ["maxPlayers", "gomokuTurnSeconds", "boardSize"].includes(node.props?.name)), undefined);
+  assert.equal(h.find(node => node.props?.id === "pb-room-password"), undefined);
+  h.find(node => node.props?.id === "pb-room-name").props.onChange({ target: { value: "우리 방" } }); h.render();
+  await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
+  assert.equal(h.calls[0].name, "우리 방");
+  assert.equal(h.calls[0].gameType, "gomoku");
+  assert.equal(h.calls[0].password, "");
+  assert.equal(h.calls[0].maxPlayers, 16);
+  h.find(node => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } }); h.render();
+  h.find(node => node.props?.id === "pb-room-password").props.onChange({ target: { value: "private" } }); h.render();
+  await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
+  assert.equal(h.calls[1].password, "private");
+});
+
+test("gomoku settings default to 15x15 with both-color double-three enabled and offer four sizes", () => {
+  const h = harness("features/perabel/room/room-options.tsx", "RoomOptions", { room: { name: "room", hostId: "a", status: "watting", gameType: "gomoku", maxPlayer: 16 }, mode: "game", open: true });
+  const size = h.find(node => node.props?.name === "boardSize");
+  assert.equal(size.props.defaultValue, 15);
+  assert.deepEqual(Array.from(size.props.children, option => option.props.value), [9, 13, 15, 19]);
+  assert.equal(h.find(node => node.props?.name === "gomokuForbidDoubleThree").props.defaultChecked, true);
+});
+
+test("the waiting-room logo leaves before navigating and repeated clicks do not leave twice", async () => {
+  const h = harness("features/perabel/shared/perabel-header.tsx", "PerabelHeader", { roomCode: "ROOM01" });
+  const logo = h.find(node => node.props?.className === "lounge-brand");
+  let prevented = 0;
+  logo.props.onClick({ preventDefault: () => prevented++ });
+  logo.props.onClick({ preventDefault: () => prevented++ });
+  await new Promise(setImmediate);
+  assert.equal(prevented, 2); assert.deepEqual(h.calls, ["leave"]); assert.deepEqual(h.routes, ["/"]);
+  const failed = harness("features/perabel/shared/perabel-header.tsx", "PerabelHeader", { roomCode: "ROOM01" });
+  failed.fail(); failed.find(node => node.props?.className === "lounge-brand").props.onClick({ preventDefault() {} });
+  await new Promise(setImmediate); assert.deepEqual(failed.routes, []);
+});
+
+test("profile editing waits for persistence, disables repeated saves and retains failures for retry", async () => {
+  let resolve, reject;
+  const saves = [];
+  let pending = new Promise((done, fail) => { resolve = done; reject = fail; });
+  const h = harness("features/perabel/room/room-profile.tsx", "RoomProfileMenu", {
+    profile: { name: "기존 이름", photo: "" }, viewerId: "a", save: value => { saves.push(value); return pending; },
+  });
+  h.find(node => node.type === "button" && [node.props.children].flat().includes("내정보")).props.onClick(); h.render();
+  const submit = () => h.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { name: "새 이름" } });
+  const first = submit(); submit(); h.render();
+  assert.equal(saves.length, 1);
+  assert.equal(h.find(node => node.type === "button" && node.props.type === "submit").props.disabled, true);
+  reject(new Error("저장 실패")); await first; h.render();
+  assert.equal(h.find(node => node.props?.role === "alert").props.children, "저장 실패");
+  pending = new Promise(done => { resolve = done; });
+  const retry = submit(); resolve(); await retry; h.render();
+  assert.equal(h.find(node => node.type === "form"), undefined);
+  assert.equal(saves[1].name, "새 이름");
+});

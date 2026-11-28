@@ -14,9 +14,13 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 function RoomSettings({
   gomoku = false,
   turnSeconds = 60,
+  boardSize = 15,
+  forbidDoubleThree = true,
 }: {
   gomoku?: boolean;
   turnSeconds?: number;
+  boardSize?: number;
+  forbidDoubleThree?: boolean;
 }) {
   if (gomoku)
     return (
@@ -27,7 +31,7 @@ function RoomSettings({
         <dl className="arena-settings">
           <div>
             <dt>오목판</dt>
-            <dd>15 × 15</dd>
+            <dd>{boardSize} × {boardSize}</dd>
           </div>
           <div>
             <dt>한 수 제한 시간</dt>
@@ -51,7 +55,7 @@ function RoomSettings({
           </div>
           <div>
             <dt>승리 조건</dt>
-            <dd>5개 이상 연결 · 금수 없음</dd>
+            <dd>5개 이상 연결 · {forbidDoubleThree ? "흑·백 3·3 금수" : "금수 없음"}</dd>
           </div>
           <div>
             <dt>대국자 퇴장</dt>
@@ -188,6 +192,8 @@ export function PerabelRoom({
               <RoomSettings
                 gomoku={room.gameType === "gomoku"}
                 turnSeconds={room.gomokuTurnSeconds}
+                boardSize={room.boardSize}
+                forbidDoubleThree={room.gomokuForbidDoubleThree}
               />
               <RoomRoster room={room} />
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { TurnTimeSlider } from "@/features/perabel/room/turn-time-slider";
 import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
@@ -17,7 +16,7 @@ export function CreateRoomForm({
   const [gameType, setGameType] = useState<GameType>("gomoku");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [maxPlayers, setMaxPlayers] = useState(4);
+  const [privateRoom, setPrivateRoom] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     const element = dialog.current;
@@ -32,16 +31,10 @@ export function CreateRoomForm({
     try {
       const room = await client.create({
         name,
-        maxPlayers,
+        // Room capacity includes spectators; game seats are limited by the server.
+        maxPlayers: 16,
         gameType,
-        password,
-        ...(gameType === "gomoku"
-          ? {
-              gomokuTurnSeconds: Number(
-                new FormData(event.currentTarget).get("gomokuTurnSeconds"),
-              ),
-            }
-          : {}),
+        password: privateRoom ? password : "",
       });
       if (room) onCreated(room);
     } catch (cause) {
@@ -94,34 +87,22 @@ export function CreateRoomForm({
           placeholder="함께 즐겨요"
           disabled={pending}
         />
-        <label htmlFor="pb-room-password">
-          비밀번호 <small>선택</small>
+        <label className="room-option-check">
+          <input type="checkbox" checked={privateRoom} onChange={(event) => setPrivateRoom(event.target.checked)} disabled={pending} />
+          비밀번호 사용
         </label>
-        <input
+        {privateRoom && <input
           id="pb-room-password"
           type="password"
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           maxLength={32}
-          placeholder="비워두면 공개 방"
+          placeholder="입장 비밀번호"
+          required
           disabled={pending}
-        />
-        <label htmlFor="pb-room-capacity">방 정원</label>
-        <select
-          id="pb-room-capacity"
-          name="maxPlayers"
-          value={maxPlayers}
-          onChange={(event) => setMaxPlayers(Number(event.target.value))}
-          disabled={pending}
-        >
-          {Array.from({ length: 15 }, (_, index) => index + 2).map((count) => (
-            <option key={count} value={count}>
-              {count}명
-            </option>
-          ))}
-        </select>
-        {gameType === "gomoku" && <TurnTimeSlider disabled={pending} />}
+          aria-label="입장 비밀번호"
+        />}
         {error && (
           <p className="pb-alert" role="alert">
             {error}
@@ -141,7 +122,7 @@ export function CreateRoomForm({
             className="primary-button"
             disabled={pending || status !== "connected" || !name.trim()}
           >
-            {pending ? "방 만드는 중…" : "방 만들고 입장"}
+            {pending ? "만드는 중…" : "방 만들기"}
           </button>
         </div>
       </form>

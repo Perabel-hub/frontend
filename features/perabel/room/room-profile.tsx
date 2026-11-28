@@ -4,10 +4,13 @@ import {
   useContext,
   useSyncExternalStore,
   useState,
+  useMemo,
+  useRef,
 } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
+import { saveAccountNickname } from "@/features/auth/account-profile";
 import type { MemberProfile } from "@/features/perabel/shared/types";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 export type RoomProfile = MemberProfile;
@@ -22,7 +25,7 @@ const subscribe = (callback: () => void) => {
   return () => window.removeEventListener("storage", callback);
 };
 export function useRoomProfile() {
-  const { userId } = useAuthSession();
+  const { userId, nickname, setNickname } = useAuthSession();
   const key = `perabel-profile:${userId}`;
   const raw = useSyncExternalStore(
     subscribe,
@@ -35,16 +38,22 @@ export function useRoomProfile() {
     },
     () => "",
   );
-  let profile = fallback;
-  try {
-    const data = JSON.parse(raw);
-    if (typeof data.name === "string" && typeof data.photo === "string")
-      profile = data;
-  } catch {}
+  const profile = useMemo(() => {
+    let local = fallback;
+    try {
+      const data = JSON.parse(raw);
+      if (typeof data.name === "string" && typeof data.photo === "string") local = data;
+    } catch {}
+    return { name: nickname || local.name, photo: local.photo };
+  }, [raw, nickname]);
   return {
     profile,
-    save: (value: RoomProfile) => {
-      localStorage.setItem(key, JSON.stringify(value));
+    save: async (value: RoomProfile) => {
+      if (!userId) throw new Error("다시 로그인해 주세요.");
+      const photo = await compactProfilePhoto(value.photo);
+      const saved = await saveAccountNickname(value.name);
+      if (!setNickname(saved.userId, saved.nickname)) throw new Error("로그인 계정이 변경되었습니다. 다시 확인해 주세요.");
+      localStorage.setItem(key, JSON.stringify({ name: saved.nickname, photo }));
       window.dispatchEvent(new Event("storage"));
     },
   };
@@ -132,12 +141,14 @@ export function RoomProfileMenu({
   viewerId,
 }: {
   profile: RoomProfile;
-  save: (value: RoomProfile) => void;
+  save: (value: RoomProfile) => Promise<void>;
   viewerId: string;
 }) {
   const [open, setOpen] = useState(false),
     [photo, setPhoto] = useState(""),
     [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   return (
     <>
       <details className="lounge-profile">
@@ -163,35 +174,38 @@ export function RoomProfileMenu({
       {open && (
         <GameDialog
           title="내정보"
-          onClose={() => setOpen(false)}
+          onClose={() => { if (!saving) setOpen(false); }}
           className="lounge-dialog"
         >
           <form
             className="lounge-profile-form"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
+              if (submitting.current) return;
+              const name = String(new FormData(e.currentTarget).get("name")).trim();
+              if (!name || name.length > 16) { setError("닉네임은 1~16자로 입력해 주세요."); return; }
+              submitting.current = true;
+              setSaving(true);
+              setError("");
               try {
-                save({
-                  name:
-                    String(new FormData(e.currentTarget).get("name")).trim() ||
-                    "나",
-                  photo,
-                });
+                await save({ name, photo });
                 setOpen(false);
-              } catch {
-                setError(
-                  "프로필을 저장하지 못했어요. 사진 크기를 줄여 다시 시도해 주세요.",
-                );
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "프로필을 저장하지 못했어요.");
+              } finally {
+                submitting.current = false;
+                setSaving(false);
               }
             }}
           >
             <label>
-              표시 이름
+              닉네임
               <input
                 name="name"
                 defaultValue={profile.name}
                 maxLength={16}
                 required
+                disabled={saving}
               />
             </label>
             <label>
@@ -199,6 +213,7 @@ export function RoomProfileMenu({
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
+                disabled={saving}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -221,17 +236,17 @@ export function RoomProfileMenu({
               />
             </label>
             {photo && (
-              <button type="button" onClick={() => setPhoto("")}>
+              <button type="button" disabled={saving} onClick={() => setPhoto("")}>
                 기본 사진으로 변경
               </button>
             )}
             <p>
-              이름과 사진은 이 브라우저에 저장되며 같은 방의 참가자에게
-              표시됩니다.
+              닉네임은 계정에 저장되며 같은 방의 참가자에게 표시됩니다.
+              프로필 사진은 이 브라우저에 저장됩니다.
             </p>
             {error && <p role="alert">{error}</p>}
-            <button className="primary-button" type="submit">
-              저장
+            <button className="primary-button" type="submit" disabled={saving}>
+              {saving ? "저장 중…" : "저장"}
             </button>
           </form>
         </GameDialog>

@@ -172,6 +172,12 @@ export function isPokerView(value: unknown): value is PokerView {
   return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
+  forbidDoubleThree?: boolean;
+  startedAt?: number;
+  finishedAt?: number | null;
+  pausedDurationMs?: number;
+  /** Server timestamp at which the turn clock was paused. */
+  pausedAt?: number | null;
   allowUndo?: boolean;
   undoRequest?: { playerId: string; moveNumber: number } | null;
   turnSeconds?: number;
@@ -191,8 +197,13 @@ export function isGomokuView(value: unknown): value is GomokuView {
   if (!value || typeof value !== "object") return false;
   const g = value as GomokuView;
   const size = g.size ?? 15;
-  if (![13, 15, 19].includes(size)) return false;
+  if (![9, 13, 15, 19].includes(size)) return false;
   if (!(
+    (g.forbidDoubleThree === undefined || typeof g.forbidDoubleThree === "boolean") &&
+    (g.startedAt === undefined || (Number.isFinite(g.startedAt) && g.startedAt >= 0)) &&
+    (g.finishedAt == null || (Number.isFinite(g.finishedAt) && g.finishedAt >= 0)) &&
+    (g.pausedDurationMs === undefined || (Number.isFinite(g.pausedDurationMs) && g.pausedDurationMs >= 0)) &&
+    (g.pausedAt == null || (Number.isFinite(g.pausedAt) && g.pausedAt >= 0)) &&
     (g.allowUndo === undefined || typeof g.allowUndo === "boolean") &&
     (g.undoRequest == null ||
       (g.allowUndo === true &&
@@ -248,6 +259,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  gomokuForbidDoubleThree?: boolean;
   memberProfiles?: Record<string, MemberProfile>;
   gomokuSeats?: [string | null, string | null];
   returnedIds?: string[];
@@ -271,6 +283,7 @@ export interface GameRoom {
   readyPlayerIds?: string[];
 }
 export type RoomSettingsInput = {
+  gomokuForbidDoubleThree?: boolean;
   name: string;
   maxPlayers: number;
   password?: string;
@@ -304,6 +317,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
             [...room.players, ...(room.spectatorIds ?? [])].includes(id) &&
             isMemberProfile(profile),
         ))) &&
+    (room.gomokuForbidDoubleThree === undefined || typeof room.gomokuForbidDoubleThree === "boolean") &&
     (room.gomokuAllowUndo === undefined ||
       typeof room.gomokuAllowUndo === "boolean") &&
     (room.gomokuTurnSeconds === undefined ||
@@ -321,7 +335,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
                 room.spectatorIds.includes(id))),
         ))) &&
     (room.hasPassword === undefined || typeof room.hasPassword === "boolean") &&
-    (room.boardSize === undefined || [13, 15, 19].includes(room.boardSize)) &&
+    (room.boardSize === undefined || [9, 13, 15, 19].includes(room.boardSize)) &&
     (room.disconnected === undefined ||
       (!!room.disconnected &&
         typeof room.disconnected === "object" &&
@@ -416,7 +430,7 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     (typeof input.password !== "string" || input.password.length > 32)
   )
     throw new Error("비밀번호는 최대 32자로 입력해 주세요.");
-  if (input.boardSize !== undefined && ![13, 15, 19].includes(input.boardSize))
+  if (input.boardSize !== undefined && ![9, 13, 15, 19].includes(input.boardSize))
     throw new Error("판 크기를 확인해 주세요.");
   if (
     input.gomokuTurnSeconds !== undefined &&
@@ -430,7 +444,10 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     typeof input.gomokuAllowUndo !== "boolean"
   )
     throw new Error("무르기 허용 여부를 확인해 주세요.");
+  if (input.gomokuForbidDoubleThree !== undefined && typeof input.gomokuForbidDoubleThree !== "boolean")
+    throw new Error("3·3 금수 설정을 확인해 주세요.");
   return {
+    ...(input.gomokuForbidDoubleThree !== undefined ? { gomokuForbidDoubleThree: input.gomokuForbidDoubleThree } : {}),
     ...(input.gomokuAllowUndo !== undefined
       ? { gomokuAllowUndo: input.gomokuAllowUndo }
       : {}),

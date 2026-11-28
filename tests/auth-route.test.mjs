@@ -58,6 +58,33 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
   };
 }
 
+test("nickname updates use the cookie's authenticated account and return no credentials", async () => {
+  const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { userId: "member", nickname: "오목 친구", refreshToken: "never-expose" } });
+  const result = await h.post("profile", { nickname: "  오목 친구  ", userId: "injected-user", refreshToken: "injected-token" });
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { userId: "member", nickname: "오목 친구" });
+  assert.equal(h.requests[0].url, "https://api.example.test/auth/profile");
+  assert.deepEqual(h.requests[0].body, { refreshToken: "private-refresh", nickname: "오목 친구" });
+  assert.equal(h.writes.length, 0);
+});
+
+test("nickname updates reject CSRF, missing sessions and invalid names before contacting the backend", async () => {
+  const h = setup({ initialCookies: { "perabel-session": "private-refresh" } });
+  assert.equal((await h.post("profile", { nickname: "이름" }, "https://elsewhere.test")).status, 403);
+  for (const nickname of ["", "   ", "x".repeat(17), "line\nbreak", {}, null])
+    assert.equal((await h.post("profile", { nickname })).status, 400);
+  assert.equal(h.requests.length, 0);
+  assert.equal((await setup().post("profile", { nickname: "이름" })).status, 401);
+});
+
+test("account nicknames are restored by session validation and profile outages remain failures", async () => {
+  const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { authenticated: true, userId: "member", nickname: "계정 이름" } });
+  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "member", nickname: "계정 이름" });
+  const failed = setup({ initialCookies: { "perabel-session": "private-refresh" }, networkError: true });
+  assert.equal((await failed.post("profile", { nickname: "새 이름" })).status, 502);
+  assert.equal(failed.values.get("perabel-session"), "private-refresh");
+});
+
 const refreshToken = `${"h".repeat(50)}.${"p".repeat(100)}.${"s".repeat(43)}`;
 const flow = { state: "s".repeat(43), verifier: "v".repeat(43), next: "/rooms/ABC123/game" };
 

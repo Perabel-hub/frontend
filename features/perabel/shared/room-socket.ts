@@ -22,7 +22,7 @@ export const gameServerUrl =
   (process.env.NODE_ENV === "production"
     ? "https://game.perabel.xyz"
     : "http://localhost:3002");
-type Snapshot = {
+export type GameSnapshot = {
   rooms: GameRoom[];
   room: GameRoom | null;
   viewerId: string;
@@ -33,6 +33,7 @@ type Snapshot = {
   replaced: boolean;
   chatOutbox: OutgoingRoomMessage[];
 };
+type Snapshot = GameSnapshot;
 
 // Access tokens live only in memory; the long-lived session stays in an HttpOnly cookie.
 function createAuthenticatedSocket() {

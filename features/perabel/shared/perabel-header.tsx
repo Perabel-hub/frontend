@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   RoomIdentity,
   RoomProfileMenu,
@@ -24,11 +25,27 @@ export function PerabelHeader({
   onCopy?: () => Promise<void>;
   copyStatus?: string;
 }) {
-  const { viewerId, room } = useGameClient();
+  const { viewerId, room, client, pending, status } = useGameClient();
+  const router = useRouter();
+  const leaving = useRef(false);
   const { profile, save } = useRoomProfile();
   const [notice, setNotice] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  async function openLobby(event: MouseEvent<HTMLAnchorElement>) {
+    if (!roomCode || !room) return;
+    event.preventDefault();
+    if (pending || status !== "connected" || leaving.current) return;
+    leaving.current = true;
+    try {
+      await client.leave();
+      router.push("/");
+    } catch {
+      // GameClient displays the failure in the current room's shared alert.
+    } finally {
+      leaving.current = false;
+    }
+  }
   async function copy() {
     if (onCopy) return onCopy();
     try {
@@ -56,7 +73,7 @@ export function PerabelHeader({
           </h1>
         )}
         {!compact && (
-          <Link href="/" className="lounge-brand" aria-label="PERABEL 로비">
+          <Link href="/" className="lounge-brand" aria-label="PERABEL 방 선택" onClick={(event) => void openLobby(event)} aria-disabled={roomCode ? pending || status !== "connected" : undefined}>
             <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
               <path
                 d="M10 6h15c19 0 19 24 1 24H7"

@@ -77,7 +77,7 @@ function chatHarness() {
     "react/jsx-runtime": jsx,
     "lucide-react": { LoaderCircle: stub, MessageCircle: stub, Send: stub },
     "@/components/ui/button": { Button: stub },
-    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ ...connection, client }) },
+    "@/features/perabel/shared/room-provider": { useGameActions: () => client, useGameSelector: (select) => select(connection) },
     "@/features/perabel/shared/types": { memberName: () => "name", roomMembers: () => ["me", "other"], ROOM_CHAT_PENDING_LIMIT: 5 },
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: {} },
     "@/features/perabel/room/room-chat-scroll": scroll,

@@ -69,6 +69,8 @@ export function RoomOptions({
                           data.get("gomokuTurnSeconds"),
                         ),
                         gomokuAllowUndo: data.get("gomokuAllowUndo") === "on",
+                        gomokuForbidDoubleThree: data.get("gomokuForbidDoubleThree") === "on",
+                        boardSize: Number(data.get("boardSize")),
                       },
                 );
                 setOpen(false);
@@ -134,6 +136,17 @@ export function RoomOptions({
                 </>
               ) : gomoku ? (
                 <>
+                  <label>
+                    오목판 크기
+                    <select name="boardSize" defaultValue={room.boardSize ?? 15}>
+                      {[9, 13, 15, 19].map((size) => <option key={size} value={size}>{size} × {size}</option>)}
+                    </select>
+                  </label>
+                  <label className="room-option-check">
+                    <input type="checkbox" name="gomokuForbidDoubleThree" defaultChecked={room.gomokuForbidDoubleThree ?? true} />
+                    3·3 금수
+                  </label>
+                  <p>흑돌과 백돌 모두 열린 3을 동시에 두 개 이상 만드는 자리에 둘 수 없습니다.</p>
                   <TurnTimeSlider defaultValue={room.gomokuTurnSeconds ?? 60} />
                   <label className="room-option-check">
                     <input

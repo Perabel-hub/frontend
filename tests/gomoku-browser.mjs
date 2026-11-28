@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// Real React, native dialogs, pointer events, and CSS in an isolated Chromium profile.
+// No production route, account, server connection, or additional package is needed.
+const require = createRequire(import.meta.url);
+const webpack = require("next/dist/compiled/webpack/webpack").webpack;
+const root = fileURLToPath(new URL("../", import.meta.url));
+mkdirSync(path.join(root, ".next"), { recursive: true });
+const work = mkdtempSync(path.join(root, ".next/gomoku-browser-"));
+const browser = process.env.PERABEL_TEST_BROWSER || [
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/chromium", "/usr/bin/google-chrome",
+].find(existsSync);
+assert.ok(browser, "Set PERABEL_TEST_BROWSER to a Chromium executable.");
+const local = name => path.join(root, "tests/browser", name);
+await new Promise((resolve, reject) => {
+  const compiler = webpack({
+    mode: "development", devtool: false, context: root, entry: local("gomoku-fixture.tsx"),
+    output: { path: work, filename: "fixture.js" },
+    resolve: { extensions: [".tsx", ".ts", ".js"], alias: {
+      "@/features/perabel/room/room-profile": local("room-profile.tsx"),
+      "@/features/perabel/shared/room-socket": local("environment.ts"),
+      "@/components/ui/button": local("room-profile.tsx"),
+      "next/navigation": local("environment.ts"), "@": root,
+    } },
+    module: { rules: [
+      { test: /\.tsx?$/, exclude: /node_modules/, use: local("source-loader.cjs") },
+      { test: /\.css$/, use: local("source-loader.cjs") },
+    ] },
+  });
+  compiler.run((error, stats) => compiler.close(() => {
+    if (error || stats.hasErrors()) reject(error || new Error(stats.toString({ all: false, errors: true })));
+    else resolve();
+  }));
+}).catch(error => { throw new Error(error.message); });
+const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}</style><div id="root"></div><script src="fixture.js"></script>';
+writeFileSync(path.join(work, "index.html"), fixtureHtml);
+const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
+let browserError = "";
+chrome.stderr.on("data", chunk => { browserError = (browserError + chunk.toString()).slice(-2000); });
+chrome.on("error", error => { browserError = error.message; });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+try {
+  let sequence = 0, sessionId, buffer = "";
+  const pending = new Map(), exceptions = [];
+  chrome.stdio[4].on("data", chunk => {
+    buffer += chunk.toString();
+    let delimiter;
+    while ((delimiter = buffer.indexOf("\0")) >= 0) {
+      const raw = buffer.slice(0, delimiter); buffer = buffer.slice(delimiter + 1);
+      if (!raw) continue;
+      const message = JSON.parse(raw);
+      if (message.id) {
+        const request = pending.get(message.id); pending.delete(message.id);
+        if (!request) continue;
+        clearTimeout(request.timer);
+        if (message.error) request.reject(new Error(message.error.message)); else request.resolve(message.result);
+      }
+      if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails);
+    }
+  });
+  const command = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(method + " timed out: " + browserError)); }, 15000);
+    pending.set(id, { resolve, reject, timer });
+    chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+  });
+  const target = await command("Target.createTarget", { url: "about:blank" });
+  const attached = await command("Target.attachToTarget", { targetId: target.targetId, flatten: true });
+  sessionId = attached.sessionId;
+  const evaluate = async expression => {
+    const result = await command("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  const waitFor = async expression => {
+    for (let i = 0; i < 100; i++) { if (await evaluate(expression)) return; await sleep(50); }
+    throw new Error(`Timed out: ${expression}; exceptions: ${JSON.stringify(exceptions)}`);
+  };
+  const click = async selector => {
+    const point = await evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+    await command("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
+    await command("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
+  };
+  const screenshot = async name => {
+    const { data } = await command("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(work, name + ".png"), Buffer.from(data, "base64"));
+  };
+  await command("Runtime.enable");
+  await command("Page.enable");
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    const mobile = width <= 900;
+    await command("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile });
+    await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
+    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
+    await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
+    assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
+    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
+    const commits = await evaluate("fixture.counters().selectorCommits");
+    await evaluate("fixture.send('상태 구독 테스트')");
+    await waitFor("!!document.querySelector('[data-delivery=sending]')");
+    assert.equal(await evaluate("fixture.counters().selectorCommits"), commits, "chat updates must not render a status-only subscriber");
+    await evaluate("fixture.acknowledge()");
+    if (mobile) {
+      await click(".mobile-chat-button");
+      await waitFor("!!document.querySelector('dialog.room-drawer[open]')");
+      await waitFor("(() => { const e=document.querySelector('dialog .room-chat-log'); return e.scrollHeight-e.scrollTop-e.clientHeight<=2; })()");
+    }
+    const prefix = mobile ? "dialog " : ".gm-sidebar ";
+    for (const text of ["짧은 말", "줄바꿈을 안정적으로 유지하는 채팅 메시지입니다 ".repeat(4), "가".repeat(180), "첫 번째 줄\n두 번째 줄"] ) {
+      await evaluate(`fixture.send(${JSON.stringify(text)})`);
+      await waitFor(`!!document.querySelector(${JSON.stringify(prefix + "[data-delivery=sending]")})`);
+      const geometry = () => evaluate(`(() => { const e=document.querySelector(${JSON.stringify(prefix + ".room-chat-message:last-child p")}); const r=e.getBoundingClientRect(); const range=document.createRange();range.selectNodeContents(e);return {width:r.width,height:r.height,lines:range.getClientRects().length}; })()`);
+      const before = await geometry();
+      await evaluate("fixture.acknowledge()");
+      await waitFor(`!document.querySelector(${JSON.stringify(prefix + "[data-delivery=sending]")})`);
+      assert.deepEqual(await geometry(), before, `delivery reflow at ${width}: ${text.slice(0, 12)}`);
+    }
+    await screenshot(`gomoku-${width}`);
+    if (mobile) {
+      await click("dialog.room-drawer .room-drawer-heading button");
+      await waitFor("!document.querySelector('dialog.room-drawer')");
+      await click(".gm-mobile-toolbar button");
+      await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
+      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-sequence-toggle')"));
+      await click("#gm-menu-drawer .room-drawer-heading button");
+      await waitFor("!document.querySelector('#gm-menu-drawer')");
+      const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");
+      await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: points.x, y: points.y }] });
+      await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: points.x + points.dx, y: points.y }] });
+      await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await waitFor("document.querySelectorAll('.gm-selected-stone').length === 1");
+      assert.equal(await evaluate("fixture.counters().moves"), 0);
+      await screenshot(`gomoku-board-${width}`);
+    }
+    console.log(`PASS ${width}px: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', native drawer and touch drag' : ''}`);
+  }
+  await evaluate("fixture.openRules()");
+  await waitFor("!!document.querySelector('.lounge-dialog[open] select[name=boardSize]')");
+  assert.deepEqual(await evaluate("Array.from(document.querySelector('select[name=boardSize]').options, option => Number(option.value))"), [9, 13, 15, 19]);
+  assert.equal(await evaluate("document.querySelector('select[name=boardSize]').value"), "15");
+  assert.equal(await evaluate("document.querySelector('input[name=gomokuForbidDoubleThree]').checked"), true);
+  await screenshot("gomoku-rule-settings");
+  await evaluate("fixture.closeModal()");
+  await evaluate("fixture.openCreate()");
+  await waitFor("!!document.querySelector('.pb-create-dialog[open]')");
+  assert.equal(await evaluate("!!document.querySelector('.pb-create-form [name=maxPlayers], .pb-create-form [name=gomokuTurnSeconds]')"), false);
+  await click(".pb-create-form input[type=checkbox]");
+  await waitFor("!!document.querySelector('#pb-room-password')");
+  assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
+  await screenshot("room-create-minimal");
+  await evaluate("fixture.closeModal()");
+  console.log("PASS native settings and minimal private-room creation dialogs");
+  for (const size of [9, 13, 15, 19]) {
+    await evaluate(`fixture.setSize(${size})`);
+    await waitFor(`document.querySelectorAll('.gm-cell').length === ${size * size}`);
+    assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `board overflow: ${size}`);
+    await screenshot(`gomoku-size-${size}`);
+  }
+  console.log("PASS 9x9, 13x13, 15x15 and 19x19 board rendering");
+  const playing = await evaluate("document.querySelector('.gm-elapsed time').textContent");
+  await sleep(1200);
+  assert.notEqual(await evaluate("document.querySelector('.gm-elapsed time').textContent"), playing);
+  await evaluate("fixture.pause()");
+  await waitFor("!!document.querySelector('.gm-reconnect-dialog[open]')");
+  const paused = await evaluate("document.querySelector('.gm-elapsed time').textContent");
+  await sleep(1200);
+  assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), paused);
+  assert.equal(await evaluate("fixture.counters().moves"), 0);
+  await evaluate("fixture.resume()");
+  await waitFor("!document.querySelector('.gm-reconnect-dialog')");
+  await evaluate("fixture.finish()");
+  await waitFor("!!document.querySelector('.gm-result[open]')");
+  const finished = await evaluate("document.querySelector('.gm-elapsed time').textContent");
+  await sleep(1200);
+  assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
+  assert.deepEqual(exceptions, [], "browser runtime errors");
+  console.log("PASS pause/resume and final play time; no browser runtime errors");
+  console.log(`Screenshots: ${work}`);
+} finally {
+  chrome.kill();
+}

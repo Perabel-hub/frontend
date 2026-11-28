@@ -57,7 +57,8 @@ export const GomokuBoard = memo(function GomokuBoard({
   );
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
-  const starPoints = [3, Math.floor(size / 2), size - 4];
+  const starInset = size === 9 ? 2 : 3;
+  const starPoints = [starInset, Math.floor(size / 2), size - starInset - 1];
   function choose(index: number) {
     if (!canPlay || game.board[index]) return;
     if (confirmPlacement)

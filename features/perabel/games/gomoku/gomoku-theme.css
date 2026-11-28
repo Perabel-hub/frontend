@@ -1,0 +1,63 @@
+
+.pb-page.pb-room-page.pb-game-page.gm-room-page {
+  --surface: #291b13;
+  --surface-subtle: #47301f;
+  --surface-muted: #5b3d27;
+  --line: #a271407a;
+  --line-strong: #c08e51;
+  --text: #ffedcf;
+  --text-secondary: #d4b997;
+  --text-muted: #c4a583;
+  --action: #eaba78;
+  --action-hover: #ffe2ad;
+  --action-soft: #79522d66;
+  --wood-ink: #fff0d6;
+  --wood-muted: #c4a583;
+  --wood-gold: #ffd397;
+  --wood-line: #b77c3f66;
+  --wood-panel: linear-gradient(135deg, #51321eea, #21140ff5 75%);
+  color-scheme: dark;
+  color: var(--wood-ink);
+  background-color: #28160e;
+  background-image:
+    radial-gradient(ellipse at 77% 0%, #ffb95338, transparent 53%),
+    linear-gradient(90deg, #120b08a6, #26130e38 48%, #1009079c),
+    url("/textures/gomoku-walnut.webp");
+  background-size: auto, auto, cover;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.gm-room-page .perabel-header {
+  background: linear-gradient(180deg, #2c1b10f5, #170e0bf0);
+  border-bottom-color: #be844c66;
+  box-shadow:
+    0 5px 22px #0005,
+    inset 0 1px #ffdaab12;
+  color: var(--wood-ink);
+}
+.gm-room-page .perabel-header .perabel-game-title {
+  color: #ffe0af;
+  text-shadow: 0 2px 3px #0009;
+}
+.gm-room-page .perabel-header .lounge-code button {
+  color: var(--wood-gold);
+  background: linear-gradient(135deg, #58371d, #2b190f);
+  box-shadow:
+    inset 0 0 0 1px #bf874b88,
+    inset 0 2px #ffe4b81a,
+    0 3px 8px #0003;
+}
+.gm-room-page .perabel-header .lounge-code strong,
+.gm-room-page .lounge-profile summary strong {
+  color: #ffe8c5;
+}
+.gm-room-page .gm-game button:focus-visible,
+.gm-room-page .perabel-header button:focus-visible,
+.gm-room-page .perabel-header summary:focus-visible {
+  outline-color: #ffe0ae;
+}
+
+.gm-room-page .perabel-header .lounge-brand,
+.gm-room-page .perabel-header .lounge-brand svg {
+  color: #ffe0af;
+}
