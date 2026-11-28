@@ -27,7 +27,7 @@ const room = (change = {}) => ({
 });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function harness() {
+function harness(source = clientModule) {
   const handlers = new Map(), managerHandlers = new Map(), calls = [];
   const replies = new Map([["room:list", () => []]]);
   const socket = {
@@ -44,7 +44,7 @@ function harness() {
     connect() { socket.connected = true; handlers.get("connect")?.(); },
     disconnect() { socket.connected = false; handlers.get("disconnect")?.(); },
   };
-  const client = clientModule.createGameClient(socket);
+  const client = source.createGameClient(socket);
   client.start();
   return { client, socket, handlers, managerHandlers, calls, replies, push: (name, value) => handlers.get(name)?.(value) };
 }
@@ -433,4 +433,65 @@ test("gomoku players send chat during a match and receive the room broadcast", a
   assert.equal(h.client.getSnapshot().room.chat[0].text, "좋은 대국이에요");
   assert.equal(h.client.getSnapshot().room.gomoku.turnId, "host");
   h.client.stop(); await tick();
+});
+
+async function chatHarness() {
+  let clock = 1000;
+  const timers = [];
+  const source = load("../features/perabel/shared/room-socket.ts", {
+    process: { env: {} },
+    Date: class extends Date { static now() { return clock; } },
+    setTimeout(callback, delay) { const timer = { callback, delay }; timers.push(timer); return timer; },
+    clearTimeout() {},
+  }, { "@/features/perabel/shared/types": types, "socket.io-client": {} });
+  const h = harness(source); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  return { ...h, timers, advance() { const timer = timers.shift(); assert.ok(timer); clock += timer.delay; timer.callback(); } };
+}
+
+test("rapid chat sends wait in order without setting global pending or error state", async () => {
+  const h = await chatHarness();
+  h.replies.set("room:chat", () => ({ success: true }));
+  const first = h.client.sendChat("first"), second = h.client.sendChat("second");
+  await first; await tick();
+  assert.deepEqual(h.calls.filter(call => call.name === "room:chat").map(call => call.payload.text), ["first"]);
+  assert.equal(h.timers[0].delay, 750);
+  assert.equal(h.client.getSnapshot().pending, false);
+  assert.equal(h.client.getSnapshot().error, "");
+  h.advance(); await second;
+  assert.deepEqual(h.calls.filter(call => call.name === "room:chat").map(call => call.payload.text), ["first", "second"]);
+});
+
+test("explicit chat rate rejections keep waiting without publishing their warning", async () => {
+  const h = await chatHarness();
+  let attempts = 0;
+  h.replies.set("room:chat", () => ++attempts < 3 ? { success: false, message: "잠시 후 다시 보내 주세요." } : { success: true });
+  const sent = h.client.sendChat("hello"); await tick();
+  assert.equal(attempts, 1);
+  assert.equal(h.client.getSnapshot().error, "");
+  h.advance(); await tick();
+  assert.equal(attempts, 2);
+  assert.equal(h.client.getSnapshot().error, "");
+  h.advance(); await sent;
+  assert.equal(attempts, 3);
+});
+
+test("ambiguous chat failures are not retried and queued sends cannot enter another room", async () => {
+  const h = await chatHarness();
+  h.replies.set("room:chat", () => { throw new Error("operation has timed out"); });
+  await assert.rejects(h.client.sendChat("uncertain"));
+  assert.equal(h.calls.filter(call => call.name === "room:chat").length, 1);
+  assert.equal(h.timers.length, 0);
+  h.replies.set("room:chat", () => ({ success: true }));
+  await h.client.sendChat("accepted");
+  const queued = h.client.sendChat("queued");
+  const rejected = assert.rejects(queued, /연결이 변경/);
+  await tick();
+  h.replies.set("room:leave", () => ({ success: true }));
+  await h.client.leave();
+  h.replies.set("room:join", () => ({ success: true, room: room({ roomCode: "OTHER1" }) }));
+  await h.client.join("OTHER1");
+  h.advance(); await rejected;
+  assert.equal(h.calls.filter(call => call.name === "room:chat").length, 2);
 });

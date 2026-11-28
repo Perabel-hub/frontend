@@ -5,9 +5,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 function harness(touch = true) {
-  const states = [],
-    moves = [], effects = [];
-  let resizeActions, observerDisconnected = false, unread = 0;
+  const states = [], moves = [];
+  let unread = 0;
   let cursor = 0,
     game = {
       id: "game",
@@ -38,7 +37,7 @@ function harness(touch = true) {
           },
         ];
       },
-      useEffect: effect => effects.push(effect),
+      useEffect: stub,
       useMemo: (factory) => factory(),
       useCallback: (callback) => callback,
       memo: (component) => component,
@@ -81,12 +80,6 @@ function harness(touch = true) {
       }).outputText,
       {
         exports,
-        ResizeObserver: class {
-          constructor(callback) { resizeActions = callback; }
-          observe() {}
-          disconnect() { observerDisconnected = true; }
-        },
-        getComputedStyle: () => ({ rowGap: "8px" }),
         require: (name) => {
           if (name in dependencies) return dependencies[name];
           throw new Error(name);
@@ -110,7 +103,6 @@ function harness(touch = true) {
     room = { ...room, ...options.room };
     if (options.unread !== undefined) unread = options.unread;
     cursor = 0;
-    effects.length = 0;
     parent = exports.GomokuGame({ room, game });
     const board = all(parent, (node) => node.type === GomokuBoard)[0];
     tree = GomokuBoard(board.props);
@@ -123,12 +115,6 @@ function harness(touch = true) {
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
     button: (name) => all(tree, (node) => node.props?.className === name)[0],
     board: () => all(tree, (node) => node.props?.className === "gm-board")[0],
-    mountActionLayout(element) {
-      all(parent, node => node.props?.className === "gm-desktop-actions")[0].props.ref.current = element;
-      return effects.at(-1)();
-    },
-    resizeActions: () => resizeActions(),
-    observerDisconnected: () => observerDisconnected,
   };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
@@ -306,21 +292,13 @@ test("the takeback action explicitly says it sends a request", () => {
   assert.equal(action.props.children[1].props.children, "무르기 요청");
 });
 
-test("desktop actions switch between one and two columns as the available panel height changes", () => {
+test("desktop actions have a full-width area outside the narrow player panel", () => {
   const h = harness(false);
   h.render({ allowUndo: true });
-  const buttons = Array.from({ length: 6 }, () => ({ tagName: "BUTTON", getBoundingClientRect: () => ({ height: 44 }) }));
-  const element = { clientHeight: 350, dataset: {}, querySelector: () => ({ children: buttons }) };
-  const cleanup = h.mountActionLayout(element);
-  assert.equal(element.dataset.columns, "1");
-  element.clientHeight = 200;
-  h.resizeActions();
-  assert.equal(element.dataset.columns, "2");
-  element.clientHeight = 304;
-  h.resizeActions();
-  assert.equal(element.dataset.columns, "1");
-  cleanup();
-  assert.equal(h.observerDisconnected(), true);
+  const game = h.gameNode(node => node.props?.className === "gm-game");
+  assert.equal(game.props.children.some(node => node?.props?.className === "gm-desktop-actions"), true);
+  const controls = h.gameNode(node => node.props?.className === "gm-controls");
+  assert.equal(controls.props.children.some(node => node?.props?.className === "gm-desktop-actions"), false);
 });
 
 test("the mobile header shows the room title and unread badge, and the menu reserves both player profiles", () => {

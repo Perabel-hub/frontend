@@ -1,20 +1,29 @@
-/* Use the remaining panel height for one column, or fall back to two. */
+/* Desktop actions span the game width and wrap when labels need more room. */
 .gm-mobile-header { display: none; }
 .gm-desktop-actions {
+  grid-area: actions;
+  justify-self: center;
+  align-self: start;
+  width: min(100%, 900px);
+  min-width: 0;
+  margin-top: 8px;
+}
+.gm-room-page .gm-desktop-actions .gm-actions {
   display: flex;
-  align-items: flex-end;
-  flex: 1;
-  contain: size;
-  min-height: calc(var(--gm-action-rows) * 52px - 8px);
-}
-.gm-room-page .gm-controls .gm-actions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  flex: none;
+  margin: 0;
 }
-.gm-room-page .gm-desktop-actions[data-columns="1"] .gm-actions { grid-template-columns: minmax(0, 1fr); }
-.gm-room-page .gm-desktop-actions[data-columns="1"] .gm-actions > button { justify-content: flex-start; padding-inline: 14px; }
-.gm-room-page .gm-desktop-actions:not([data-columns="1"]) .gm-actions > button { gap: 4px; padding-inline: 4px; font-size: 11px; }
+.gm-room-page .gm-desktop-actions .gm-actions > button { flex: 1 0 auto; justify-content: center; min-height: 44px; padding: 10px 16px; gap: 7px; font-size: 12px; }
+.gm-room-page .gm-desktop-actions .gm-actions > button span { display: inline; }
+@media (min-width: 1200px) {
+  .gm-room-page .gm-game { grid-template-areas: "controls board chat" "actions actions actions"; }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+  .gm-room-page .gm-game { grid-template-areas: "controls board" "actions actions" "chat chat"; }
+}
 .gm-room-page .gm-board-footer .gm-desktop-sequence { grid-column: 1 / -1; }
 .gm-room-page .gm-actions button { white-space: nowrap; }
 .gm-reconnect-dialog { text-align: center; }

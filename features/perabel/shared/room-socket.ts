@@ -109,6 +109,8 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   let listVersion = 0;
   let connectionVersion = 0;
   let desiredRoomCode: string | null = null;
+  let chatReadyAt = 0;
+  let chatQueue: Promise<void> = Promise.resolve();
 
   function update(next: Partial<Snapshot>) {
     if (snapshot.replaced && !("replaced" in next)) return;
@@ -381,6 +383,36 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     });
   }
 
+  function sendChat(text: string) {
+    const code = snapshot.room?.roomCode;
+    const version = connectionVersion;
+    const send = async () => {
+      for (;;) {
+        const delay = chatReadyAt - Date.now();
+        if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+        if (!active || version !== connectionVersion || snapshot.room?.roomCode !== code || !code)
+          throw new Error("연결이 변경되었습니다. 메시지를 다시 확인해 주세요.");
+        try {
+          const response = await request("room:chat", { text });
+          if (!response || typeof response !== "object" || !("success" in response) || response.success !== true)
+            throw new Error("채팅 응답을 확인해 주세요.");
+          chatReadyAt = Date.now() + 750;
+          return;
+        } catch (cause) {
+          // Only retry an explicit rate-limit rejection; delivery is still pending.
+          if (cause instanceof Error && /잠시\s*후\s*다시\s*보내\s*주세요/.test(cause.message)) {
+            chatReadyAt = Date.now() + 750;
+            continue;
+          }
+          throw cause;
+        }
+      }
+    };
+    const queued = chatQueue.catch(() => {}).then(send);
+    chatQueue = queued;
+    return queued;
+  }
+
   return {
     selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),
     gomokuMove: (id: string, x: number, y: number, moveNumber: number) =>
@@ -405,7 +437,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       }),
     updateProfile: (profile: MemberProfile) =>
       request("room:profile", { profile }),
-    sendChat: (text: string) => gameAction("room:chat", { text }),
+    sendChat,
     changeSeat: (seat: 1 | 2, playerId?: string) =>
       gameAction("room:seat", { seat, ...(playerId ? { playerId } : {}) }),
     changeRole: (role: "player" | "spectator", playerId?: string) =>

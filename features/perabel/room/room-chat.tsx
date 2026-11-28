@@ -1,13 +1,15 @@
 "use client";
-import { useContext, useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { LoaderCircle, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
+import { rememberRoomChatScroll, restoreRoomChatScroll, type RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
+import "@/features/perabel/room/room-chat.css";
 
-export function RoomChat({ room }: { room: GameRoom }) {
+export function RoomChat({ room, scrollPosition, unreadCount = 0 }: { room: GameRoom; scrollPosition?: RoomChatScrollPosition; unreadCount?: number }) {
   const { client, viewerId, status } = useGameClient();
   const chatLabel = room.status === "playing" ? "대국 채팅" : "대기방 채팅";
   const { profile } = useContext(RoomIdentity);
@@ -16,10 +18,18 @@ export function RoomChat({ room }: { room: GameRoom }) {
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
-  useEffect(() => {
-    if (follow.current && log.current)
-      log.current.scrollTop = log.current.scrollHeight;
-  }, [room.chat]);
+  const restored = useRef(false);
+  const inFlight = useRef(false);
+  useLayoutEffect(() => {
+    const element = log.current;
+    if (!element) return;
+    if (!restored.current && scrollPosition) {
+      restoreRoomChatScroll(element, scrollPosition, unreadCount, viewerId);
+      follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
+    } else if (follow.current) element.scrollTop = element.scrollHeight;
+    restored.current = true;
+    if (scrollPosition) rememberRoomChatScroll(element, scrollPosition);
+  }, [room.chat, scrollPosition, unreadCount, viewerId]);
   return (
     <section className="room-chat" aria-label={chatLabel}>
       <header>
@@ -34,9 +44,11 @@ export function RoomChat({ room }: { room: GameRoom }) {
         aria-relevant="additions"
         onScroll={() => {
           const el = log.current;
-          if (el)
+          if (el) {
             follow.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+            if (scrollPosition) rememberRoomChatScroll(el, scrollPosition);
+          }
         }}
       >
         {!room.chat?.length && <p className="room-chat-empty">메시지 없음</p>}
@@ -46,6 +58,8 @@ export function RoomChat({ room }: { room: GameRoom }) {
           return (
             <div
               key={message.id}
+              data-chat-message={message.id}
+              data-player-id={message.playerId}
               className={`room-chat-message ${own ? "is-mine" : ""}`}
             >
               <RoomAvatar id={message.playerId} number={index + 1} />
@@ -73,20 +87,28 @@ export function RoomChat({ room }: { room: GameRoom }) {
         })}
       </div>
       <form
+        aria-busy={sending}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!text.trim() || sending || status !== "connected") return;
+          if (!text.trim() || inFlight.current || status !== "connected") return;
+          inFlight.current = true;
+          const submitted = text;
           setSending(true);
           setError("");
           try {
-            await client.sendChat(text);
-            setText("");
+            await client.sendChat(submitted);
+            setText((current) => current === submitted ? "" : current);
             follow.current = true;
+            if (log.current) {
+              log.current.scrollTop = log.current.scrollHeight;
+              if (scrollPosition) rememberRoomChatScroll(log.current, scrollPosition);
+            }
           } catch (cause) {
             setError(
               cause instanceof Error ? cause.message : "전송에 실패했어요.",
             );
           } finally {
+            inFlight.current = false;
             setSending(false);
           }
         }}
@@ -103,12 +125,13 @@ export function RoomChat({ room }: { room: GameRoom }) {
         />
         <Button
           type="submit"
-          aria-label="메시지 보내기"
+          aria-label={sending ? "메시지 전송 중" : "메시지 보내기"}
           disabled={sending || status !== "connected" || !text.trim()}
         >
-          <Send size={17} />
+          {sending ? <LoaderCircle className="room-chat-sending-spinner" size={17} aria-hidden="true" /> : <Send size={17} />}
         </Button>
       </form>
+      {sending && <div className="room-chat-sending" role="status">전송 중<span aria-hidden="true">…</span></div>}
       {error && (
         <p className="room-chat-error" role="alert">
           {error}

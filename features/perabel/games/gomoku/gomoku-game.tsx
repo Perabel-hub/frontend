@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Menu, MessageCircle, ArrowLeft, Flag, Undo2, Check, History, LogOut, Clock3, Target, Trophy, Unplug, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -7,6 +7,7 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
+import type { RoomChatScrollPosition } from "@/features/perabel/room/room-chat-scroll";
 import { useRoomChatUnread } from "@/features/perabel/room/use-room-chat-unread";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -28,6 +29,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
   const [drawer, setDrawer] = useState<"menu" | "chat" | null>(null);
   const unreadChat = useRoomChatUnread(client, drawer === "chat");
+  const [chatPosition] = useState<RoomChatScrollPosition>(() => ({ initialized: false, anchorId: null, offset: 0, scrollTop: 0 }));
   const [numbers, setNumbers] = useState(false);
   const confirmPlacement = useTouchDevice();
   const [panel, setPanel] = useState<"history" | "return" | "leave" | "resign" | null>(null);
@@ -45,24 +47,6 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
     return () => clearInterval(timer);
   }, [clockRunning]);
   const spectator = !game.players.includes(viewerId);
-  const actionCount = 3 + Number(!finished && !spectator) + Number(!finished && !spectator && game.allowUndo) + Number(finished || room.hostId === viewerId);
-  const desktopActions = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = desktopActions.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const updateColumns = () => {
-      const menu = element.querySelector("nav");
-      if (!menu) return;
-      const buttons = Array.from(menu.children).filter((child) => child.tagName === "BUTTON");
-      const gap = parseFloat(getComputedStyle(menu).rowGap) || 0;
-      const singleColumnHeight = buttons.reduce((height, button) => height + button.getBoundingClientRect().height, 0) + Math.max(0, buttons.length - 1) * gap;
-      element.dataset.columns = element.clientHeight >= singleColumnHeight ? "1" : "2";
-    };
-    const observer = new ResizeObserver(updateColumns);
-    observer.observe(element);
-    updateColumns();
-    return () => observer.disconnect();
-  }, [finished, spectator, game.allowUndo, room.hostId, viewerId]);
   const myTurn = !finished && !paused && game.turnId === viewerId;
   const effectiveNow = paused ? deadline - 60_000 : now;
   const remaining = game.endsAt ? Math.min(turnSeconds, Math.max(0, Math.ceil((game.endsAt - effectiveNow) / 1000))) : turnSeconds;
@@ -246,9 +230,9 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             </div>
             <div className="gm-desktop-sequence">{sequenceToggle}</div>
           </div>
-          <div ref={desktopActions} className="gm-desktop-actions" style={{ "--gm-action-rows": Math.ceil(actionCount / 2) } as CSSProperties}>{actions}</div>
         </aside>
         <GomokuBoard game={game} canPlay={canPlay} numbers={numbers} confirmPlacement={confirmPlacement} showPlacement={!spectator && !finished} onMove={placeStone} />
+        <div className="gm-desktop-actions">{actions}</div>
         <aside className="gm-sidebar">
           <section className="gm-ad-slot" aria-label="광고 예정 공간" data-ad-placeholder>
             <span>광고</span>
@@ -271,7 +255,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
                 {actions}
                 {sequenceToggle}
               </div>
-            ) : <div className="gm-sidebar gm-drawer-chat"><RoomChat room={room} /></div>}
+            ) : <div className="gm-sidebar gm-drawer-chat"><RoomChat room={room} scrollPosition={chatPosition} unreadCount={unreadChat} /></div>}
           </GomokuDrawer>
         )}
         {panel === "resign" && !finished && (

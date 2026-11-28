@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+
+function load(path, dependencies = {}) {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, require: name => dependencies[name] });
+  return exports;
+}
+const scroll = load("../features/perabel/room/room-chat-scroll.ts");
+const position = () => ({ initialized: false, anchorId: null, offset: 0, scrollTop: 0 });
+function log(count, own = []) {
+  let top = 0;
+  const result = { clientHeight: 150, scrollHeight: count * 50, getBoundingClientRect: () => ({ top: 100 }) };
+  Object.defineProperty(result, "scrollTop", { get: () => top, set: value => { top = Math.min(Math.max(0, result.scrollHeight - result.clientHeight), Math.max(0, value)); } });
+  const items = Array.from({ length: count }, (_, index) => ({
+    dataset: { chatMessage: String(index), playerId: own.includes(index) ? "me" : "other" },
+    getBoundingClientRect: () => ({ top: 100 + index * 50 - top, bottom: 150 + index * 50 - top }),
+  }));
+  result.querySelectorAll = () => items;
+  return result;
+}
+
+test("reopening chat restores the same message and offset despite new arrivals", () => {
+  const saved = position(), original = log(20);
+  original.scrollTop = 275;
+  scroll.rememberRoomChatScroll(original, saved);
+  assert.equal(saved.anchorId, "5");
+  assert.equal(saved.offset, -25);
+  const reopened = log(25);
+  scroll.restoreRoomChatScroll(reopened, saved, 5, "me");
+  assert.equal(reopened.scrollTop, 275);
+});
+
+test("first opening starts at the last read message before unread arrivals, excluding own messages", () => {
+  const element = log(20, [16, 18]);
+  scroll.restoreRoomChatScroll(element, position(), 3, "me");
+  assert.equal(element.scrollTop, 700);
+});
+
+test("fully read history opens at the bottom and an expired saved anchor falls back to retained history", () => {
+  const element = log(20);
+  scroll.restoreRoomChatScroll(element, position(), 0, "me");
+  assert.equal(element.scrollTop, 850);
+  scroll.restoreRoomChatScroll(element, { ...position(), initialized: true, anchorId: "expired", scrollTop: 600 }, 10, "me");
+  assert.equal(element.scrollTop, 0);
+});
+
+function chatHarness() {
+  const states = [], effects = [], calls = [];
+  let cursor = 0, tree, props = { room: { roomCode: "ROOM01", status: "playing", chat: [] } };
+  let resolveSend;
+  const stub = () => null;
+  const { RoomChat } = load("../features/perabel/room/room-chat.tsx", {
+    react: {
+      useContext: () => ({ profile: { name: "나" } }),
+      useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], next => { states[index] = typeof next === "function" ? next(states[index]) : next; }]; },
+      useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
+      useLayoutEffect: effect => effects.push(effect),
+    },
+    "react/jsx-runtime": jsx,
+    "lucide-react": { LoaderCircle: stub, MessageCircle: stub, Send: stub },
+    "@/components/ui/button": { Button: stub },
+    "@/features/perabel/shared/room-provider": { useGameClient: () => ({ viewerId: "me", status: "connected", client: { sendChat(text) { calls.push(text); return new Promise(resolve => { resolveSend = resolve; }); } } }) },
+    "@/features/perabel/shared/types": { memberName: () => "name", roomMembers: () => ["me", "other"] },
+    "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: {} },
+    "@/features/perabel/room/room-chat-scroll": scroll,
+    "@/features/perabel/room/room-chat.css": {},
+  });
+  function all(node, predicate) {
+    if (!node || typeof node !== "object") return [];
+    return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))];
+  }
+  function render(next = {}) { props = { ...props, ...next }; cursor = 0; effects.length = 0; tree = RoomChat(props); }
+  render();
+  return { render, calls, resolve: () => resolveSend(), find: predicate => all(tree, predicate)[0],
+    attach(element) { all(tree, node => node.props?.className === "room-chat-log")[0].props.ref.current = element; effects[0](); },
+  };
+}
+
+test("pending chat shows loading, ignores repeated submits, and preserves a newer draft", async () => {
+  const h = chatHarness();
+  h.find(node => node.type === "input").props.onChange({ target: { value: "first" } }); h.render();
+  const submit = h.find(node => node.type === "form").props.onSubmit;
+  const sending = submit({ preventDefault() {} });
+  await submit({ preventDefault() {} });
+  h.render();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.find(node => node.type === "form").props["aria-busy"], true);
+  assert.equal(h.find(node => node.props?.className === "room-chat-sending").props.role, "status");
+  h.find(node => node.type === "input").props.onChange({ target: { value: "next draft" } });
+  h.resolve(); await sending; h.render();
+  assert.equal(h.find(node => node.type === "input").props.value, "next draft");
+  assert.equal(h.find(node => node.type === "form").props["aria-busy"], false);
+});
+
+test("new messages do not scroll a mobile reader away from restored history", () => {
+  const h = chatHarness(), saved = { ...position(), initialized: true, anchorId: "5", offset: -25, scrollTop: 275 };
+  const element = log(20);
+  h.render({ scrollPosition: saved, unreadCount: 3 }); h.attach(element);
+  assert.equal(element.scrollTop, 275);
+  element.scrollHeight += 50;
+  h.render({ room: { roomCode: "ROOM01", status: "playing", chat: [{ id: "new", playerId: "other", text: "new", sentAt: 0 }] }, unreadCount: 0 }); h.attach(element);
+  assert.equal(element.scrollTop, 275);
+});
