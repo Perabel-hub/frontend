@@ -8,7 +8,16 @@ const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/games/gomoku/gomoku-clock.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports });
-const { gomokuElapsedMs, gomokuRemainingSeconds, gomokuReconnectDeadline, formatGomokuElapsed } = exports;
+const { gomokuElapsedMs, gomokuRemainingSeconds, gomokuReconnectDeadline, formatGomokuElapsed, gomokuClockOffset } = exports;
+
+test("play time corrects a device clock ahead or behind the server", () => {
+  const game = { startedAt: 1000, serverNow: 91000 };
+  for (const deviceNow of [991000, 21000]) {
+    const offset = gomokuClockOffset(game, deviceNow);
+    assert.equal(gomokuElapsedMs(game, deviceNow + offset), 90000);
+    assert.equal(gomokuElapsedMs(game, deviceNow + 5000 + offset), 95000);
+  }
+});
 
 test("the paused turn clock uses the server timestamp independently of reconnect grace", () => {
   const game = { endsAt: 61000, pausedAt: 11000 };

@@ -19,6 +19,10 @@ export function gomokuElapsedMs(game: GomokuView, now: number) {
   return Math.max(0, effectiveNow - game.startedAt - (game.pausedDurationMs ?? 0));
 }
 
+export function gomokuClockOffset(game: GomokuView, receivedAt: number) {
+  return game.serverNow === undefined ? 0 : game.serverNow - receivedAt;
+}
+
 export function formatGomokuElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000);
   const minutes = Math.floor(seconds / 60);

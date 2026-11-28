@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy } from "lucide-react";
+import { Copy, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   RoomIdentity,
@@ -25,25 +25,28 @@ export function PerabelHeader({
   onCopy?: () => Promise<void>;
   copyStatus?: string;
 }) {
-  const { viewerId, room, client, pending, status } = useGameClient();
+  const { viewerId, room, client, status } = useGameClient();
   const router = useRouter();
   const leaving = useRef(false);
   const { profile, save } = useRoomProfile();
   const [notice, setNotice] = useState("");
+  const [goingToLobby, setGoingToLobby] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   async function openLobby(event: MouseEvent<HTMLAnchorElement>) {
-    if (!roomCode || !room) return;
+    if (!room) return;
     event.preventDefault();
-    if (pending || status !== "connected" || leaving.current) return;
+    if (status !== "connected" || leaving.current) return;
     leaving.current = true;
+    setGoingToLobby(true);
     try {
       await client.leave();
       router.push("/");
-    } catch {
-      // GameClient displays the failure in the current room's shared alert.
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "방을 나가지 못했어요. 다시 시도해 주세요.");
     } finally {
       leaving.current = false;
+      setGoingToLobby(false);
     }
   }
   async function copy() {
@@ -73,7 +76,7 @@ export function PerabelHeader({
           </h1>
         )}
         {!compact && (
-          <Link href="/" className="lounge-brand" aria-label="PERABEL 방 선택" onClick={(event) => void openLobby(event)} aria-disabled={roomCode ? pending || status !== "connected" : undefined}>
+          <Link href="/" className="lounge-brand" aria-label={goingToLobby ? "방 선택으로 이동 중" : "PERABEL 방 선택"} aria-busy={goingToLobby} onClick={(event) => void openLobby(event)} aria-disabled={room ? goingToLobby || status !== "connected" : undefined}>
             <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
               <path
                 d="M10 6h15c19 0 19 24 1 24H7"
@@ -89,7 +92,8 @@ export function PerabelHeader({
                 opacity=".65"
               />
             </svg>
-            PERABEL
+            {goingToLobby ? "이동 중" : "PERABEL"}
+            {goingToLobby && <LoaderCircle size={15} className="perabel-navigation-spinner" aria-hidden="true" />}
           </Link>
         )}
         {roomCode ? (

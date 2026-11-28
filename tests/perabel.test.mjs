@@ -70,6 +70,25 @@ test("creation validates trimmed names and the server's 2–16 player limit", ()
   ]) assert.throws(() => types.validateRoomInput(settings));
 });
 
+test("leaving during a pending game command waits for its acknowledgment and deduplicates exit requests", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room({ status: "playing" }) }));
+  await h.client.join("ABC123");
+  let resolveMove;
+  h.replies.set("gomoku:move", () => new Promise(resolve => { resolveMove = resolve; }));
+  h.replies.set("room:leave", () => ({ success: true }));
+  const move = h.client.gomokuMove("game", 0, 0, 0);
+  const leave = h.client.leave();
+  assert.equal(h.client.leave(), leave);
+  assert.equal(h.calls.some(call => call.name === "room:leave"), false);
+  resolveMove({ success: true });
+  await move; await leave;
+  assert.equal(h.calls.filter(call => call.name === "room:leave").length, 1);
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().pending, false);
+  h.client.stop(); await tick();
+});
+
 test("create emits maxPlayers, preserves the socket and avoids duplicate joins after navigation", async () => {
   const h = harness(); await tick();
   h.replies.set("room:create", input => ({ success: true, room: room({ name: input.name, maxPlayer: input.maxPlayers }) }));

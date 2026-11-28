@@ -1,3 +1,4 @@
 export function createGameClient() { throw new Error("The browser fixture supplies its own client."); }
 export const usePathname = () => "/rooms/TEST01/game";
-export const useRouter = () => ({ replace() {} });
+function navigate(path: string) { document.body.dataset.route = path; }
+export const useRouter = () => ({ replace: navigate, push: navigate });

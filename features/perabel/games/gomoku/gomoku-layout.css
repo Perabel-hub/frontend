@@ -50,6 +50,7 @@
   letter-spacing: 0.2em;
   color: var(--wood-muted);
 }
+.gm-room-page .gm-match-overview { display: grid; min-width: 0; gap: 16px; }
 .gm-room-page .gm-controls-heading h2 {
   margin: 8px 0 0;
   font-size: clamp(26px, 2.1vw, 32px);
@@ -112,15 +113,24 @@
 @media (max-width: 900px) {
   .gm-room-page .gm-game {
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(82px, 0.8fr) minmax(0, 1fr);
-    grid-template-areas: "toolbar toolbar toolbar" "player-left summary player-right" "board board board";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "toolbar" "overview" "board";
     align-items: start;
-    gap: 18px 8px;
-    padding: 16px max(14px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    gap: 12px;
+    padding: 10px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     min-height: calc(100svh - 56px);
   }
-  .gm-room-page .gm-controls, .gm-room-page .gm-controls .gm-players {
+  .gm-room-page .gm-controls {
     display: contents;
+  }
+  .gm-room-page .gm-match-overview {
+    grid-area: overview;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid #bd8b5059;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #513622f5, #281b13fa 75%);
+    box-shadow: inset 0 1px #ffe4bb1f, 0 6px 20px #10090540;
   }
   .gm-room-page .gm-controls-heading, .gm-room-page .gm-desktop-actions, .gm-room-page .gm-game > .gm-sidebar {
     display: none;

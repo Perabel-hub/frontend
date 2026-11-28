@@ -37,10 +37,10 @@ export const GomokuSummary = memo(function GomokuSummary({ game }: { game: Gomok
         transition={{ ...detailTransition, delay: reduced ? 0 : 0.06 }}
         aria-live="polite"
       >
-        <strong>{last ? `${last.stone === 1 ? "흑" : "백"} ${coordinate(last.x, last.y)}` : "첫 수를 기다리는 중"}</strong>
+        <strong>{last ? `${last.stone === 1 ? "흑" : "백"} ${coordinate(last.x, last.y)}` : "아직 없음"}</strong>
         {last && <small>{game.moves.length}번째 착수</small>}
       </motion.div>
     </div>
-      <GomokuElapsed key={`${game.pausedAt ?? "running"}:${game.pausedDurationMs ?? 0}`} game={game} />
+    <GomokuElapsed key={`${game.serverNow ?? "local"}:${game.pausedAt ?? "running"}:${game.pausedDurationMs ?? 0}`} game={game} />
   </div>);
 });

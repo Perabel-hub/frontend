@@ -7,6 +7,13 @@
   position: relative;
   z-index: 50;
 }
+.perabel-navigation-spinner { flex: none; animation: perabel-navigation-spin 0.8s linear infinite; }
+.perabel-header .lounge-brand .perabel-navigation-spinner { width: 15px; height: 15px; }
+.perabel-header .lounge-brand[aria-busy="true"] > svg:first-child { display: none; }
+@keyframes perabel-navigation-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .perabel-navigation-spinner { animation: none; }
+}
 .perabel-header-title {
   color: #929cab;
   font-size: 13px;

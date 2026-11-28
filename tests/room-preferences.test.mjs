@@ -69,7 +69,7 @@ test("gomoku settings default to 15x15 with both-color double-three enabled and 
   assert.equal(h.find(node => node.props?.name === "gomokuForbidDoubleThree").props.defaultChecked, true);
 });
 
-test("the waiting-room logo leaves before navigating and repeated clicks do not leave twice", async () => {
+test("the room logo leaves before navigating and repeated clicks do not leave twice", async () => {
   const h = harness("features/perabel/shared/perabel-header.tsx", "PerabelHeader", { roomCode: "ROOM01" });
   const logo = h.find(node => node.props?.className === "lounge-brand");
   let prevented = 0;
@@ -80,6 +80,15 @@ test("the waiting-room logo leaves before navigating and repeated clicks do not 
   const failed = harness("features/perabel/shared/perabel-header.tsx", "PerabelHeader", { roomCode: "ROOM01" });
   failed.fail(); failed.find(node => node.props?.className === "lounge-brand").props.onClick({ preventDefault() {} });
   await new Promise(setImmediate); assert.deepEqual(failed.routes, []);
+});
+
+test("an in-game logo tap is accepted even while a move is pending", async () => {
+  const h = harness("features/perabel/shared/perabel-header.tsx", "PerabelHeader", { roomCode: "ROOM01" });
+  h.connection.room.status = "playing"; h.connection.pending = true; h.render();
+  h.find(node => node.props?.className === "lounge-brand").props.onClick({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.deepEqual(h.calls, ["leave"]);
+  assert.deepEqual(h.routes, ["/"]);
 });
 
 test("profile editing waits for persistence, disables repeated saves and retains failures for retry", async () => {

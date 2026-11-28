@@ -4,6 +4,7 @@ import { GameContext, useGameClient, useGameSelector } from "@/features/perabel/
 import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
 import { RoomOptions } from "@/features/perabel/room/room-options";
+import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/room/room-lounge.css";
 import "@/styles/shared.css";
@@ -28,7 +29,9 @@ const listeners = new Set<() => void>();
 let nextId = 0;
 let moves = 0;
 let selectorCommits = 0;
+let leaves = 0;
 function update(change: Partial<GameSnapshot>) {
+  if (change.room?.gomoku) change = { ...change, room: { ...change.room, gomoku: { ...change.room.gomoku, serverNow: Date.now() } } };
   snapshot = { ...snapshot, ...change };
   listeners.forEach(listener => listener());
 }
@@ -47,6 +50,7 @@ const client = {
   stopGame() { return Promise.resolve(); },
   returnToRoom() { return Promise.resolve(); },
   reconnect() {},
+  leave() { leaves++; update({ room: null }); return Promise.resolve(); },
 } as unknown as GameClient;
 const SelectorProbe = memo(function SelectorProbe() {
   const status = useGameSelector(state => state.status);
@@ -55,8 +59,9 @@ const SelectorProbe = memo(function SelectorProbe() {
 });
 function Fixture() {
   const { room } = useGameClient();
+  if (!room) return <main data-lobby>방 선택</main>;
   return <><SelectorProbe /><main className="pb-page pb-room-page pb-game-page gm-room-page">
-    <header className="perabel-header" style={{ height: 64, display: "flex", alignItems: "center", paddingInline: 24 }}>PERABEL</header>
+    <PerabelHeader roomCode={room.roomCode} />
     <GomokuGame room={room!} game={room!.gomoku!} />
   </main></>;
 }
@@ -85,7 +90,8 @@ const fixture = {
     update({ room: { ...snapshot.room!, disconnected: {}, gomoku: { ...game, pausedAt: null, pausedDurationMs: (game.pausedDurationMs ?? 0) + paused, endsAt: game.endsAt! + paused } } });
   },
   finish() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, phase: "finished", finishedAt: Date.now(), winnerId: "a", result: "흑 승리", endsAt: 0 } } }); },
-  counters: () => ({ moves, selectorCommits }),
+  startAgain() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, id: "next-game", phase: "playing", winnerId: null, result: "", startedAt: Date.now(), finishedAt: null, pausedDurationMs: 0, endsAt: Date.now() + 180000 } } }); },
+  counters: () => ({ moves, selectorCommits, leaves }),
 };
 Object.assign(window, { fixture });
 document.body.classList.add("perabel-wood");

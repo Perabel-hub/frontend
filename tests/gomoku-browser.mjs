@@ -27,7 +27,7 @@ await new Promise((resolve, reject) => {
       "@/features/perabel/room/room-profile": local("room-profile.tsx"),
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
-      "next/navigation": local("environment.ts"), "@": root,
+      "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
     } },
     module: { rules: [
       { test: /\.tsx?$/, exclude: /node_modules/, use: local("source-loader.cjs") },
@@ -104,6 +104,11 @@ try {
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
+    if (mobile) {
+      assert.equal(await evaluate("(() => { const panel=document.querySelector('.gm-match-overview'); const players=[...panel.querySelectorAll('.gm-player')].map(e=>e.getBoundingClientRect());const summary=panel.querySelector('.gm-board-footer').getBoundingClientRect();return players[1].x>players[0].x && summary.y>=players[0].bottom && panel.getBoundingClientRect().height<220 && getComputedStyle(panel).backgroundImage!=='none'; })()"), true, `compact framed overview at ${width}`);
+      assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
+      await screenshot(`gomoku-overview-${width}`);
+    }
     assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
     const commits = await evaluate("fixture.counters().selectorCommits");
     await evaluate("fixture.send('상태 구독 테스트')");
@@ -183,6 +188,12 @@ try {
   const finished = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
+  await evaluate("fixture.startAgain()");
+  await waitFor("!document.querySelector('.gm-result[open]')");
+  await click(".perabel-header .lounge-brand");
+  await waitFor("document.body.dataset.route==='/' && !!document.querySelector('[data-lobby]')");
+  assert.equal(await evaluate("fixture.counters().leaves"), 1);
+  console.log("PASS in-game logo exits the room and reaches room selection");
   assert.deepEqual(exceptions, [], "browser runtime errors");
   console.log("PASS pause/resume and final play time; no browser runtime errors");
   console.log(`Screenshots: ${work}`);

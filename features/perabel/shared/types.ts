@@ -172,6 +172,8 @@ export function isPokerView(value: unknown): value is PokerView {
   return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
+  /** Server time when this snapshot was sent; used to correct device clock differences. */
+  serverNow?: number;
   forbidDoubleThree?: boolean;
   startedAt?: number;
   finishedAt?: number | null;
@@ -199,6 +201,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   const size = g.size ?? 15;
   if (![9, 13, 15, 19].includes(size)) return false;
   if (!(
+    (g.serverNow === undefined || (Number.isFinite(g.serverNow) && g.serverNow >= 0)) &&
     (g.forbidDoubleThree === undefined || typeof g.forbidDoubleThree === "boolean") &&
     (g.startedAt === undefined || (Number.isFinite(g.startedAt) && g.startedAt >= 0)) &&
     (g.finishedAt == null || (Number.isFinite(g.finishedAt) && g.finishedAt >= 0)) &&

@@ -95,8 +95,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
             <span className="gm-controls-eyebrow">GOMOKU · {room.hasPassword ? "PRIVATE ROOM" : "GAME ROOM"}</span>
             <h2>{room.name}</h2>
           </header>
-          <GomokuPlayerPanel room={room} game={game} viewerId={viewerId} ownName={profile.name} status={status} />
-          <GomokuSummary game={game} />
+          <div className="gm-match-overview" role="group" aria-label="대국 현황">
+            <GomokuPlayerPanel room={room} game={game} viewerId={viewerId} ownName={profile.name} status={status} />
+            <GomokuSummary game={game} />
+          </div>
           <div className="gm-desktop-actions">{actions}</div>
         </aside>
         <GomokuBoard

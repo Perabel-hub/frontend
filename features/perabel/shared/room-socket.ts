@@ -119,6 +119,23 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   let chatQueue: Promise<void> = Promise.resolve();
   let chatSequence = 0;
   let activeChatId: string | null = null;
+  let leaveRequest: Promise<void> | null = null;
+
+  function waitForPendingCommand() {
+    if (!snapshot.pending) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      const listener = () => {
+        if (snapshot.status !== "connected") {
+          listeners.delete(listener);
+          reject(new Error("서버에 다시 연결한 뒤 방을 나가 주세요."));
+        } else if (!snapshot.pending) {
+          listeners.delete(listener);
+          resolve();
+        }
+      };
+      listeners.add(listener);
+    });
+  }
 
   function update(next: Partial<Snapshot>) {
     if (snapshot.replaced && !("replaced" in next)) return;
@@ -528,19 +545,28 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       });
     },
     leave() {
-      return mutate(async () => {
-        const response = await request("room:leave");
-        if (
-          !response ||
-          typeof response !== "object" ||
-          !("success" in response) ||
-          response.success !== true
-        ) {
-          throw new Error("방 퇴장 응답을 확인해 주세요.");
-        }
-        desiredRoomCode = null;
-        update({ room: null });
-      });
+      if (leaveRequest) return leaveRequest;
+      const roomCode = snapshot.room?.roomCode;
+      leaveRequest = (async () => {
+        // A logo tap during a move should leave after its acknowledgment, not be ignored.
+        await waitForPendingCommand();
+        if (!snapshot.room) return;
+        if (snapshot.room.roomCode !== roomCode) throw new Error("방 정보가 변경되었습니다. 다시 확인해 주세요.");
+        await mutate(async () => {
+          const response = await request("room:leave");
+          if (
+            !response ||
+            typeof response !== "object" ||
+            !("success" in response) ||
+            response.success !== true
+          ) {
+            throw new Error("방 퇴장 응답을 확인해 주세요.");
+          }
+          desiredRoomCode = null;
+          update({ room: null });
+        });
+      })().finally(() => { leaveRequest = null; });
+      return leaveRequest;
     },
     reconnect() {
       update({
