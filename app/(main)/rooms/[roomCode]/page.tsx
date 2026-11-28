@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { PerabelRoom } from "@/features/perabel/room/perabel-room";
 
+// This game screen waits for client authentication and the game connection.
+export const instant = false;
+
 type Props = { params: Promise<{ roomCode: string }> };
 
 async function ConnectedPage({ params }: Props) {

@@ -60,10 +60,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
       setPanel(null);
     } catch {}
   }
-  const placeStone = useCallback(
-    (index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length),
-    [client, game.id, game.moves.length, size],
-  );
+  const placeStone = useCallback((index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length), [client, game.id, game.moves.length, size]);
   const detailEntrance = reduced ? false : { opacity: 0, y: 6 };
   const detailTransition = {
     duration: reduced ? 0 : 0.45,
@@ -218,14 +215,7 @@ export function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView })
             </button>
           </nav>
         </aside>
-        <GomokuBoard
-          game={game}
-          canPlay={canPlay}
-          numbers={numbers}
-          confirmPlacement={confirmPlacement}
-          showPlacement={!spectator && !finished}
-          onMove={placeStone}
-        />
+        <GomokuBoard game={game} canPlay={canPlay} numbers={numbers} confirmPlacement={confirmPlacement} showPlacement={!spectator && !finished} onMove={placeStone} />
         <aside className="gm-sidebar">
           <section className="gm-ad-slot" aria-label="광고 예정 공간" data-ad-placeholder>
             <span>광고</span>
