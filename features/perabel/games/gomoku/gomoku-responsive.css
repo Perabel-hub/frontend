@@ -61,6 +61,7 @@
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
+    min-height: 56px;
   }
   .gm-room-page .gm-mobile-room-title {
     flex: 1;
@@ -78,6 +79,8 @@
     align-items: center;
     flex: none;
     gap: 8px;
+    align-self: flex-start;
+    padding-right: 72px;
   }
   .gm-mobile-toolbar button {
     position: relative;

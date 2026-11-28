@@ -18,7 +18,7 @@ function buttonHarness(storage = new Map()) {
   let opened = 0, cursor = 0, effect;
   const states = [], listeners = new Map(), captures = new Set();
   const window = { innerWidth: 400, innerHeight: 800, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
-  const target = { offsetWidth: 56, style: {}, setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id), releasePointerCapture: id => captures.delete(id), getBoundingClientRect() { return { left: parseFloat(this.style.left ?? "324"), top: parseFloat(this.style.top ?? "644") }; } };
+  const target = { offsetWidth: 56, style: {}, setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id), releasePointerCapture: id => captures.delete(id), getBoundingClientRect() { return { left: parseFloat(this.style.left ?? "324"), top: parseFloat(this.style.top ?? "72") }; } };
   const { MobileChatButton } = load("../features/perabel/room/mobile-chat-button.tsx", {
     react: { useRef(initial) { return states[cursor++] ??= { current: initial }; }, useEffect: fn => { effect = fn; } },
     "react/jsx-runtime": jsx,

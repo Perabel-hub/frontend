@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import { MessageCircle } from "lucide-react";
 import { clampChatButton, isChatButtonDrag, type ChatButtonPoint } from "@/features/perabel/room/chat-button-position";
 
-const positionKey = "perabel:chat-button-position";
+const positionKey = "perabel:chat-button-position:v2";
 
 export function MobileChatButton({ unread, open, onOpen }: { unread: number; open: boolean; onOpen: () => void }) {
   const button = useRef<HTMLButtonElement>(null);

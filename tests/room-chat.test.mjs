@@ -5,11 +5,11 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 
-function load(path, dependencies = {}) {
+function load(path, dependencies = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => dependencies[name] });
+  }).outputText, { exports, require: name => dependencies[name], ...globals });
   return exports;
 }
 const scroll = load("../features/perabel/room/room-chat-scroll.ts");
@@ -54,7 +54,7 @@ test("fully read history opens at the bottom and an expired saved anchor falls b
 function chatHarness() {
   const states = [], effects = [], calls = [];
   let cursor = 0, tree, props = { room: { roomCode: "ROOM01", status: "playing", chat: [] } };
-  let resolveSend;
+  let resolveSend, notifyResize, cleanup;
   const stub = () => null;
   const { RoomChat } = load("../features/perabel/room/room-chat.tsx", {
     react: {
@@ -72,7 +72,7 @@ function chatHarness() {
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: {} },
     "@/features/perabel/room/room-chat-scroll": scroll,
     "@/features/perabel/room/room-chat.css": {},
-  });
+  }, { ResizeObserver: class { constructor(callback) { notifyResize = callback; } observe() {} disconnect() {} } });
   function all(node, predicate) {
     if (!node || typeof node !== "object") return [];
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))];
@@ -80,7 +80,8 @@ function chatHarness() {
   function render(next = {}) { props = { ...props, ...next }; cursor = 0; effects.length = 0; tree = RoomChat(props); }
   render();
   return { render, calls, resolve: () => resolveSend(), find: predicate => all(tree, predicate)[0],
-    attach(element) { all(tree, node => node.props?.className === "room-chat-log")[0].props.ref.current = element; effects[0](); },
+    attach(element) { cleanup?.(); all(tree, node => node.props?.className === "room-chat-log")[0].props.ref.current = element; cleanup = effects[0](); },
+    resize: () => notifyResize(),
   };
 }
 
@@ -126,4 +127,29 @@ test("chat reports fully read only when the reader reaches the bottom", () => {
   element.scrollTop = element.scrollHeight;
   h.find(node => node.props?.className === "room-chat-log").props.onScroll();
   assert.equal(seen.at(-1), true);
+});
+
+test("a hidden drawer waits for its visible height before showing the last message when nothing is unread", () => {
+  const h = chatHarness(), saved = { ...position(), initialized: true, anchorId: "5", offset: -25, scrollTop: 275 }, seen = [];
+  const element = log(20);
+  element.clientHeight = 0; element.scrollHeight = 0;
+  h.render({ scrollPosition: saved, unreadCount: 0, onAtBottomChange: value => seen.push(value) }); h.attach(element);
+  assert.equal(saved.anchorId, "5");
+  assert.equal(seen.length, 0);
+  element.clientHeight = 150; element.scrollHeight = 1000;
+  h.resize();
+  assert.equal(element.scrollTop, 850);
+  assert.equal(seen.at(-1), true);
+  element.clientHeight = 100; h.resize();
+  assert.equal(element.scrollTop, 900);
+});
+
+test("an initially hidden drawer still restores unread history after it becomes visible", () => {
+  const h = chatHarness(), saved = { ...position(), initialized: true, anchorId: "5", offset: -25, scrollTop: 275 };
+  const element = log(20);
+  element.clientHeight = 0; element.scrollHeight = 0;
+  h.render({ scrollPosition: saved, unreadCount: 3 }); h.attach(element);
+  element.clientHeight = 150; element.scrollHeight = 1000;
+  h.resize();
+  assert.equal(element.scrollTop, 275);
 });

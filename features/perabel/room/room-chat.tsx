@@ -23,13 +23,21 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
   useLayoutEffect(() => {
     const element = log.current;
     if (!element) return;
-    if (!restored.current && scrollPosition) {
-      restoreRoomChatScroll(element, scrollPosition, unreadCount, viewerId);
-      follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
-    } else if (follow.current) element.scrollTop = element.scrollHeight;
-    restored.current = true;
-    if (scrollPosition) rememberRoomChatScroll(element, scrollPosition);
-    onAtBottomChange?.(element.scrollHeight - element.scrollTop - element.clientHeight <= 2);
+    const syncScroll = () => {
+      // A native dialog is still hidden when its children's layout effects run.
+      if (element.clientHeight <= 0) return;
+      if (!restored.current && scrollPosition) {
+        restoreRoomChatScroll(element, scrollPosition, unreadCount, viewerId);
+        follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
+      } else if (follow.current) element.scrollTop = element.scrollHeight;
+      restored.current = true;
+      if (scrollPosition) rememberRoomChatScroll(element, scrollPosition);
+      onAtBottomChange?.(element.scrollHeight - element.scrollTop - element.clientHeight <= 2);
+    };
+    syncScroll();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncScroll);
+    observer?.observe(element);
+    return () => observer?.disconnect();
   }, [room.chat, scrollPosition, unreadCount, viewerId, onAtBottomChange]);
   return (
     <section className="room-chat" aria-label={chatLabel}>

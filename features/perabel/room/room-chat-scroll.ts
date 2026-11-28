@@ -28,12 +28,10 @@ export function restoreRoomChatScroll(log: HTMLElement, position: RoomChatScroll
     log.scrollTop = anchor
       ? log.scrollTop + anchor.getBoundingClientRect().top - log.getBoundingClientRect().top - position.offset
       : position.anchorId ? 0 : position.scrollTop;
-  } else if (unreadCount > 0) {
+  } else {
     const firstUnread = items.filter((message) => message.dataset.playerId !== viewerId).slice(-unreadCount)[0];
     const index = items.indexOf(firstUnread);
     anchor = items[Math.max(0, index - 1)];
     log.scrollTop = anchor ? log.scrollTop + anchor.getBoundingClientRect().top - log.getBoundingClientRect().top : 0;
-  } else {
-    log.scrollTop = log.scrollHeight;
   }
 }
