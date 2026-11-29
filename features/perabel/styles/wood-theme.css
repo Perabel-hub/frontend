@@ -1,681 +1,152 @@
-/* Shared material palette: the same walnut table and brass light as Gomoku. */
+/* Shared ivory palette for lobby, waiting rooms, games and account screens. */
 :root,
 body.perabel-wood,
-.perabel-wood .main-shell {
-  --background: #24160f;
-  --foreground: #fff0d6;
-  --card: #382418;
-  --card-foreground: #fff0d6;
-  --popover: #2e1d14;
-  --popover-foreground: #fff0d6;
-  --primary: #eaba78;
-  --primary-foreground: #33200f;
-  --secondary: #513621;
-  --secondary-foreground: #ffedcf;
-  --muted: #3c281d;
-  --muted-foreground: #c4a583;
-  --accent: #79522d66;
-  --accent-foreground: #ffe2ad;
-  --border: #a2714066;
-  --input: #a2714088;
-  --ring: #f3c582;
-  --surface: #302016;
-  --surface-subtle: #3e291c;
-  --surface-muted: #513621;
-  --line: #a2714066;
-  --line-strong: #bf8c5188;
-  --text: #fff0d6;
-  --text-secondary: #dbc09d;
-  --text-muted: #bd9f7c;
-  --action: #eaba78;
-  --action-hover: #ffdda7;
-  --action-soft: #b47b3733;
-  --success: #b8d7a0;
-  --success-soft: #3c593236;
-  --danger: #ffb19c;
-  --danger-soft: #713c2936;
-  --overlay: #130c09a6;
-  --floating-shadow: 0 16px 48px #0006;
+body.perabel-wood .main-shell {
+  --background: #f6f5ef;
+  --foreground: #293d35;
+  --card: #fffefa;
+  --card-foreground: #293d35;
+  --popover: #fffefa;
+  --popover-foreground: #293d35;
+  --primary: #315c49;
+  --primary-foreground: #fffefa;
+  --secondary: #eeece4;
+  --secondary-foreground: #293d35;
+  --muted: #f2f0e8;
+  --muted-foreground: #737a6e;
+  --accent: #edf2e9;
+  --accent-foreground: #315c49;
+  --border: #e6e3d9;
+  --input: #d7d3c6;
+  --ring: #668162;
+  --surface: #fffefa;
+  --surface-subtle: #f8f6f0;
+  --surface-muted: #eeece4;
+  --line: #e6e3d9;
+  --line-strong: #d7d3c6;
+  --text: #293d35;
+  --text-secondary: #646d62;
+  --text-muted: #737a6e;
+  --action: #315c49;
+  --action-hover: #244b3a;
+  --action-soft: #edf2e9;
+  --success: #397653;
+  --success-soft: #edf2e9;
+  --danger: #b74534;
+  --danger-soft: #fcf1ec;
+  --overlay: #26382b66;
+  --floating-shadow: 0 16px 48px #2b3d3020;
   --perabel-ink: var(--text);
   --perabel-muted: var(--text-muted);
   --perabel-blue: var(--action);
   --neu-surface: var(--surface);
   --neu-light: var(--surface);
-  --neu-shadow: #120905;
-  --wood-panel: linear-gradient(135deg, #51321eee, #21140ff5 75%);
+  --neu-shadow: #293d3512;
+  --wood-panel: var(--surface);
+  --wood-ink: var(--text);
+  --wood-muted: var(--text-muted);
+  --wood-gold: var(--action);
+  --wood-line: var(--line);
   --game-text: var(--text);
   --game-muted: var(--text-muted);
   --game-line: var(--line);
-  --game-bg: #24160f;
-  color-scheme: dark;
+  --game-bg: #f6f5ef;
+  color-scheme: light;
 }
-html:has(body.perabel-wood),
-html body.perabel-wood {
-  background-color: #24160f;
-  color-scheme: dark;
-}
+html:has(body.perabel-wood), html body.perabel-wood { background: #f6f5ef; color-scheme: light; }
 html body.perabel-wood {
   color: var(--text);
-  background-image:
-    radial-gradient(ellipse at 78% 0, #ffbf5830, transparent 62%),
-    linear-gradient(90deg, #120b08a6, #26130e38 48%, #1009079c),
-    url("/textures/gomoku-walnut.webp");
-  background-size: cover;
-  background-position: center;
+  background: radial-gradient(ellipse at 9% 8%, #eee6d655, transparent 48%), linear-gradient(180deg, #faf9f5, #f3f2ec);
   background-attachment: fixed;
 }
-body.perabel-wood
-  :is(
-    .main-shell,
-    .pb-lobby-shell,
-    .auth-page,
-    .auth-loading,
-    .pb-connection-ended,
-    .room-lounge
-  ) {
-  background: transparent;
-  color: var(--text);
-}
-body.perabel-wood .pb-page:not(.gm-room-page) {
-  background: transparent;
-  color: var(--text);
-}
-body.perabel-wood .pb-page :is(h1, h2, h3, h4),
-body.perabel-wood
-  :is(
-    .auth-form-wrap h1,
-    .lounge-title h1,
-    .room-chat h2,
-    .arena-member-name strong
-  ) {
-  color: #fff0d6;
-}
+body.perabel-wood :is(.main-shell, .pb-lobby-shell, .auth-page, .auth-loading, .pb-connection-ended, .room-lounge),
+body.perabel-wood .pb-page:not(.gm-room-page) { background: transparent; color: var(--text); }
+body.perabel-wood .pb-page :is(h1,h2,h3,h4),
+body.perabel-wood :is(.auth-form-wrap h1, .lounge-title h1, .room-chat h2, .arena-member-name strong) { color: var(--text); }
 body.perabel-wood :is(.perabel-header, .lounge-header) {
-  background: linear-gradient(180deg, #2c1b10f5, #170e0bf5);
-  color: #ffe0af;
-  border-bottom-color: var(--line-strong);
-  box-shadow:
-    inset 0 1px #ffe2ad12,
-    0 5px 22px #0004;
-}
-body.perabel-wood
-  .perabel-header
-  :is(
-    .lounge-brand,
-    .lounge-brand svg,
-    .lounge-code strong,
-    .lounge-profile summary strong
-  ) {
-  color: #ffe0af;
-}
-body.perabel-wood .perabel-header-title {
-  color: #c4a583;
-}
-body.perabel-wood .perabel-header .lounge-code button {
-  color: #ffd397;
-  background: linear-gradient(135deg, #58371d, #2b190f);
-  box-shadow:
-    inset 0 0 0 1px #bf874b88,
-    inset 0 2px #ffe4b81a,
-    0 3px 8px #0003;
-}
-body.perabel-wood .lounge-code > span {
-  color: #ffe0af;
-}
-body.perabel-wood .lounge-profile-menu {
-  background: #2b1b13;
-  border-color: var(--line);
-  color: var(--text);
-  box-shadow: var(--floating-shadow);
-}
-body.perabel-wood .lounge-profile-menu button {
-  color: var(--text);
-}
-body.perabel-wood .lounge-profile-menu button:hover {
-  background: #e5b46e18;
-}
-body.perabel-wood .lounge-profile-menu .pb-logout {
-  color: #ffb19c;
-}
-body.perabel-wood :is(.primary-button, .lounge-start, .arena-start-button) {
-  background: linear-gradient(135deg, #ffe2ad, #eaba78);
-  border: 1px solid #ffda9a;
-  color: #34200f;
-  box-shadow:
-    inset 0 1px #fff2d7,
-    0 3px 8px #0003;
-}
-body.perabel-wood
-  :is(.primary-button, .lounge-start, .arena-start-button):hover:not(
-    :disabled
-  ) {
-  background: linear-gradient(135deg, #ffebc7, #f7cb8a);
-  color: #34200f;
-}
-body.perabel-wood
-  :is(
-    .secondary-button,
-    .text-button,
-    .lounge-empty-move,
-    .arena-role,
-    .lounge-edit,
-    .lounge-swap button,
-    .room-options > button
-  ) {
-  background: linear-gradient(180deg, #654128ed, #3b2519f2);
-  border-color: var(--line-strong);
-  color: #f1d7b0;
-  box-shadow:
-    inset 0 1px #ffe1b322,
-    0 3px 6px #0002;
-}
-body.perabel-wood :is(button, a, input, select, summary):focus-visible {
-  outline-color: #f3c582;
-}
-body.perabel-wood
-  .pb-page
-  :is(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
-        [type="color"]
-      ),
-    select
-  ),
-body.perabel-wood .lounge-dialog :is(input, select) {
-  color-scheme: dark;
-  color: var(--text);
-  border-color: var(--line-strong);
-  background: #21150f;
-  box-shadow: inset 0 2px 5px #0002;
-}
-body.perabel-wood input::placeholder {
-  color: #b89b7d;
-  opacity: 1;
-}
-body.perabel-wood input:is([type="checkbox"], [type="radio"], [type="range"]) {
-  accent-color: #eaba78;
-}
-body.perabel-wood
-  :is(
-    .pb-panel,
-    .arena-panel,
-    .pb-lobby-current,
-    .lounge-people,
-    .room-lounge .room-chat,
-    .pb-create-dialog,
-    .game-dialog,
-    .auth-card
-  ) {
-  background: var(--wood-panel);
-  border-color: var(--line-strong);
-  color: var(--text);
-  box-shadow:
-    inset 0 1px #ffe1b322,
-    0 12px 36px #0d050566;
-}
-body.perabel-wood :is(.game-dialog, .pb-create-dialog)::backdrop {
-  background: #100905a3;
-  backdrop-filter: blur(7px);
-}
-body.perabel-wood .game-dialog .game-dialog-heading h2,
-body.perabel-wood .game-dialog h3 {
-  color: #fff0d6;
-}
-body.perabel-wood .game-dialog p {
-  color: #dbc09d;
-}
-body.perabel-wood .game-dialog .icon-button {
-  width: 44px;
-  height: 44px;
-  color: #ffe5bd;
-  background: #6f4a2e66;
-  border: 1px solid #bb8b4a44;
-  border-radius: 12px;
-}
-body.perabel-wood .game-dialog .icon-button svg {
-  display: block;
-}
-body.perabel-wood .game-spectators-list li {
-  border-bottom-color: var(--line);
-}
-body.perabel-wood .game-spectator-identity strong {
-  color: var(--text);
-}
-body.perabel-wood .game-spectators-list small {
-  color: #f3c582;
-}
-body.perabel-wood .pb-lobby {
-  width: min(1100px, calc(100% - 48px));
-}
-body.perabel-wood .pb-lobby-header {
-  position: relative;
-  padding: clamp(24px, 4vw, 44px);
-  margin-bottom: 22px;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 24px;
-  background: var(--wood-panel);
-  box-shadow:
-    inset 0 1px #ffe1b32e,
-    0 16px 40px #0d050566;
-}
-body.perabel-wood .pb-lobby-intro {
-  position: relative;
-  margin-top: 0;
-  align-items: center;
-}
-body.perabel-wood .pb-lobby .pb-lobby-intro h1 {
-  margin: 8px 0 12px;
-  font-size: clamp(34px, 5vw, 48px);
-}
-.pb-lobby-eyebrow {
-  color: #e7bb7f;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-body.perabel-wood .pb-lobby-intro p {
-  margin: 0;
-  max-width: 38em;
-  color: #cfb18d;
-  font-size: 13px;
-}
-body.perabel-wood .pb-lobby-overview {
-  padding: 16px 4px 24px;
-  border-color: var(--line);
-  color: var(--text-secondary);
-}
-body.perabel-wood .pb-game-filters {
-  gap: 8px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #21150fb3;
-}
-body.perabel-wood .pb-game-filters button {
-  border: 1px solid transparent;
-  color: #d9bd99;
-  background: transparent;
-  border-radius: 10px;
-}
-body.perabel-wood .pb-game-filters button[aria-pressed="true"] {
-  color: #34200f;
-  background: linear-gradient(135deg, #ffe2ad, #eaba78);
-  border-color: #ffda9a;
-  box-shadow: 0 2px 8px #0003;
-}
-body.perabel-wood .pb-lobby-list {
-  display: grid;
-  gap: 12px;
-  margin-top: 18px;
-}
-body.perabel-wood .pb-lobby-row {
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--wood-panel);
-  box-shadow:
-    inset 0 1px #ffe1b31a,
-    0 6px 18px #0d050533;
-}
-body.perabel-wood .pb-lobby-game-icon {
-  color: #eac38d;
-  background: #90633344;
-  box-shadow: inset 0 0 0 1px #c7955144;
-}
-body.perabel-wood .pb-lobby-game-icon[data-tone="amber"] {
-  color: #f4d7a5;
-  background: #75533266;
-}
-body.perabel-wood .pb-lobby-room-meta,
-body.perabel-wood .pb-lobby-occupancy {
-  color: #cfb18d;
-}
-body.perabel-wood .pb-lobby-room-state[data-state="live"] {
-  color: #f4cf95;
-}
-body.perabel-wood .pb-lobby-enter {
-  background: #93612e44;
-  color: #ffe0a9;
-  border: 1px solid #bc874a66;
-  padding: 11px 14px;
-  border-radius: 12px;
-}
-body.perabel-wood .pb-lobby-enter:hover {
-  background: #93612e77;
-}
-body.perabel-wood .pb-lobby-list-heading {
-  border-color: var(--line-strong);
-}
-body.perabel-wood .pb-lobby-message {
-  background: #2b1a11b3;
-  border: 1px dashed var(--line);
-  border-radius: 18px;
-  margin-top: 18px;
-}
-body.perabel-wood .pb-lobby-message > span {
-  color: #eac38d;
-  background: #79522d55;
-}
-body.perabel-wood .lounge-counts > span {
-  color: #dcc09a;
-  background: #51362199;
-  border-color: var(--line);
-}
-body.perabel-wood :is(.lounge-heading-icon, .lounge-game-icon) {
-  color: #ffd397;
-  background: #79522d66;
-  border-color: var(--line);
-}
-body.perabel-wood
-  :is(
-    .lounge-heading h1,
-    .lounge-title h1,
-    .room-lounge .room-chat h2,
-    .room-lounge .arena-member-name strong
-  ) {
-  color: #fff0d6;
-}
-body.perabel-wood
-  :is(
-    .lounge-people h2,
-    .lounge-selected,
-    .lounge-seat-label,
-    .lounge-edit,
-    .lounge-game-list small,
-    .room-lounge .arena-roster-bar,
-    .room-lounge .arena-spectators-title
-  ) {
-  color: #d4b997;
-}
-body.perabel-wood
-  .room-lounge
-  :is(.arena-member, .arena-empty-seat, .lounge-game-list > button) {
-  background: #291a12d9;
-  border-color: var(--line);
-  box-shadow: inset 0 1px #ffe1b31a;
-  color: var(--text);
-}
-body.perabel-wood .room-lounge .arena-member[draggable="true"]:hover {
-  border-color: #d6a663;
-}
-body.perabel-wood .lounge-game-list > button[aria-pressed="true"] {
-  background: #8d5e2c44;
-  border-color: #e7bb7f;
-}
-body.perabel-wood .room-lounge .lounge-toolbar {
-  background: #23160ff0;
-  border-color: var(--line);
-  box-shadow: 0 -8px 30px #0002;
-}
-body.perabel-wood .room-lounge :is(.room-chat > header, .arena-settings > div) {
-  border-color: var(--line);
-}
-body.perabel-wood .room-lounge .room-chat-body > span {
-  color: #e8ceab;
-}
-body.perabel-wood .room-lounge .room-chat-body time {
-  color: #bd9f7c;
-}
-body.perabel-wood .room-lounge .room-chat-body p {
-  color: #ffedcf;
-  background: #6e492d88;
-}
-body.perabel-wood .room-lounge .room-chat-message.is-mine p {
-  background: #91603477;
-}
-body.perabel-wood .room-lounge .room-chat > form {
-  background: #1c120c80;
-  border-color: var(--line-strong);
-}
-body.perabel-wood .room-lounge .room-chat form input {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: #ffedcf;
-}
-body.perabel-wood .room-lounge .room-chat form button {
-  color: #ffe0a9;
-}
-body.perabel-wood .room-chat-empty {
-  color: var(--text-muted);
-}
-body.perabel-wood .arena-member-menu > div {
-  background: #2b1b13;
-  border-color: var(--line);
-}
-body.perabel-wood .arena-member-menu button {
-  color: var(--text);
-}
-body.perabel-wood .arena-settings dt {
-  color: #c7ab88;
-}
-body.perabel-wood .arena-settings dd {
-  color: #ffe0af;
-}
-body.perabel-wood
-  :is(
-    .arena-host,
-    .arena-spectators-title,
-    .room-option-check,
-    .lounge-dialog label
-  ) {
-  color: #d4b997;
-}
-body.perabel-wood .pb-game-select label {
-  background: #26180f;
-  border-color: var(--line);
-  color: var(--text);
-}
-body.perabel-wood .pb-game-select label[data-selected="true"] {
-  background: #8c5c2c44;
-  border-color: #e7bb7f;
-}
-body.perabel-wood
-  :is(.turn-time-heading output, .turn-time-ticks [data-selected="true"]) {
-  color: #ffd397;
-}
-body.perabel-wood .turn-time-ticks {
-  color: #c4a583;
-}
-body.perabel-wood .auth-card {
-  border-radius: 28px;
-  border-color: var(--line-strong);
-}
-body.perabel-wood .auth-story {
-  color: #442712;
-  background:
-    linear-gradient(135deg, #ffe2a640, #9c55152b),
-    url("/textures/gomoku-kaya.webp") center/cover;
-}
-body.perabel-wood .auth-story :is(h2, p, .brand, .brand svg) {
-  color: #442712;
-}
-body.perabel-wood .auth-story .brand {
-  color: #442712;
-}
-body.perabel-wood .auth-form-wrap :is(.eyebrow, .auth-description) {
-  color: #cdb18d;
-}
-body.perabel-wood .auth-form-wrap h1 {
-  color: #fff0d6;
-}
-body.perabel-wood .auth-panel {
-  background: linear-gradient(135deg, #3c2719e8, #21140ff5);
-}
-body.perabel-wood .auth-footer {
-  color: #c4a583;
-}
-body.perabel-wood .auth-footer a {
-  color: #f3c582;
-}
-body.perabel-wood .pb-alert {
-  background: #6c3826dd;
-  border-color: #b97751;
-  color: #ffe2cb;
-}
-body.perabel-wood .pb-connection-ended {
-  color: var(--text);
-}
-body.perabel-wood .pb-connection-ended h1 {
-  color: #ffe0af;
-}
-body.perabel-wood .pb-game-page > .pk-game {
-  background: radial-gradient(ellipse at 50% 30%, #51351fe6, #21140fbf 75%);
-  color: #fff0d6;
-}
-body.perabel-wood .pk-oval {
-  border-color: #5b3b23;
-  background:
-    radial-gradient(ellipse at center, #5b6b4744, transparent 70%),
-    repeating-linear-gradient(45deg, #ffffff03 0 1px, transparent 1px 4px),
-    #213b2c;
-  box-shadow:
-    0 0 0 7px #24160f,
-    0 0 0 8px #bd8c4c66,
-    inset 0 0 40px #06150e99,
-    0 16px 40px #0005;
-}
-body.perabel-wood .pk-immersive .pk-seat {
-  background: linear-gradient(135deg, #51321ef5, #21140ff5);
-  border-color: var(--line);
-}
-@media (max-width: 760px) {
-  body.perabel-wood .pb-lobby {
-    width: calc(100% - 28px);
-    padding-top: 22px;
-  }
-  body.perabel-wood .pb-lobby-header {
-    padding: 22px;
-    border-radius: 20px;
-  }
-  body.perabel-wood .pb-lobby-intro {
-    gap: 22px;
-  }
-  body.perabel-wood .pb-lobby-row {
-    padding: 16px;
-  }
-  body.perabel-wood .auth-page {
-    padding: 20px 14px;
-  }
-  body.perabel-wood .auth-card {
-    border-radius: 22px;
-  }
-}
-
-/* Small badges and secondary controls use the same brass palette. */
-body.perabel-wood
-  .room-lounge
-  :is(.lounge-select, .lounge-selected, .member-role-switch) {
-  background: linear-gradient(180deg, #654128ed, #3b2519f2);
-  border: 1px solid var(--line-strong);
-  color: #f1d7b0;
-}
-body.perabel-wood .room-lounge .arena-host {
-  background: #45623655;
-  color: #d3e6b9;
-  border: 1px solid #91b67a44;
-}
-body.perabel-wood .room-lounge .lounge-seat-label i[data-stone="black"] {
-  background: #14120e;
-  border-color: #a98c64;
-}
-body.perabel-wood .auth-story {
-  border-right-color: #81552f77;
-}
-body.perabel-wood .auth-story .brand-mark {
-  background: #70482022;
-  color: #442712;
-}
-body.perabel-wood .auth-story .brand-dot {
-  color: #6c3918;
-}
-body.perabel-wood .auth-page {
-  color-scheme: dark;
-}
-body.perabel-wood .auth-departure {
-  background: #21140feb;
-  color: #efc788;
-}
-body.perabel-wood .auth-departure strong {
-  color: #fff0d6;
-}
-body.perabel-wood .auth-loading-mark {
-  background: #79522d44;
-  color: #efc788;
-  border-color: var(--line-strong);
-}
-body.perabel-wood .arena-live-menu > div {
-  background: #2b1b13;
-  color: var(--text);
-  border-color: var(--line-strong);
-}
-body.perabel-wood .pk-game {
-  --pk-gold: #e9c47d;
-  --pk-muted: #c4a583;
-}
-body.perabel-wood .pk-oval > svg {
-  color: #e9c47d14;
-}
-body.perabel-wood .pk-immersive .pk-seat-active {
-  border-color: #e9c47d;
-  box-shadow:
-    0 0 0 2px #e9c47d26,
-    0 8px 25px #0004;
-}
-body.perabel-wood
-  .pb-page
-  :is(
-    .pk-player-name > strong,
-    .pk-title,
-    .pk-pot-amount > strong,
-    .pk-raise-value strong
-  ) {
-  color: #ffe0af;
-}
-body.perabel-wood
-  .pb-page
-  :is(
-    .pk-round-tag,
-    .pk-footnote,
-    .pk-session,
-    .pk-seat-status,
-    .pk-player-name > span,
-    .pk-raise-value small,
-    .pk-pots
-  ) {
-  color: #c4a583;
-}
-body.perabel-wood
-  .pb-page
-  :is(
-    .pk-action-dock,
-    .pk-raise-picker,
-    .pk-raise-presets button,
-    .pk-pots > span
-  ) {
-  background: #302016;
-  color: #ffe0af;
-  border-color: var(--line);
-}
-body.perabel-wood .pb-page .pk-immersive .pk-seat-bottom > strong:not(:empty) {
-  background: #614321;
-  border-color: #b48b4e;
-  color: #ffe0af;
-}
-body.perabel-wood .pk-turn-timer {
-  background: #1c120d;
-}
-body.perabel-wood .pk-turn-timer > div {
-  background: #e9c47d;
-}
-body.perabel-wood .pb-page .pk-community-slot {
-  background: #1c2d21;
-  border-color: #ad8b4e55;
-  color: #e9c47d44;
-}
-body.perabel-wood .pk-round-result {
-  color: #ffe0af;
-}
-body.perabel-wood .pk-finish-return {
-  background: linear-gradient(135deg, #ffe2ad, #eaba78);
-  color: #34200f;
+  background: #fffefaed; color: var(--text); border-bottom-color: var(--line); box-shadow: 0 1px 12px #343f2d03;
+}
+body.perabel-wood .perabel-header :is(.lounge-brand, .lounge-brand svg, .lounge-code strong, .lounge-profile summary strong) { color: var(--action); }
+body.perabel-wood .perabel-header-title, body.perabel-wood .lounge-code > span { color: var(--text-muted); }
+body.perabel-wood .perabel-header .lounge-code button { color: var(--action); background: var(--action-soft); border: 1px solid #dce5d6; box-shadow: none; }
+body.perabel-wood :is(.lounge-profile-menu, .arena-member-menu > div, .arena-live-menu > div) { background: var(--surface); border-color: var(--line); color: var(--text); box-shadow: var(--floating-shadow); }
+body.perabel-wood :is(.lounge-profile-menu button, .arena-member-menu button) { color: var(--text); }
+body.perabel-wood .lounge-profile-menu button:hover { background: var(--surface-subtle); }
+body.perabel-wood .lounge-profile-menu .pb-logout { color: var(--danger); }
+body.perabel-wood :is(.primary-button, .lounge-start, .arena-start-button, .pk-finish-return) { background: var(--action); border: 1px solid var(--action); color: #fffefa; box-shadow: 0 4px 10px #264b3914; }
+body.perabel-wood :is(.primary-button, .lounge-start, .arena-start-button, .pk-finish-return):hover:not(:disabled) { background: var(--action-hover); color: #fffefa; }
+body.perabel-wood :is(.secondary-button, .text-button, .lounge-empty-move, .arena-role, .lounge-edit, .lounge-swap button, .room-options > button) { background: var(--surface-subtle); border-color: var(--line); color: var(--text-secondary); box-shadow: none; }
+body.perabel-wood :is(button,a,input,select,summary):focus-visible { outline-color: var(--action); }
+body.perabel-wood .pb-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select),
+body.perabel-wood .lounge-dialog :is(input,select) { color-scheme: light; color: var(--text); border-color: var(--line-strong); background: var(--surface-subtle); box-shadow: none; }
+body.perabel-wood input::placeholder { color: var(--text-muted); opacity: 1; }
+body.perabel-wood input:is([type=checkbox],[type=radio],[type=range]) { accent-color: var(--action); }
+body.perabel-wood :is(.pb-panel, .arena-panel, .pb-lobby-current, .lounge-people, .room-lounge .room-chat, .pb-create-dialog, .game-dialog, .auth-card) { background: var(--surface); border-color: var(--line); color: var(--text); box-shadow: 0 8px 32px #40452e08; }
+body.perabel-wood :is(.game-dialog,.pb-create-dialog)::backdrop { background: var(--overlay); backdrop-filter: blur(4px); }
+body.perabel-wood .game-dialog :is(.game-dialog-heading h2,h3) { color: var(--text); text-shadow: none; }
+body.perabel-wood .game-dialog p { color: var(--text-secondary); }
+body.perabel-wood .game-dialog .icon-button { width: 44px; height: 44px; color: var(--text-secondary); background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 12px; }
+body.perabel-wood .game-dialog .icon-button svg { display: block; }
+body.perabel-wood .game-spectators-list li { border-bottom-color: var(--line); }
+body.perabel-wood .game-spectator-identity strong { color: var(--text); }
+body.perabel-wood .game-spectators-list small { color: var(--action); }
+body.perabel-wood .lounge-counts > span { color: var(--text-secondary); background: var(--surface-subtle); border-color: var(--line); }
+body.perabel-wood :is(.lounge-heading-icon,.lounge-game-icon) { color: var(--action); background: var(--action-soft); border-color: var(--line); }
+body.perabel-wood :is(.lounge-people h2,.lounge-selected,.lounge-seat-label,.lounge-edit,.lounge-game-list small,.room-lounge .arena-roster-bar,.room-lounge .arena-spectators-title,.arena-settings dt,.arena-host,.room-option-check,.lounge-dialog label) { color: var(--text-secondary); }
+body.perabel-wood .room-lounge :is(.arena-member,.arena-empty-seat,.lounge-game-list > button) { background: var(--surface-subtle); border-color: var(--line); box-shadow: none; color: var(--text); }
+body.perabel-wood .room-lounge .arena-member[draggable=true]:hover { border-color: #9daf91; }
+body.perabel-wood .lounge-game-list > button[aria-pressed=true] { background: var(--action-soft); border-color: #bccdb4; }
+body.perabel-wood .room-lounge .lounge-toolbar { background: #fffefaed; border-color: var(--line); box-shadow: 0 -4px 20px #293d3506; }
+body.perabel-wood .room-lounge :is(.room-chat > header,.arena-settings > div) { border-color: var(--line); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-body > span { color: var(--text-secondary); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-body time { color: var(--text-muted); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-body p { color: var(--text); background: var(--surface-subtle); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-message.is-mine p { background: var(--action-soft); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat > form { background: var(--surface-subtle); border-color: var(--line); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat form input { background: transparent; border: 0; box-shadow: none; color: var(--text); }
+body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat form button { color: #fffefa; background: var(--action); }
+body.perabel-wood .room-chat-empty { color: var(--text-muted); }
+body.perabel-wood .arena-settings dd { color: var(--text); }
+body.perabel-wood .pb-game-select label { background: var(--surface-subtle); border-color: var(--line); color: var(--text); }
+body.perabel-wood .pb-game-select label[data-selected=true] { background: var(--action-soft); border-color: #bccdb4; }
+body.perabel-wood :is(.turn-time-heading output,.turn-time-ticks [data-selected=true]) { color: var(--action); }
+body.perabel-wood .turn-time-ticks { color: var(--text-muted); }
+body.perabel-wood .room-lounge :is(.lounge-select,.lounge-selected,.member-role-switch) { background: var(--surface-subtle); border: 1px solid var(--line); color: var(--text-secondary); }
+body.perabel-wood .room-lounge .arena-host { background: var(--action-soft); color: var(--action); border: 1px solid #dce5d6; }
+body.perabel-wood .room-lounge .lounge-seat-label i[data-stone=black] { background: #252622; border-color: #777b6c; }
+body.perabel-wood .room-drawer-surface { background: var(--surface); border-color: var(--line); box-shadow: -12px 0 60px #293d3520; }
+body.perabel-wood .room-drawer::backdrop { background: var(--overlay); }
+body.perabel-wood .mobile-chat-button { background: var(--surface); color: var(--action); border-color: var(--line); box-shadow: 0 2px 8px #293d3510; }
+body.perabel-wood .mobile-chat-badge { border-color: var(--surface); }
+body.perabel-wood .auth-card { border-radius: 24px; }
+body.perabel-wood .auth-story { color: var(--text); background: linear-gradient(135deg,#f5f0e3,#eae8db); border-right-color: var(--line); }
+body.perabel-wood .auth-story :is(h2,p,.brand,.brand svg) { color: var(--text); }
+body.perabel-wood .auth-story .brand-mark { background: var(--action-soft); color: var(--action); }
+body.perabel-wood .auth-story .brand-dot { color: var(--action); }
+body.perabel-wood .auth-form-wrap :is(.eyebrow,.auth-description), body.perabel-wood .auth-footer { color: var(--text-muted); }
+body.perabel-wood .auth-panel { background: var(--surface); }
+body.perabel-wood .auth-footer a { color: var(--action); }
+body.perabel-wood .auth-page { color-scheme: light; }
+body.perabel-wood .auth-departure { background: #fffefaf5; color: var(--text-secondary); }
+body.perabel-wood .auth-departure strong { color: var(--text); }
+body.perabel-wood .auth-loading-mark { background: var(--action-soft); color: var(--action); border-color: var(--line); }
+body.perabel-wood .pb-alert { background: var(--danger-soft); border-color: #ecd1c7; color: var(--danger); }
+body.perabel-wood .pb-connection-ended { color: var(--text); }
+body.perabel-wood .pb-connection-ended h1 { color: var(--text); }
+/* Playing surfaces retain contrast; the surrounding controls stay ivory. */
+body.perabel-wood .pb-game-page > .pk-game { background: transparent; color: var(--text); }
+body.perabel-wood .pk-game { --pk-gold: #315c49; --pk-muted: #737a6e; }
+body.perabel-wood .pk-oval { border-color: #ded9c9; background: radial-gradient(ellipse,#516b53,#314b3a); box-shadow: 0 0 0 7px #e9e4d7,0 0 0 8px #d3cdbb,inset 0 0 40px #06150e33,0 16px 40px #293d3514; }
+body.perabel-wood .pk-immersive .pk-seat { background: var(--surface); border-color: var(--line); }
+body.perabel-wood .pk-immersive .pk-seat-active { border-color: #9daf91; box-shadow: 0 0 0 2px #315c4918; }
+body.perabel-wood .pb-page :is(.pk-player-name > strong,.pk-title,.pk-pot-amount > strong,.pk-raise-value strong) { color: var(--text); }
+body.perabel-wood .pb-page :is(.pk-round-tag,.pk-footnote,.pk-session,.pk-seat-status,.pk-player-name > span,.pk-raise-value small,.pk-pots) { color: var(--text-muted); }
+body.perabel-wood .pb-page :is(.pk-action-dock,.pk-raise-picker,.pk-raise-presets button,.pk-pots > span) { background: var(--surface); color: var(--text); border-color: var(--line); }
+body.perabel-wood .pb-page .pk-immersive .pk-seat-bottom > strong:not(:empty) { background: var(--surface); border-color: var(--line); color: var(--text); }
+body.perabel-wood .pk-turn-timer { background: var(--surface-muted); }
+body.perabel-wood .pk-turn-timer > div { background: var(--action); }
+body.perabel-wood .pk-round-result { color: var(--text); }
+@media (max-width:760px) {
+  body.perabel-wood .auth-page { padding: 20px 14px; }
+  body.perabel-wood .auth-card { border-radius: 20px; }
 }

@@ -21,7 +21,7 @@ export const gameServerUrl =
   process.env.NEXT_PUBLIC_PERABEL_SERVER_URL ||
   (process.env.NODE_ENV === "production"
     ? "https://game.perabel.xyz"
-    : "http://localhost:3002");
+    : "http://localhost:3001");
 export type GameSnapshot = {
   rooms: GameRoom[];
   room: GameRoom | null;
@@ -468,6 +468,9 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   }
 
   return {
+    boardMove: (id: string, moveNumber: number, move: {from?:number;to?:number;pass?:boolean;promotion?:string;action?:string}) =>
+      gameAction("board:move", { id, moveNumber, ...move }),
+    boardResign: (id: string) => gameAction("board:resign", { id }),
     selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),
     gomokuMove: (id: string, x: number, y: number, moveNumber: number) =>
       gameAction("gomoku:move", { id, x, y, moveNumber }),

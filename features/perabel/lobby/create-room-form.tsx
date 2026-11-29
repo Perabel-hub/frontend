@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
+import { GAME_TYPES, gameDetails } from '@/features/perabel/shared/game-catalog';
 
 export function CreateRoomForm({
   onClose,
@@ -58,7 +59,7 @@ export function CreateRoomForm({
         <h2 id="pb-create-title">새 게임방 만들기</h2>
         <fieldset className="pb-game-select" disabled={pending}>
           <legend>게임 선택</legend>
-          {(["gomoku", "poker"] as const).map((type) => (
+          {GAME_TYPES.map((type) => (
             <label key={type} data-selected={gameType === type}>
               <input
                 type="radio"
@@ -67,12 +68,8 @@ export function CreateRoomForm({
                 checked={gameType === type}
                 onChange={() => setGameType(type)}
               />
-              <strong>{type === "gomoku" ? "오목" : "7홀덤"}</strong>
-              <small>
-                {type === "gomoku"
-                  ? "다섯 돌을 연결하세요"
-                  : "2~7인 · 카드 게임"}
-              </small>
+              <strong>{gameDetails(type).label}</strong>
+              <small>{gameDetails(type).description}</small>
             </label>
           ))}
         </fieldset>

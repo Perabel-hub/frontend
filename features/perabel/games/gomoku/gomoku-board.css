@@ -337,70 +337,22 @@
 .gm-room-page .gm-board-frame {
   margin-left: 0;
   isolation: isolate;
-  border-color: #f9d295;
-  background-color: #da9b50;
-  background-image:
-    radial-gradient(ellipse at 22% 0%, #fff4d55c, transparent 65%),
-    linear-gradient(115deg, #fff1bf24, transparent 35%, #a15b141f),
-    url("/textures/gomoku-kaya.webp");
-  background-size: cover;
-  box-shadow:
-    inset 0 3px 2px #fff1cbd9,
-    inset 3px 0 3px #ffe4ab99,
-    inset -3px 0 3px #8d4d2066,
-    inset 0 -5px 4px #a36023b3,
-    inset 0 0 0 7px #df9d4f77,
-    0 1px 0 1px #70370d,
-    0 16px 5px #0c0606b3,
-    5px 28px 30px #080401a6;
+  border-color: #cdbb96;
+  background: linear-gradient(115deg, #fcf7ead9, #eee4cce6), url('/textures/gomoku-kaya.webp') center/cover;
+  box-shadow: inset 0 1px 2px #fff8e7, inset 0 -3px 0 #b99e723b, 0 5px 0 #c6b18c, 0 14px 30px #574a301c;
 }
 .gm-room-page .gm-board-frame::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 5px;
-  border: 1px solid #fff0c675;
-  border-bottom-color: #8a441e99;
-  border-right-color: #9e592a99;
+  border: 1px solid #fff8e766;
   border-radius: 11px;
-  box-shadow:
-    0 1px 1px #fff0c655,
-    inset 0 1px 2px #a85b1844;
   pointer-events: none;
 }
-.gm-room-page .gm-board-frame::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  right: 0;
-  top: calc(100% - 9px);
-  height: 25px;
-  border: 1px solid #6f3515;
-  border-top: 2px solid #f3c17a;
-  border-radius: 0 0 15px 15px;
-  background-image:
-    linear-gradient(180deg, #b76f32aa, #683512cc 72%, #3f200ff2),
-    url("/textures/gomoku-walnut.webp");
-  background-size:
-    auto,
-    600px 180px;
-  box-shadow:
-    inset 0 -2px 2px #32170d99,
-    0 3px 1px #10080699;
-  pointer-events: none;
-}
+.gm-room-page .gm-board-frame::after { content: none; }
 .gm-room-page .gm-game[data-my-turn="true"] .gm-board-frame {
-  border-color: #ffe8b3;
-  box-shadow:
-    inset 0 3px 2px #fff1cbd9,
-    inset 3px 0 3px #ffe4ab99,
-    inset -3px 0 3px #8d4d2066,
-    inset 0 -5px 4px #a36023b3,
-    inset 0 0 0 7px #df9d4f77,
-    0 1px 0 1px #d49b4f,
-    0 0 28px #ffbe5014,
-    0 16px 5px #0c0606b3,
-    5px 28px 30px #080401a6;
+  border-color: #9daf91;
+  box-shadow: inset 0 1px 2px #fff8e7, inset 0 -3px 0 #b99e723b, 0 5px 0 #c6b18c, 0 0 0 4px #315c490a, 0 14px 30px #574a301c;
 }
 .gm-room-page .gm-grid line {
   stroke: #513019;
@@ -414,8 +366,8 @@
   text-shadow: 0 1px #ffe3a566;
 }
 .gm-room-page .gm-rows {
-  color: #dcc09a;
-  text-shadow: 0 1px 2px #000;
+  color: #7a705e;
+  text-shadow: none;
 }
 .gm-room-page .gm-stone[data-stone="1"] {
   background: radial-gradient(
@@ -468,12 +420,10 @@
   background: #f4bd6c;
 }
 .gm-room-page .gm-place-button {
-  color: #34200f;
-  border-color: #ffda9a;
-  background: linear-gradient(135deg, #ffe2ad, #eaba78);
-  box-shadow:
-    inset 0 1px #fff2d7,
-    0 3px 8px #0003;
+  color: #fffefa;
+  border-color: var(--action);
+  background: var(--action);
+  box-shadow: 0 3px 8px #315c4912;
 }
 .gm-room-page .gm-cell:focus-visible {
   outline-color: #623a18;
@@ -484,40 +434,7 @@
   isolation: isolate;
 }
 .gm-room-page .gm-board-surface::before,
-.gm-room-page .gm-board-surface::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-.gm-room-page .gm-board-surface::before {
-  z-index: -2;
-  inset: -16px -14px -29px 0;
-  border: 1px solid #9b643d;
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 20% 0%, #79503955, transparent 80%),
-    repeating-radial-gradient(
-      ellipse at 0 0,
-      #a8754620 0 0.6px,
-      #160d0a00 1px 3px
-    ),
-    linear-gradient(120deg, #3a241c, #20120e);
-  background-size:
-    auto,
-    7px 5px,
-    auto;
-  box-shadow:
-    inset 0 1px 2px #e0a97944,
-    0 3px 0 #140c08,
-    0 9px 20px #0007;
-}
-.gm-room-page .gm-board-surface::after {
-  z-index: -1;
-  inset: -10px -8px -23px 6px;
-  border: 1px dashed #bb845276;
-  border-radius: 19px;
-  box-shadow: 0 0 0 1px #170b0866;
-}
+.gm-room-page .gm-board-surface::after { content: none; }
 .gm-room-page .gm-stone::before {
   content: "";
   position: absolute;
@@ -554,11 +471,23 @@
 
 @media (max-width: 900px) {
   .gm-room-page .gm-main {
-    align-self: start;
-    padding: 4px 6px 22px;
+    --gm-placement-room: 38px;
+    --gm-fitted-board: min(100%, max(0px, calc(100cqh - var(--gm-placement-room))));
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+    padding: 8px 6px 0;
+  }
+  .gm-room-page .gm-main:has(.gm-placement) {
+    --gm-placement-room: 84px;
   }
   .gm-room-page .gm-board-scroll {
-    width: min(100%, max(240px, calc(100svh - 290px)));
+    flex: none;
+    width: var(--gm-fitted-board);
     margin-inline: auto;
   }
   .gm-room-page .gm-board-surface {
@@ -568,8 +497,11 @@
     margin: 0;
   }
   .gm-room-page .gm-placement {
-    margin: 32px 0 0;
+    flex: none;
+    width: var(--gm-fitted-board);
+    margin: 26px 0 0;
   }
+  .gm-room-page .gm-place-button { min-height: 44px; padding-block: 10px; font-size: 14px; }
   .gm-room-page .gm-board-surface::before {
     inset: -9px -5px -24px -5px;
   }

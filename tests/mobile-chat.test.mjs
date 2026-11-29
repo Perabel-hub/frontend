@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { catalog } from './helpers/game-catalog.mjs';
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
@@ -109,6 +110,8 @@ test("shared mobile chat opens and closes, preserves reading position, and marks
 test("the waiting-room lounge composes the same mobile chat component", () => {
   const stub = () => null;
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
+    '@/features/perabel/shared/game-catalog': catalog,
+    '@/features/perabel/lobby/game-choice-icon': {GameChoiceIcon:stub},
     react: { useState: value => [value, stub] },
     "react/jsx-runtime": jsx,
     "motion/react": { motion: { div: "div" }, useReducedMotion: () => true },

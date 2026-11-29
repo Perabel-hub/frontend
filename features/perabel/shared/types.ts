@@ -1,5 +1,52 @@
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-export type GameType = "poker" | "gomoku";
+export type GameType = "poker" | "gomoku" | "chess" | "janggi" | "go" | "othello";
+export function isGameType(value: unknown): value is GameType {
+  return typeof value === 'string' && ['poker','gomoku','chess','janggi','go','othello'].includes(value);
+}
+export interface BoardMove { from?: number; to?: number; pass?: boolean; promotion?: string }
+export interface BoardView {
+  id: string;
+  type: 'chess' | 'janggi' | 'go' | 'othello';
+  phase: 'playing' | 'scoring' | 'finished';
+  players: string[];
+  width: number;
+  height: number;
+  board: string[];
+  moves: BoardMove[];
+  legalMoves: BoardMove[];
+  turnId: string;
+  winnerId: string | null;
+  result: string;
+  startedAt: number;
+  finishedAt: number | null;
+  check?: boolean;
+  passes: number;
+  captures: [number, number];
+  score?: [number, number];
+  komi?: number;
+  deadStones?: number[];
+  scoringApproved?: string[];
+}
+export function isBoardView(value: unknown): value is BoardView {
+  if (!value || typeof value !== 'object') return false;
+  const g = value as BoardView;
+  if (!['chess','janggi','go','othello'].includes(g.type)) return false;
+  const dimensions = g.type === 'janggi' ? g.width === 9 && g.height === 10 :
+    g.type === 'go' ? [9,13,19].includes(g.width) && g.height === g.width : g.width === 8 && g.height === 8;
+  if (!dimensions || !Array.isArray(g.board) || !Array.isArray(g.players) || g.players.length !== 2 || new Set(g.players).size !== 2 || !g.players.every(id => typeof id === 'string' && id.length > 0)) return false;
+  const validMove = (m: BoardMove) => !!m && typeof m === 'object' && (m.pass === true || (Number.isInteger(m.to) && m.to! >= 0 && m.to! < g.board.length)) && (m.from === undefined || (Number.isInteger(m.from) && m.from >= 0 && m.from < g.board.length)) && (m.promotion === undefined || ['q','r','b','n'].includes(m.promotion));
+  const symbols = g.type === 'chess' ? /^[KQRBNPkqrbnp]?$/ : g.type === 'janggi' ? /^[KARENPCkarenpc]?$/ : /^[bw]?$/;
+  return typeof g.id === 'string' && !!g.id && ['playing','scoring','finished'].includes(g.phase) && (g.phase !== 'scoring' || g.type === 'go') &&
+    g.board.length === g.width*g.height && g.board.every(p => typeof p === 'string' && symbols.test(p)) &&
+    Array.isArray(g.moves) && g.moves.every(validMove) && Array.isArray(g.legalMoves) && g.legalMoves.every(validMove) &&
+    typeof g.turnId === 'string' && (g.phase === 'finished' ? g.turnId === '' : g.players.includes(g.turnId)) &&
+    (g.winnerId === null || g.players.includes(g.winnerId)) && typeof g.result === 'string' && Number.isFinite(g.startedAt) &&
+    (g.finishedAt === null || Number.isFinite(g.finishedAt)) && Number.isInteger(g.passes) && g.passes >= 0 &&
+    Array.isArray(g.captures) && g.captures.length === 2 && g.captures.every(n => Number.isInteger(n) && n >= 0) &&
+    (g.score === undefined || (Array.isArray(g.score) && g.score.length === 2 && g.score.every(Number.isFinite))) &&
+    (g.deadStones === undefined || (Array.isArray(g.deadStones) && g.deadStones.every(i => Number.isInteger(i) && i >= 0 && i < g.board.length))) &&
+    (g.scoringApproved === undefined || (Array.isArray(g.scoringApproved) && g.scoringApproved.every(id => g.players.includes(id))));
+}
 export interface MemberProfile {
   name: string;
   photo: string;
@@ -262,6 +309,7 @@ export function isGomokuView(value: unknown): value is GomokuView {
   return board.every((stone, i) => stone === g.board[i]);
 }
 export interface GameRoom {
+  boardGame?: BoardView | null;
   gomokuForbidDoubleThree?: boolean;
   memberProfiles?: Record<string, MemberProfile>;
   gomokuSeats?: [string | null, string | null];
@@ -368,7 +416,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length <= (room.gameType === "gomoku" ? 2 : 7) &&
+    room.players.length <= (room.gameType === "poker" || room.gameType === undefined ? 7 : 2) &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
     (room.gomokuSeats === undefined ||
@@ -394,9 +442,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
-    (room.gameType === undefined ||
-      room.gameType === "poker" ||
-      room.gameType === "gomoku") &&
+    (room.gameType === undefined || isGameType(room.gameType)) &&
+    (room.boardGame == null || (isBoardView(room.boardGame) && room.boardGame.type === room.gameType)) &&
     (room.poker == null || isPokerView(room.poker)) &&
     (room.gomoku == null || isGomokuView(room.gomoku))
   );
@@ -423,9 +470,7 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     throw new Error("최대 인원은 2~16명으로 선택해 주세요.");
   }
   if (
-    input.gameType !== undefined &&
-    input.gameType !== "poker" &&
-    input.gameType !== "gomoku"
+    input.gameType !== undefined && !isGameType(input.gameType)
   )
     throw new Error("지원하지 않는 게임이에요.");
   if (

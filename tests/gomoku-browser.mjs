@@ -39,7 +39,7 @@ await new Promise((resolve, reject) => {
     else resolve();
   }));
 }).catch(error => { throw new Error(error.message); });
-const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}</style><div id="root"></div><script src="fixture.js"></script>';
+const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script src="fixture.js"></script>';
 writeFileSync(path.join(work, "index.html"), fixtureHtml);
 const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
@@ -95,9 +95,9 @@ try {
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  for (const width of [1440, 1024, 768, 390, 320]) {
+  for (const [width, height] of [[1440, 1000], [1024, 1000], [768, 1024], [412, 915], [390, 844], [360, 640], [320, 568], [844, 390], [568, 320]]) {
     const mobile = width <= 900;
-    await command("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile });
+    await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
     await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
@@ -105,6 +105,9 @@ try {
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
     if (mobile) {
+      const fit = await evaluate("(() => { const rect=document.querySelector('.gm-place-button')?.getBoundingClientRect();return {viewport:innerHeight,page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:rect?.bottom,board:document.querySelector('.gm-board').getBoundingClientRect().width}; })()");
+      assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.board >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
+      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=24"));
       assert.equal(await evaluate("(() => { const panel=document.querySelector('.gm-match-overview'); const players=[...panel.querySelectorAll('.gm-player')].map(e=>e.getBoundingClientRect());const summary=panel.querySelector('.gm-board-footer').getBoundingClientRect();return players[1].x>players[0].x && summary.y>=players[0].bottom && panel.getBoundingClientRect().height<220 && getComputedStyle(panel).backgroundImage!=='none'; })()"), true, `compact framed overview at ${width}`);
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
@@ -147,8 +150,9 @@ try {
       assert.equal(await evaluate("fixture.counters().moves"), 0);
       await screenshot(`gomoku-board-${width}`);
     }
-    console.log(`PASS ${width}px: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', native drawer and touch drag' : ''}`);
+    console.log(`PASS ${width}x${height}: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', no page scroll and touch drag' : ''}`);
   }
+  await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await evaluate("fixture.openRules()");
   await waitFor("!!document.querySelector('.lounge-dialog[open] select[name=boardSize]')");
   assert.deepEqual(await evaluate("Array.from(document.querySelector('select[name=boardSize]').options, option => Number(option.value))"), [9, 13, 15, 19]);
@@ -188,12 +192,47 @@ try {
   const finished = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
+  await click(".gm-result .secondary-button");
+  await waitFor("!document.querySelector('.gm-result[open]')");
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.gm-move-number'), node=>Number(node.textContent)).sort((a,b)=>a-b)"), [1,2,3,4,5,6,7,8,9]);
+  assert.equal(await evaluate("document.querySelector('input[aria-label=\"수순 표시\"]').checked"), true);
+  console.log("PASS finished board review automatically shows the full move order");
   await evaluate("fixture.startAgain()");
   await waitFor("!document.querySelector('.gm-result[open]')");
   await click(".perabel-header .lounge-brand");
   await waitFor("document.body.dataset.route==='/' && !!document.querySelector('[data-lobby]')");
   assert.equal(await evaluate("fixture.counters().leaves"), 1);
   console.log("PASS in-game logo exits the room and reaches room selection");
+  // The game picker filters rooms while preserving the independent name search.
+  for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
+    await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
+    await waitFor("document.querySelectorAll('.pb-lobby-row').length===2");
+    assert.equal(await evaluate("document.querySelector('.pb-lobby-wordmark h1').textContent"), "PERABEL");
+    assert.equal(await evaluate("!!document.querySelector('.pb-lobby-overview [data-connected]')"), false);
+    assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth+1"), true);
+    await screenshot('lobby-ivory-' + width);
+    await click('.pb-lobby-game-select');
+    await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
+    await screenshot('lobby-game-picker-' + width);
+    await click('.pb-game-filter-options > button:nth-child(2)');
+    await waitFor("!document.querySelector('.pb-game-filter-dialog') && document.querySelectorAll('.pb-lobby-row').length===1");
+    assert.equal(await evaluate("document.querySelector('.pb-lobby-room-details h3').textContent"), 'Ivory Gomoku');
+    await waitFor("document.activeElement===document.querySelector('.pb-lobby-game-select')");
+    await evaluate("(() => {const input=document.querySelector('#pb-room-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'missing');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await waitFor("document.querySelectorAll('.pb-lobby-row').length===0");
+    await click('.pb-lobby-search button');
+    await waitFor("document.querySelectorAll('.pb-lobby-row').length===1");
+    await click('.pb-lobby-game-select');
+    await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
+    await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await waitFor("!document.querySelector('.pb-game-filter-dialog')");
+    await click('.pb-lobby-game-select');
+    await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
+    await click('.pb-game-filter-options > button:first-child');
+    await waitFor("document.querySelectorAll('.pb-lobby-row').length===2");
+  }
+  console.log('PASS lobby branding, game picker, focus return, Escape dismissal and combined name search at desktop and mobile sizes');
   assert.deepEqual(exceptions, [], "browser runtime errors");
   console.log("PASS pause/resume and final play time; no browser runtime errors");
   console.log(`Screenshots: ${work}`);

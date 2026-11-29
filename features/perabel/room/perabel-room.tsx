@@ -1,8 +1,8 @@
 "use client";
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
-import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
-import { PokerGame } from "@/features/perabel/games/poker/poker-game";
+import dynamic from "next/dynamic";
+import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
@@ -10,6 +10,23 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
+
+function GameLoading() {
+  return <p role="status" aria-live="polite">게임 화면을 불러오는 중이에요.</p>;
+}
+
+const GomokuGame = dynamic(
+  () => import("@/features/perabel/games/gomoku/gomoku-game").then((module) => module.GomokuGame),
+  { loading: GameLoading },
+);
+const PokerGame = dynamic(
+  () => import("@/features/perabel/games/poker/poker-game").then((module) => module.PokerGame),
+  { loading: GameLoading },
+);
+const BoardGame = dynamic(
+  () => import("@/features/perabel/games/board/board-game").then((module) => module.BoardGame),
+  { loading: GameLoading },
+);
 
 function RoomSettings({
   gomoku = false,
@@ -170,7 +187,7 @@ export function PerabelRoom({
             <summary>설정</summary>
             <div>
               {room.poker?.phase === "finished" ||
-              room.gomoku?.phase === "finished" ? (
+              room.gomoku?.phase === "finished" || room.boardGame?.phase === "finished" ? (
                 <button
                   className="secondary-button"
                   disabled={pending || !connected}
@@ -189,12 +206,12 @@ export function PerabelRoom({
                   </button>
                 )
               )}
-              <RoomSettings
+              {room.boardGame ? <p>{gameDetails(room.gameType).rules}</p> : <RoomSettings
                 gomoku={room.gameType === "gomoku"}
                 turnSeconds={room.gomokuTurnSeconds}
                 boardSize={room.boardSize}
                 forbidDoubleThree={room.gomokuForbidDoubleThree}
-              />
+              />}
               <RoomRoster room={room} />
 
               <button
@@ -248,7 +265,7 @@ export function PerabelRoom({
         </section>
       ) : playing ? (
         <>
-          {room.gameType === "gomoku" && room.gomoku ? (
+          {room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
             <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
           ) : (
             room.poker && <PokerGame room={room} game={room.poker} />

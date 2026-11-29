@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { catalog } from './helpers/game-catalog.mjs';
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { test } from "node:test";
@@ -10,10 +11,13 @@ function harness(fail = false) {
   let timerId = 0;
   const stub = () => null;
   const dependencies = {
+    '@/features/perabel/shared/game-catalog': catalog,
+    '@/features/perabel/games/board/board-game': {BoardGame:stub},
     "react": { useRef: value => ({ current: value }), useState: value => { const index = states.push(value) - 1; return [value, next => { states[index] = next; }]; }, useEffect: callback => { const dispose = callback(); if (dispose) cleanup.push(dispose); } },
     "react/jsx-runtime": jsx,
     "next/navigation": { useRouter: () => ({ replace: stub, push: stub }) },
     "next/link": { default: stub },
+    "next/dynamic": { default: () => stub },
     "motion/react": { motion: { div: "div", section: "section", aside: "aside" }, useReducedMotion: () => true },
     "lucide-react": { Copy: stub, LogOut: stub, Spade: stub },
     "@/features/auth/logout-button": { LogoutButton: stub },

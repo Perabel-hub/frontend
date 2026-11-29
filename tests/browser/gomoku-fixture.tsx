@@ -3,12 +3,18 @@ import { createRoot } from "react-dom/client";
 import { GameContext, useGameClient, useGameSelector } from "@/features/perabel/shared/room-provider";
 import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
+import { PerabelLobby } from "@/features/perabel/lobby/perabel-lobby";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/room/room-lounge.css";
 import "@/styles/shared.css";
 import "@/features/perabel/styles/wood-theme.css";
+import "@/components/layout/main-layout.css";
+import "@/features/perabel/styles/perabel.css";
+import "@/features/perabel/room/room-arena.css";
+import "@/features/perabel/styles/game-theme.css";
+import "@/features/perabel/styles/table-theme.css";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
 import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
 
@@ -50,7 +56,14 @@ const client = {
   stopGame() { return Promise.resolve(); },
   returnToRoom() { return Promise.resolve(); },
   reconnect() {},
-  leave() { leaves++; update({ room: null }); return Promise.resolve(); },
+  leave() {
+    leaves++;
+    update({ room: null, rooms: [
+      { ...room, roomCode: "OMOK01", name: "Ivory Gomoku", chat: [] },
+      { ...room, roomCode: "CARD01", name: "Ivory Cards", gameType: "poker", gomoku: undefined, chat: [] },
+    ] });
+    return Promise.resolve();
+  },
 } as unknown as GameClient;
 const SelectorProbe = memo(function SelectorProbe() {
   const status = useGameSelector(state => state.status);
@@ -59,7 +72,7 @@ const SelectorProbe = memo(function SelectorProbe() {
 });
 function Fixture() {
   const { room } = useGameClient();
-  if (!room) return <main data-lobby>방 선택</main>;
+  if (!room) return <div data-lobby><PerabelLobby /></div>;
   return <><SelectorProbe /><main className="pb-page pb-room-page pb-game-page gm-room-page">
     <PerabelHeader roomCode={room.roomCode} />
     <GomokuGame room={room!} game={room!.gomoku!} />
@@ -89,10 +102,16 @@ const fixture = {
     const paused = Date.now() - game.pausedAt!;
     update({ room: { ...snapshot.room!, disconnected: {}, gomoku: { ...game, pausedAt: null, pausedDurationMs: (game.pausedDurationMs ?? 0) + paused, endsAt: game.endsAt! + paused } } });
   },
-  finish() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, phase: "finished", finishedAt: Date.now(), winnerId: "a", result: "흑 승리", endsAt: 0 } } }); },
+  finish() {
+    const game = snapshot.room!.gomoku!, size = game.size ?? 15;
+    const moves = Array.from({ length: 9 }, (_, i) => ({ x: 3 + Math.floor(i / 2), y: i % 2 ? 8 : 7, stone: (i % 2 ? 2 : 1) as 1 | 2 }));
+    const board = Array(size * size).fill(0);
+    moves.forEach(move => { board[move.y * size + move.x] = move.stone; });
+    update({ room: { ...snapshot.room!, gomoku: { ...game, board, moves, phase: "finished", finishedAt: Date.now(), winnerId: "a", result: "흑 승리", endsAt: 0 } } });
+  },
   startAgain() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, id: "next-game", phase: "playing", winnerId: null, result: "", startedAt: Date.now(), finishedAt: null, pausedDurationMs: 0, endsAt: Date.now() + 180000 } } }); },
   counters: () => ({ moves, selectorCommits, leaves }),
 };
 Object.assign(window, { fixture });
 document.body.classList.add("perabel-wood");
-createRoot(document.getElementById("root")!).render(<GameContext value={client}><Fixture /></GameContext>);
+createRoot(document.getElementById("root")!).render(<GameContext value={client}><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameContext>);

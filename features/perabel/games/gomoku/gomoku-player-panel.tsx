@@ -34,7 +34,7 @@ export const GomokuPlayerPanel = memo(function GomokuPlayerPanel({ room, game, v
       >
         <span className="gm-player-stone gm-player-piece" data-stone={i + 1} aria-hidden="true" />
         <div className="gm-player-identity">
-          <strong>{name(id)}</strong>
+          <strong title={name(id)}>{name(id)}</strong>
           <span className="gm-stone-name">{i === 0 ? "흑돌" : "백돌"}</span>
         </div>
         {!finished && (

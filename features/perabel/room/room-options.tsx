@@ -1,4 +1,5 @@
 "use client";
+import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { useState } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { Settings2 } from "lucide-react";
@@ -45,7 +46,7 @@ export function RoomOptions({
       {open && (
         <GameDialog
           title={
-            mode === "room" ? "방 설정" : gomoku ? "오목 설정" : "홀덤 설정"
+            mode === "room" ? "방 설정" : `${gameDetails(room.gameType).label} 설정`
           }
           onClose={() => setOpen(false)}
           className="lounge-dialog"
@@ -62,7 +63,11 @@ export function RoomOptions({
                         maxPlayers: Number(data.get("maxPlayers")),
                         password: String(data.get("password") ?? ""),
                       }
-                    : {
+                    : room.gameType === 'go' ? {
+                        name: room.name,
+                        maxPlayers: room.maxPlayer,
+                        boardSize: Number(data.get('boardSize')),
+                      } : {
                         name: room.name,
                         maxPlayers: room.maxPlayer,
                         gomokuTurnSeconds: Number(
@@ -161,6 +166,12 @@ export function RoomOptions({
                     중에도 착수 시간은 흐릅니다.
                   </p>
                 </>
+              ) : room.gameType === 'go' ? (
+                <><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
+                  {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
+                </select></label><p>{gameDetails('go').rules}</p><p>착수 시간 제한 없음</p></>
+              ) : room.gameType !== 'poker' ? (
+                <div className="board-rule-note"><p>{gameDetails(room.gameType).rules}</p><p>대국 인원 2명 · 착수 시간 제한 없음</p></div>
               ) : (
                 <dl className="arena-settings">
                   <div>
@@ -181,7 +192,7 @@ export function RoomOptions({
                   </div>
                 </dl>
               )}
-              {host && (mode === "room" || gomoku) && (
+              {host && (mode === "room" || gomoku || room.gameType === 'go') && (
                 <button type="submit" className="primary-button">
                   저장
                 </button>

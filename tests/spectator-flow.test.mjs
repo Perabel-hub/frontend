@@ -1,3 +1,4 @@
+import { catalog } from './helpers/game-catalog.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -17,6 +18,7 @@ function all(node, predicate) {
   return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate))];
 }
 const lobby = load("../features/perabel/lobby/lobby-room-list.tsx", {
+  "@/features/perabel/shared/game-catalog": catalog,
   "react/jsx-runtime": jsx, "next/link": { default: "room-link" },
   "lucide-react": new Proxy({}, { get: () => stub }), "motion/react": { AnimatePresence: "presence", motion: { li: "li" }, useReducedMotion: () => true },
 });

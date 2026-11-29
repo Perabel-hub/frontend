@@ -27,7 +27,9 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const { profile } = useRoomProfile();
   const reduced = useReducedMotion();
   const [drawer, setDrawer] = useState<"menu" | null>(null);
-  const [numbers, setNumbers] = useState(false);
+  const [sequence, setSequence] = useState<{ phase: GomokuView["phase"]; enabled: boolean } | null>(null);
+  const numbers = sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished";
+  const setNumbers = (enabled: boolean) => setSequence({ phase: game.phase, enabled });
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
   const confirmPlacement = useTouchDevice();

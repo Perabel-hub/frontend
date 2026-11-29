@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import * as jsx from 'react/jsx-runtime';
+import {catalog} from './helpers/game-catalog.mjs';
+
+function load(file,deps={}) {
+  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>{if(name in deps)return deps[name];throw new Error(name);}});return exports;
+}
+const types=load('../features/perabel/shared/types.ts');
+function state(type='othello') {
+  const width=type==='janggi'?9:type==='go'?19:8,height=type==='janggi'?10:width;
+  return {id:'game',type,phase:'playing',players:['a','b'],width,height,board:Array(width*height).fill(''),moves:[],legalMoves:[{to:19}],turnId:'a',winnerId:null,result:'',startedAt:1,finishedAt:null,passes:0,captures:[0,0]};
+}
+function harness(g=state(),viewerId='a') {
+  let cursor=0,tree;const states=[],calls=[],stub=()=>null;
+  const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
+  const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
+  const deps={react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const {BoardGame}=load('../features/perabel/games/board/board-game.tsx',deps);
+  function all(node,predicate) { if(!node||typeof node!=='object')return [];return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>all(child,predicate))]; }
+  const render=()=>{cursor=0;tree=BoardGame({room,game:g});};render();
+  return {calls,room,g,connection,render,all:p=>all(tree,p),cell:to=>all(tree,n=>n.type==='button'&&n.props.className?.startsWith('board-cell'))[to]};
+}
+test('every new game validates at the room boundary and remains limited to two players',()=>{
+  for(const type of ['chess','janggi','go','othello']) {
+    const g=state(type);assert.equal(types.isBoardView(g),true);
+    const input=types.validateRoomInput({name:'test',maxPlayers:16,gameType:type});assert.equal(input.gameType,type);
+    const h=harness(g);assert.equal(types.isGameRoom(h.room),true);
+    assert.equal(types.isGameRoom({...h.room,players:['a','b','c']}),false);
+    assert.equal(types.isGameRoom({...h.room,gameType:'gomoku'}),false);
+    assert.equal(types.isBoardView({...g,board:['bad']}),false);
+    assert.equal(types.isBoardView({...g,legalMoves:[{to:-1}]}),false);
+  }
+});
+test('othello sends only a legal destination with the current match and move number',async()=>{
+  const h=harness();h.cell(0).props.onClick();assert.equal(h.calls.length,0);
+  h.cell(19).props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
+});
+test('spectators, the opponent turn and reconnect pauses block placement',()=>{
+  for(const mode of ['spectator','opponent','paused','pending']) {
+    const h=harness(state(),mode==='spectator'?'watcher':'a');
+    if(mode==='opponent')h.g.turnId='b';if(mode==='paused')h.room.disconnected={b:123};if(mode==='pending')h.connection.pending=true;h.render();
+    assert.equal(h.cell(19).props.disabled,true);h.cell(19).props.onClick();assert.equal(h.calls.length,0);
+  }
+});
+test('chess asks for promotion and sends the selected underpromotion',async()=>{
+  const g=state('chess');g.board[8]='P';g.legalMoves=['q','r','b','n'].map(promotion=>({from:8,to:0,promotion}));
+  const h=harness(g);h.cell(8).props.onClick();h.render();h.cell(0).props.onClick();h.render();assert.equal(h.calls.length,0);
+  const dialog=h.all(n=>n.type==='dialog')[0];assert.equal(dialog.props.title,'승격할 기물 선택');
+  const buttons=h.all(n=>n.type==='button'&&n.props.children==='♘');buttons[0].props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:8,to:0,promotion:'n'}]]);
+});
+test('go scoring lets either participant mark dead stones and agree without a turn restriction',async()=>{
+  const g=state('go');g.phase='scoring';g.board[0]='b';g.turnId='b';g.legalMoves=[];
+  const h=harness(g);h.cell(0).props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls[0])),['game',0,{action:'dead',to:0}]);
+  h.all(n=>n.type==='button'&&[n.props.children].flat().includes('계가 동의'))[0].props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls[1])),['game',0,{action:'approve'}]);
+});

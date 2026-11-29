@@ -1,3 +1,4 @@
+import { catalog } from './helpers/game-catalog.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -11,7 +12,7 @@ function harness(filename, component, props, extra = {}) {
   const stub = () => null;
   const connection = { viewerId: "a", pending: false, status: "connected", room: { roomCode: "ROOM01", status: "watting", players: ["a", "b"] } };
   const client = { create: async input => { calls.push(input); return { roomCode: "NEW001" }; }, leave: async () => { calls.push("leave"); if (failure) throw new Error("offline"); } };
-  const dependencies = {
+  const dependencies = { "@/features/perabel/shared/game-catalog": catalog,
     react: {
       useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], value => { states[index] = value; }]; },
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },

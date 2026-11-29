@@ -6,11 +6,9 @@ import {
   Check,
   Eye,
   Gamepad2,
-  Grid3X3,
   LogOut,
   Pencil,
   Play,
-  Spade,
   LockKeyhole,
 } from "lucide-react";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
@@ -21,6 +19,8 @@ import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profi
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import type { GameRoom } from "@/features/perabel/shared/types";
+import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
+import { GAME_TYPES, gameDetails } from '@/features/perabel/shared/game-catalog';
 import "@/features/perabel/room/room-lounge.css";
 export function RoomLounge({
   room,
@@ -42,7 +42,7 @@ export function RoomLounge({
   const host = room.hostId === viewerId;
   const disabled =
     pending || status !== "connected" || room.status !== "watting";
-  const capacity = Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer);
+  const capacity = Math.min(gameDetails(room.gameType).playerLimit, room.maxPlayer);
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
       <div className="room-lounge">
@@ -99,12 +99,7 @@ export function RoomLounge({
               </div>
             </div>
             <span className="lounge-selected">
-              {room.gameType === "gomoku" ? (
-                <Grid3X3 size={17} />
-              ) : (
-                <Spade size={17} />
-              )}{" "}
-              {room.gameType === "gomoku" ? "오목" : "7홀덤"}
+              <GameChoiceIcon type={room.gameType ?? "poker"} size={17}/> {gameDetails(room.gameType).label}
             </span>
           </section>
           {room.status === "playing" && (
@@ -166,7 +161,7 @@ export function RoomLounge({
             className="lounge-dialog"
           >
             <div className="lounge-game-list">
-              {(["gomoku", "poker"] as const).map((type) => (
+              {GAME_TYPES.map((type) => (
                 <button
                   key={type}
                   disabled={!host || disabled}
@@ -179,19 +174,11 @@ export function RoomLounge({
                   }}
                 >
                   <span className={`lounge-game-icon ${type}`}>
-                    {type === "gomoku" ? (
-                      <Grid3X3 size={29} />
-                    ) : (
-                      <Spade size={29} />
-                    )}
+                    <GameChoiceIcon type={type} size={29}/>
                   </span>
                   <span>
-                    <strong>{type === "gomoku" ? "오목" : "7홀덤"}</strong>
-                    <small>
-                      {type === "gomoku"
-                        ? "2명 · 한 수씩 이어가는 대결"
-                        : "2~7명 · 텍사스 홀덤"}
-                    </small>
+                    <strong>{gameDetails(type).label}</strong>
+                    <small>{gameDetails(type).description}</small>
                   </span>
                   {room.gameType === type && (
                     <Check className="lounge-game-check" size={22} />

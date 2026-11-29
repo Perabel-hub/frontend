@@ -12,20 +12,20 @@
   display: none;
 }
 .gm-room-page .gm-game {
-  --gm-wing-width: clamp(250px, 19vw, 340px);
-  --gm-board-size: min(920px, max(280px, calc(100svh - 200px)));
-  --gm-panel-gap: 12px;
-  --gm-outer-padding: clamp(24px, 3vw, 56px);
+  --gm-wing-width: 248px;
+  --gm-board-size: min(640px, max(280px, calc(100svh - 220px)));
+  --gm-panel-gap: 24px;
+  --gm-outer-padding: 32px;
   display: grid;
   grid-template-columns: var(--gm-wing-width) minmax(0, 1fr) var(--gm-wing-width);
   grid-template-areas: "controls board chat";
   align-items: stretch;
   align-content: start;
   gap: var(--gm-panel-gap);
-  width: min(1840px, 100%, calc(var(--gm-wing-width) * 2 + var(--gm-board-size) + var(--gm-panel-gap) * 2 + var(--gm-outer-padding) * 2 + 32px));
+  width: min(1280px, 100%);
   min-height: calc(100svh - 64px);
   margin: 0 auto;
-  padding: 28px var(--gm-outer-padding) 36px;
+  padding: 40px var(--gm-outer-padding) 36px;
   color: var(--wood-ink);
 }
 .gm-room-page .gm-controls {
@@ -38,23 +38,23 @@
   padding: 18px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #a4774b66 transparent;
-  border: 1px solid #966b3e66;
+  scrollbar-color: var(--line-strong) transparent;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(160deg, #4d3220d9, #25180feb 70%);
-  box-shadow: inset 0 1px #ffe4bb14, 0 12px 28px #0803024d;
+  background: var(--surface);
+  box-shadow: 0 8px 32px #40452e06;
 }
 .gm-room-page .gm-controls-heading .gm-controls-eyebrow {
   display: block;
-  font-size: 8px;
-  letter-spacing: 0.2em;
+  font-size: 9px;
+  letter-spacing: 0.12em;
   color: var(--wood-muted);
 }
 .gm-room-page .gm-match-overview { display: grid; min-width: 0; gap: 16px; }
 .gm-room-page .gm-controls-heading h2 {
   margin: 8px 0 0;
-  font-size: clamp(26px, 2.1vw, 32px);
-  line-height: 1.25;
+  font-size: clamp(22px, 1.8vw, 26px);
+  line-height: 1.4;
   letter-spacing: -0.035em;
   color: var(--wood-ink);
   overflow-wrap: anywhere;
@@ -75,11 +75,11 @@
 .gm-room-page .gm-ad-slot {
   display: grid;
   place-items: center;
-  min-height: 150px;
-  flex: 0 0 150px;
+  min-height: 120px;
+  flex: 0 0 120px;
   border: 1px dashed var(--wood-line);
   border-radius: 18px;
-  background: #21160f70;
+  background: #eeece440;
   color: var(--wood-muted);
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -111,26 +111,35 @@
   }
 }
 @media (max-width: 900px) {
+  .pb-page.pb-room-page.pb-game-page.gm-room-page {
+    --gm-nav-height: 56px;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
   .gm-room-page .gm-game {
+    flex: 1;
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "toolbar" "overview" "board";
+    grid-template-rows: auto auto minmax(0, 1fr);
     align-items: start;
-    gap: 12px;
-    padding: 10px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-    min-height: calc(100svh - 56px);
+    gap: 8px;
+    padding: 6px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    min-height: 0;
   }
   .gm-room-page .gm-controls {
     display: contents;
   }
   .gm-room-page .gm-match-overview {
     grid-area: overview;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid #bd8b5059;
-    border-radius: 20px;
-    background: linear-gradient(145deg, #513622f5, #281b13fa 75%);
-    box-shadow: inset 0 1px #ffe4bb1f, 0 6px 20px #10090540;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #fffefa, #f8f6f0);
+    box-shadow: 0 4px 18px #40452e06;
   }
   .gm-room-page .gm-controls-heading, .gm-room-page .gm-desktop-actions, .gm-room-page .gm-game > .gm-sidebar {
     display: none;
@@ -142,7 +151,7 @@
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
-    min-height: 56px;
+    min-height: 44px;
   }
   .gm-room-page .gm-mobile-room-title {
     flex: 1;
@@ -152,8 +161,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--wood-ink);
-    font-size: clamp(19px, 4.5vw, 24px);
-    line-height: 1.4;
+    font-size: clamp(24px, 6vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
   }
   .gm-room-page .gm-mobile-toolbar {
     display: flex;
@@ -170,18 +181,44 @@
     border: 1px solid var(--wood-line);
     border-radius: 50%;
     color: var(--wood-ink);
-    background: linear-gradient(180deg, #654128b3, #3b2519b3);
+    background: var(--surface);
     backdrop-filter: blur(10px);
-    box-shadow: inset 0 1px #ffe1b329, 0 3px 6px #0003;
+    box-shadow: 0 2px 6px #293d3508;
     cursor: pointer;
     touch-action: manipulation;
   }
   .gm-room-page .gm-mobile-toolbar button[aria-expanded="true"] {
     border-color: var(--wood-gold);
   }
+  .gm-room-page .mobile-chat-button {
+    top: calc(var(--gm-nav-height) + 12px);
+    width: 44px;
+    height: 44px;
+  }
+  .gm-room-page .mobile-chat-button > svg { width: 22px; height: 22px; }
 }
 @media (min-width: 601px) and (max-width: 900px) {
   .gm-room-page .gm-game {
     max-width: 700px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .pb-page.pb-room-page.pb-game-page.gm-room-page { --gm-nav-height: 64px; }
+}
+@media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
+  .gm-room-page .gm-game {
+    --gm-landscape-panel: clamp(200px, 36vw, 310px);
+    max-width: none;
+    grid-template-columns: var(--gm-landscape-panel) minmax(0, 1fr);
+    grid-template-areas: "toolbar board" "overview board";
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 18px;
+  }
+  .gm-room-page .gm-mobile-header { display: block; }
+  .gm-room-page .gm-mobile-toolbar { justify-content: flex-end; margin-top: 6px; padding-left: 0; }
+  .gm-room-page .gm-match-overview { align-self: start; }
+  .gm-room-page .mobile-chat-button {
+    top: calc(var(--gm-nav-height) + 44px);
+    right: calc(100vw - var(--gm-landscape-panel) + 40px);
   }
 }

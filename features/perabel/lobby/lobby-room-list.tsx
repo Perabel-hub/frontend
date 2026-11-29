@@ -1,22 +1,15 @@
 import Link from "next/link";
+import { GAME_DETAILS } from "@/features/perabel/shared/game-catalog";
 import {
   ArrowRight,
   Eye,
-  Spade,
   Users,
-  Grid3X3,
   LockKeyhole,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { GameRoom, GameType } from "@/features/perabel/shared/types";
+import type { GameRoom } from "@/features/perabel/shared/types";
 
-const gameDetails = {
-  gomoku: { label: "오목", icon: Grid3X3, tone: "green", playerLimit: 2 },
-  poker: { label: "7홀덤", icon: Spade, tone: "amber", playerLimit: 7 },
-} satisfies Record<
-  GameType,
-  { label: string; icon: typeof Spade; tone: string; playerLimit: number }
->;
+const gameDetails = GAME_DETAILS;
 
 export function getLobbyRoom(room: GameRoom) {
   const game = gameDetails[room.gameType ?? "poker"];
@@ -89,13 +82,13 @@ export function LobbyRoomList({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                whileHover={reduced ? undefined : { x: 4 }}
+                data-current={current}
               >
                 <span className="pb-lobby-game-icon" data-tone={game.tone}>
                   <GameIcon size={21} aria-hidden="true" />
                 </span>
                 <div className="pb-lobby-room-details">
-                  <h3>
+                  <h3 title={room.name}>
                     {room.hasPassword && (
                       <LockKeyhole size={13} aria-label="비밀번호 방" />
                     )}

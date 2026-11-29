@@ -96,7 +96,7 @@ export function PerabelHeader({
             {goingToLobby && <LoaderCircle size={15} className="perabel-navigation-spinner" aria-hidden="true" />}
           </Link>
         )}
-        {roomCode ? (
+        {roomCode && (
           <div className="lounge-code">
             <button
               aria-label={`방 코드 ${roomCode}, 방 링크 복사`}
@@ -108,8 +108,6 @@ export function PerabelHeader({
             </button>
             <span role="status">{copyStatus ?? notice}</span>
           </div>
-        ) : (
-          <span className="perabel-header-title">방 찾기</span>
         )}
         <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} />
       </header>

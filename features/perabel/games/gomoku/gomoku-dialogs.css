@@ -113,48 +113,47 @@
 }
 .gm-room-page .game-dialog {
   background: var(--wood-panel);
-  color: #fff0d6;
-  border-color: #b4844c;
+  color: var(--text);
+  border-color: var(--line);
   box-shadow:
-    inset 0 1px #ffe1b329,
-    0 25px 100px #0009;
+    0 25px 100px #293d3526;
 }
 .gm-room-page .game-dialog::backdrop {
-  background: #10090599;
+  background: var(--overlay);
 }
 .gm-room-page .game-dialog p {
-  color: #d4b997;
+  color: var(--text-secondary);
 }
 .gm-room-page .game-dialog .icon-button,
 .gm-room-page .game-dialog .secondary-button {
-  background: #5b3c26;
-  border-color: #a271407a;
-  color: #ffe5bd;
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--text);
 }
 .gm-room-page .game-dialog .primary-button {
-  background: linear-gradient(135deg, #ffe2ad, #eaba78);
-  border-color: #ffda9a;
-  color: #34200f;
+  background: var(--action);
+  border-color: var(--action);
+  color: #fffefa;
 }
 .gm-room-page .gm-result-icon,
 .gm-room-page .gm-result.is-win .gm-result-icon {
-  background: #79522d66;
-  color: #ffda9a;
+  background: var(--action-soft);
+  color: var(--action);
 }
 .gm-room-page .gm-result-content > small,
 .gm-room-page .gm-moves li > span {
-  color: #c4a583;
+  color: var(--text-muted);
 }
 .gm-room-page .gm-moves li {
   border-bottom-color: var(--wood-line);
 }
 .gm-room-page .gm-moves small {
-  color: #ffe0ae;
+  color: var(--action);
 }
 .gm-room-page .game-dialog .game-dialog-heading h2,
 .gm-room-page .game-dialog h3 {
-  color: #fff0d6;
-  text-shadow: 0 1px 2px #0005;
+  color: var(--text);
+  text-shadow: none;
 }
 .gm-reconnect-dialog {
   text-align: center;

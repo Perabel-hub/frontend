@@ -258,6 +258,21 @@ test("move labels and winning stones follow the current history after a takeback
   assert.equal(h.cell(0).props.children.props["data-winning"], false);
 });
 
+test("finished games automatically show move order for board review and still allow hiding it", () => {
+  const h = harness(false);
+  const board = Array(225).fill(0); board[0] = 1; board[1] = 2;
+  h.render({ board, moves: [{ x: 0, y: 0, stone: 1 }, { x: 1, y: 0, stone: 2 }] });
+  const toggle = () => h.gameNode(node => node.props?.["aria-label"] === "수순 표시");
+  toggle().props.onChange({ target: { checked: false } }); h.render();
+  assert.equal(h.button("gm-move-number"), undefined);
+  h.render({ phase: "finished" });
+  assert.equal(toggle().props.checked, true);
+  assert.equal(h.button("gm-move-number").props.children, 1);
+  toggle().props.onChange({ target: { checked: false } }); h.render();
+  assert.equal(toggle().props.checked, false);
+  assert.equal(h.button("gm-move-number"), undefined);
+});
+
 test("keyboard-generated clicks do not select or place stones", () => {
   for (const touch of [false, true]) {
     const h = harness(touch);

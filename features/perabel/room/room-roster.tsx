@@ -166,7 +166,7 @@ function MemberCard({
             disabled ||
             (spectator &&
               room.players.length >=
-                Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer))
+                Math.min(room.gameType === "poker" || room.gameType === undefined ? 7 : 2, room.maxPlayer))
           }
           onClick={() => onRoleChange(id, spectator ? "player" : "spectator")}
         >
@@ -217,7 +217,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
   const [dragging, setDragging] = useState(false);
   const [dropRole, setDropRole] = useState<Role | null>(null);
   const host = room.hostId === viewerId;
-  const capacity = Math.min(room.gameType === "gomoku" ? 2 : 7, room.maxPlayer);
+  const capacity = Math.min(room.gameType === "poker" || room.gameType === undefined ? 7 : 2, room.maxPlayer);
   function targetRole(info: PanInfo): Role | null {
     const x = info.point.x - window.scrollX,
       y = info.point.y - window.scrollY;
