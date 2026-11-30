@@ -119,11 +119,18 @@ export function useGameClient() {
 }
 
 export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
-  const { client, status, viewerId, room, pending, error, guest } = useGameClient();
+  const { client, status, viewerId, room, pending, guest } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {
+    // Activity preserves refs when a route is hidden, but restarts its effects
+    // on return. A new visit must be allowed to send room:join again.
+    attempted.current = "";
+  }, [client, roomCode]);
+  useEffect(() => {
     const key = `${viewerId}:${roomCode}`;
-    if (guest || status !== "connected" || pending || error) return;
+    // Read the live pending flag too: Strict Mode can replay this effect with
+    // the render snapshot captured before the first join started.
+    if (guest || status !== "connected" || pending || client.getSnapshot().pending) return;
     if (room?.roomCode && room.roomCode !== roomCode) return;
     if (room?.roomCode === roomCode) {
       attempted.current = key;
@@ -132,6 +139,6 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     if (attempted.current === key) return;
     attempted.current = key;
     void client.join(roomCode).catch(() => {});
-  }, [client, status, viewerId, roomCode, room?.roomCode, pending, error, guest]);
+  }, [client, status, viewerId, roomCode, room?.roomCode, pending, guest]);
   return children;
 }
