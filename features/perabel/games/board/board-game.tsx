@@ -1,11 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { Flag, RotateCcw, Check, SkipForward } from 'lucide-react';
+import { Check, SkipForward } from 'lucide-react';
 import type { BoardView, GameRoom } from '@/features/perabel/shared/types';
 import { memberName } from '@/features/perabel/shared/types';
 import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { useGameClient } from '@/features/perabel/shared/room-provider';
-import { RoomChat } from '@/features/perabel/room/room-chat';
+import { MatchRoomShell } from '@/features/perabel/shared/match-room-shell';
 import { GameDialog } from '@/features/perabel/shared/game-dialog';
 import { GameResultDialog } from '@/features/perabel/shared/game-result-dialog';
 import '@/features/perabel/games/board/board-game.css';
@@ -27,7 +27,6 @@ export function BoardGame({ room, game: g }: {
         from: number;
         to: number;
     } | null>(null);
-    const [resigning, setResigning] = useState(false);
     const [error, setError] = useState('');
     const ownSide = g.players.indexOf(viewerId), player = ownSide >= 0 && room.players.includes(viewerId);
     const paused = Object.keys(room.disconnected ?? {}).length > 0;
@@ -84,10 +83,14 @@ export function BoardGame({ room, game: g }: {
         else
             setSelection(null);
     }
-    return <section className="board-match" data-game={g.type} data-turn={turnState}>
+    return <MatchRoomShell room={room} players={g.players} playerLabels={g.type === 'chess' ? ['백', '흑'] : g.type === 'janggi' ? ['초', '한'] : ['흑', '백']} turnId={g.turnId} finished={g.phase === 'finished'}
+      summary={<><strong>{g.moves.length}수</strong><span>{g.check ? '체크 / 장군' : g.phase === 'scoring' ? '사석 확인 · 계가' : g.phase === 'finished' ? '대국 종료' : '대국 진행 중'}</span></>}
+      canResign={player && g.phase !== 'finished' && !pending && status === 'connected' && !paused}
+      onResign={() => client.boardResign(g.id)}
+      history={<div className="board-move-history"><ol>{[...g.moves].map((m, i) => <li key={i}>{i + 1}. {m.pass ? '패스' : `${m.from === undefined ? '' : `${coordinate(m.from)} → `}${coordinate(m.to!)}${m.promotion ? ` (${m.promotion.toUpperCase()})` : ''}`}</li>)}</ol>{!g.moves.length && <p>아직 둔 수가 없어요.</p>}</div>}>
+    <section className="board-match" data-game={g.type} data-turn={turnState}>
     <div className="board-match-main">
       <div className="board-match-heading"><div><span className="board-eyebrow">PERABEL · {detail.label}</span><h1>{g.phase === 'finished' ? g.result : g.phase === 'scoring' ? '사석 확인 및 계가' : paused ? '재접속을 기다리는 중' : g.turnId === viewerId ? '내 차례입니다' : `${memberName(room, g.turnId)} 차례`}</h1></div><span>{g.moves.length}수 {g.check ? '· 체크 / 장군' : ''}</span></div>
-      <div className="board-player-strip">{g.players.map((id, i) => <div key={id} data-active={g.phase === 'playing' && g.turnId === id}><span className={`board-side side-${i}`}>{g.type === 'chess' ? (i ? '흑' : '백') : g.type === 'janggi' ? (i ? '한' : '초') : (i ? '백' : '흑')}</span><strong>{memberName(room, id)}</strong>{id === viewerId && <small>나</small>}{g.winnerId === id && <b>승리</b>}</div>)}</div>
       <div className="board-table">
       <div className="board-coordinate-files" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${g.width},1fr)` }}>{cells.slice(0, g.width).map(i => <span key={i}>{'ABCDEFGHJKLMNOPQRST'[i % g.width]}</span>)}</div>
       <div className="board-coordinate-ranks" aria-hidden="true" style={{ gridTemplateRows: `repeat(${g.height},1fr)` }}>{Array.from({ length: g.height }, (_, y) => <span key={y}>{flipped ? y + 1 : g.height - y}</span>)}</div>
@@ -116,10 +119,9 @@ export function BoardGame({ room, game: g }: {
       <div className="board-turn-caption" role="status" aria-live="polite"><i aria-hidden="true" />{g.phase === 'finished' ? '대국 종료' : g.phase === 'scoring' ? '사석 확인 · 계가 중' : paused || status !== 'connected' ? '연결 복구 대기' : !player ? '관전 중' : g.turnId === viewerId ? '내 차례 · 착수해 주세요' : '상대 차례 · 판을 살펴보세요'}</div>
       </div>
       <div className="board-match-actions">
-        {g.phase === 'finished' ? <button className="primary-button" disabled={pending || status !== 'connected'} onClick={() => void client.returnToRoom().catch(() => { })}><RotateCcw size={16}/>대기방으로</button> : <>
+        {g.phase !== 'finished' && <>
           {g.legalMoves.some(m => m.pass) && <button className="secondary-button" disabled={!canMove} onClick={() => void move({ pass: true })}><SkipForward size={16}/>{g.type === 'go' ? '패스' : '한 수 쉼'}</button>}
           {scoring && <><button className="primary-button" disabled={g.scoringApproved?.includes(viewerId)} onClick={() => void move({ action: 'approve' })}><Check size={16}/>{g.scoringApproved?.includes(viewerId) ? '상대 동의 대기' : '계가 동의'}</button><button className="secondary-button" onClick={() => void move({ action: 'resume' })}>대국 계속</button></>}
-          {player && <button className="secondary-button" disabled={pending || status !== 'connected'} onClick={() => setResigning(true)}><Flag size={16}/>기권</button>}
         </>}
         {!player && <span className="board-spectator-label">관전 중</span>}
       </div>
@@ -128,11 +130,10 @@ export function BoardGame({ room, game: g }: {
       {error && <p className="pb-alert" role="alert">{error}</p>}
       <details className="board-rules"><summary>게임 규칙</summary><p>{detail.rules}</p><p>착수 시간 제한 없음{g.type === 'janggi' ? ' · 초기 배치는 고정이며 포진 선택은 지원하지 않습니다.' : ''}</p></details>
     </div>
-    <aside className="board-match-aside"><RoomChat room={room}/><div className="board-move-history"><h2>착수 기록</h2><ol>{g.moves.map((m, i) => <li key={i}>{i + 1}. {m.pass ? '패스' : `${m.from === undefined ? '' : `${coordinate(m.from)} → `}${coordinate(m.to!)}${m.promotion ? ` (${m.promotion.toUpperCase()})` : ''}`}</li>)}</ol></div></aside>
     {promotion && canMove && <GameDialog title="승격할 기물 선택" onClose={() => setPromotion(null)}><div className="board-promotion">{['q', 'r', 'b', 'n'].map(p => <button className="secondary-button" key={p} disabled={pending} onClick={() => void move({ ...promotion, promotion: p })}>{chessPieces[ownSide === 0 ? p.toUpperCase() : p]}</button>)}</div></GameDialog>}
-    {resigning && g.phase !== 'finished' && <GameDialog title="기권하시겠어요?" onClose={() => setResigning(false)}><p>기권하면 상대방의 승리로 대국이 종료됩니다.</p><button className="primary-button" disabled={pending || status !== 'connected'} onClick={() => void client.boardResign(g.id).then(() => setResigning(false)).catch(() => setResigning(false))}>기권하기</button></GameDialog>}
     <GameResultDialog gameId={g.id} finished={g.phase === 'finished' && status === 'connected'} players={g.players} winnerIds={g.winnerId ? [g.winnerId] : []} result={g.result} room={room} viewerId={viewerId} canReturn={!pending && status === 'connected'} onReturn={client.returnToRoom}>
       {g.score && <div className="game-result-summary">흑 {g.score[0]} · 백 {g.score[1]}{g.type === 'go' ? ' (덤 포함)' : ' 돌'}<br />총 {g.moves.length}수</div>}
     </GameResultDialog>
-  </section>;
+  </section>
+  </MatchRoomShell>;
 }

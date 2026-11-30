@@ -4,7 +4,7 @@ import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import Link from "next/link";
 import {
-  ArrowRight, ChevronDown, Eye, Grid3X3, Plus, RefreshCw, Search, SlidersHorizontal, WifiOff, X,
+  ArrowRight, ChevronDown, DoorOpen, Plus, RefreshCw, Search, SlidersHorizontal, WifiOff, X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -47,11 +47,9 @@ export function PerabelLobby() {
       (!availableOnly || !full) &&
       room.name.normalize("NFKC").toLocaleLowerCase("ko-KR").includes(query),
   );
-  const hasFilters = filter !== "all" || availableOnly || !!query;
-  function resetFilters() {
-    setFilter("all");
-    setAvailableOnly(false);
-    setSearch("");
+  function openCreate() {
+    if (guest) router.push('/login?next=%2F');
+    else setCreating(true);
   }
   function closeGamePicker() {
     setChoosingGame(false);
@@ -72,30 +70,8 @@ export function PerabelLobby() {
             <div className="pb-lobby-wordmark">
               <div><h1>PERABEL</h1><p>온라인 보드게임</p></div>
             </div>
-            <div className="pb-lobby-overview"><span>전체 방 <strong>{rooms.length}</strong></span><span>게임 중 <strong>{rooms.filter(room => room.status === 'playing').length}</strong></span></div>
           </div>
-          <svg className="pb-lobby-hero-art" viewBox="0 0 220 160" aria-hidden="true">
-            <g transform="translate(34 18) rotate(-12 56 57)">
-              <rect x="1" y="6" width="112" height="115" rx="9" fill="#b8a777" opacity=".2" />
-              <rect width="112" height="115" rx="9" fill="#eee3c3" stroke="#cbb992" />
-              <rect x="12" y="12" width="88" height="91" fill="#f5ebd2" stroke="#c7b58d" strokeWidth=".7" />
-              {Array.from({length: 9}, (_, i) => <g key={i} stroke="#b6a682" strokeWidth=".65"><path d={`M${15+i*10} 15v85`} /><path d={`M15 ${17+i*10}h82`} /></g>)}
-              <circle cx="55" cy="47" r="6.3" fill="#3d594b" /><circle cx="65" cy="57" r="6.3" fill="#fffef6" stroke="#d3c7a9" /><circle cx="45" cy="67" r="6.3" fill="#3d594b" /><circle cx="55" cy="77" r="6.3" fill="#3d594b" /><circle cx="75" cy="67" r="6.3" fill="#fffef6" stroke="#d3c7a9" />
-            </g>
-            <g transform="translate(146 81) rotate(13 27 27)"><rect y="3" width="54" height="54" rx="9" fill="#b8a777" opacity=".14" /><rect width="54" height="54" rx="9" fill="#e7dbb7" stroke="#c2b28c" />{[[14,14],[40,14],[27,27],[14,40],[40,40]].map(([cx,cy])=><circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" fill="#74836b" />)}</g>
-          </svg>
-            <Button
-              className="primary-button pb-lobby-create"
-              disabled={!canCreate}
-              title={
-                currentRoom ? "참여 중인 방을 나간 후 새 방을 만들 수 있어요"
-                  : !connected ? "서버에 연결되면 방을 만들 수 있어요" : undefined
-              }
-              onClick={() => guest ? router.push('/login?next=%2F') : setCreating(true)}
-            >
-              <Plus size={19} aria-hidden="true" /> 방 만들기
-              <ArrowRight size={17} aria-hidden="true" />
-            </Button>
+
         </motion.header>
 
         {choosingGame && <LobbyGameFilterDialog value={filter} rooms={rooms} onChange={setFilter} onClose={closeGamePicker} />}
@@ -144,6 +120,15 @@ export function PerabelLobby() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: reduced ? 0 : 0.16 }}
         >
+          <div className="pb-lobby-list-heading">
+            <div className="pb-lobby-list-title">
+              <h2 id="pb-lobby-title">방 목록</h2>
+              <span className="pb-lobby-count">{visibleRooms.length}</span>
+            </div>
+            <Button className="primary-button pb-lobby-create" disabled={!canCreate} onClick={openCreate}>
+              <Plus size={18} aria-hidden="true" /> 방 만들기
+            </Button>
+          </div>
           <div className="pb-lobby-toolbar">
             <div className="pb-lobby-search" role="search">
               <Search size={18} aria-hidden="true" />
@@ -174,24 +159,15 @@ export function PerabelLobby() {
               <span>게임 선택{filter !== "all" && <small>{gameDetails(filter).label}</small>}</span>
               <ChevronDown size={15} aria-hidden="true" />
             </button>
-          </div>
-          <div className="pb-lobby-list-heading">
-            <div className="pb-lobby-list-title">
-              <h2 id="pb-lobby-title">{query ? "검색 결과" : "방 목록"}</h2>
-              <span className="pb-lobby-count">
-                {visibleRooms.length}
-              </span>
-            </div>
             <label className="pb-lobby-filter">
               <input
                 type="checkbox"
                 checked={availableOnly}
                 onChange={(event) => setAvailableOnly(event.target.checked)}
               />
-              입장 가능한 방만
+              입장 가능한 방만 보기
             </label>
           </div>
-
           <div aria-live="polite" aria-busy={loading}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -234,26 +210,10 @@ export function PerabelLobby() {
                     </button>
                   </div>
                 ) : visibleRooms.length === 0 ? (
-                  <div className="pb-lobby-message">
-                    <span>
-                      {hasFilters ? <Search size={24} aria-hidden="true" /> : <Grid3X3 size={24} aria-hidden="true" />}
-                    </span>
-                    <h3>
-                      {hasFilters ? "조건에 맞는 방이 없어요" : "첫 번째 방을 열어 보세요"}
-                    </h3>
-                    <p>{hasFilters ? "다른 방 이름을 검색하거나 필터를 바꿔 보세요." : "직접 방을 만들고 함께할 친구를 초대해 보세요."}</p>
-                    {hasFilters ? (
-                      <button
-                        className="text-button"
-                        onClick={resetFilters}
-                      >
-                        검색 · 필터 초기화 <ArrowRight size={16} aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <button className="text-button" disabled={!canCreate} onClick={() => setCreating(true)}>
-                        <Plus size={16} aria-hidden="true" /> 방 만들기
-                      </button>
-                    )}
+                  <div className="pb-lobby-message pb-lobby-empty">
+                    <span>{query || filter !== "all" || availableOnly ? <Search size={28} aria-hidden="true" /> : <DoorOpen size={28} aria-hidden="true" />}</span>
+                    <h3>{query || filter !== "all" || availableOnly ? "조건에 맞는 방이 없어요" : "아직 열린 방이 없어요"}</h3>
+                    <p>{query || filter !== "all" || availableOnly ? "검색어나 필터를 바꿔 다시 확인해 보세요." : "방이 만들어지면 이곳에 표시됩니다."}</p>
                   </div>
                 ) : (
                     <LobbyRoomList
@@ -267,7 +227,6 @@ export function PerabelLobby() {
             </AnimatePresence>
           </div>
         </motion.section>
-        <p className="pb-lobby-footnote"><Eye size={14} aria-hidden="true" />진행 중인 게임은 관전으로 함께할 수 있어요.</p>
       </main>
     </div>
   );

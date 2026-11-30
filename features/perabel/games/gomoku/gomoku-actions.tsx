@@ -1,5 +1,6 @@
 import { ArrowLeft, Flag, Undo2, Clock3 } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { InGameRoomSettings } from "@/features/perabel/shared/in-game-room-settings";
 import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
 
@@ -62,6 +63,7 @@ export function GomokuActions({
         <Flag size={21} />
         <span>기권</span>
       </button>
+      <InGameRoomSettings room={room} />
     </nav>
     <div className="gm-return-area">
       <button

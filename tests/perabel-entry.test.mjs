@@ -7,7 +7,8 @@ import ts from "typescript";
 function entryHarness(initial) {
   let state = initial;
   const attempts = [];
-  const ref = { current: "" };
+  const refs = [], effects = [];
+  let cursor = 0;
   const client = {
     subscribe() {},
     getSnapshot: () => state,
@@ -19,7 +20,14 @@ function entryHarness(initial) {
     "@/features/auth/use-auth-session": {},
     react: {
       createContext: () => ({}), useContext: () => client,
-      useEffect: effect => effect(), useRef: () => ref,
+      useEffect(effect, dependencies) {
+        const index = cursor++, previous = effects[index];
+        if (!previous || dependencies.some((value, i) => !Object.is(value, previous[i]))) {
+          effects[index] = dependencies;
+          effect();
+        }
+      },
+      useRef(initial) { return refs[cursor++] ??= { current: initial }; },
       useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     },
     "react/jsx-runtime": { jsx: () => null },
@@ -35,6 +43,7 @@ function entryHarness(initial) {
     throw new Error(`Unexpected dependency: ${name}`);
   } });
   return { attempts, render(next) {
+    cursor = 0;
     state = next ?? state;
     return exports.RoomEntry({ roomCode: "ABC123", children: "room content" });
   } };
@@ -42,10 +51,12 @@ function entryHarness(initial) {
 
 const connected = { status: "connected", viewerId: "guest", room: null, pending: false };
 
-test("a rejected recovery waits for an explicit password retry instead of immediately joining again", () => {
-  const h = entryHarness({ ...connected, error: "방 비밀번호를 확인해 주세요." });
-  h.render(); h.render();
-  assert.deepEqual(h.attempts, []);
+test("a rejected entry waits for an explicit password retry instead of immediately joining again", () => {
+  const h = entryHarness(connected);
+  h.render();
+  h.render({ ...connected, error: "방 비밀번호를 확인해 주세요." });
+  h.render();
+  assert.deepEqual(h.attempts, ["ABC123"]);
 });
 
 test("a direct room URL waits for connection and automatically joins once per connection", () => {

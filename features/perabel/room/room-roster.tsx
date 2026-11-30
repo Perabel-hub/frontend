@@ -19,6 +19,7 @@ import {
 import {
   ArrowRightLeft,
   Crown,
+  Ellipsis,
   Eye,
   LoaderCircle,
   UsersRound,
@@ -34,6 +35,7 @@ import { gomokuSeats, roomMembers, type GameRoom } from "@/features/perabel/shar
 
 import { memberName } from "@/features/perabel/shared/types";
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
 type Role = RoomRole;
 function MemberCard({
   id,
@@ -62,11 +64,14 @@ function MemberCard({
   const x = useMotionValue(0),
     y = useMotionValue(0);
   const reduced = useReducedMotion();
+  const [givingHost, setGivingHost] = useState(false);
   const host = room.hostId === viewerId;
   const spectator = !room.players.includes(id);
   const disabled = blocked || pending || status !== "connected";
   const draggable =
     (host || id === viewerId) && !disabled && room.status === "watting";
+  const name = memberName(room, id, viewerId, profile.name);
+  const canGiveHost = host && id !== viewerId && room.status === "watting" && !disabled && !room.disconnected?.[id];
   return (
     <motion.li
       layout={!reduced}
@@ -173,17 +178,25 @@ function MemberCard({
           <ArrowRightLeft size={16} aria-hidden="true" />
         </button>
       )}
+      {host && id !== viewerId && room.status === "watting" && (
+        <button type="button" className="member-host-transfer" disabled={!canGiveHost}
+          aria-label={name + "님에게 방장 주기"} onClick={() => setGivingHost(true)}>
+          <Crown size={14} aria-hidden="true" />방장 주기
+        </button>
+      )}
+      {givingHost && host && room.status === "watting" && <GameDialog title="방장을 위임할까요?" onClose={() => setGivingHost(false)}>
+        <p><strong>{name}</strong>님에게 방장을 넘깁니다. 방 설정과 게임 시작 권한도 함께 이동합니다.</p>
+        <div className="dialog-actions">
+          <button className="secondary-button" onClick={() => setGivingHost(false)}>취소</button>
+          <button className="primary-button" disabled={!canGiveHost} onClick={() => {
+            if (canGiveHost) void client.transferHost(id).then(() => setGivingHost(false)).catch(() => {});
+          }}>방장 위임하기</button>
+        </div>
+      </GameDialog>}
       {host && id !== viewerId && (
         <details className="arena-member-menu">
-          <summary aria-label={`플레이어 ${number} 관리`}>•••</summary>
+          <summary aria-label={name + "님 관리"}><Ellipsis size={19} aria-hidden="true" /></summary>
           <div>
-            <Button
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => void client.transferHost(id).catch(() => {})}
-            >
-              방장 전달
-            </Button>
             <Button
               variant="destructive"
               disabled={disabled}

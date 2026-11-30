@@ -51,7 +51,9 @@ export function RoomOptions({
           onClose={() => setOpen(false)}
           className="lounge-dialog"
         >
+          {room.status !== "watting" && <p role="status">게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.</p>}
           <form
+            aria-label={mode === "room" ? "방 설정" : "게임 설정"}
             onSubmit={async (e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget);

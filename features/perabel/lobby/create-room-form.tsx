@@ -16,7 +16,11 @@ export function CreateRoomForm({
   const { client, pending, status } = useGameClient();
   const [gameType, setGameType] = useState<GameType>("gomoku");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => {
+    const names = ["느긋하게 한 판", "오늘도 즐거운 대국", "나무 그늘 아래", "차 한 잔과 보드게임", "함께 두는 한 수", "달빛 보드게임", "반가운 한 판", "여유로운 오후"];
+    return names[Math.floor(Math.random() * names.length)];
+  });
+  const defaultName = useRef(true);
   const [privateRoom, setPrivateRoom] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -78,7 +82,13 @@ export function CreateRoomForm({
           id="pb-room-name"
           name="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onFocus={() => {
+            if (defaultName.current) {
+              defaultName.current = false;
+              setName("");
+            }
+          }}
+          onChange={(event) => { defaultName.current = false; setName(event.target.value); }}
           required
           maxLength={20}
           placeholder="함께 즐겨요"

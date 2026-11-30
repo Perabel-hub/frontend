@@ -1,0 +1,75 @@
+
+.pb-page.pb-room-page.pb-game-page:is(.gm-room-page, .match-room-page) {
+  --surface: #fffefa;
+  --surface-subtle: #f8f6f0;
+  --surface-muted: #eeece4;
+  --line: #e6e3d9;
+  --line-strong: #d7d3c6;
+  --text: #293d35;
+  --text-secondary: #646d62;
+  --text-muted: #737a6e;
+  --action: #315c49;
+  --action-hover: #244b3a;
+  --action-soft: #edf2e9;
+  --wood-ink: var(--text);
+  --wood-muted: var(--text-muted);
+  --wood-gold: var(--action);
+  --wood-line: var(--line);
+  --wood-panel: var(--surface);
+  --perabel-ink: var(--text);
+  --perabel-blue: var(--action);
+  --neu-surface: var(--surface);
+  --game-text: var(--text);
+  --game-muted: var(--text-muted);
+  --overlay: #26382b66;
+  color-scheme: light;
+  color: var(--wood-ink);
+  background:
+    radial-gradient(ellipse at 9% 8%, #eee6d655, transparent 48%),
+    radial-gradient(ellipse at 94% 40%, #dce6d638, transparent 45%),
+    linear-gradient(180deg, #faf9f5, #f3f2ec);
+}
+:is(.gm-room-page, .match-room-page) .perabel-header {
+  background: #fffefaed;
+  border-bottom-color: var(--line);
+  box-shadow: 0 1px 12px #343f2d03;
+  color: var(--wood-ink);
+}
+:is(.gm-room-page, .match-room-page) .perabel-header .perabel-game-title {
+  color: var(--action);
+  text-shadow: none;
+}
+:is(.gm-room-page, .match-room-page) .perabel-header .lounge-code button {
+  color: var(--wood-gold);
+  background: var(--action-soft);
+  border: 1px solid #dce5d6;
+  box-shadow: none;
+}
+:is(.gm-room-page, .match-room-page) .perabel-header .lounge-code strong,
+:is(.gm-room-page, .match-room-page) .lounge-profile summary strong {
+  color: var(--text);
+}
+:is(.gm-room-page, .match-room-page) .gm-game button:focus-visible,
+:is(.gm-room-page, .match-room-page) .perabel-header button:focus-visible,
+:is(.gm-room-page, .match-room-page) .perabel-header summary:focus-visible {
+  outline-color: var(--action);
+}
+
+:is(.gm-room-page, .match-room-page) .perabel-header .lounge-brand,
+:is(.gm-room-page, .match-room-page) .perabel-header .lounge-brand svg {
+  color: var(--action);
+}
+
+:is(.gm-room-page, .match-room-page) .room-drawer-surface {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: 0 16px 48px #2b3d3020;
+}
+:is(.gm-room-page, .match-room-page) .room-drawer-heading > button,
+:is(.gm-room-page, .match-room-page) .mobile-chat-button {
+  color: var(--action);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 2px 6px #293d3508;
+}

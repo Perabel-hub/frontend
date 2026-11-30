@@ -163,6 +163,13 @@ try {
   await evaluate("fixture.closeModal()");
   await evaluate("fixture.openCreate()");
   await waitFor("!!document.querySelector('.pb-create-dialog[open]')");
+  assert.equal(await evaluate("document.querySelector('#pb-room-name').value.trim().length > 0"), true, 'new rooms start with a random name');
+  await click('#pb-room-name');
+  assert.equal(await evaluate("document.querySelector('#pb-room-name').value"), '', 'first focus clears the suggested name');
+  await command('Input.insertText', { text: 'My room' });
+  await click('.pb-create-form h2');
+  await click('#pb-room-name');
+  assert.equal(await evaluate("document.querySelector('#pb-room-name').value"), 'My room', 'returning to the field keeps the custom name');
   assert.equal(await evaluate("!!document.querySelector('.pb-create-form [name=maxPlayers], .pb-create-form [name=gomokuTurnSeconds]')"), false);
   await click(".pb-create-form input[type=checkbox]");
   await waitFor("!!document.querySelector('#pb-room-password')");
@@ -210,6 +217,8 @@ try {
     await waitFor("document.querySelectorAll('.pb-lobby-row').length===2");
     assert.equal(await evaluate("document.querySelector('.pb-lobby-wordmark h1').textContent"), "PERABEL");
     assert.equal(await evaluate("!!document.querySelector('.pb-lobby-overview [data-connected]')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.pb-lobby-overview, .pb-lobby-footnote, .pb-lobby-hero .pb-lobby-create')"), false);
+    assert.equal(await evaluate("document.querySelector('.pb-lobby-list-heading').getBoundingClientRect().bottom <= document.querySelector('.pb-lobby-toolbar').getBoundingClientRect().top + 1"), true, 'room title and create button precede search filters');
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth+1"), true);
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
@@ -221,6 +230,7 @@ try {
     await waitFor("document.activeElement===document.querySelector('.pb-lobby-game-select')");
     await evaluate("(() => {const input=document.querySelector('#pb-room-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'missing');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
     await waitFor("document.querySelectorAll('.pb-lobby-row').length===0");
+    assert.equal(await evaluate("document.querySelector('.pb-lobby-message h3').textContent.trim()"), '조건에 맞는 방이 없어요', 'empty results explain that no rooms match');
     await click('.pb-lobby-search button');
     await waitFor("document.querySelectorAll('.pb-lobby-row').length===1");
     await click('.pb-lobby-game-select');
@@ -240,6 +250,7 @@ try {
       await evaluate(`fixture.setBoard('${type}')`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
+      if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
       assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
       await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");

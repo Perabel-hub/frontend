@@ -97,7 +97,7 @@ function Fixture() {
   const { room } = useGameClient();
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
   if (!room) return <div data-lobby><PerabelLobby /></div>;
-  return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${room.gameType === 'gomoku' ? ' gm-room-page' : ''}`}>
+  return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${room.gameType === 'gomoku' ? ' gm-room-page' : ' match-room-page'}`}>
     <PerabelHeader roomCode={room.roomCode} />
     {room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : room.poker ? <PokerGame room={room} game={room.poker} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
   </main></>;

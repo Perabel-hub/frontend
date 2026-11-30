@@ -2,13 +2,10 @@
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
 import dynamic from "next/dynamic";
-import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
-import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LogOut } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 function GameLoading() {
@@ -28,90 +25,6 @@ const BoardGame = dynamic(
   { loading: GameLoading },
 );
 
-function RoomSettings({
-  gomoku = false,
-  turnSeconds = 60,
-  boardSize = 15,
-  forbidDoubleThree = true,
-}: {
-  gomoku?: boolean;
-  turnSeconds?: number;
-  boardSize?: number;
-  forbidDoubleThree?: boolean;
-}) {
-  if (gomoku)
-    return (
-      <>
-        <div className="arena-section-title">
-          <h2>오목 규칙</h2>
-        </div>
-        <dl className="arena-settings">
-          <div>
-            <dt>오목판</dt>
-            <dd>{boardSize} × {boardSize}</dd>
-          </div>
-          <div>
-            <dt>한 수 제한 시간</dt>
-            <dd>
-              {turnSeconds === 0
-                ? "무제한"
-                : turnSeconds < 60
-                  ? `${turnSeconds}초`
-                  : turnSeconds % 60 === 0
-                    ? `${turnSeconds / 60}분`
-                    : `${Math.floor(turnSeconds / 60)}분 ${turnSeconds % 60}초`}
-            </dd>
-          </div>
-          <div>
-            <dt>대국 인원</dt>
-            <dd>2명</dd>
-          </div>
-          <div>
-            <dt>선공</dt>
-            <dd>첫 번째 참가자 · 흑</dd>
-          </div>
-          <div>
-            <dt>승리 조건</dt>
-            <dd>5개 이상 연결 · {forbidDoubleThree ? "흑·백 3·3 금수" : "금수 없음"}</dd>
-          </div>
-          <div>
-            <dt>대국자 퇴장</dt>
-            <dd>기권패</dd>
-          </div>
-        </dl>
-      </>
-    );
-
-  return (
-    <>
-      <div className="arena-section-title">
-        <h2>홀덤 규칙</h2>
-      </div>
-      <dl className="arena-settings">
-        <div>
-          <dt>시작 골드</dt>
-          <dd>1,000 G</dd>
-        </div>
-        <div>
-          <dt>라운드</dt>
-          <dd>10</dd>
-        </div>
-        <div>
-          <dt>참가 인원</dt>
-          <dd>2~7명</dd>
-        </div>
-        <div>
-          <dt>카드</dt>
-          <dd>개인 2장 + 공용 5장</dd>
-        </div>
-        <div>
-          <dt>베팅</dt>
-          <dd>자유 금액 · 올인 · 사이드 팟</dd>
-        </div>
-      </dl>
-    </>
-  );
-}
 export function PerabelRoom({
   roomCode,
 }: {
@@ -151,7 +64,7 @@ export function PerabelRoom({
   }
   return (
     <main
-      className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : ""}` : "arena-room"}`}
+      className={`pb-page pb-room-page ${playing ? `pb-game-page${room?.gameType === "gomoku" ? " gm-room-page" : " match-room-page"}` : "arena-room"}`}
     >
       {playing && (
         <PerabelHeader
@@ -170,53 +83,6 @@ export function PerabelRoom({
           }}
         />
       )}
-      <header
-        hidden={!playing || room?.gameType === "gomoku"}
-        className="arena-playbar"
-      >
-        {playing && room ? (
-          <details className="arena-live-menu">
-            <summary>설정</summary>
-            <div>
-              {room.poker?.phase === "finished" ||
-              room.gomoku?.phase === "finished" || room.boardGame?.phase === "finished" ? (
-                <button
-                  className="secondary-button"
-                  disabled={pending || !connected}
-                  onClick={() => void client.returnToRoom().catch(() => {})}
-                >
-                  대기실로
-                </button>
-              ) : (
-                room.hostId === viewerId && (
-                  <button
-                    className="secondary-button arena-stop-game"
-                    disabled={pending || !connected}
-                    onClick={() => void client.stopGame().catch(() => {})}
-                  >
-                    게임 즉시 중단 · 대기방으로
-                  </button>
-                )
-              )}
-              {room.boardGame ? <p>{gameDetails(room.gameType).rules}</p> : <RoomSettings
-                gomoku={room.gameType === "gomoku"}
-                turnSeconds={room.gomokuTurnSeconds}
-                boardSize={room.boardSize}
-                forbidDoubleThree={room.gomokuForbidDoubleThree}
-              />}
-              <RoomRoster room={room} />
-
-              <button
-                className="arena-exit"
-                disabled={pending || !connected}
-                onClick={() => void leave()}
-              >
-                <LogOut size={16} />방 나가기
-              </button>
-            </div>
-          </details>
-        ) : null}
-      </header>
       {error && (
         <div className="pb-alert" role="alert">
           {error}

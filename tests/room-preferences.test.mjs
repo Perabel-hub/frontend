@@ -14,7 +14,7 @@ function harness(filename, component, props, extra = {}) {
   const client = { create: async input => { calls.push(input); return { roomCode: "NEW001" }; }, leave: async () => { calls.push("leave"); if (failure) throw new Error("offline"); } };
   const dependencies = { "@/features/perabel/shared/game-catalog": catalog,
     react: {
-      useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], value => { states[index] = value; }]; },
+      useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial; return [states[index], value => { states[index] = value; }]; },
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
       useEffect: stub, useMemo: factory => factory(), createContext: () => ({}), useSyncExternalStore: () => "",
     },
@@ -60,6 +60,21 @@ test("room creation contains only name, game and optional password, and reserves
   h.find(node => node.props?.id === "pb-room-password").props.onChange({ target: { value: "private" } }); h.render();
   await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(h.calls[1].password, "private");
+});
+
+test('suggested room names can be submitted directly and clear only on first focus', async () => {
+  const h = harness('features/perabel/lobby/create-room-form.tsx', 'CreateRoomForm', { onClose() {}, onCreated() {} });
+  const name = () => h.find(node => node.props?.id === 'pb-room-name');
+  const suggested = name().props.value;
+  assert.equal(typeof suggested, 'string');
+  assert.ok(suggested.length > 0 && suggested.length <= 20);
+  await h.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.equal(h.calls[0].name, suggested);
+  name().props.onFocus(); h.render();
+  assert.equal(name().props.value, '');
+  name().props.onChange({ target: { value: 'My room' } }); h.render();
+  name().props.onFocus(); h.render();
+  assert.equal(name().props.value, 'My room');
 });
 
 test("gomoku settings default to 15x15 with both-color double-three enabled and offer four sizes", () => {

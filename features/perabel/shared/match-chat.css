@@ -1,0 +1,109 @@
+/* Gomoku skin for the shared chat; delivery geometry belongs to room-chat.css. */
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 300px;
+  max-height: min(700px, calc(100svh - 300px));
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--wood-line);
+  border-radius: 18px;
+  background: var(--wood-panel);
+  color: var(--wood-ink);
+  box-shadow: 0 8px 32px #40452e06;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wood-gold);
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat > header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-log {
+  flex: 1 1 0;
+  min-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-empty {
+  padding: 30px 0;
+  text-align: center;
+  color: var(--wood-muted);
+  font-size: 12px;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-message {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: row;
+  gap: 9px;
+  margin-bottom: 18px;
+  max-width: 100%;
+  text-align: left;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-message .lounge-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-body > span {
+  color: var(--wood-muted);
+  font-size: 11px;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-body time {
+  font-size: 10px;
+  color: var(--wood-muted);
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-body p {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 0 12px 12px;
+  background: var(--surface-subtle);
+  color: var(--wood-ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat-message.is-mine p {
+  background: var(--action-soft);
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat > form {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--wood-line);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat form input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--wood-ink);
+  font-size: 12px;
+  outline-offset: 0;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat form button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 8px;
+  border-radius: 9px;
+  background: var(--wood-gold);
+  color: #fffefa;
+}
+:is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat form button:disabled {
+  opacity: 0.4;
+}

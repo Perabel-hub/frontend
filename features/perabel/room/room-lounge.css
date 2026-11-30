@@ -350,6 +350,23 @@
   top: 6px;
   color: #8b79ba;
 }
+.room-lounge .member-host-transfer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line, #e6e3d9);
+  border-radius: 10px;
+  color: var(--action, #315c49);
+  background: var(--surface, #fffefa);
+  font-size: 11px;
+  cursor: pointer;
+}
+.room-lounge .member-host-transfer:disabled { opacity: .4; cursor: not-allowed; }
+.room-lounge .member-host-transfer:focus-visible { outline: 2px solid var(--action, #315c49); outline-offset: 3px; }
+.room-lounge .member-host-transfer:not(:disabled):hover { background: var(--action-soft, #edf2e9); }
 .room-lounge .arena-member-menu > div {
   background: #fff;
   z-index: 50;

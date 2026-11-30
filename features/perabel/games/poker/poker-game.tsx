@@ -11,7 +11,7 @@ import {
 import { ArrowUpRight, Check, Coins, Spade, Trophy, X } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import type { ConnectionStatus, GameRoom, PokerView } from "@/features/perabel/shared/types";
-import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 import { memberName } from "@/features/perabel/shared/types";
 import { GoldMotion } from "@/features/perabel/games/poker/gold-motion";
@@ -474,9 +474,6 @@ export function PokerTable({
       aria-label="7홀덤 게임"
     >
       <GoldMotion game={game} table={table} />
-      <div className="pk-spectators-control">
-        <GameSpectators room={room} />
-      </div>
       {paused && (
         <div className="pk-reconnect-banner" role="status">
           참가자의 재접속을 기다리고 있어요 ·{" "}
@@ -637,6 +634,8 @@ export function PokerTable({
 export function PokerGame({ room, game }: { room: GameRoom; game: PokerView }) {
   const { viewerId, client, pending, status } = useGameClient();
   return (
+    <MatchRoomShell room={room} players={game.players} turnId={game.turnId} finished={game.phase === "finished"}
+      summary={<><strong>ROUND {game.round} / 10</strong><span>{game.phase === "finished" ? "대국 종료" : game.phase === "betting" ? "베팅 진행 중" : "라운드 결과"}</span></>}>
     <PokerTable
       room={room}
       game={game}
@@ -646,5 +645,6 @@ export function PokerGame({ room, game }: { room: GameRoom; game: PokerView }) {
       onAction={client.pokerAction}
       onReset={client.returnToRoom}
     />
+    </MatchRoomShell>
   );
 }
