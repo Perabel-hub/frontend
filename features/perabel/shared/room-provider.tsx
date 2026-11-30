@@ -5,12 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile, compactProfilePhoto } from "@/features/perabel/room/room-profile";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
+import { useAuthSession } from '@/features/auth/use-auth-session';
 
 export const GameContext = createContext<GameClient | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => createGameClient());
+  const { authenticated, ready } = useAuthSession();
+  const [client] = useState(() => createGameClient(undefined, false));
   useEffect(() => {
+    if (!ready) return;
+    client.setAuthenticated(authenticated);
     client.start();
     window.addEventListener("pagehide", client.pageLeave);
     window.addEventListener("pageshow", client.pageResume);
@@ -19,7 +23,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("pageshow", client.pageResume);
       client.stop();
     };
-  }, [client]);
+  }, [client, ready, authenticated]);
   return (
     <GameContext.Provider value={client}>
       <RoomProfileSync />
@@ -48,13 +52,15 @@ function RoomProfileSync() {
 }
 
 export function GameConnection({ children }: { children: ReactNode }) {
-  const { replaced, client, room, viewerId, status } = useGameClient();
+  const { replaced, client, room, viewerId, status, guest } = useGameClient();
   const pathname = usePathname();
   const router = useRouter();
   const destination = room ? roomDestination(room, viewerId) : null;
+  const adminPage = pathname === '/admin';
   useEffect(() => {
-    if (!replaced && status === "connected" && destination && pathname !== destination) router.replace(destination);
-  }, [replaced, status, destination, pathname, router]);
+    if (!adminPage && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
+  }, [replaced, status, destination, pathname, router, adminPage]);
+  if (adminPage || guest) return children;
   if (replaced) {
     return (
       <main className="pb-connection-ended">
@@ -70,8 +76,8 @@ export function GameConnection({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  const reconnectingGomoku = room?.status === "playing" && room.gomoku?.phase === "playing" && destination === pathname;
-  if ((status !== "connected" && !reconnectingGomoku) || (destination && pathname !== destination)) {
+  const preservingRoom = !!room && destination === pathname;
+  if ((status !== "connected" && !preservingRoom) || (destination && pathname !== destination)) {
     return (
       <main className="pb-page">
         <div className="pb-panel pb-empty" role="status">
@@ -113,11 +119,11 @@ export function useGameClient() {
 }
 
 export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
-  const { client, status, viewerId, room, pending } = useGameClient();
+  const { client, status, viewerId, room, pending, error, guest } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {
     const key = `${viewerId}:${roomCode}`;
-    if (status !== "connected" || pending) return;
+    if (guest || status !== "connected" || pending || error) return;
     if (room?.roomCode && room.roomCode !== roomCode) return;
     if (room?.roomCode === roomCode) {
       attempted.current = key;
@@ -126,6 +132,6 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     if (attempted.current === key) return;
     attempted.current = key;
     void client.join(roomCode).catch(() => {});
-  }, [client, status, viewerId, roomCode, room?.roomCode, pending]);
+  }, [client, status, viewerId, roomCode, room?.roomCode, pending, error, guest]);
   return children;
 }

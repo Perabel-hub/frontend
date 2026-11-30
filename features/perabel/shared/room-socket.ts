@@ -32,11 +32,12 @@ export type GameSnapshot = {
   error: string;
   replaced: boolean;
   chatOutbox: OutgoingRoomMessage[];
+  guest?: boolean;
 };
 type Snapshot = GameSnapshot;
 
 // Access tokens live only in memory; the long-lived session stays in an HttpOnly cookie.
-function createAuthenticatedSocket() {
+function createAuthenticatedSocket(isAuthenticated: () => boolean) {
   let renewal: ReturnType<typeof setTimeout> | undefined;
   const expired = () => window.dispatchEvent(new Event("perabel:unauthorized"));
   async function token(): Promise<string> {
@@ -59,6 +60,7 @@ function createAuthenticatedSocket() {
     reconnectionAttempts: 5,
     timeout: 20_000,
     auth: (done) => {
+      if (!isAuthenticated()) { done({ guest: true }); return; }
       void token()
         .then((value) => done({ token: value }))
         .catch(() => done({ token: "" }));
@@ -66,6 +68,7 @@ function createAuthenticatedSocket() {
   });
   function scheduleRenewal(delay = 600_000) {
     clearTimeout(renewal);
+    if (!isAuthenticated()) return;
     renewal = setTimeout(() => {
       if (!socket.connected) return;
       void token()
@@ -95,7 +98,9 @@ function createAuthenticatedSocket() {
   return socket;
 }
 
-export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
+export function createGameClient(providedSocket?: Socket, initiallyAuthenticated = true) {
+  let authenticated = initiallyAuthenticated;
+  const socket = providedSocket ?? createAuthenticatedSocket(() => authenticated);
   let snapshot: Snapshot = {
     rooms: [],
     room: null,
@@ -106,6 +111,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
     error: "",
     replaced: false,
     chatOutbox: [],
+    guest: !authenticated,
   };
   const initialSnapshot = snapshot;
   const listeners = new Set<() => void>();
@@ -148,6 +154,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   }
 
   async function request(event: string, payload?: unknown): Promise<unknown> {
+    if (!authenticated && event !== 'room:list') throw new Error('로그인이 필요합니다.');
     if (!socket.connected) {
       throw new Error("게임 서버 연결을 기다려 주세요.");
     }
@@ -286,15 +293,21 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   socket.on("connect", () => {
     connectionVersion++;
     const version = connectionVersion;
+    if (!authenticated) {
+      update({ status: 'connected', room: null, viewerId: '', pending: false, error: '' });
+      void refresh();
+      return;
+    }
+    // Keep the last board and its identity together until recovery is confirmed.
+    // Clearing either here unmounts the game or briefly turns a player into a spectator.
     update({
-      status: "connecting",
-      viewerId: socket.id ?? "",
-      room: null,
+      status: snapshot.room ? "reconnecting" : "connecting",
       error: "",
       pending: false,
     });
     void (async () => {
       let recovered: GameRoom | null = null;
+      let recoveryError = "";
       try {
         const response = await request("room:recover");
         if (
@@ -308,11 +321,21 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
         /* Older servers may not support recovery. Normal room entry still validates access. */
       }
       if (!active || version !== connectionVersion) return;
-      if (recovered) desiredRoomCode = recovered.roomCode;
-      update({ status: "connected", room: recovered });
+      if (!recovered && desiredRoomCode) {
+        const code = desiredRoomCode;
+        try {
+          recovered = readRoom(await request("room:join", { roomCode: code }));
+          if (recovered.roomCode !== code) throw new Error("입장한 방 정보를 확인해 주세요.");
+        } catch (cause) {
+          recovered = null;
+          recoveryError = cause instanceof Error ? cause.message : "방에 다시 입장하지 못했어요.";
+        }
+      }
+      if (!active || version !== connectionVersion) return;
+      desiredRoomCode = recovered?.roomCode ?? null;
+      update({ status: "connected", room: recovered, viewerId: socket.id ?? "" });
       void refresh();
-      if (!recovered && desiredRoomCode)
-        void join(desiredRoomCode).catch(() => {});
+      if (recoveryError) update({ error: recoveryError });
     })();
   });
 
@@ -400,7 +423,7 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
       room.roomCode === snapshot.room?.roomCode &&
       roomMembers(room).includes(socket.id ?? "")
     ) {
-      update({ room });
+      update({ room, viewerId: socket.id ?? "" });
     }
   });
 
@@ -468,6 +491,15 @@ export function createGameClient(socket: Socket = createAuthenticatedSocket()) {
   }
 
   return {
+    setAuthenticated(value: boolean) {
+      if (authenticated === value) return;
+      authenticated = value;
+      desiredRoomCode = null;
+      connectionVersion++;
+      socket.disconnect();
+      update({ guest: !value, room: null, viewerId: '', rooms: [], error: '', pending: false, loading: true, status: 'connecting', replaced: false });
+      if (active) socket.connect();
+    },
     boardMove: (id: string, moveNumber: number, move: {from?:number;to?:number;pass?:boolean;promotion?:string;action?:string}) =>
       gameAction("board:move", { id, moveNumber, ...move }),
     boardResign: (id: string) => gameAction("board:resign", { id }),

@@ -114,7 +114,6 @@ function RoomSettings({
 }
 export function PerabelRoom({
   roomCode,
-  game = false,
 }: {
   roomCode: string;
   game?: boolean;
@@ -144,13 +143,6 @@ export function PerabelRoom({
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const playing = room?.status === "playing" && !returned;
-  useEffect(() => {
-    if (!connected || !room) return;
-    if (room.status === "playing" && !returned && !game)
-      router.replace(`${roomPath}/game`);
-    if ((room.status === "watting" || returned) && game)
-      router.replace(roomPath);
-  }, [connected, room, game, roomPath, router, returned]);
   async function leave() {
     try {
       await client.leave();
@@ -230,10 +222,12 @@ export function PerabelRoom({
           {error}
         </div>
       )}
-      {status === "closed" && (
-        <button className="secondary-button" onClick={client.reconnect}>
-          다시 연결
-        </button>
+      {room && status !== "connected" && !(playing && room.gomoku?.phase === "playing") && (
+        <div className="pb-reconnect-notice" role="status" aria-live="polite">
+          <span className="pb-reconnect-dot" aria-hidden="true" />
+          <span>{status === "closed" ? "연결이 끊겼어요. 판은 그대로 보관 중이에요." : "연결을 복구하고 있어요. 잠시만 기다려 주세요."}</span>
+          {status === "closed" && <button className="secondary-button" onClick={client.reconnect}>다시 연결</button>}
+        </div>
       )}
       {!room ? (
         <section className="arena-missing">

@@ -16,6 +16,7 @@ function entryHarness(initial) {
   };
   const exports = {};
   const dependencies = {
+    "@/features/auth/use-auth-session": {},
     react: {
       createContext: () => ({}), useContext: () => client,
       useEffect: effect => effect(), useRef: () => ref,
@@ -40,6 +41,12 @@ function entryHarness(initial) {
 }
 
 const connected = { status: "connected", viewerId: "guest", room: null, pending: false };
+
+test("a rejected recovery waits for an explicit password retry instead of immediately joining again", () => {
+  const h = entryHarness({ ...connected, error: "방 비밀번호를 확인해 주세요." });
+  h.render(); h.render();
+  assert.deepEqual(h.attempts, []);
+});
 
 test("a direct room URL waits for connection and automatically joins once per connection", () => {
   const h = entryHarness({ ...connected, status: "connecting" });

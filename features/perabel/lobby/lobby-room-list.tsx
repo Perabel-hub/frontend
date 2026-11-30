@@ -36,10 +36,12 @@ export function LobbyRoomList({
   rooms,
   canEnter,
   currentRoomCode,
+  authenticated = true,
 }: {
   rooms: ReturnType<typeof getLobbyRoom>[];
   canEnter: boolean;
   currentRoomCode?: string;
+  authenticated?: boolean;
 }) {
   const reduced = useReducedMotion();
 
@@ -120,7 +122,7 @@ export function LobbyRoomList({
                 {canOpen ? (
                   <Link
                     className="pb-lobby-enter"
-                    href={`/rooms/${encodeURIComponent(room.roomCode)}`}
+                    href={authenticated ? `/rooms/${encodeURIComponent(room.roomCode)}` : `/login?next=${encodeURIComponent(`/rooms/${room.roomCode}`)}`}
                     aria-label={`${room.name} · ${label}`}
                   >
                     {label} <ArrowRight size={16} aria-hidden="true" />

@@ -52,11 +52,13 @@ test("expired memberships and explicit exits keep the room finder accessible", (
   assert.deepEqual(h.redirects, []);
 });
 
-test("an interrupted gomoku connection preserves the board so its reconnect modal can block it", () => {
+test("interrupted connections preserve every game's board on the current room route", () => {
   const h = harness();
   const state = { status: "reconnecting", viewerId: "me", room: { ...room, status: "playing", gomoku: { phase: "playing" } } };
   assert.equal(h.render(state, "/rooms/ABC123/game"), "page content");
   assert.deepEqual(h.redirects, []);
   assert.notEqual(h.render(state, "/"), "page content");
-  assert.notEqual(h.render({ ...state, room: { ...state.room, gomoku: null } }, "/rooms/ABC123/game"), "page content");
+  for (const gameType of ['chess', 'janggi', 'go', 'othello', 'poker']) {
+    assert.equal(h.render({ ...state, room: { ...state.room, gameType, gomoku: null } }, "/rooms/ABC123/game"), "page content");
+  }
 });

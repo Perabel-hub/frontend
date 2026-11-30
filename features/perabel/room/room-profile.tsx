@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
+import Link from 'next/link';
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { saveAccountNickname } from "@/features/auth/account-profile";
@@ -144,6 +145,7 @@ export function RoomProfileMenu({
   save: (value: RoomProfile) => Promise<void>;
   viewerId: string;
 }) {
+  const { isAdmin, userId } = useAuthSession();
   const [open, setOpen] = useState(false),
     [photo, setPhoto] = useState(""),
     [error, setError] = useState("");
@@ -169,6 +171,8 @@ export function RoomProfileMenu({
             내정보
           </button>
           <LogoutButton />
+          {isAdmin && <Link href="/admin" className="lounge-admin-link">관리자 페이지</Link>}
+          {userId && <small className="lounge-account-id">회원 ID · {userId}</small>}
         </div>
       </details>
       {open && (

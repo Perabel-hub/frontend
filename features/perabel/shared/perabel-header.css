@@ -239,3 +239,24 @@
 @media (max-width: 760px) {
   .perabel-header .perabel-game-title { font-size: 20px; }
 }
+
+:root { --perabel-content-width: 1440px; --perabel-page-gutter: clamp(16px, 3vw, 44px); }
+body.perabel-wood .perabel-header.lounge-header {
+  padding-inline: max(var(--perabel-page-gutter), calc((100% - var(--perabel-content-width)) / 2 + var(--perabel-page-gutter)));
+}
+.perabel-header .perabel-login { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--action); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.perabel-header .perabel-login:hover { background: var(--action-soft); }
+.lounge-admin-link { display: block; padding: 12px; color: var(--action); font-size: 13px; text-decoration: none; }
+.lounge-account-id { display: block; padding: 10px 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; color: var(--text-muted); font-size: 10px; }
+@media (min-width: 901px) {
+  body.perabel-wood .gm-room-page .gm-game { width: min(var(--perabel-content-width), 100%); --gm-outer-padding: var(--perabel-page-gutter); --gm-wing-width: clamp(248px, 20vw, 290px); }
+  body.perabel-wood .pb-page .board-match { width: min(var(--perabel-content-width), 100%); max-width: none; padding-inline: var(--perabel-page-gutter); grid-template-columns: minmax(0,1fr) clamp(260px,24vw,340px); }
+  body.perabel-wood .pb-game-page > .pk-game.pk-immersive { width: min(var(--perabel-content-width), 100%); margin-inline: auto; padding-inline: var(--perabel-page-gutter); }
+  body.perabel-wood .room-lounge .lounge-content { width: min(var(--perabel-content-width), 100%); max-width: none; margin-inline: auto; padding-inline: var(--perabel-page-gutter); }
+}
+@media (max-width: 600px) { .perabel-header .perabel-login { gap: 5px; padding-inline: 9px; font-size: 12px; } }
+@media (min-width: 901px) {
+  body.perabel-wood .board-match-main .board-table { width: min(100%, max(300px, calc(100svh - 330px))); margin-inline: auto; }
+  body.perabel-wood .board-match[data-game=janggi] .board-table { width: min(100%, max(270px, calc((100svh - 330px) * .9))); }
+}
+@media (max-width: 800px) { body.perabel-wood .pb-page .board-match { padding-inline: var(--perabel-page-gutter); } }

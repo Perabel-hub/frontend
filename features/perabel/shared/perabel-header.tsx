@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, LoaderCircle } from "lucide-react";
+import { Copy, UserRound } from "lucide-react";
+import { useAuthSession } from '@/features/auth/use-auth-session';
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   RoomIdentity,
@@ -26,6 +27,7 @@ export function PerabelHeader({
   copyStatus?: string;
 }) {
   const { viewerId, room, client, status } = useGameClient();
+  const { authenticated } = useAuthSession();
   const router = useRouter();
   const leaving = useRef(false);
   const { profile, save } = useRoomProfile();
@@ -76,7 +78,7 @@ export function PerabelHeader({
           </h1>
         )}
         {!compact && (
-          <Link href="/" className="lounge-brand" aria-label={goingToLobby ? "방 선택으로 이동 중" : "PERABEL 방 선택"} aria-busy={goingToLobby} onClick={(event) => void openLobby(event)} aria-disabled={room ? goingToLobby || status !== "connected" : undefined}>
+          <Link href="/" className="lounge-brand" aria-label="PERABEL 방 선택" onClick={(event) => void openLobby(event)} aria-disabled={room ? goingToLobby || status !== "connected" : undefined}>
             <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
               <path
                 d="M10 6h15c19 0 19 24 1 24H7"
@@ -92,8 +94,7 @@ export function PerabelHeader({
                 opacity=".65"
               />
             </svg>
-            {goingToLobby ? "이동 중" : "PERABEL"}
-            {goingToLobby && <LoaderCircle size={15} className="perabel-navigation-spinner" aria-hidden="true" />}
+            PERABEL
           </Link>
         )}
         {roomCode && (
@@ -109,7 +110,8 @@ export function PerabelHeader({
             <span role="status">{copyStatus ?? notice}</span>
           </div>
         )}
-        <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} />
+        {authenticated ? <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} /> :
+          <Link href="/login?next=%2F" className="perabel-login"><UserRound size={18} aria-hidden="true" />유저 로그인</Link>}
       </header>
     </RoomIdentity>
   );

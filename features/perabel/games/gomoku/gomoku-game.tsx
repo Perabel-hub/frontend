@@ -74,6 +74,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
       <motion.section
         className="gm-game"
         data-my-turn={permissions.myTurn && status === "connected"}
+        data-turn={permissions.finished ? "finished" : permissions.connectionBlocked ? "paused" : permissions.spectator ? "spectating" : permissions.myTurn ? "mine" : "opponent"}
         initial={reduced ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
       >

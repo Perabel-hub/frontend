@@ -1,0 +1,7 @@
+.nickname-setup-icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--action-soft); color: var(--action); }
+.nickname-setup > div > p { text-align: center; }
+.nickname-setup form { display: grid; gap: 10px; margin-top: 24px; }
+.nickname-setup label { color: var(--text-secondary); font-size: 12px; }
+.nickname-setup input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-subtle); color: var(--text); }
+.nickname-setup form button { min-height: 46px; margin-top: 6px; border-radius: 10px; }
+.nickname-setup .pb-account-action { margin-top: 18px; text-align: center; font-size: 12px; }

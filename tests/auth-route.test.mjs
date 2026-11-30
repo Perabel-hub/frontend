@@ -79,7 +79,7 @@ test("nickname updates reject CSRF, missing sessions and invalid names before co
 
 test("account nicknames are restored by session validation and profile outages remain failures", async () => {
   const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { authenticated: true, userId: "member", nickname: "계정 이름" } });
-  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "member", nickname: "계정 이름" });
+  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "member", nickname: "계정 이름", isAdmin: false });
   const failed = setup({ initialCookies: { "perabel-session": "private-refresh" }, networkError: true });
   assert.equal((await failed.post("profile", { nickname: "새 이름" })).status, 502);
   assert.equal(failed.values.get("perabel-session"), "private-refresh");
@@ -139,7 +139,7 @@ test("failed or malformed code exchange never creates a session", async () => {
 
 test("session status validates with the backend, never trusts mere cookie presence", async () => {
   const h = setup({ body: { authenticated: true, userId: "google:123", accessToken: "private" }, initialCookies: { "perabel-session": refreshToken } });
-  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "google:123" });
+  assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "google:123", isAdmin: false });
   assert.deepEqual(h.requests[0].body, { refreshToken });
   assert.equal(h.requests[0].url, "https://api.example.test/auth/session");
   const invalid = setup({ status: 401, initialCookies: { "perabel-session": "forged" } });

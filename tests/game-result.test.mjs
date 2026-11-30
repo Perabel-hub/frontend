@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { test } from 'node:test';
+import ts from 'typescript';
+import * as jsx from 'react/jsx-runtime';
+
+function harness(overrides = {}) {
+  let dismissed = null;
+  let returned = 0;
+  const props = {
+    gameId: 'game-1', finished: true, players: ['a', 'b'], winnerIds: ['a'],
+    viewerId: 'a', result: '체크메이트', canReturn: true,
+    room: { memberProfiles: { a: { name: '봄' }, b: { name: '여름' } } },
+    onReturn: async () => { returned++; }, ...overrides,
+  };
+  const exports = {};
+  const deps = {
+    react: { useState: () => [dismissed, value => { dismissed = value; }] },
+    'react/jsx-runtime': jsx,
+    'lucide-react': new Proxy({}, { get: () => () => null }),
+    '@/features/perabel/shared/game-dialog': { GameDialog: 'dialog' },
+    '@/features/perabel/shared/types': { memberName: (room, id) => room.memberProfiles[id].name },
+    '@/features/perabel/shared/game-result-dialog.css': {},
+  };
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/game-result-dialog.tsx', import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, require: name => deps[name] });
+  const all = (node, predicate) => !node || typeof node !== 'object' ? [] : [
+    ...(predicate(node) ? [node] : []),
+    ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate)),
+  ];
+  return { props, render: () => exports.GameResultDialog(props), all, returns: () => returned };
+}
+
+test('results distinguish a win, loss, draw, shared victory and a spectator without calling a spectator a loser', () => {
+  for (const [change, title] of [
+    [{}, '승리!'], [{ viewerId: 'b' }, '패배'], [{ winnerIds: [] }, '무승부'],
+    [{ winnerIds: ['a', 'b'] }, '무승부'], [{ viewerId: 'watcher' }, '봄 승리'],
+    [{ players: ['a', 'b', 'c'], winnerIds: ['a', 'b'] }, '공동 승리!'],
+  ]) {
+    const h = harness(change);
+    assert.equal(h.all(h.render(), node => node.type === 'h3')[0].props.children, title);
+  }
+});
+
+test('dismissal survives room updates but a new game shows its result and return is an explicit action', async () => {
+  const h = harness();
+  h.render().props.onClose();
+  assert.equal(h.render().type, 'button');
+  assert.equal(h.returns(), 0);
+  h.props.gameId = 'game-2';
+  const tree = h.render();
+  assert.equal(tree.type, 'dialog');
+  await h.all(tree, node => node.type === 'button' && node.props.className === 'primary-button')[0].props.onClick();
+  assert.equal(h.returns(), 1);
+  h.props.finished = false;
+  assert.equal(h.render(), null);
+});

@@ -92,7 +92,7 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
     if (!response.ok) throw new Error();
     const session = await response.json();
     if (!session.authenticated || typeof session.userId !== "string") throw new Error();
-    return json({ authenticated: true, userId: session.userId, ...(typeof session.nickname === "string" ? { nickname: session.nickname } : {}) });
+    return json({ authenticated: true, userId: session.userId, isAdmin: session.isAdmin === true, ...(typeof session.nickname === "string" ? { nickname: session.nickname } : {}) });
   } catch { return json({ message: "로그인 상태를 확인하지 못했습니다." }, 503); }
 }
 

@@ -27,7 +27,7 @@ const room = (change = {}) => ({
 });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function harness(source = clientModule) {
+function harness(source = clientModule, authenticated = true) {
   const handlers = new Map(), managerHandlers = new Map(), calls = [];
   const replies = new Map([["room:list", () => []]]);
   const socket = {
@@ -44,7 +44,7 @@ function harness(source = clientModule) {
     connect() { socket.connected = true; handlers.get("connect")?.(); },
     disconnect() { socket.connected = false; handlers.get("disconnect")?.(); },
   };
-  const client = source.createGameClient(socket);
+  const client = source.createGameClient(socket, authenticated);
   client.start();
   return { client, socket, handlers, managerHandlers, calls, replies, push: (name, value) => handlers.get(name)?.(value) };
 }
@@ -58,6 +58,24 @@ test("GameRoom validates the actual server contract, including watting and maxPl
   ]) assert.equal(types.isGameRoom(value), false);
   assert.equal(types.isRoomList([room(), room()]), false);
   assert.equal(types.isRoomList([]), true);
+});
+
+test('guest clients list rooms without recovery and cannot send any room or game mutation', async () => {
+  const h = harness(clientModule, false); await tick();
+  assert.equal(h.client.getSnapshot().guest, true);
+  assert.equal(h.client.getSnapshot().viewerId, '');
+  assert.equal(h.calls.some(call => call.name === 'room:recover'), false);
+  await assert.rejects(h.client.join('ABC123'), /로그인/);
+  await assert.rejects(h.client.create({ name: '방', maxPlayers: 2 }), /로그인/);
+  await assert.rejects(h.client.boardMove('game', 0, { to: 1 }), /로그인/);
+  assert.equal(h.calls.some(call => call.name !== 'room:list'), false);
+  h.client.setAuthenticated(true); await tick();
+  assert.equal(h.client.getSnapshot().guest, false);
+  assert.equal(h.client.getSnapshot().viewerId, 'host');
+  h.client.setAuthenticated(false); await tick();
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().viewerId, '');
+  h.client.stop(); await tick();
 });
 
 test("creation validates trimmed names and the server's 2–16 player limit", () => {
@@ -201,6 +219,42 @@ test("reconnection rejoins using the room code and ignores updates for other cod
   assert.equal(joins.length, 2);
   assert.equal(joins[1].payload.roomCode, "ABC123");
   assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  h.client.stop(); await tick();
+});
+
+test("slow recovery preserves the board and old identity until the new membership arrives atomically", async () => {
+  const h = harness(); await tick();
+  const current = room({ status: "playing" });
+  h.replies.set("room:join", () => ({ success: true, room: current }));
+  await h.client.join("ABC123");
+  let resolveRecovery;
+  h.replies.set("room:recover", () => new Promise(resolve => { resolveRecovery = resolve; }));
+  const seen = [];
+  const unsubscribe = h.client.subscribe(() => seen.push(h.client.getSnapshot()));
+  h.socket.disconnect(); h.socket.id = "new-host"; h.socket.connect();
+  assert.equal(h.client.getSnapshot().room, current);
+  assert.equal(h.client.getSnapshot().viewerId, "host");
+  assert.equal(h.client.getSnapshot().status, "reconnecting");
+  const recovered = room({ hostId: "new-host", players: ["new-host"], status: "playing" });
+  resolveRecovery({ success: true, room: recovered }); await tick();
+  assert.equal(h.client.getSnapshot().room, recovered);
+  assert.equal(h.client.getSnapshot().viewerId, "new-host");
+  assert.equal(h.client.getSnapshot().status, "connected");
+  assert.equal(seen.some(state => state.room === null), false);
+  assert.equal(seen.some(state => state.room === current && state.viewerId === "new-host"), false);
+  unsubscribe(); h.client.stop(); await tick();
+});
+
+test("failed recovery and re-entry clear stale membership and retain the server's rejection", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  h.replies.set("room:recover", () => ({ success: true, room: null }));
+  h.replies.set("room:join", () => ({ success: false, message: "방 비밀번호를 확인해 주세요." }));
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().status, "connected");
+  assert.match(h.client.getSnapshot().error, /비밀번호/);
   h.client.stop(); await tick();
 });
 

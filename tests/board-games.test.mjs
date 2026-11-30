@@ -19,6 +19,7 @@ function harness(g=state(),viewerId='a') {
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
   const deps={react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   const {BoardGame}=load('../features/perabel/games/board/board-game.tsx',deps);
   function all(node,predicate) { if(!node||typeof node!=='object')return [];return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>all(child,predicate))]; }
   const render=()=>{cursor=0;tree=BoardGame({room,game:g});};render();

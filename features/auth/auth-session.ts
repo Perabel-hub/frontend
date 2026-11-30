@@ -13,7 +13,7 @@ export function createSessionStore() {
     authenticated: false,
     userId: null,
     ready: false,
-    update: (session) => set({ ...session, nickname: session.authenticated ? session.nickname ?? null : null, ready: true }),
+    update: (session) => set({ ...session, isAdmin: session.authenticated && session.isAdmin === true, nickname: session.authenticated ? session.nickname ?? null : null, ready: true }),
     setNickname: (userId, nickname) => {
       if (!get().authenticated || get().userId !== userId) return false;
       set({ nickname });

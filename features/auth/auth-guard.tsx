@@ -9,9 +9,10 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const { authenticated, ready } = useAuthSession();
   const pathname = usePathname();
   const router = useRouter();
+  const publicPage = pathname === "/" || /^\/perabel(?:\/(?:lobby|robby))?$/.test(pathname);
   useEffect(() => {
-    if (ready && !authenticated) router.replace(`/login?next=${encodeURIComponent(safeDestination(pathname))}`);
-  }, [ready, authenticated, pathname, router]);
-  if (!ready || !authenticated) return <AuthLoading />;
+    if (!publicPage && ready && !authenticated) router.replace(`/login?next=${encodeURIComponent(safeDestination(pathname))}`);
+  }, [ready, authenticated, pathname, router, publicPage]);
+  if (!publicPage && (!ready || !authenticated)) return <AuthLoading />;
   return children;
 }

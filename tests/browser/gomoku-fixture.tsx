@@ -1,7 +1,12 @@
 import { memo, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { GameContext, useGameClient, useGameSelector } from "@/features/perabel/shared/room-provider";
+import { GameConnection, GameContext, useGameClient, useGameSelector } from "@/features/perabel/shared/room-provider";
 import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
+import { BoardGame } from "@/features/perabel/games/board/board-game";
+import { PokerGame } from "@/features/perabel/games/poker/poker-game";
+import { NicknameSetup } from '@/features/auth/nickname-setup';
+import { AdminDashboard } from '@/features/admin/admin-dashboard';
+import { setTestSession } from '@/tests/browser/environment';
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
 import { PerabelLobby } from "@/features/perabel/lobby/perabel-lobby";
 import { RoomOptions } from "@/features/perabel/room/room-options";
@@ -16,7 +21,7 @@ import "@/features/perabel/room/room-arena.css";
 import "@/features/perabel/styles/game-theme.css";
 import "@/features/perabel/styles/table-theme.css";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
-import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import type { BoardView, GameRoom, GomokuView } from "@/features/perabel/shared/types";
 
 const now = Date.now();
 const game: GomokuView = {
@@ -36,6 +41,21 @@ let nextId = 0;
 let moves = 0;
 let selectorCommits = 0;
 let leaves = 0;
+let mode = 'game';
+let adminKey = 0;
+let allowed = true;
+let nicknameSaves = 0;
+const originalFetch = window.fetch.bind(window);
+window.fetch = async (input, options) => {
+  if (String(input) === '/api/auth/profile') { nicknameSaves++; return Response.json({ userId: 'a', nickname: JSON.parse(String(options?.body)).nickname }); }
+  if (String(input) === '/api/admin/overview') return allowed ? Response.json({
+    generatedAt: Date.now(), metrics: { connections: 12, authenticatedUsers: 8, guestConnections: 4, registeredUsers: 120, rooms: 2, playingRooms: 1, players: 4, spectators: 2, disconnected: 0 },
+    games: ['gomoku','go','chess','janggi','othello','poker'].map(gameType => ({ gameType, rooms: gameType === 'gomoku' || gameType === 'chess' ? 1 : 0, players: gameType === 'gomoku' || gameType === 'chess' ? 2 : 0 })),
+    rooms: [{ roomCode: 'TEST01', name: '달빛 오목', gameType: 'gomoku', status: 'playing', phase: 'playing', players: 2, spectators: 2, capacity: 16, locked: false, disconnected: 0 }, { roomCode: 'CHESS1', name: '체스 한 판', gameType: 'chess', status: 'watting', phase: null, players: 2, spectators: 0, capacity: 16, locked: true, disconnected: 0 }],
+    users: [{ userId: 'a', nickname: '관리자', roomCode: null, connectedAt: Date.now() - 600000 }], system: { uptimeSeconds: 12500, natsConnected: true, memoryMb: 93, heapUsedMb: 36 },
+  }) : Response.json({ message: '관리자 권한이 필요합니다.' }, { status: 403 });
+  return originalFetch(input, options);
+};
 function update(change: Partial<GameSnapshot>) {
   if (change.room?.gomoku) change = { ...change, room: { ...change.room, gomoku: { ...change.room.gomoku, serverNow: Date.now() } } };
   snapshot = { ...snapshot, ...change };
@@ -51,6 +71,9 @@ const client = {
     return Promise.resolve();
   },
   gomokuMove() { moves++; return Promise.resolve(); },
+  boardMove() { moves++; return Promise.resolve(); },
+  boardResign() { return Promise.resolve(); },
+  pokerAction() { return Promise.resolve(); },
   gomokuUndo() { return Promise.resolve(); },
   gomokuResign() { return Promise.resolve(); },
   stopGame() { return Promise.resolve(); },
@@ -72,10 +95,11 @@ const SelectorProbe = memo(function SelectorProbe() {
 });
 function Fixture() {
   const { room } = useGameClient();
+  if (mode === 'admin') return <AdminDashboard key={adminKey} />;
   if (!room) return <div data-lobby><PerabelLobby /></div>;
-  return <><SelectorProbe /><main className="pb-page pb-room-page pb-game-page gm-room-page">
+  return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${room.gameType === 'gomoku' ? ' gm-room-page' : ''}`}>
     <PerabelHeader roomCode={room.roomCode} />
-    <GomokuGame room={room!} game={room!.gomoku!} />
+    {room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : room.poker ? <PokerGame room={room} game={room.poker} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
   </main></>;
 }
 let modalRoot: ReturnType<typeof createRoot> | null = null;
@@ -87,6 +111,31 @@ function openModal(children: ReactNode) {
   modalRoot.render(<GameContext value={client}>{children}</GameContext>);
 }
 const fixture = {
+  guestLobby() { mode = 'game'; setTestSession({ authenticated: false, userId: null, nickname: null }); update({ guest: true, room: null, rooms: [{ ...room, status: 'watting', maxPlayer: 16, gomoku: null }], status: 'connected' }); },
+  nicknameSetup() { setTestSession({ authenticated: true, userId: 'a', nickname: null }); openModal(<NicknameSetup />); },
+  showAdmin(authorized = true) { mode = 'admin'; adminKey++; allowed = authorized; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자', isAdmin: authorized }); update({ guest: false, room: null, status: 'connected' }); },
+  nicknameSaves: () => nicknameSaves,
+  setTurn(id: string) { update({ room: { ...snapshot.room!, ...(snapshot.room!.gomoku ? { gomoku: { ...snapshot.room!.gomoku, turnId: id } } : {}), ...(snapshot.room!.boardGame ? { boardGame: { ...snapshot.room!.boardGame, turnId: id } } : {}) } }); },
+  offline() { update({ status: 'reconnecting' }); },
+  online() { update({ status: 'connected' }); },
+  setBoard(type: BoardView['type']) {
+    const width = type === 'janggi' ? 9 : type === 'go' ? 19 : 8;
+    const height = type === 'janggi' ? 10 : width;
+    const board = Array(width * height).fill('');
+    if (type === 'chess') {
+      [...'rnbqkbnr'].forEach((p, i) => { board[i] = p; board[56 + i] = p.toUpperCase(); board[8 + i] = 'p'; board[48 + i] = 'P'; });
+    } else if (type === 'janggi') {
+      [...'rnea1aenr'].forEach((p, i) => { if (p !== '1') { board[i] = p; board[81 + i] = p.toUpperCase(); } });
+      board[13] = 'k'; board[76] = 'K';
+      for (const i of [19,25]) { board[i] = 'c'; board[89 - i] = 'C'; }
+      for (const i of [27,29,31,33,35]) { board[i] = 'p'; board[89 - i] = 'P'; }
+    } else if (type === 'othello') { board[27] = 'w'; board[28] = 'b'; board[35] = 'b'; board[36] = 'w'; }
+    else { for (const [i, p] of [[180,'b'],[181,'w'],[162,'b'],[200,'w'],[163,'w']] as const) board[i] = p; }
+    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
+    update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: type, gomoku: undefined, boardGame: g } });
+  },
+  finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
+  setPoker() { update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: 'poker', gomoku: undefined, boardGame: undefined, poker: { id: 'poker-final', round: 10, phase: 'finished', players: ['a','b'], gold: { a: 1700, b: 300 }, hands: { a: [0,1], b: [2,3] }, community: [4,5,6,7,8], folded: [], contributed: { a: 100, b: 100 }, bets: { a: 0, b: 0 }, turnId: '', street: 3, currentBet: 0, raises: 0, endsAt: 0, result: '최종 골드 정산', winners: ['a'] } } }); },
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },
   openCreate() { openModal(<CreateRoomForm onClose={() => {}} onCreated={() => {}} />); },
   closeModal() { modalRoot?.unmount(); modalElement?.remove(); modalRoot = null; modalElement = null; },
@@ -114,4 +163,4 @@ const fixture = {
 };
 Object.assign(window, { fixture });
 document.body.classList.add("perabel-wood");
-createRoot(document.getElementById("root")!).render(<GameContext value={client}><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameContext>);
+createRoot(document.getElementById("root")!).render(<GameContext value={client}><GameConnection><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameConnection></GameContext>);

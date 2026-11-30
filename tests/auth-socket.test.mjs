@@ -4,7 +4,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
-function harness({ status = 200 } = {}) {
+function harness({ status = 200, authenticated = true } = {}) {
   const events = new Map(), timers = new Map(), dispatched = [], requests = [];
   let config, timerId = 0;
   const socket = {
@@ -33,11 +33,21 @@ function harness({ status = 200 } = {}) {
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });
-  const client = exports.createGameClient();
+  const client = exports.createGameClient(undefined, authenticated);
   return { client, socket, timers, dispatched, requests, get config() { return config; },
     push: name => { for (const cb of events.get(name) || []) cb(); } };
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test('guest handshakes request no account token and start no renewal timer', async () => {
+  const h = harness({ authenticated: false });
+  const auth = await new Promise(resolve => h.config.auth(resolve));
+  assert.equal(auth.guest, true);
+  assert.equal(h.requests.length, 0);
+  h.client.start(); await tick();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.requests.some(request => request.event === 'room:recover'), false);
+});
 
 test("socket handshake obtains an access token through same-origin POST", async () => {
   const h = harness();

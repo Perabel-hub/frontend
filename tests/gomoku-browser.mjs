@@ -26,6 +26,7 @@ await new Promise((resolve, reject) => {
     resolve: { extensions: [".tsx", ".ts", ".js"], alias: {
       "@/features/perabel/room/room-profile": local("room-profile.tsx"),
       "@/features/perabel/shared/room-socket": local("environment.ts"),
+      "@/features/auth/use-auth-session": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
       "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
     } },
@@ -233,6 +234,71 @@ try {
     await waitFor("document.querySelectorAll('.pb-lobby-row').length===2");
   }
   console.log('PASS lobby branding, game picker, focus return, Escape dismissal and combined name search at desktop and mobile sizes');
+  for (const type of ['chess', 'janggi', 'go', 'othello']) {
+    for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
+      await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
+      await evaluate(`fixture.setBoard('${type}')`);
+      await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
+      assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
+      assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
+      await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
+      await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");
+      assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true, `${type} preserves board while offline`);
+      await evaluate('fixture.online()');
+      await waitFor("document.querySelector('.board-match')?.dataset.turn==='opponent'");
+      assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true);
+      await screenshot(`${type}-${width}`);
+      await evaluate("fixture.setTurn('a')");
+      await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
+      await evaluate("fixture.finishBoard('a')");
+      await waitFor("!!document.querySelector('.game-result[open]')");
+      assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '승리!');
+      await screenshot(`${type}-result-${width}`);
+      await click('.game-result .secondary-button');
+      await waitFor("!document.querySelector('.game-result[open]')");
+      assert.equal(await evaluate("!!document.querySelector('.board-surface')"), true);
+    }
+    console.log(`PASS ${type}: desktop/mobile board detail, full opacity on opponent turns, DOM preservation on reconnect, result dialog and review`);
+  }
+  await evaluate('fixture.setPoker()');
+  await waitFor("!!document.querySelector('.game-result[open]')");
+  assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '승리!');
+  assert.equal(await evaluate("document.querySelectorAll('.game-result-ranking li').length"), 2);
+  await screenshot('poker-final-result');
+  console.log('PASS poker final result and gold rankings');
+  await evaluate('fixture.guestLobby()');
+  await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
+  assert.equal(await evaluate("document.querySelector('.pb-lobby-enter').getAttribute('href')"), '/login?next=%2Frooms%2FTEST01');
+  assert.equal(await evaluate("document.querySelector('.perabel-login').textContent.includes('유저 로그인')"), true);
+  for (const [width, height] of [[1440,1000], [390,844], [320,568]]) {
+    await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
+    assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true);
+    const edges = await evaluate("(() => { const a=document.querySelector('.lounge-brand').getBoundingClientRect(); const b=document.querySelector('.pb-lobby-hero').getBoundingClientRect(); const c=document.querySelector('.perabel-login').getBoundingClientRect(); return [Math.abs(a.left-b.left), Math.abs(c.right-b.right)]; })()");
+    assert.ok(edges.every(delta=>delta<2), `navigation/content alignment at ${width}: ${edges}`);
+    await screenshot(`guest-lobby-${width}`);
+  }
+  await evaluate('fixture.nicknameSetup()');
+  await waitFor("!!document.querySelector('.nickname-setup[open]')");
+  await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.equal(await evaluate("!!document.querySelector('.nickname-setup[open]')"), true);
+  await screenshot('first-nickname');
+  await evaluate("(() => { const e=document.querySelector('#first-nickname'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'새 이름'); e.dispatchEvent(new Event('input',{bubbles:true})); })()");
+  await click('.nickname-setup form button');
+  await waitFor("!document.querySelector('.nickname-setup[open]')");
+  assert.equal(await evaluate('fixture.nicknameSaves()'), 1);
+  await evaluate('fixture.closeModal()');
+  for (const [width, height] of [[1440,1000], [390,844], [320,568]]) {
+    await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
+    await evaluate('fixture.showAdmin()');
+    await waitFor("document.querySelectorAll('.admin-metric').length===4");
+    assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"), true, `admin overflow at ${width}`);
+    assert.equal(await evaluate("document.querySelectorAll('.admin-table-scroll tbody tr').length"), 2);
+    await screenshot(`admin-${width}`);
+  }
+  await evaluate('fixture.showAdmin(false)');
+  await waitFor("!!document.querySelector('.admin-denied')");
+  assert.equal(await evaluate("!!document.querySelector('.admin-metrics')"), false);
+  console.log('PASS guest browsing/login links, aligned navigation, mandatory nickname setup and admin dashboard/403 states');
   assert.deepEqual(exceptions, [], "browser runtime errors");
   console.log("PASS pause/resume and final play time; no browser runtime errors");
   console.log(`Screenshots: ${work}`);

@@ -12,6 +12,8 @@ import { ArrowUpRight, Check, Coins, Spade, Trophy, X } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import type { ConnectionStatus, GameRoom, PokerView } from "@/features/perabel/shared/types";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
+import { memberName } from "@/features/perabel/shared/types";
 import { GoldMotion } from "@/features/perabel/games/poker/gold-motion";
 import { bettingOptions, tableOpponents } from "@/features/perabel/games/poker/betting";
 import "@/features/perabel/games/poker/poker.css";
@@ -468,6 +470,7 @@ export function PokerTable({
     <section
       ref={table}
       className="pk-game pk-immersive"
+      data-turn={finished ? "finished" : paused || status !== "connected" ? "paused" : !seated ? "spectating" : betting && game.turnId === viewerId && !game.folded.includes(viewerId) ? "mine" : "opponent"}
       aria-label="7홀덤 게임"
     >
       <GoldMotion game={game} table={table} />
@@ -618,6 +621,15 @@ export function PokerTable({
           대기실로
         </button>
       )}
+      <GameResultDialog gameId={game.id} finished={finished && status === "connected"} players={game.players} winnerIds={game.winners} result={game.result} room={room} viewerId={viewerId} canReturn={!pending && status === "connected"} onReturn={onReset}>
+        <ol className="game-result-ranking" aria-label="최종 골드 순위">
+          {[...game.players].sort((a, b) => game.gold[b] - game.gold[a]).map((id) => <li key={id} data-mine={id === viewerId}>
+            <span>{1 + game.players.filter(other => game.gold[other] > game.gold[id]).length}</span>
+            <strong>{memberName(room, id)}{id === viewerId ? " (나)" : ""}</strong>
+            <span>{format(game.gold[id])} G</span>
+          </li>)}
+        </ol>
+      </GameResultDialog>
     </section>
   );
 }

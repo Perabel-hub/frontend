@@ -4,3 +4,64 @@
 @media(max-width:480px){.board-match-aside{grid-template-columns:1fr}.board-match-heading>span{font-size:11px}.board-player-strip{gap:6px}.board-player-strip>div{gap:5px}.board-file{font-size:7px}.board-match-actions button{font-size:13px;padding:9px 12px}}
 .board-surface{position:relative}
 .board-palaces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;fill:none;stroke:#8b6b4599;stroke-width:.025}
+
+/* Material and turn accents belong to the frame; inactive cells stay fully visible. */
+.board-table {
+  --turn-accent: #b3aa92;
+  position: relative;
+  padding: 24px 14px 12px 30px;
+  border: 1px solid #b39a75;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #f7ead3b8, #e0c69ab8), url('/textures/gomoku-kaya.webp') center / cover;
+  box-shadow: inset 0 1px 1px #fff6dc, inset 0 -3px 0 #93724533, 0 5px 0 #b59b74, 0 15px 35px #60472120;
+}
+.board-table::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--turn-accent);
+  border-radius: 19px;
+  opacity: .55;
+  pointer-events: none;
+  transition: border-color .3s, box-shadow .3s;
+}
+.board-match[data-turn=mine] .board-table { --turn-accent: #527e62; }
+.board-match[data-turn=mine] .board-table::after { box-shadow: 0 0 0 3px #527e6212, 0 0 22px #527e6220; animation: board-turn-glow 2.8s ease-in-out infinite; }
+.board-match[data-turn=opponent] .board-table { --turn-accent: #b48a43; }
+.board-match[data-turn=paused] .board-table { --turn-accent: #a19481; }
+.board-coordinate-files { position: absolute; display: grid; inset: 5px 14px auto 30px; color: #715b3c; text-align: center; font: 600 10px/14px ui-monospace, monospace; }
+.board-coordinate-ranks { position: absolute; display: grid; top: 24px; bottom: 40px; left: 6px; width: 18px; color: #715b3c; text-align: center; font: 600 10px ui-monospace, monospace; }
+.board-coordinate-ranks span { display: grid; place-items: center; }
+.board-table .board-surface { border: 1px solid #7763459c; border-radius: 3px; background: linear-gradient(110deg, #f8dea554, #d7ad6c40), url('/textures/gomoku-kaya.webp') center / cover; box-shadow: 0 0 0 2px #ffefd444, inset 0 0 18px #77542112; }
+.pb-page .board-cell:disabled { opacity: 1; filter: none; cursor: default; }
+.board-cell { border-radius: 0; }
+.board-table .board-file { display: none; }
+.board-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: #57452d; stroke: #57452dcc; stroke-width: .022; }
+.board-lines circle { stroke: none; }
+.go .board-intersection, .janggi .board-intersection { display: none; }
+.board-table .janggi .board-cell { background: transparent; }
+.board-palaces { stroke: #765530; stroke-width: .027; }
+.board-table .chess .board-cell.light { background: linear-gradient(140deg, #f7f1e5f5, #e9ddc7e8); }
+.board-table .chess .board-cell.dark { background: linear-gradient(140deg, #748b72f5, #536f58f0); }
+.chess .board-piece { width: 91%; height: 91%; font-size: clamp(24px, 5vw, 66px); transform: translateY(-1px); }
+.chess .board-piece.first { color: #fffaf0; -webkit-text-stroke: .7px #6b5e48; text-shadow: 0 2px 0 #c4b28e, 0 4px 2px #27332680; filter: drop-shadow(1px 3px 2px #142c2a55); }
+.chess .board-piece.second { color: #202f29; -webkit-text-stroke: .45px #101f19; text-shadow: 0 1px 0 #91a391, 0 3px 1px #14251b; filter: drop-shadow(1px 3px 2px #101d2c55); }
+.board-piece.black { background: radial-gradient(ellipse at 32% 23%, #777b73 0%, #353a34 21%, #121813 58%, #070d09 90%); box-shadow: inset 0 1px 1px #e7f3db40, inset -2px -3px 4px #0008, 1px 3px 4px #35291970; }
+.board-piece.white { background: radial-gradient(ellipse at 32% 23%, #fffefa 0%, #fcf9ef 37%, #ded8c9 78%, #bdb5a0); box-shadow: inset 0 1px 2px #fff, inset -2px -3px 3px #8b795326, 1px 3px 4px #35291960; }
+.board-piece.black::before, .board-piece.white::before { content: ''; position: absolute; inset: 9% 18% 53% 14%; border-radius: 50%; background: linear-gradient(160deg, #fff4, #fff0 75%); transform: rotate(-25deg); }
+.board-table .othello { background: radial-gradient(ellipse at 35% 18%, #43836b44, #102e2440), repeating-linear-gradient(23deg, #fff1 0 .4px, transparent .4px 3px), #3f735c; border-color: #244b39; }
+.othello .board-cell { border-color: #173d2f70; box-shadow: inset 0 1px 0 #a7c0a116; }
+.othello .board-piece { width: 79%; height: 79%; }
+.board-table .janggi .board-piece { width: 76%; height: 76%; border-radius: 35%; border: 2px solid #c6a36a; background: radial-gradient(ellipse at 35% 22%, #fff7df, #f3ddb0 75%, #d1af74); box-shadow: inset 0 0 0 2px #fff4d9, inset 0 0 0 3px #c1a06766, 0 3px 0 #a07d47, 1px 5px 4px #49361655; font-weight: 800; text-shadow: 0 1px #fff4d9; }
+.janggi .board-piece[data-kind=k] { width: 89%; height: 89%; font-size: clamp(19px, 3.4vw, 39px); }
+.janggi .board-piece[data-kind=p] { width: 66%; height: 66%; font-size: clamp(14px, 2.7vw, 28px); }
+.board-cell[data-last=true]::after { border-color: #c09334; background: transparent; box-shadow: 0 0 0 1px #fff7d455; }
+.stone-board .board-cell[data-last=true]::after { inset: 9%; border-radius: 50%; }
+.board-cell[data-selected=true] { box-shadow: inset 0 0 0 3px #edd17a; z-index: 2; }
+.board-legal-dot { background: #214d4177; border: 1px solid #ffffff70; box-shadow: 0 1px 3px #193e3033; }
+.board-turn-caption { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 18px; margin-top: 10px; color: #6c593d; font-size: 11px; font-weight: 550; letter-spacing: .01em; }
+.board-turn-caption i { width: 6px; height: 6px; border-radius: 50%; background: var(--turn-accent); box-shadow: 0 0 0 3px #fff6; }
+.board-match[data-turn=mine] .board-turn-caption { color: #32563b; }
+@keyframes board-turn-glow { 50% { box-shadow: 0 0 0 3px #527e621f, 0 0 26px #527e6233; } }
+@media (max-width: 800px) { .board-table { padding: 21px 9px 10px 24px; border-radius: 11px; } .board-coordinate-files { top: 3px; left: 24px; right: 9px; font-size: 9px; } .board-coordinate-ranks { top: 21px; bottom: 38px; left: 2px; } .chess .board-piece { font-size: clamp(24px, 8vw, 62px); } .board-table .janggi .board-piece { font-size: clamp(16px, 4.8vw, 32px); } .board-table .janggi .board-piece[data-kind=p] { font-size: clamp(13px, 4vw, 26px); } .board-table .janggi .board-piece[data-kind=k] { font-size: clamp(19px, 5.3vw, 36px); } }
+@media (prefers-reduced-motion: reduce) { .board-table::after { transition: none; animation: none !important; } }
