@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 async function RoomShortcut({ params }: { params: Promise<{ roomCode: string }> }) {
   const { roomCode } = await params;
   const code = roomCode.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(code)) notFound();
+  if (!/^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(code)) notFound();
   return redirect(`/rooms/${encodeURIComponent(code)}`);
 }
 

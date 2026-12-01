@@ -406,7 +406,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
     typeof room.id === "string" &&
     room.id.length > 0 &&
     typeof room.roomCode === "string" &&
-    /^[A-Z0-9]{6}$/.test(room.roomCode) &&
+    /^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(room.roomCode) &&
     typeof room.name === "string" &&
     room.name.trim().length > 0 &&
     typeof room.hostId === "string" &&
@@ -512,8 +512,8 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
 
 export function normalizeRoomCode(value: string): string {
   const roomCode = value.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(roomCode)) {
-    throw new Error("방 코드는 영문·숫자 6자리로 입력해 주세요.");
+  if (!/^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(roomCode)) {
+    throw new Error("올바른 방 ID를 입력해 주세요.");
   }
   return roomCode;
 }

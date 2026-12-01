@@ -13,7 +13,13 @@ export function createSessionStore() {
     authenticated: false,
     userId: null,
     ready: false,
-    update: (session) => set({ ...session, isAdmin: session.authenticated && session.isAdmin === true, nickname: session.authenticated ? session.nickname ?? null : null, ready: true }),
+    update: (session) =>
+      set({
+        ...session,
+        isAdmin: session.authenticated && session.isAdmin === true,
+        nickname: session.authenticated ? (session.nickname ?? null) : null,
+        ready: true,
+      }),
     setNickname: (userId, nickname) => {
       if (!get().authenticated || get().userId !== userId) return false;
       set({ nickname });
@@ -24,7 +30,10 @@ export function createSessionStore() {
 
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
-export function createSessionSync(store: SessionStore, request: typeof fetch = fetch) {
+export function createSessionSync(
+  store: SessionStore,
+  request: typeof fetch = fetch,
+) {
   let active = true;
   let pending: Promise<void> | null = null;
   const controller = new AbortController();
@@ -37,16 +46,22 @@ export function createSessionSync(store: SessionStore, request: typeof fetch = f
       try {
         const response = await request("/api/auth/session", {
           cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(15_000),
+          ]),
         });
         if (!response.ok) throw new Error("Session unavailable");
         const session: Session = await response.json();
         // Discard stale responses after a newer login/logout has updated state.
         if (active && store.getState() === previous) previous.update(session);
       } catch {
-        if (active && store.getState() === previous) previous.update({ authenticated: false, userId: null });
+        if (active && store.getState() === previous)
+          previous.update({ authenticated: false, userId: null });
       }
-    })().finally(() => { pending = null; });
+    })().finally(() => {
+      pending = null;
+    });
     return pending;
   }
 

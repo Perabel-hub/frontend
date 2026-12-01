@@ -60,6 +60,18 @@ test("GameRoom validates the actual server contract, including watting and maxPl
   assert.equal(types.isRoomList([]), true);
 });
 
+test('Snowflake room IDs survive validation, navigation and socket entry without precision loss', async () => {
+  const id = '253000000000000001';
+  assert.equal(types.normalizeRoomCode(` ${id} `), id);
+  assert.equal(types.isGameRoom(room({ id, roomCode: id })), true);
+  const h = harness(); await tick();
+  h.replies.set('room:join', () => ({ success: true, room: room({ id, roomCode: id }) }));
+  await h.client.join(id);
+  assert.equal(h.calls.find(call => call.name === 'room:join').payload.roomCode, id);
+  assert.equal(h.client.getSnapshot().room.roomCode, id);
+  h.client.stop(); await tick();
+});
+
 test('guest clients list rooms without recovery and cannot send any room or game mutation', async () => {
   const h = harness(clientModule, false); await tick();
   assert.equal(h.client.getSnapshot().guest, true);
@@ -199,7 +211,7 @@ test("a response from a disconnected socket cannot restore stale membership", as
 test("invalid codes fail before emitting and mismatched codes cannot establish membership", async () => {
   const h = harness(); await tick();
   for (const code of ["", "abc", "ABC12!", "ABC1234", "한글코드입력"]) {
-    await assert.rejects(h.client.join(code), /6자리/);
+    await assert.rejects(h.client.join(code), /방 ID/);
   }
   assert.equal(h.calls.some(call => call.name === "room:join"), false);
   h.replies.set("room:join", () => ({ success: true, room: room({ roomCode: "XYZ789" }) }));

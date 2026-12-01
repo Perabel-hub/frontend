@@ -13,15 +13,12 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "Perabel | 방선택",
-  description: "친구와 오목과 홀덤을 즐기고 진행 중인 대국을 관전하세요.",
+  description: "Perabel",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${geistSans.variable} h-full antialiased`}
-    >
+    <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
       <body className="perabel-wood min-h-full flex flex-col">
         <SessionProvider>{children}</SessionProvider>
       </body>

@@ -15,6 +15,15 @@ const source = ts.transpileModule(
 const redirectExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/redirect.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: redirectExports });
 
+test('login return paths preserve Snowflake room IDs and reject unsafe URLs', () => {
+  for (const path of ['/rooms/253000000000000001', '/rooms/253000000000000001/game', '/perabel/253000000000000001']) {
+    assert.equal(redirectExports.safeDestination(path), path);
+  }
+  for (const path of ['//evil.test/rooms/253000000000000001', '/rooms/253000000000000001%2Fadmin', '/rooms/123456789012345678901']) {
+    assert.equal(redirectExports.safeDestination(path), redirectExports.defaultDestination);
+  }
+});
+
 function setup({ status = 200, body = {}, initialCookies = {}, networkError = false, requestBase = "https://app.example.test", appOrigin, requestHeaders = {} } = {}) {
   const values = new Map(Object.entries(initialCookies));
   const writes = [];

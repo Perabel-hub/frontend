@@ -11,7 +11,7 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const code = (await params).roomCode.trim().toUpperCase();
   return {
-    title: /^[A-Z0-9]{6}$/.test(code)
+    title: /^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(code)
       ? `Perabel | ${code}`
       : "Perabel | 방선택",
   };
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function ConnectedRoom({ children, params }: Props) {
   const { roomCode } = await params;
   const code = roomCode.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(code)) notFound();
+  if (!/^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(code)) notFound();
   if (roomCode !== code) redirect(`/rooms/${encodeURIComponent(code)}`);
   return (
     <RoomEntry key={roomCode} roomCode={roomCode}>
