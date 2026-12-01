@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { useRouter } from "next/navigation";
 import { Copy, UserRound } from "lucide-react";
 import { useAuthSession } from '@/features/auth/use-auth-session';
@@ -79,21 +80,7 @@ export function PerabelHeader({
         )}
         {!compact && (
           <Link href="/" className="lounge-brand" aria-label="PERABEL 방 선택" onClick={(event) => void openLobby(event)} aria-disabled={room ? goingToLobby || status !== "connected" : undefined}>
-            <svg viewBox="0 0 44 46" fill="none" aria-hidden="true">
-              <path
-                d="M10 6h15c19 0 19 24 1 24H7"
-                stroke="currentColor"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <path
-                d="m10 29-3 12"
-                stroke="currentColor"
-                strokeWidth="10"
-                strokeLinecap="round"
-                opacity=".65"
-              />
-            </svg>
+            <BrandMark />
             PERABEL
           </Link>
         )}

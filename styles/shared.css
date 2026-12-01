@@ -9,14 +9,24 @@
   color: var(--perabel-ink);
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-  background: var(--perabel-blue);
-  color: white;
+.perabel-brand-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 38px;
+  overflow: hidden;
+}
+
+.perabel-brand-mark img {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 125%;
+  transform: translateX(-43%);
+  object-fit: contain;
 }
 
 .brand-dot {
