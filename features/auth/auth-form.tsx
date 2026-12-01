@@ -10,7 +10,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { CardFan } from "@/features/perabel/shared/card-fan";
-import { Brand } from "@/components/brand";
+import { Brand } from "@/components/brand/brand";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { safeDestination } from "@/features/auth/redirect";
 import "@/features/auth/auth.css";

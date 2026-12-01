@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { BrandMark } from "@/components/brand-mark";
+import { Brand } from "@/components/brand/brand";
 import { useRouter } from "next/navigation";
 import { Copy, UserRound } from "lucide-react";
-import { useAuthSession } from '@/features/auth/use-auth-session';
+import { useAuthSession } from "@/features/auth/use-auth-session";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   RoomIdentity,
@@ -46,7 +46,11 @@ export function PerabelHeader({
       await client.leave();
       router.push("/");
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "방을 나가지 못했어요. 다시 시도해 주세요.");
+      setNotice(
+        cause instanceof Error
+          ? cause.message
+          : "방을 나가지 못했어요. 다시 시도해 주세요.",
+      );
     } finally {
       leaving.current = false;
       setGoingToLobby(false);
@@ -79,10 +83,14 @@ export function PerabelHeader({
           </h1>
         )}
         {!compact && (
-          <Link href="/" className="lounge-brand" aria-label="PERABEL 방 선택" onClick={(event) => void openLobby(event)} aria-disabled={room ? goingToLobby || status !== "connected" : undefined}>
-            <BrandMark />
-            PERABEL
-          </Link>
+          <Brand
+            className="lounge-brand"
+            aria-label="PERABEL 방 선택"
+            onClick={(event) => void openLobby(event)}
+            aria-disabled={
+              room ? goingToLobby || status !== "connected" : undefined
+            }
+          />
         )}
         {roomCode && (
           <div className="lounge-code">
@@ -97,8 +105,14 @@ export function PerabelHeader({
             <span role="status">{copyStatus ?? notice}</span>
           </div>
         )}
-        {authenticated ? <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} /> :
-          <Link href="/login?next=%2F" className="perabel-login"><UserRound size={18} aria-hidden="true" />유저 로그인</Link>}
+        {authenticated ? (
+          <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} />
+        ) : (
+          <Link href="/login?next=%2F" className="perabel-login">
+            <UserRound size={18} aria-hidden="true" />
+            유저 로그인
+          </Link>
+        )}
       </header>
     </RoomIdentity>
   );

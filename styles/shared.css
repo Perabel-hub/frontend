@@ -1,39 +1,3 @@
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -1.2px;
-  color: var(--perabel-ink);
-}
-
-.perabel-brand-mark {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 22px;
-  height: 38px;
-  overflow: hidden;
-}
-
-.perabel-brand-mark img {
-  position: absolute;
-  top: -10%;
-  left: 50%;
-  width: auto;
-  max-width: none;
-  height: 125%;
-  transform: translateX(-43%);
-  object-fit: contain;
-}
-
-.brand-dot {
-  color: var(--perabel-blue);
-  margin-left: -9px;
-}
-
 .eyebrow {
   display: block;
   font-size: 10px;
