@@ -77,7 +77,9 @@ export function GameConnection({ children }: { children: ReactNode }) {
     );
   }
   const preservingRoom = !!room && destination === pathname;
-  if ((status !== "connected" && !preservingRoom) || (destination && pathname !== destination)) {
+  // Keep the current page mounted while membership is checked or navigation
+  // is pending. The effect above redirects only after a room is recovered.
+  if (status === "closed" && !preservingRoom) {
     return (
       <main className="pb-page">
         <div className="pb-panel pb-empty" role="status">

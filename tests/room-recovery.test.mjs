@@ -25,11 +25,11 @@ function harness() {
   return { redirects, render(next, path = "/") { state = next; pathname = path; return provider.GameConnection({ children: "page content" }); } };
 }
 const room = { roomCode: "ABC123", status: "watting" };
-test("room recovery waits for the server and redirects a room finder to the waiting room", () => {
+test("room recovery preserves the current page until the waiting room is ready", () => {
   const h = harness();
-  assert.notEqual(h.render({ status: "connecting", room, viewerId: "me" }), "page content");
+  assert.equal(h.render({ status: "connecting", room, viewerId: "me" }), "page content");
   assert.deepEqual(h.redirects, []);
-  assert.notEqual(h.render({ status: "connected", room, viewerId: "me" }), "page content");
+  assert.equal(h.render({ status: "connected", room, viewerId: "me" }), "page content");
   assert.deepEqual(h.redirects, ["/rooms/ABC123"]);
   assert.equal(h.render({ status: "connected", room, viewerId: "me" }, "/rooms/ABC123"), "page content");
 });
@@ -46,9 +46,11 @@ test("a member who returned after a game recovers into the waiting room", () => 
 });
 test("expired memberships and explicit exits keep the room finder accessible", () => {
   const h = harness();
+  assert.equal(h.render({ status: "connecting", room: null, viewerId: "" }), "page content");
+  assert.deepEqual(h.redirects, []);
   assert.equal(h.render({ status: "connected", room: null, viewerId: "me" }), "page content");
   assert.deepEqual(h.redirects, []);
-  h.render({ status: "reconnecting", room, viewerId: "me" });
+  assert.equal(h.render({ status: "reconnecting", room, viewerId: "me" }), "page content");
   assert.deepEqual(h.redirects, []);
 });
 
@@ -57,7 +59,7 @@ test("interrupted connections preserve every game's board on the current room ro
   const state = { status: "reconnecting", viewerId: "me", room: { ...room, status: "playing", gomoku: { phase: "playing" } } };
   assert.equal(h.render(state, "/rooms/ABC123/game"), "page content");
   assert.deepEqual(h.redirects, []);
-  assert.notEqual(h.render(state, "/"), "page content");
+  assert.equal(h.render(state, "/"), "page content");
   for (const gameType of ['chess', 'janggi', 'go', 'othello', 'poker']) {
     assert.equal(h.render({ ...state, room: { ...state.room, gameType, gomoku: null } }, "/rooms/ABC123/game"), "page content");
   }
