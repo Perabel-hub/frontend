@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import {
   AnimatePresence,
@@ -9,7 +10,6 @@ import {
   MotionConfig,
   useReducedMotion,
 } from "motion/react";
-import { CardFan } from "@/features/perabel/shared/card-fan";
 import { Brand } from "@/components/brand/brand";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { safeDestination } from "@/features/auth/redirect";
@@ -44,9 +44,15 @@ export function AuthForm() {
             transition={{ duration: 0.55 }}
           >
             <aside className="auth-story">
-              <Brand />
-              <div className="story-content">
-                <CardFan />
+              <Brand className="auth-brand" />
+              <div className="auth-artwork" aria-hidden="true">
+                <Image
+                  src="/textures/perabel-login-art.webp"
+                  alt=""
+                  fill
+                  sizes="(max-width: 700px) 460px, (max-width: 1100px) 43vw, 468px"
+                  preload
+                />
               </div>
             </aside>
             <motion.section
