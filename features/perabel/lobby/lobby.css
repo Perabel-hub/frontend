@@ -460,9 +460,9 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  min-height: clamp(260px, 25vw, 350px);
-  margin: 0 0 32px;
-  padding: 44px 5%;
+  min-height: clamp(180px, 17vw, 240px);
+  margin: 0 0 24px;
+  padding: 28px 5%;
   border: 1px solid #293921;
   border-radius: 22px;
   background-color: #111b0e;
@@ -496,7 +496,7 @@
   display: block;
   width: 42px;
   height: 2px;
-  margin-bottom: 23px;
+  margin-bottom: 16px;
   background: linear-gradient(90deg, #d6b77c, #d6b77c44);
 }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby .pb-lobby-wordmark h1 {
@@ -591,7 +591,7 @@
 
 @media (max-width: 760px) {
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-page.pb-lobby { padding-top: 22px; }
-  :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby .pb-lobby-hero { min-height: 240px; margin-bottom: 24px; padding: 32px; }
+  :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby .pb-lobby-hero { min-height: 176px; margin-bottom: 20px; padding: 24px 32px; }
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby-hero .pb-lobby-intro { max-width: 65%; }
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby .pb-lobby-wordmark h1 { font-size: 40px; }
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby-list-heading { padding: 24px 22px 20px; }
@@ -604,8 +604,8 @@
 @media (max-width: 480px) {
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-page.pb-lobby { padding-top: 16px; padding-bottom: 36px; }
   :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby .pb-lobby-hero {
-    min-height: 224px;
-    padding: 30px 24px;
+    min-height: 160px;
+    padding: 22px 24px;
     border-radius: 18px;
     background-image: linear-gradient(90deg, #101c10e0, #101c108c 55%, #101c1020), url('/textures/perabel-lounge-banner.webp');
     background-position: center, calc(100% + 150px) center;
