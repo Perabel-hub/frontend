@@ -1,0 +1,81 @@
+/* Light rectangular button: https://developers.google.com/identity/branding-guidelines */
+.button {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  height: 40px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  text-decoration: none;
+  white-space: nowrap;
+  color-scheme: light;
+  cursor: pointer;
+  transition: box-shadow 0.218s;
+}
+.content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.logo {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.label {
+  flex: 1;
+  text-align: center;
+}
+.state {
+  position: absolute;
+  inset: 0;
+  background: #303030;
+  opacity: 0;
+  transition: opacity 0.218s;
+}
+.button:hover:not([aria-disabled="true"]) {
+  box-shadow: 0 1px 2px #3c40434d, 0 1px 3px 1px #3c404326;
+}
+.button:hover:not([aria-disabled="true"]) .state {
+  opacity: 0.08;
+}
+.button:is(:active, :focus-visible):not([aria-disabled="true"]) .state {
+  opacity: 0.12;
+}
+.button:focus-visible {
+  outline: 2px solid #1f1f1f;
+  outline-offset: 3px;
+}
+.button[aria-disabled="true"] {
+  cursor: default;
+  border-color: #1f1f1f1f;
+  background: #ffffff61;
+}
+.button[aria-disabled="true"] .content {
+  opacity: 0.38;
+}
+.button[aria-busy="true"] {
+  cursor: wait;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .state {
+    transition: none;
+  }
+}
