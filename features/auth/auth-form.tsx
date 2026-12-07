@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import {
   AnimatePresence,
   motion,
   MotionConfig,
   useReducedMotion,
 } from "motion/react";
+import { GoogleLoginButton } from "@/features/auth/google-login-button";
 import { Brand } from "@/components/brand/brand";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { safeDestination } from "@/features/auth/redirect";
@@ -64,54 +65,12 @@ export function AuthForm() {
             >
               <div className="auth-form-wrap">
                 <h1 id="auth-title">로그인</h1>
-                <a
-                  className="google-login"
-                  href={`/api/auth/google?next=${encodeURIComponent(next)}`}
-                  onClick={(event) => {
-                    if (pending || !ready || authenticated)
-                      event.preventDefault();
-                    else setPending(true);
-                  }}
-                  aria-disabled={pending || !ready || authenticated}
-                >
-                  {pending ? (
-                    <LoaderCircle
-                      className="loading-icon"
-                      size={21}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <svg
-                      width="21"
-                      height="21"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fill="#4285F4"
-                        d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-1.99 3.01v2.5h3.23c1.89-1.74 2.98-4.3 2.98-7.34Z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.05.96-3.39.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A10 10 0 0 0 12 22Z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M6.41 13.91a6 6 0 0 1 0-3.82V7.51H3.07a10 10 0 0 0 0 8.98l3.34-2.58Z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 5.97c1.47 0 2.79.51 3.82 1.51l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.51l3.34 2.58A5.99 5.99 0 0 1 12 5.97Z"
-                      />
-                    </svg>
-                  )}
-                  {!ready
-                    ? "로그인 상태 확인 중..."
-                    : pending
-                      ? "Google로 이동 중..."
-                      : "Google로 계속하기"}
-                  <ArrowRight size={18} aria-hidden="true" />
-                </a>
+                <GoogleLoginButton
+                  next={next}
+                  disabled={!ready || authenticated}
+                  pending={pending}
+                  onStart={() => setPending(true)}
+                />
                 <div className="form-feedback" aria-live="polite">
                   {error && (
                     <p role="alert">

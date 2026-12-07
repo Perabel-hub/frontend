@@ -5,7 +5,7 @@
   display: inline-flex;
   align-items: center;
   width: 100%;
-  max-width: 400px;
+  min-width: 0;
   height: 40px;
   padding: 0 12px;
   overflow: hidden;
@@ -25,9 +25,9 @@
 }
 .content {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   width: 100%;
 }
@@ -39,7 +39,6 @@
   object-fit: contain;
 }
 .label {
-  flex: 1;
   text-align: center;
 }
 .state {

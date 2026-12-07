@@ -38,8 +38,13 @@ export function GoogleLoginButton({
       aria-disabled={unavailable}
       aria-busy={pending}
       onClick={(event) => {
-        if (unavailable) event.preventDefault();
-        else onStart?.();
+        if (unavailable) {
+          event.preventDefault();
+          return;
+        }
+        // Opening another tab must not leave this page in its pending state.
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+          onStart?.();
       }}
     >
       <span className={styles.state} aria-hidden="true" />
