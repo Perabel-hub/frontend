@@ -571,9 +571,9 @@ body .pb-page.pb-room-page.pb-game-page.gm-room-page {
   opacity: .7;
 }
 .gm-room-page .gm-board .stone-scene {
-  inset: -5%;
-  width: 110%;
-  height: 110%;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
 }
 .gm-room-page .gm-rows {
   right: auto;
@@ -622,7 +622,7 @@ body .pb-page.pb-room-page.pb-game-page.gm-room-page {
   .gm-camera[aria-pressed=true] span::before { margin-left: auto; }
   .gm-room-page .gm-board-surface[data-overhead=false] .gm-slab {
     transform-style: preserve-3d;
-    transform: perspective(2400px) translateY(-2%) rotateX(29deg) scale3d(.94,.94,.94);
+    transform: perspective(2400px) translateY(-2%) rotateX(37deg) scale3d(.94,.94,.94);
     box-shadow: none;
   }
   .gm-room-page .gm-board-surface[data-overhead=false] .gm-endgrain {
@@ -649,6 +649,46 @@ body .pb-page.pb-room-page.pb-game-page.gm-room-page {
     background: #210e04;
   }
   .gm-room-page .gm-board-surface[data-overhead=false] .stone-scene[data-ready] ~ .gm-cell .gm-stone[data-stone] {
-    top: -10%;
+    top: -15%;
   }
+}
+
+.gm-room-page .gm-main { overflow-x: clip; }
+@media (min-width: 1200px) {
+  .gm-room-page .gm-game .gm-board-frame:has(.stone-scene[data-ready]) .gm-columns {
+    transform: translateY(-4px);
+  }
+}
+.gm-room-page .gm-board-frame:has(.stone-scene[data-ready]) .gm-columns {
+  transform: translateY(-8px);
+}
+/* Keep the SVG and CSS board available until the mesh has been drawn. */
+.gm-room-page .gm-game[data-my-turn] .gm-board-frame:has(.stone-scene[data-ready]) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.gm-room-page .gm-board-frame:has(.stone-scene[data-ready]) :is(.gm-rows,.gm-columns) {
+  z-index: 1;
+  pointer-events: none;
+}
+.gm-room-page .gm-columns { position: relative; }
+.gm-room-page .gm-board-surface .gm-slab:has(.stone-scene[data-ready]) .gm-endgrain,
+.gm-room-page .gm-board:has(.stone-scene[data-ready]) .gm-grid {
+  display: none;
+}
+.gm-room-page .gm-board-surface .gm-slab:has(.stone-scene[data-ready]) {
+  box-shadow: none;
+}
+.gm-room-page .gm-board-surface[data-overhead=false] .gm-slab:has(.stone-scene[data-ready])::before {
+  inset: 1.5%;
+}
+.gm-room-page .gm-board-surface[data-overhead=true] .gm-slab:has(.stone-scene[data-ready]) .stone-scene {
+  filter: drop-shadow(2px 6px 5px #260d0466);
+}
+.gm-room-page .gm-board-surface[data-overhead=true] .stone-scene[data-ready] ~ .gm-cell .gm-stone[data-stone] {
+  top: 0;
+}
+.gm-room-page .gm-game[data-turn] .gm-board-frame:has(.stone-scene[data-ready])::after {
+  content: none;
 }

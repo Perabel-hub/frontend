@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { createModelRenderer } from "@/features/perabel/games/gomoku/model-renderer";
 import { createRenderer } from "@/features/perabel/games/stones/renderer";
 import "@/features/perabel/games/stones/stone-scene.css";
 
@@ -36,7 +37,8 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
 
   useLayoutEffect(() => {
     const element = canvas.current!;
-    let renderer = createRenderer(element, size);
+    const init = tabletop ? createModelRenderer : createRenderer;
+    let renderer = init(element, size);
     let audio: AudioContext | undefined;
     let previous: number | undefined;
     let frame = 0;
@@ -48,10 +50,10 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
     }
     const desktop = matchMedia("(min-width: 901px) and (pointer: fine)");
     function resize() {
-      const side = Math.min(2048, Math.round(element.clientWidth * Math.min(2, devicePixelRatio)));
+      const side = Math.min(2048, Math.round(element.clientWidth * Math.min(2, Math.max(tabletop ? 1.5 : 1, devicePixelRatio))));
       if (!side || !renderer) return;
       element.width = element.height = side;
-      renderer.camera(tabletop ? (!element.hasAttribute("data-overhead") && desktop.matches ? 29 : 0) : 19, tabletop ? element.clientWidth : 0);
+      renderer.camera(tabletop ? (!element.hasAttribute("data-overhead") && desktop.matches ? 37 : 0) : 19, tabletop ? element.clientWidth : 0);
       renderer.draw(0);
       element.dataset.ready = "true";
     }
@@ -61,7 +63,7 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
       renderer = undefined;
     }
     function restore() {
-      renderer = createRenderer(element, size);
+      renderer = init(element, size);
       renderer?.upload(instances);
       resize();
     }

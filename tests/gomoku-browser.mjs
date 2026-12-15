@@ -104,6 +104,7 @@ try {
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
     await waitFor(`!!document.querySelector(".gm-board .stone-scene[data-ready]")`);
+    assert.ok(await evaluate("document.querySelector('.gm-board canvas').getContext('webgl2').getContextAttributes().depth"), "3D depth buffer");
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
