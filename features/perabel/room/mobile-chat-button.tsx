@@ -25,6 +25,7 @@ export function MobileChatButton({ unread, open, onOpen }: { unread: number; ope
     if (!element) return;
     navigation.current = element.closest(".pb-room-page, .room-lounge")?.querySelector<HTMLElement>(".perabel-header") ?? null;
     const keepInBounds = () => {
+      if (!element.offsetWidth) return;
       const rect = element.getBoundingClientRect();
       const size = element.offsetWidth || 56;
       const navBottom = navigation.current?.getBoundingClientRect().bottom ?? 0;

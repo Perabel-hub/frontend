@@ -73,7 +73,7 @@ export function LobbyRoomList({
                 : spectate
                   ? "관전 가능"
                   : "참가 가능";
-            const GameIcon = game.icon;
+            const type = room.gameType ?? "poker";
 
             return (
               <motion.li
@@ -84,10 +84,10 @@ export function LobbyRoomList({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                data-current={current}
+                data-current={current} data-spectate={spectate}
               >
-                <span className="pb-lobby-game-icon" data-tone={game.tone}>
-                  <GameIcon size={21} aria-hidden="true" />
+                <span className="pb-lobby-game-icon" data-game={type} aria-hidden="true">
+                  <i /><i />
                 </span>
                 <div className="pb-lobby-room-details">
                   <h3 title={room.name}>
@@ -98,6 +98,7 @@ export function LobbyRoomList({
                   </h3>
                   <div className="pb-lobby-room-meta">
                     <span>{game.label}</span>
+                    <span className="pb-room-code">{room.roomCode}</span>
                     <span
                       className="pb-lobby-room-state"
                       data-state={playing ? "live" : full ? "full" : "open"}

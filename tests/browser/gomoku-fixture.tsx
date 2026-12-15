@@ -7,6 +7,9 @@ import { PokerGame } from "@/features/perabel/games/poker/poker-game";
 import { NicknameSetup } from '@/features/auth/nickname-setup';
 import { AdminDashboard } from '@/features/admin/admin-dashboard';
 import { setTestSession } from '@/tests/browser/environment';
+import { RoomLounge } from "@/features/perabel/room/room-lounge";
+import { GoogleLoginButton } from "@/features/auth/google-login-button";
+import { useState } from "react";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
 import { PerabelLobby } from "@/features/perabel/lobby/perabel-lobby";
 import { RoomOptions } from "@/features/perabel/room/room-options";
@@ -93,8 +96,16 @@ const SelectorProbe = memo(function SelectorProbe() {
   useEffect(() => { selectorCommits++; });
   return <span hidden>{status}</span>;
 });
+function LoginProbe() {
+  const [pending,setPending] = useState(false);
+  return <GoogleLoginButton next="/rooms/TEST01" pending={pending} onStart={() => setPending(true)} />;
+}
 function Fixture() {
   const { room } = useGameClient();
+  if (mode === 'google') return <LoginProbe />;
+  if (room?.status === "watting") return <main className="pb-page pb-room-page arena-room">
+    <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
+  </main>;
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
   if (!room) return <div data-lobby><PerabelLobby /></div>;
   return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${room.gameType === 'gomoku' ? ' gm-room-page' : ' match-room-page'}`}>
@@ -111,6 +122,21 @@ function openModal(children: ReactNode) {
   modalRoot.render(<GameContext value={client}>{children}</GameContext>);
 }
 const fixture = {
+  google() { mode = "google"; update({ room: null }); },
+  lounge() {
+    mode = "game";
+    update({ guest:false, room: { ...room, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+  },
+  roomsPreview() {
+    mode = "game";
+    const names = ["달빛 아래 오목 한 판","주말 체스 클럽","느긋하게 두는 바둑","초보 장기 연습방","오셀로 한 판 어때요?","친구들과 홀덤"];
+    const games = ["gomoku","chess","go","janggi","othello","poker"] as const;
+    update({ guest:false,room:null,rooms:games.map((gameType,i) => ({
+      ...room,gameType,roomCode:"TEST0"+i,name:names[i],status:i===1||i===4?"playing":"watting",
+      maxPlayer:16,players:i===1||i===4?["a","b"]:["a"],spectatorIds:i===1?["c","d"]:[],
+      hasPassword:i===3,gomoku:null,chat:[]
+    })) });
+  },
   guestLobby() { mode = 'game'; setTestSession({ authenticated: false, userId: null, nickname: null }); update({ guest: true, room: null, rooms: [{ ...room, status: 'watting', maxPlayer: 16, gomoku: null }], status: 'connected' }); },
   nicknameSetup() { setTestSession({ authenticated: true, userId: 'a', nickname: null }); openModal(<NicknameSetup />); },
   showAdmin(authorized = true) { mode = 'admin'; adminKey++; allowed = authorized; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자', isAdmin: authorized }); update({ guest: false, room: null, status: 'connected' }); },

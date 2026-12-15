@@ -45,7 +45,8 @@ export function PerabelLobby() {
   const visibleRooms = lobbyRooms.filter(
     ({ room, full }) =>
       (!availableOnly || !full) &&
-      room.name.normalize("NFKC").toLocaleLowerCase("ko-KR").includes(query),
+      (room.name.normalize("NFKC").toLocaleLowerCase("ko-KR").includes(query) ||
+        room.roomCode.toLowerCase().includes(query)),
   );
   function openCreate() {
     if (guest) router.push('/login?next=%2F');
@@ -132,11 +133,11 @@ export function PerabelLobby() {
           <div className="pb-lobby-toolbar">
             <div className="pb-lobby-search" role="search">
               <Search size={18} aria-hidden="true" />
-              <label className="sr-only" htmlFor="pb-room-search">방 이름 검색</label>
+              <label className="sr-only" htmlFor="pb-room-search">방 이름 또는 코드 검색</label>
               <input
                 id="pb-room-search"
                 type="search"
-                placeholder="방 이름으로 검색"
+                placeholder="방 이름 · 코드"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 autoComplete="off"
@@ -213,7 +214,13 @@ export function PerabelLobby() {
                   <div className="pb-lobby-message pb-lobby-empty">
                     <span>{query || filter !== "all" || availableOnly ? <Search size={28} aria-hidden="true" /> : <DoorOpen size={28} aria-hidden="true" />}</span>
                     <h3>{query || filter !== "all" || availableOnly ? "조건에 맞는 방이 없어요" : "아직 열린 방이 없어요"}</h3>
-                    <p>{query || filter !== "all" || availableOnly ? "검색어나 필터를 바꿔 다시 확인해 보세요." : "방이 만들어지면 이곳에 표시됩니다."}</p>
+                    {(query || filter !== "all" || availableOnly) && (
+                      <button className="text-button" onClick={() => {
+                        setSearch("");
+                        setFilter("all");
+                        setAvailableOnly(false);
+                      }}>검색 조건 초기화</button>
+                    )}
                   </div>
                 ) : (
                     <LobbyRoomList

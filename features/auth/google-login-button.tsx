@@ -32,7 +32,8 @@ export function GoogleLoginButton({
   return (
     <a
       className={`${styles.button} ${googleSans.className}`}
-      href={unavailable ? undefined : `/api/auth/google?next=${encodeURIComponent(safeDestination(next))}`}
+      /* Keep the destination until the browser runs the native click action. */
+      href={disabled ? undefined : `/api/auth/google?next=${encodeURIComponent(safeDestination(next))}`}
       role="link"
       tabIndex={unavailable ? -1 : 0}
       aria-disabled={unavailable}

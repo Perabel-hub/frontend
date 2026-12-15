@@ -28,7 +28,7 @@ await new Promise((resolve, reject) => {
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/features/auth/use-auth-session": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
-      "next/image": local("image.tsx"), "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
+      "next/font/google": local("environment.ts"), "next/image": local("image.tsx"), "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
     } },
     module: { rules: [
       { test: /\.tsx?$/, exclude: /node_modules/, use: local("source-loader.cjs") },
@@ -49,7 +49,7 @@ chrome.on("error", error => { browserError = error.message; });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 try {
   let sequence = 0, sessionId, buffer = "";
-  const pending = new Map(), exceptions = [];
+  const pending = new Map(), exceptions = [], navigations = [];
   chrome.stdio[4].on("data", chunk => {
     buffer += chunk.toString();
     let delimiter;
@@ -63,6 +63,7 @@ try {
         clearTimeout(request.timer);
         if (message.error) request.reject(new Error(message.error.message)); else request.resolve(message.result);
       }
+      if (message.method === "Page.frameRequestedNavigation") navigations.push(message.params.url);
       if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails);
     }
   });
@@ -324,6 +325,30 @@ try {
   await waitFor("!!document.querySelector('.admin-denied')");
   assert.equal(await evaluate("!!document.querySelector('.admin-metrics')"), false);
   console.log('PASS guest browsing/login links, aligned navigation, mandatory nickname setup and admin dashboard/403 states');
+  await evaluate("sessionStorage.removeItem('perabel:chat-button-position:v2')");
+  for (const mode of ["roomsPreview","lounge"]) {
+    await evaluate("fixture."+mode+"()");
+    await waitFor(mode==="lounge" ? "!!document.querySelector('.lounge-start')" : "document.querySelectorAll('.pb-lobby-row').length===6");
+    for (const [width,height] of [[1440,960],[390,844],[320,660]]) {
+      await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<800});
+      await sleep(240);
+      await screenshot(mode+"-"+width);
+      if (mode === "roomsPreview" && width === 1440) {
+        await evaluate("(() => {const input=document.querySelector('#pb-room-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'test03');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
+        await waitFor("document.querySelectorAll('.pb-lobby-row').length===1 && !!document.querySelector('.pb-lobby-game-icon[data-game=janggi]')");
+        await click('.pb-lobby-search button');
+        await waitFor("document.querySelectorAll('.pb-lobby-row').length===6");
+      }
+      assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth+1"),mode+" overflow "+width);
+    }
+  }
+  await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
+  await evaluate("fixture.google()");
+  await waitFor("!!document.querySelector('a[aria-busy]')");
+  await command("Emulation.setTouchEmulationEnabled", {enabled:false});
+  await click("a[aria-busy]");
+  await sleep(200);
+  assert.ok(navigations.some(url => url.endsWith("/api/auth/google?next=%2Frooms%2FTEST01")), "Google login must start navigation");
   assert.deepEqual(exceptions, [], "browser runtime errors");
   console.log("PASS pause/resume and final play time; no browser runtime errors");
   console.log(`Screenshots: ${work}`);

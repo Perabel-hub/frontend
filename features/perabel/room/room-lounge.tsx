@@ -45,7 +45,7 @@ export function RoomLounge({
   const capacity = Math.min(gameDetails(room.gameType).playerLimit, room.maxPlayer);
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
-      <div className="room-lounge">
+      <div className="room-lounge" data-duel={capacity === 2}>
         <PerabelHeader
           roomCode={room.roomCode}
           onCopy={onCopy}
@@ -66,9 +66,10 @@ export function RoomLounge({
         >
           <section className="lounge-heading">
             <span className="lounge-heading-icon">
-              <Gamepad2 size={36} />
+              <GameChoiceIcon type={room.gameType ?? "poker"} size={32} />
             </span>
             <div>
+              <div className="lounge-kicker">{gameDetails(room.gameType).label} · 대기실</div>
               <div className="lounge-title">
                 <h1>{room.name}</h1>
                 {room.hasPassword && (
@@ -99,7 +100,9 @@ export function RoomLounge({
               </div>
             </div>
             <span className="lounge-selected">
-              <GameChoiceIcon type={room.gameType ?? "poker"} size={17}/> {gameDetails(room.gameType).label}
+              {room.status === "playing" ? "결과 확인 중" :
+                Object.keys(room.disconnected ?? {}).length ? "재접속 대기" :
+                room.players.length < 2 ? "상대 대기 중" : "시작 대기 중"}
             </span>
           </section>
           {room.status === "playing" && (
