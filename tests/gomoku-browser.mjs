@@ -248,7 +248,9 @@ try {
   for (const type of ['chess', 'janggi', 'go', 'othello']) {
     for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
       await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
+      await command("Emulation.setTouchEmulationEnabled", { enabled: width < 800, maxTouchPoints: 1 });
       await evaluate(`fixture.setBoard('${type}')`);
+      if (type !== "go") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       if (type === "go") await waitFor(`!!document.querySelector(".go .stone-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
@@ -263,6 +265,16 @@ try {
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
+      if (type !== "go" && width === 1440) {
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+        await evaluate("fixture.playBoardMove()");
+        await waitFor("!!document.querySelector('.board-cell[data-last=true] .board-piece')");
+        await sleep(550);
+        assert.equal(await evaluate("document.querySelector('.piece-scene').getContext('webgl2').getError()"), 0);
+        if (type === "othello") assert.equal(await evaluate("document.querySelectorAll('.othello .board-piece.black').length"), 4);
+        await screenshot(type + "-move");
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+      }
       await evaluate("fixture.finishBoard('a')");
       await waitFor("!!document.querySelector('.game-result[open]')");
       assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '승리!');

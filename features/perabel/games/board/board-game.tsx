@@ -1,4 +1,5 @@
 'use client';
+import { PieceScene } from "@/features/perabel/games/board/piece-scene";
 import { StoneScene } from "@/features/perabel/games/stones/stone-scene";
 import { useState } from 'react';
 import { Check, SkipForward } from 'lucide-react';
@@ -103,6 +104,7 @@ export function BoardGame({ room, game: g }: {
         </svg>}
         {g.type === 'janggi' && <svg className="board-palaces" viewBox="0 0 9 10" preserveAspectRatio="none" aria-hidden="true"><path d="M3.5 .5L5.5 2.5M5.5 .5L3.5 2.5M3.5 7.5L5.5 9.5M5.5 7.5L3.5 9.5"/></svg>}
         {g.type === "go" && <StoneScene key={g.id} size={g.width} board={g.board} moves={g.moves.length} last={g.moves.at(-1)?.to} dead={g.deadStones} />}
+        {g.type !== "go" && <PieceScene key={g.id} game={g} flipped={flipped} />}
         {cells.map(i => {
             const p = g.board[i], x = i % g.width, y = Math.floor(i / g.width), last = g.moves.at(-1)?.to === i, dead = g.deadStones?.includes(i);
             // Use the solid silhouette for both sides so ivory pieces have a visible body.

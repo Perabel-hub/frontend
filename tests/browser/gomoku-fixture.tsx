@@ -134,6 +134,19 @@ const fixture = {
     const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
     update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: type, gomoku: undefined, boardGame: g } });
   },
+  playBoardMove() {
+    const game = snapshot.room!.boardGame!;
+    const board = [...game.board];
+    const move = game.type === 'chess' ? { from: 52, to: 36 }
+      : game.type === 'janggi' ? { from: 54, to: 45 } : { to: 19 };
+    if (move.from !== undefined) {
+      board[move.to] = board[move.from];
+      board[move.from] = '';
+    } else {
+      board[19] = board[27] = 'b';
+    }
+    update({ room: { ...snapshot.room!, boardGame: { ...game, board, moves: [move] } } });
+  },
   finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
   setPoker() { update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: 'poker', gomoku: undefined, boardGame: undefined, poker: { id: 'poker-final', round: 10, phase: 'finished', players: ['a','b'], gold: { a: 1700, b: 300 }, hands: { a: [0,1], b: [2,3] }, community: [4,5,6,7,8], folded: [], contributed: { a: 100, b: 100 }, bets: { a: 0, b: 0 }, turnId: '', street: 3, currentBet: 0, raises: 0, endsAt: 0, result: '최종 골드 정산', winners: ['a'] } } }); },
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },

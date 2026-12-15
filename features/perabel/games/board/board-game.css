@@ -65,3 +65,34 @@
 @keyframes board-turn-glow { 50% { box-shadow: 0 0 0 3px #527e621f, 0 0 26px #527e6233; } }
 @media (max-width: 800px) { .board-table { padding: 21px 9px 10px 24px; border-radius: 11px; } .board-coordinate-files { top: 3px; left: 24px; right: 9px; font-size: 9px; } .board-coordinate-ranks { top: 21px; bottom: 38px; left: 2px; } .chess .board-piece { font-size: clamp(24px, 8vw, 62px); } .board-table .janggi .board-piece { font-size: clamp(16px, 4.8vw, 32px); } .board-table .janggi .board-piece[data-kind=p] { font-size: clamp(13px, 4vw, 26px); } .board-table .janggi .board-piece[data-kind=k] { font-size: clamp(19px, 5.3vw, 36px); } }
 @media (prefers-reduced-motion: reduce) { .board-table::after { transition: none; animation: none !important; } }
+
+/* Let the native buttons handle focus, clicks and legal destinations under the mesh. */
+.board-surface .piece-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  visibility: hidden;
+}
+.board-surface .piece-scene[data-ready] { visibility: visible; }
+.chess .piece-scene[data-ready] ~ .board-cell .board-piece,
+.othello .piece-scene[data-ready] ~ .board-cell .board-piece { visibility: hidden; }
+.board-table .janggi .piece-scene[data-ready] { z-index: auto; }
+.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece {
+  top: auto;
+  margin-bottom: 11%;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-family: "Malgun Gothic", serif;
+  text-shadow: 0 1px 0 #fff6d6;
+}
+.board-table .janggi .piece-scene[data-ready] ~ .board-cell { container-type: inline-size; }
+.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece { font-size: 48cqw; }
+.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece[data-kind=k] { font-size: 55cqw; }
+.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece[data-kind=p] { font-size: 40cqw; }
+.board-table .piece-scene[data-ready] ~ .board-cell[data-legal=true]:has(.board-piece) {
+  box-shadow: inset 0 0 0 3px #b34e37;
+}
