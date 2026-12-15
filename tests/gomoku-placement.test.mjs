@@ -26,6 +26,7 @@ function harness(touch = true) {
   let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
   const dependencies = {
+    "@/features/perabel/games/stones/stone-scene": { StoneScene: stub },
     "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
       useState: (initial) => {

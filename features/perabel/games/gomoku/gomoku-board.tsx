@@ -1,3 +1,4 @@
+import { StoneScene } from "@/features/perabel/games/stones/stone-scene";
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
@@ -164,6 +165,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                   )),
                 )}
               </svg>
+              <StoneScene key={game.id} size={size} board={game.board} moves={game.moves.length} last={lastIndex} />
               {game.board.map((stone, index) => {
                 const x = index % size;
                 const y = Math.floor(index / size);

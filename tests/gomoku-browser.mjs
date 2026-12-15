@@ -28,7 +28,7 @@ await new Promise((resolve, reject) => {
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/features/auth/use-auth-session": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
-      "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
+      "next/image": local("image.tsx"), "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
     } },
     module: { rules: [
       { test: /\.tsx?$/, exclude: /node_modules/, use: local("source-loader.cjs") },
@@ -42,7 +42,7 @@ await new Promise((resolve, reject) => {
 }).catch(error => { throw new Error(error.message); });
 const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script src="fixture.js"></script>';
 writeFileSync(path.join(work, "index.html"), fixtureHtml);
-const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
+const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
 chrome.stderr.on("data", chunk => { browserError = (browserError + chunk.toString()).slice(-2000); });
 chrome.on("error", error => { browserError = error.message; });
@@ -102,6 +102,7 @@ try {
     await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
+    await waitFor(`!!document.querySelector(".gm-board .stone-scene[data-ready]")`);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
@@ -248,6 +249,7 @@ try {
     for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
       await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
       await evaluate(`fixture.setBoard('${type}')`);
+      if (type === "go") await waitFor(`!!document.querySelector(".go .stone-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
       if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
