@@ -34,7 +34,7 @@
 }
 @media (min-width: 901px) and (pointer: fine) {
   .gm-room-page .gm-board-frame:has(.gm-board[data-touch=false]),
-  .board-match[data-game=go] .board-table {
+  .board-match .board-table {
     transform: perspective(2400px) rotateX(19deg) scale(.965);
     box-shadow:
       inset 0 2px 2px #fffae8, inset 0 -3px 2px #99602355,

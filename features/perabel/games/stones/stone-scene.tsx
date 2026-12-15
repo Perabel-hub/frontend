@@ -11,7 +11,7 @@ type Props = {
 };
 
 // A short hard click and the slower resonance of the wooden board.
-function tap(audio: AudioContext, white: boolean) {
+export function tap(audio: AudioContext, white: boolean) {
   if (audio.state !== "running" || document.hidden) return;
   const now = audio.currentTime;
   for (const [hz, volume, decay] of [[580, .08, .11], [1480, .085, .048], [3250, .04, .019]]) {
