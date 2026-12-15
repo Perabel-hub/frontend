@@ -537,19 +537,6 @@
 }
 
 /* The top and the end grain share one camera and meet at the front edge. */
-@media (min-width: 901px) {
-body .pb-page.pb-room-page.pb-game-page.gm-room-page {
-  background:
-    radial-gradient(ellipse at 28% 14%, #ffedc42b, transparent 52%),
-    radial-gradient(ellipse at 48% 40%, #321a0e30, #1c100bd4 105%),
-    url('/textures/gomoku-walnut.webp') center / cover, #553727;
-}
-  .gm-room-page .gm-ad-slot {
-  color: #fff5dc;
-  border-color: #fff4d04a;
-  background: #20120533;
-  }
-}
 .gm-room-page .gm-slab {
   position: relative;
   border-radius: 7px;
@@ -587,42 +574,9 @@ body .pb-page.pb-room-page.pb-game-page.gm-room-page {
 .gm-camera, .gm-endgrain { display: none; }
 @media (min-width: 901px) and (pointer: fine) {
   .gm-room-page .gm-board-surface { container-type: inline-size; }
-  .gm-room-page .gm-camera {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    left: 50%;
-    top: -34px;
-    transform: translateX(-50%);
-    padding: 6px 14px;
-    border: 1px solid #fff8e94a;
-    border-radius: 24px;
-    background: #24170dc9;
-    color: #fff4e0;
-    font: 600 12px/18px Arial, sans-serif;
-    cursor: pointer;
-  }
-  .gm-board-surface[data-overhead=false] .gm-camera { top: 0; }
-  .gm-camera span {
-    width: 21px;
-    border-radius: 9px;
-    background: #ffffff40;
-    padding: 2px;
-  }
-  .gm-camera span::before {
-    content: '';
-    display: block;
-    width: 9px;
-    height: 9px;
-    background: #fff;
-    border-radius: 50%;
-  }
-  .gm-camera[aria-pressed=true] span { background: #548b68; }
-  .gm-camera[aria-pressed=true] span::before { margin-left: auto; }
   .gm-room-page .gm-board-surface[data-overhead=false] .gm-slab {
     transform-style: preserve-3d;
-    transform: perspective(2400px) translateY(-2%) rotateX(37deg) scale3d(.94,.94,.94);
+    transform: perspective(2400px) translateY(-2%) rotateX(15deg) scale3d(.94,.94,.94);
     box-shadow: none;
   }
   .gm-room-page .gm-board-surface[data-overhead=false] .gm-endgrain {
@@ -645,11 +599,11 @@ body .pb-page.pb-room-page.pb-game-page.gm-room-page {
     position: absolute;
     inset: 0;
     transform: translateZ(-6.9cqw);
-    box-shadow: 6px 8px 12px #1c0a03ab, 20px 28px 38px #240b0270;
+    box-shadow: 4px 8px 12px #361a0838, 14px 20px 30px #351d0926;
     background: #210e04;
   }
   .gm-room-page .gm-board-surface[data-overhead=false] .stone-scene[data-ready] ~ .gm-cell .gm-stone[data-stone] {
-    top: -15%;
+    top: -5%;
   }
 }
 

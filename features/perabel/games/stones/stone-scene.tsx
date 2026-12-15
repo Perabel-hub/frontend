@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import { createModelRenderer } from "@/features/perabel/games/gomoku/model-renderer";
-import { createRenderer } from "@/features/perabel/games/stones/renderer";
 import "@/features/perabel/games/stones/stone-scene.css";
 
 type Props = {
@@ -8,7 +7,6 @@ type Props = {
   board: (number | string)[];
   moves: number;
   last?: number;
-  tabletop?: boolean;
   overhead?: boolean;
   dead?: number[];
 };
@@ -29,7 +27,7 @@ export function tap(audio: AudioContext, white: boolean) {
   }
 }
 
-export function StoneScene({ size, board, moves, last = -1, dead, tabletop, overhead }: Props) {
+export function StoneScene({ size, board, moves, last = -1, dead, overhead }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const refreshCamera = useRef<() => void>(null);
   const render = useRef<(position: string, moves: number, last: number) => void>(null);
@@ -37,8 +35,7 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
 
   useLayoutEffect(() => {
     const element = canvas.current!;
-    const init = tabletop ? createModelRenderer : createRenderer;
-    let renderer = init(element, size);
+    let renderer = createModelRenderer(element, size);
     let audio: AudioContext | undefined;
     let previous: number | undefined;
     let frame = 0;
@@ -50,10 +47,11 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
     }
     const desktop = matchMedia("(min-width: 901px) and (pointer: fine)");
     function resize() {
-      const side = Math.min(2048, Math.round(element.clientWidth * Math.min(2, Math.max(tabletop ? 1.5 : 1, devicePixelRatio))));
+      const side = Math.min(2048, Math.round(element.clientWidth * Math.min(2, Math.max(1.5, devicePixelRatio))));
       if (!side || !renderer) return;
       element.width = element.height = side;
-      renderer.camera(tabletop ? (!element.hasAttribute("data-overhead") && desktop.matches ? 37 : 0) : 19, tabletop ? element.clientWidth : 0);
+      const tilted = desktop.matches && !element.hasAttribute("data-overhead");
+      renderer.camera(tilted ? 15 : 0, element.clientWidth);
       renderer.draw(0);
       element.dataset.ready = "true";
     }
@@ -63,7 +61,7 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
       renderer = undefined;
     }
     function restore() {
-      renderer = init(element, size);
+      renderer = createModelRenderer(element, size);
       renderer?.upload(instances);
       resize();
     }
@@ -113,13 +111,13 @@ export function StoneScene({ size, board, moves, last = -1, dead, tabletop, over
       renderer?.dispose();
       if (audio) void audio.close();
     };
-  }, [size, tabletop]);
+  }, [size]);
 
   useLayoutEffect(() => { refreshCamera.current?.(); }, [overhead]);
 
   useLayoutEffect(() => {
     render.current?.(position, moves, last);
-  }, [position, moves, last, size, tabletop]);
+  }, [position, moves, last, size]);
 
   return <canvas data-overhead={overhead || undefined} ref={canvas} className="stone-scene" aria-hidden="true" />;
 }

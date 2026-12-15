@@ -20,6 +20,7 @@ export function BoardGame({ room, game: g }: {
     game: BoardView;
 }) {
     const { client, viewerId, pending, status } = useGameClient();
+    const [overhead, setOverhead] = useState(false);
     const [selection, setSelection] = useState<{
         id: string;
         move: number;
@@ -90,9 +91,14 @@ export function BoardGame({ room, game: g }: {
       canResign={player && g.phase !== 'finished' && !pending && status === 'connected' && !paused}
       onResign={() => client.boardResign(g.id)}
       history={<div className="board-move-history"><ol>{[...g.moves].map((m, i) => <li key={i}>{i + 1}. {m.pass ? '패스' : `${m.from === undefined ? '' : `${coordinate(m.from)} → `}${coordinate(m.to!)}${m.promotion ? ` (${m.promotion.toUpperCase()})` : ''}`}</li>)}</ol>{!g.moves.length && <p>아직 둔 수가 없어요.</p>}</div>}>
-    <section className="board-match" data-game={g.type} data-turn={turnState}>
+    <section className="board-match" data-game={g.type} data-overhead={overhead} data-turn={turnState}>
     <div className="board-match-main">
       <div className="board-match-heading"><div><span className="board-eyebrow">PERABEL · {detail.label}</span><h1>{g.phase === 'finished' ? g.result : g.phase === 'scoring' ? '사석 확인 및 계가' : paused ? '재접속을 기다리는 중' : g.turnId === viewerId ? '내 차례입니다' : `${memberName(room, g.turnId)} 차례`}</h1></div><span>{g.moves.length}수 {g.check ? '· 체크 / 장군' : ''}</span></div>
+      {g.type === "go" && (
+        <button type="button" className="gm-camera" aria-pressed={!overhead} onClick={() => setOverhead(!overhead)}>
+          <span aria-hidden="true" /> 3D 시점
+        </button>
+      )}
       <div className="board-table">
       <div className="board-coordinate-files" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${g.width},1fr)` }}>{cells.slice(0, g.width).map(i => <span key={i}>{'ABCDEFGHJKLMNOPQRST'[i % g.width]}</span>)}</div>
       <div className="board-coordinate-ranks" aria-hidden="true" style={{ gridTemplateRows: `repeat(${g.height},1fr)` }}>{Array.from({ length: g.height }, (_, y) => <span key={y}>{flipped ? y + 1 : g.height - y}</span>)}</div>
@@ -103,7 +109,7 @@ export function BoardGame({ room, game: g }: {
           {g.type === 'go' && starPoints.flatMap(y => starPoints.map(x => <circle key={`${x}-${y}`} cx={x + .5} cy={y + .5} r=".075" />))}
         </svg>}
         {g.type === 'janggi' && <svg className="board-palaces" viewBox="0 0 9 10" preserveAspectRatio="none" aria-hidden="true"><path d="M3.5 .5L5.5 2.5M5.5 .5L3.5 2.5M3.5 7.5L5.5 9.5M5.5 7.5L3.5 9.5"/></svg>}
-        {g.type === "go" && <StoneScene key={g.id} size={g.width} board={g.board} moves={g.moves.length} last={g.moves.at(-1)?.to} dead={g.deadStones} />}
+        {g.type === "go" && <StoneScene overhead={overhead} key={g.id} size={g.width} board={g.board} moves={g.moves.length} last={g.moves.at(-1)?.to} dead={g.deadStones} />}
         {g.type !== "go" && <PieceScene key={g.id} game={g} flipped={flipped} />}
         {cells.map(i => {
             const p = g.board[i], x = i % g.width, y = Math.floor(i / g.width), last = g.moves.at(-1)?.to === i, dead = g.deadStones?.includes(i);

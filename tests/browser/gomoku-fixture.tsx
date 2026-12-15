@@ -157,8 +157,8 @@ const fixture = {
       for (const i of [27,29,31,33,35]) { board[i] = 'p'; board[89 - i] = 'P'; }
     } else if (type === 'othello') { board[27] = 'w'; board[28] = 'b'; board[35] = 'b'; board[36] = 'w'; }
     else { for (const [i, p] of [[180,'b'],[181,'w'],[162,'b'],[200,'w'],[163,'w']] as const) board[i] = p; }
-    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
-    update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: type, gomoku: undefined, boardGame: g } });
+    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
+    update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : room.name, gameType: type, gomoku: undefined, boardGame: g } });
   },
   playBoardMove() {
     const game = snapshot.room!.boardGame!;

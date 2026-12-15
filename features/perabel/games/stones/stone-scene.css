@@ -19,7 +19,7 @@
   content: none;
 }
 .go .stone-scene[data-ready] ~ .board-cell[data-last=true]::after {
-  transform: translateY(-7%);
+  transform: translateY(-5%);
 }
 .go .board-cell[data-legal=true] .board-legal-dot { opacity: 0; }
 .go .board-cell[data-legal=true]:is(:hover,:focus-visible) .board-legal-dot {
@@ -33,11 +33,65 @@
   background: ivory;
 }
 @media (min-width: 901px) and (pointer: fine) {
-  .board-match .board-table {
+  :is(.gm-room-page,.board-match) .gm-camera {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    left: 50%;
+    top: -40px;
+    z-index: 1;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border: 1px solid #fff8e94a;
+    border-radius: 24px;
+    background: #35473d;
+    color: #fff4e0;
+    font: 600 12px/18px Arial, sans-serif;
+    cursor: pointer;
+  }
+  .gm-camera span {
+    width: 21px;
+    border-radius: 9px;
+    background: #ffffff40;
+    padding: 2px;
+  }
+  .gm-camera span::before {
+    content: '';
+    display: block;
+    width: 9px;
+    height: 9px;
+    background: #fff;
+    border-radius: 50%;
+  }
+  .gm-camera[aria-pressed=true] span { background: #548b68; }
+  .gm-camera[aria-pressed=true] span::before { margin-left: auto; }
+  .board-match[data-game=chess] .board-table {
+    transform: perspective(1150px) rotateX(15deg) scale3d(.94,.94,.94);
+  }
+  .board-match[data-game=go][data-overhead=false] .board-table {
+    transform: perspective(2400px) rotateX(15deg) scale3d(.94,.94,.94);
+  }
+  .board-match:is([data-game=janggi],[data-game=othello]) .board-table {
     transform: perspective(2400px) rotateX(19deg) scale(.965);
+  }
+  .board-match .board-table {
     box-shadow:
       inset 0 2px 2px #fffae8, inset 0 -3px 2px #99602355,
       0 4px 0 #cfa66d, 0 11px 0 #936139, 0 13px 0 #704322,
       0 25px 26px #46250f36;
   }
 }
+
+@media (max-width: 900px), (pointer: coarse), (pointer: none) { .board-match .gm-camera { display: none; } }
+.go.board-surface .stone-scene {
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+}
+.go:has(.stone-scene[data-ready]) .board-lines { visibility: hidden; }
+@media (max-width: 900px), (pointer: coarse) {
+  .go .stone-scene[data-ready] ~ .board-cell[data-last=true]::after { transform: none; }
+}
+
+.board-match[data-game=go][data-overhead=true] .board-cell[data-last=true]::after { transform: none; }

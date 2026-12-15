@@ -90,6 +90,10 @@ try {
     await command("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
     await command("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
   };
+  const tilt = selector => evaluate(`(() => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector("${selector}")).transform);
+    return Math.round(Math.atan2(m.m23,m.m22)*180/Math.PI);
+  })()`);
   const screenshot = async name => {
     const { data } = await command("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(work, name + ".png"), Buffer.from(data, "base64"));
@@ -123,8 +127,10 @@ try {
       await sleep(400);
       await screenshot("gomoku-match-" + width);
       if (!mobile) {
+        assert.equal(await tilt(".gm-slab"), 15);
         await click(".gm-camera");
         await waitFor("document.querySelector('.gm-camera').getAttribute('aria-pressed') === 'false'");
+        assert.equal(await tilt(".gm-slab"), 0);
         await screenshot("gomoku-overhead");
         await click(".gm-camera");
       }
@@ -278,9 +284,28 @@ try {
       await evaluate('fixture.online()');
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='opponent'");
       assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true);
+      if (type === "go" || type === "chess") {
+        assert.equal(await tilt(".board-table"), width > 900 ? 15 : 0);
+        assert.ok(await evaluate("document.querySelector('.board-surface canvas').getContext('webgl2').getContextAttributes().depth"));
+      }
+      if (type === "go" && width > 900) {
+        await click(".board-match .gm-camera");
+        await waitFor("document.querySelector('.board-match').dataset.overhead === 'true'");
+        assert.equal(await tilt(".board-table"), 0);
+        await click(".board-match .gm-camera");
+        await waitFor("document.querySelector('.board-match').dataset.overhead === 'false'");
+        assert.equal(await tilt(".board-table"), 15);
+        assert.ok(await evaluate("document.querySelector('.board-coordinate-files').getBoundingClientRect().top > document.querySelector('.go').getBoundingClientRect().top + 300"));
+      }
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
+      if (type === "chess") {
+        await click('.chess .board-cell[aria-label^="E2 "]');
+        await waitFor("document.querySelectorAll('.chess .board-legal-dot').length === 2");
+        await click('.chess .board-cell[aria-label^="E4 "]');
+        await waitFor("!document.querySelector('.chess .board-cell[data-selected=true]')");
+      }
       if (type !== "go" && width === 1440) {
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
         await evaluate("fixture.playBoardMove()");

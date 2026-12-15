@@ -172,7 +172,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                     )),
                   )}
                 </svg>
-                <StoneScene tabletop overhead={overhead || confirmPlacement} key={game.id} size={size} board={game.board} moves={game.moves.length} last={lastIndex} />
+                <StoneScene overhead={overhead || confirmPlacement} key={game.id} size={size} board={game.board} moves={game.moves.length} last={lastIndex} />
                 {game.board.map((stone, index) => {
                   const x = index % size;
                   const y = Math.floor(index / size);

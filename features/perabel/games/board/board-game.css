@@ -96,3 +96,95 @@
 .board-table .piece-scene[data-ready] ~ .board-cell[data-legal=true]:has(.board-piece) {
   box-shadow: inset 0 0 0 3px #b34e37;
 }
+
+/* The GPU paints the board below the interactive squares. */
+.board-table .chess.board-surface:has(.piece-scene[data-ready]) {
+  overflow: visible;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.board-table .chess .piece-scene[data-ready] {
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  z-index: auto;
+}
+.board-table .chess .piece-scene[data-ready] ~ .board-cell {
+  background: transparent;
+}
+.board-match[data-game=chess] .board-table {
+  padding: 32px 24px 10px 34px;
+}
+.board-match[data-game=chess] .board-coordinate-files { inset: 2px 24px auto 34px; }
+.board-match[data-game=chess] .board-coordinate-ranks { inset: 32px auto 58px 1px; }
+.board-match[data-game=chess] .board-turn-caption { margin-top: 30px; }
+@media (max-width: 800px) {
+  .board-match[data-game=chess] .board-table { padding: 23px 11px 8px 24px; }
+  .board-match[data-game=chess] .board-coordinate-files { inset: 1px 11px auto 24px; }
+  .board-match[data-game=chess] .board-coordinate-ranks { inset: 23px auto 41px 0; width: 14px; }
+  .board-match[data-game=chess] .board-turn-caption { margin-top: 15px; }
+}
+
+/* Leave the whole stone board visible, including the mesh bevel and coordinates. */
+.board-match[data-game=go] .board-table:has(.stone-scene[data-ready]) {
+  padding: 2.5%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  margin-bottom: 44px;
+}
+.board-match[data-game=go] .board-table:has(.stone-scene[data-ready])::after { content: none; }
+.board-table .go:has(.stone-scene[data-ready]) {
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.board-match[data-game=go] .board-table:has(.stone-scene[data-ready]) .board-coordinate-files {
+  inset: auto 2.5% .75%;
+  color: #593316;
+  font: 9px/1 Arial,sans-serif;
+  z-index: 1;
+  pointer-events: none;
+}
+.board-match[data-game=go] .board-table:has(.stone-scene[data-ready]) .board-coordinate-ranks {
+  inset: 2.5% auto 2.5% .55%;
+  width: 2.3%;
+  color: #593316;
+  font: 9px/1 Arial,sans-serif;
+  z-index: 1;
+  pointer-events: none;
+}
+.board-match[data-game=go] .board-table:has(.stone-scene[data-ready]) .board-turn-caption {
+  position: absolute;
+  inset: 100% 0 auto;
+  margin-top: 18px;
+}
+.board-match[data-game=go] .stone-scene[data-ready] {
+  filter: drop-shadow(4px 10px 10px #361a0838);
+}
+.board-match[data-game=go] .board-match-main { overflow-x: clip; overflow-clip-margin: 16px; }
+@media (min-width: 901px) and (pointer: fine) {
+  .board-match[data-game=go] .gm-camera {
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin: 0 auto 10px;
+  }
+}
+@media (max-width: 800px) {
+  .board-match[data-game=go] .board-table:has(.stone-scene[data-ready]) :is(.board-coordinate-files,.board-coordinate-ranks) {
+    font-size: 7px;
+  }
+}
+
+.board-match[data-game=chess] .board-table:has(.piece-scene[data-ready]) {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.board-match[data-game=chess] .board-table:has(.piece-scene[data-ready])::after { content: none; }
+.board-match[data-game=chess] .piece-scene[data-ready] {
+  filter: drop-shadow(5px 14px 10px #30160655);
+}
