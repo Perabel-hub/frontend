@@ -7,6 +7,8 @@ type Props = {
   board: (number | string)[];
   moves: number;
   last?: number;
+  tabletop?: boolean;
+  overhead?: boolean;
   dead?: number[];
 };
 
@@ -26,8 +28,9 @@ export function tap(audio: AudioContext, white: boolean) {
   }
 }
 
-export function StoneScene({ size, board, moves, last = -1, dead }: Props) {
+export function StoneScene({ size, board, moves, last = -1, dead, tabletop, overhead }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const refreshCamera = useRef<() => void>(null);
   const render = useRef<(position: string, moves: number, last: number) => void>(null);
   const position = board.map((p, i) => !p || dead?.includes(i) ? "0" : p === 1 || p === "b" ? "1" : "2").join("");
 
@@ -43,10 +46,12 @@ export function StoneScene({ size, board, moves, last = -1, dead }: Props) {
       audio ??= new AudioContext();
       if (audio.state === "suspended") void audio.resume().catch(() => {});
     }
+    const desktop = matchMedia("(min-width: 901px) and (pointer: fine)");
     function resize() {
       const side = Math.min(2048, Math.round(element.clientWidth * Math.min(2, devicePixelRatio)));
       if (!side || !renderer) return;
       element.width = element.height = side;
+      renderer.camera(tabletop ? (!element.hasAttribute("data-overhead") && desktop.matches ? 29 : 0) : 19, tabletop ? element.clientWidth : 0);
       renderer.draw(0);
       element.dataset.ready = "true";
     }
@@ -60,8 +65,10 @@ export function StoneScene({ size, board, moves, last = -1, dead }: Props) {
       renderer?.upload(instances);
       resize();
     }
+    refreshCamera.current = resize;
     const observer = new ResizeObserver(resize);
     observer.observe(element);
+    desktop.addEventListener("change", resize);
     element.addEventListener("webglcontextlost", lost);
     element.addEventListener("webglcontextrestored", restore);
     window.addEventListener("pointerdown", unlock, { once: true });
@@ -94,6 +101,8 @@ export function StoneScene({ size, board, moves, last = -1, dead }: Props) {
       draw();
     };
     return () => {
+      refreshCamera.current = null;
+      desktop.removeEventListener("change", resize);
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("pointerdown", unlock);
@@ -102,11 +111,13 @@ export function StoneScene({ size, board, moves, last = -1, dead }: Props) {
       renderer?.dispose();
       if (audio) void audio.close();
     };
-  }, [size]);
+  }, [size, tabletop]);
+
+  useLayoutEffect(() => { refreshCamera.current?.(); }, [overhead]);
 
   useLayoutEffect(() => {
     render.current?.(position, moves, last);
-  }, [position, moves, last, size]);
+  }, [position, moves, last, size, tabletop]);
 
-  return <canvas ref={canvas} className="stone-scene" aria-hidden="true" />;
+  return <canvas data-overhead={overhead || undefined} ref={canvas} className="stone-scene" aria-hidden="true" />;
 }

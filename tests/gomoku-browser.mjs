@@ -116,6 +116,20 @@ try {
       await screenshot(`gomoku-overview-${width}`);
     }
     assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
+    if (width === 1440 || width === 390) {
+      await evaluate("fixture.showMatch()");
+      await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
+      await sleep(400);
+      await screenshot("gomoku-match-" + width);
+      if (!mobile) {
+        await click(".gm-camera");
+        await waitFor("document.querySelector('.gm-camera').getAttribute('aria-pressed') === 'false'");
+        await screenshot("gomoku-overhead");
+        await click(".gm-camera");
+      }
+      await command("Page.reload");
+      await waitFor("!!document.querySelector('.gm-board .stone-scene[data-ready]') && !document.querySelector('.gm-board .gm-stone')");
+    }
     const commits = await evaluate("fixture.counters().selectorCommits");
     await evaluate("fixture.send('상태 구독 테스트')");
     await waitFor("!!document.querySelector('[data-delivery=sending]')");

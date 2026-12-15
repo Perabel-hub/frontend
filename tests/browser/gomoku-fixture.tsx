@@ -178,6 +178,18 @@ const fixture = {
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },
   openCreate() { openModal(<CreateRoomForm onClose={() => {}} onCreated={() => {}} />); },
   closeModal() { modalRoot?.unmount(); modalElement?.remove(); modalRoot = null; modalElement = null; },
+  showMatch() {
+    const board = game.board.slice();
+    const moves = [[7,7],[8,7],[7,8],[7,6],[6,8],[8,6],[9,6],[8,8],
+      [8,9],[6,7],[6,6],[5,5],[5,8],[4,8],[7,9],[7,10],[9,7],[9,8],
+      [10,9],[6,9],[5,10],[5,7],[4,7],[6,5],[8,5],[10,5],[9,4],[10,6],
+      [10,7],[11,7],[11,8],[9,9]].map(([x,y], i) => {
+      const stone = i % 2 ? 2 : 1;
+      board[y * 15 + x] = stone;
+      return { x, y, stone: stone as 1 | 2 };
+    });
+    update({room: {...room, chat: [], gomoku: {...game, moves, board}}});
+  },
   setSize(size: number) { update({ room: { ...snapshot.room!, boardSize: size, gomoku: { ...snapshot.room!.gomoku!, size, board: Array(size * size).fill(0), moves: [] } } }); },
   send: (text: string) => client.sendChat(text),
   acknowledge() {

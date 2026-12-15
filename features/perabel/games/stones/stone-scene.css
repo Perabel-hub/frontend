@@ -33,7 +33,6 @@
   background: ivory;
 }
 @media (min-width: 901px) and (pointer: fine) {
-  .gm-room-page .gm-board-frame:has(.gm-board[data-touch=false]),
   .board-match .board-table {
     transform: perspective(2400px) rotateX(19deg) scale(.965);
     box-shadow:
