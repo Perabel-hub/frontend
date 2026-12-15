@@ -19,6 +19,7 @@ function harness(filename, component, props, extra = {}) {
       useEffect: stub, useMemo: factory => factory(), createContext: () => ({}), useSyncExternalStore: () => "",
     },
     "react/jsx-runtime": jsx,
+    "@/components/brand/brand": { Brand: "link" },
     "next/link": { default: "link" }, "next/navigation": { useRouter: () => ({ push: path => routes.push(path) }) },
     "lucide-react": new Proxy({}, { get: () => stub }),
     "@/features/perabel/shared/room-provider": { useGameClient: () => ({ ...connection, client }) },

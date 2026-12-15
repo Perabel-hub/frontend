@@ -1,4 +1,5 @@
 'use client';
+import { StoneScene } from "@/features/perabel/games/stones/stone-scene";
 import { useState } from 'react';
 import { Check, SkipForward } from 'lucide-react';
 import type { BoardView, GameRoom } from '@/features/perabel/shared/types';
@@ -94,13 +95,14 @@ export function BoardGame({ room, game: g }: {
       <div className="board-table">
       <div className="board-coordinate-files" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${g.width},1fr)` }}>{cells.slice(0, g.width).map(i => <span key={i}>{'ABCDEFGHJKLMNOPQRST'[i % g.width]}</span>)}</div>
       <div className="board-coordinate-ranks" aria-hidden="true" style={{ gridTemplateRows: `repeat(${g.height},1fr)` }}>{Array.from({ length: g.height }, (_, y) => <span key={y}>{flipped ? y + 1 : g.height - y}</span>)}</div>
-      <div className={`board-surface ${pieces ? 'piece-board' : 'stone-board'} ${g.type}`} style={{ gridTemplateColumns: `repeat(${g.width},minmax(0,1fr))`, aspectRatio: `${g.width}/${g.height}` }} role="group" aria-label={`${detail.label} 게임판`}>
+      <div data-white={g.type === "go" && ownSide === 1} className={`board-surface ${pieces ? 'piece-board' : 'stone-board'} ${g.type}`} style={{ gridTemplateColumns: `repeat(${g.width},minmax(0,1fr))`, aspectRatio: `${g.width}/${g.height}` }} role="group" aria-label={`${detail.label} 게임판`}>
         {(g.type === 'go' || g.type === 'janggi') && <svg className="board-lines" viewBox={`0 0 ${g.width} ${g.height}`} preserveAspectRatio="none" aria-hidden="true">
           {Array.from({ length: g.height }, (_, i) => <line key={`h${i}`} x1=".5" y1={i + .5} x2={g.width - .5} y2={i + .5} />)}
           {Array.from({ length: g.width }, (_, i) => <line key={`v${i}`} x1={i + .5} y1=".5" x2={i + .5} y2={g.height - .5} />)}
           {g.type === 'go' && starPoints.flatMap(y => starPoints.map(x => <circle key={`${x}-${y}`} cx={x + .5} cy={y + .5} r=".075" />))}
         </svg>}
         {g.type === 'janggi' && <svg className="board-palaces" viewBox="0 0 9 10" preserveAspectRatio="none" aria-hidden="true"><path d="M3.5 .5L5.5 2.5M5.5 .5L3.5 2.5M3.5 7.5L5.5 9.5M5.5 7.5L3.5 9.5"/></svg>}
+        {g.type === "go" && <StoneScene key={g.id} size={g.width} board={g.board} moves={g.moves.length} last={g.moves.at(-1)?.to} dead={g.deadStones} />}
         {cells.map(i => {
             const p = g.board[i], x = i % g.width, y = Math.floor(i / g.width), last = g.moves.at(-1)?.to === i, dead = g.deadStones?.includes(i);
             // Use the solid silhouette for both sides so ivory pieces have a visible body.
