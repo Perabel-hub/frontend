@@ -441,7 +441,39 @@ try {
   assert.equal(await evaluate("!!document.body.dataset.route"),false);
   await click(".pb-lobby-enter");
   await waitFor("!!document.body.dataset.route");
-  console.log("PASS lounge roles, seat actions, scrolling and drag prevention");
+  const center = selector => evaluate(`(() => {
+    const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  })()`);
+  for (const touch of [false, true]) {
+    await command("Emulation.setDeviceMetricsOverride", { width: touch ? 390 : 1440, height: 960, deviceScaleFactor: 1, mobile: touch });
+    await command("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: 1 });
+    await evaluate('fixture.lounge("a")');
+    await waitFor("!!document.querySelector('.lounge-actions')");
+    await sleep(220);
+    assert.ok(await evaluate("!document.querySelector('.lounge-selected')"));
+    const drag = async (from, to, capture) => {
+      const a = await center(from), b = await center(to);
+      const pointer = (i, point) => touch
+        ? command("Input.dispatchTouchEvent", { type: ["touchStart","touchMove","touchEnd"][i], touchPoints: i === 2 ? [] : [point] })
+        : command("Input.dispatchMouseEvent", { type: ["mousePressed","mouseMoved","mouseReleased"][i], ...point, button: "left", buttons: i === 2 ? 0 : 1, clickCount: 1 });
+      await pointer(0, a);
+      await pointer(1, b);
+      await waitFor("!!document.querySelector('[data-drop-target]')");
+      assert.equal(await evaluate("getSelection().toString()"), "");
+      if (capture) await screenshot("drag-" + (touch ? "mobile" : "pc"));
+      await pointer(2, b);
+      await waitFor("!document.querySelector('.room-drag-preview')");
+    };
+    await drag('[data-player-id=b] .lounge-avatar', '.role-zone-spectators', true);
+    await waitFor("!!document.querySelector('.arena-spectators [data-player-id=b]')");
+    await drag('[data-player-id=b] .lounge-avatar', '.arena-empty-seat');
+    await waitFor("!!document.querySelector('[data-player-id=b][data-seat=\"2\"]')");
+    await drag('[data-player-id=a] .lounge-avatar', '[data-player-id=b]');
+    await waitFor("!!document.querySelector('[data-player-id=a][data-seat=\"2\"]')");
+    await screenshot("restored-" + (touch ? "mobile" : "pc"));
+  }
+  console.log("PASS lounge roles, seat actions, scroll, link guard, mouse and touch drag");
   await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
   await evaluate("fixture.google()");
   await waitFor("!!document.querySelector('a[aria-busy]')");

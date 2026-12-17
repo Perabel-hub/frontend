@@ -730,4 +730,9 @@ body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon[data-game=poker
   body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-enter svg { display: none; }
 }
 
-.pb-lobby-list { user-select: none; -webkit-user-select: none; }
+.pb-lobby-shell {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pb-lobby-shell :is(input, textarea) { user-select: text; -webkit-user-select: text; }

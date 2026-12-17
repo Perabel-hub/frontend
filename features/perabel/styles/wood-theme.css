@@ -92,7 +92,7 @@ body.perabel-wood .game-spectator-identity strong { color: var(--text); }
 body.perabel-wood .game-spectators-list small { color: var(--action); }
 body.perabel-wood .lounge-counts > span { color: var(--text-secondary); background: var(--surface-subtle); border-color: var(--line); }
 body.perabel-wood :is(.lounge-heading-icon,.lounge-game-icon) { color: var(--action); background: var(--action-soft); border-color: var(--line); }
-body.perabel-wood :is(.lounge-people h2,.lounge-selected,.lounge-seat-label,.lounge-edit,.lounge-game-list small,.room-lounge .arena-roster-bar,.room-lounge .arena-spectators-title,.arena-settings dt,.arena-host,.room-option-check,.lounge-dialog label) { color: var(--text-secondary); }
+body.perabel-wood :is(.lounge-people h2,.lounge-seat-label,.lounge-edit,.lounge-game-list small,.room-lounge .arena-roster-bar,.room-lounge .arena-spectators-title,.arena-settings dt,.arena-host,.room-option-check,.lounge-dialog label) { color: var(--text-secondary); }
 body.perabel-wood .room-lounge :is(.arena-member,.arena-empty-seat,.lounge-game-list > button) { background: var(--surface-subtle); border-color: var(--line); box-shadow: none; color: var(--text); }
 body.perabel-wood .room-lounge .arena-member[draggable=true]:hover { border-color: #9daf91; }
 body.perabel-wood .lounge-game-list > button[aria-pressed=true] { background: var(--action-soft); border-color: #bccdb4; }
@@ -110,7 +110,7 @@ body.perabel-wood .pb-game-select label { background: var(--surface-subtle); bor
 body.perabel-wood .pb-game-select label[data-selected=true] { background: var(--action-soft); border-color: #bccdb4; }
 body.perabel-wood :is(.turn-time-heading output,.turn-time-ticks [data-selected=true]) { color: var(--action); }
 body.perabel-wood .turn-time-ticks { color: var(--text-muted); }
-body.perabel-wood .room-lounge :is(.lounge-select,.lounge-selected,.member-role-switch) { background: var(--surface-subtle); border: 1px solid var(--line); color: var(--text-secondary); }
+body.perabel-wood .room-lounge :is(.lounge-select,.member-role-switch) { background: var(--surface-subtle); border: 1px solid var(--line); color: var(--text-secondary); }
 body.perabel-wood .room-lounge .arena-host { background: var(--action-soft); color: var(--action); border: 1px solid #dce5d6; }
 body.perabel-wood .room-lounge .lounge-seat-label i[data-stone=black] { background: #252622; border-color: #777b6c; }
 body.perabel-wood .room-drawer-surface { background: var(--surface); border-color: var(--line); box-shadow: -12px 0 60px #293d3520; }

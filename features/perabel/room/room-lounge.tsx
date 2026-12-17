@@ -99,11 +99,6 @@ export function RoomLounge({
                 </span>
               </div>
             </div>
-            <span className="lounge-selected">
-              {room.status === "playing" ? "결과 확인 중" :
-                Object.keys(room.disconnected ?? {}).length ? "재접속 대기" :
-                room.players.length < 2 ? "상대 대기 중" : "시작 대기 중"}
-            </span>
             <button
               className="lounge-leave"
               disabled={pending || status !== "connected"}

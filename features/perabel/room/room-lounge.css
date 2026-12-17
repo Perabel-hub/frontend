@@ -202,19 +202,6 @@
   font-size: 17px;
   margin-left: 4px;
 }
-.lounge-selected {
-  margin-left: auto;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #2563eb;
-  background: #eff5ff;
-  border-radius: 30px;
-  padding: 9px 16px;
-  font-weight: 700;
-  white-space: nowrap;
-}
 .lounge-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(285px, 0.43fr);
@@ -361,7 +348,51 @@
 }
 .room-lounge .arena-spectators .arena-member-name strong::before { display: none; }
 .room-lounge .arena-spectators .arena-host { padding: 1px 4px; }
-.room-lounge .arena-members { user-select: none; }
+.room-lounge .lounge-heading,
+.room-lounge .arena-roster {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.room-lounge .arena-roster :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.room-lounge .arena-member[data-draggable="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+/* Keep long lists scrollable on touch screens. The avatar remains a drag handle. */
+.room-lounge .arena-spectators:has(li:nth-child(6)) .arena-member[data-draggable="true"] {
+  touch-action: pan-y;
+}
+.room-lounge .arena-member[data-draggable="true"] .lounge-avatar { touch-action: none; }
+.room-lounge .arena-member[data-draggable="true"]:active { cursor: grabbing; }
+.room-lounge .role-zone-spectators { min-height: 60px; }
+.room-lounge .arena-role-board [data-drop-target="true"] {
+  outline: 2px dashed var(--action, #315c49);
+  outline-offset: 2px;
+}
+.room-drag-preview {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 220px;
+  padding: 8px 14px 8px 8px;
+  background: #fffefa;
+  border: 1px solid #9daf99;
+  border-radius: 24px;
+  box-shadow: 0 6px 24px #18392433;
+  color: #293d35;
+  font-size: 14px;
+  font-weight: 700;
+  user-select: none;
+}
+.room-drag-preview .lounge-avatar { width: 32px; height: 32px; flex: none; }
+.room-drag-preview strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .member-settings {
   display: grid;
   place-items: center;
@@ -809,9 +840,6 @@
   .lounge-counts strong {
     font-size: 13px;
   }
-  .lounge-selected {
-    display: none;
-  }
   .lounge-layout {
     grid-template-columns: 1fr;
   }
@@ -902,7 +930,6 @@
 .room-lounge .arena-member-name strong {
   color: #243045;
 }
-.room-lounge .lounge-selected,
 .room-lounge .lounge-edit {
   color: #627086;
 }
@@ -968,8 +995,6 @@
 .arena-room .room-lounge .lounge-counts > span { color:#daeadf; border:none; padding:0; font-size:12px; gap:6px; background:none; }
 .arena-room .room-lounge .lounge-counts strong { font-size:13px; margin:0; }
 .lounge-counts svg { width:15px; }
-.arena-room .room-lounge .lounge-heading .lounge-selected { color:#fff6d9; background:#10271f59; border:1px solid #fee3a544; font-size:13px; }
-.lounge-selected::before { content:""; width:7px; height:7px; background:#aed098; box-shadow:0 0 0 3px #badb9820; border-radius:50%; }
 .arena-room .room-lounge .arena-zone-heading { color:#686958; font-size:13px; }
 .arena-room .room-lounge .arena-spectators-empty { border:1px dashed #d7d3c5; border-radius:12px; background:#faf9f4; color:#767769; }
 .arena-room .room-lounge[data-duel=true] .role-zone-players .arena-members { position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
@@ -988,7 +1013,7 @@
 @media(max-width:900px) {
   .arena-room .room-lounge .lounge-content { padding:14px 12px; }
   .arena-room .room-lounge .lounge-heading { padding: 17px 16px 17px 72px; margin-bottom:14px; border-radius:16px; }
-  .arena-room .room-lounge .lounge-heading :is(.lounge-heading-icon,.lounge-selected) { display:none; }
+  .arena-room .room-lounge .lounge-heading .lounge-heading-icon { display:none; }
   .arena-room .room-lounge .lounge-heading .lounge-title h1 { font-size:clamp(17px,5vw,21px); }
   .arena-room .room-lounge .lounge-title { gap:4px; }
   .arena-room .room-lounge .lounge-counts { gap:10px; }

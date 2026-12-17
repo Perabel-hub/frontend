@@ -68,13 +68,22 @@ const client = {
   getSnapshot: () => snapshot,
   getServerSnapshot: () => snapshot,
   subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
+  async changeSeat(seat: number, id: string) {
+    const current = snapshot.room!;
+    const seats = [...(current.gomokuSeats ?? current.players)];
+    const from = seats.indexOf(id);
+    [seats[from], seats[seat - 1]] = [seats[seat - 1], seats[from]];
+    update({ room: { ...current, players: seats.filter((x): x is string => !!x), gomokuSeats: seats as [string | null, string | null] } });
+  },
   async changeRole(role: string, id: string, seat?: number) {
     const current = snapshot.room!;
     const players = current.players.filter(player => player !== id);
     const spectatorIds = current.spectatorIds!.filter(player => player !== id);
     if (role === "player") players.splice((seat ?? 2) - 1, 0, id);
     else spectatorIds.push(id);
-    update({ room: { ...current, players, spectatorIds } });
+    const seats = (current.gomokuSeats ?? current.players).map(x => x === id ? null : x) as [string | null, string | null];
+    if (role === "player") seats[seat ? seat - 1 : seats.indexOf(null)] = id;
+    update({ room: { ...current, players, spectatorIds, gomokuSeats: seats } });
   },
   async transferHost(id: string) { update({ room: { ...snapshot.room!, hostId: id } }); },
   sendChat(text: string) {

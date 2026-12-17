@@ -1,6 +1,7 @@
 "use client";
 import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
-import { type ReactNode, useEffect, useContext, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type PointerEvent, useRef, useEffect, useContext, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Crown, Eye, LoaderCircle, Settings2, UsersRound } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import {
@@ -17,13 +18,15 @@ function MemberCard({
   id,
   room,
   onRoleChange,
+  onSeatChange,
   moving,
   blocked,
   number,
 }: {
   id: string;
   room: GameRoom;
-  onRoleChange: (id: string, role: Role) => void;
+  onRoleChange: (id: string, role: Role, seat?: 1 | 2) => void;
+  onSeatChange: (id: string, seat: 1 | 2) => void;
   moving: boolean;
   blocked: boolean;
   number: number;
@@ -37,10 +40,75 @@ function MemberCard({
   const name = memberName(room, id, viewerId, profile.name);
   const manage = host && id !== viewerId;
   const canMove = !spectator || room.players.length < Math.min(room.gameType === "poker" || !room.gameType ? 7 : 2, room.maxPlayer);
+  const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
+  const [preview, setPreview] = useState<{ x: number; y: number; target: HTMLElement | null } | null>(null);
+  const draggable = (host || id === viewerId) && !disabled && !menu && room.status === "watting";
+  const target = preview?.target;
+  useEffect(() => {
+    if (!target) return;
+    target.setAttribute("data-drop-target", "true");
+    return () => { target.removeAttribute("data-drop-target"); };
+  }, [target]);
+
+  function destination(event: PointerEvent<HTMLLIElement>) {
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const zone = hit?.closest(".arena-role-section")?.querySelector<HTMLElement>(".role-zone");
+    if (!zone || !event.currentTarget.closest(".arena-roster")?.contains(zone)) return null;
+    if (zone.classList.contains("role-zone-spectators")) return spectator ? null : zone;
+    if (room.gameType !== "gomoku") return spectator && canMove ? zone : null;
+    const seat = hit?.closest<HTMLElement>("[data-seat]");
+    if (!seat) return spectator && canMove ? zone.querySelector<HTMLElement>(".arena-empty-seat") : null;
+    if (seat.dataset.playerId === id) return null;
+    if (spectator) return canMove && !seat.dataset.playerId ? seat : null;
+    if (Object.keys(room.disconnected ?? {}).length || (!host && seat.dataset.playerId)) return null;
+    return seat;
+  }
+
+  function cancelDrag() {
+    drag.current = null;
+    setPreview(null);
+  }
+
   const showMenu = room.status === "watting" && (manage || (id === viewerId && !spectator));
   return (
     <li className="arena-member" data-player-id={id} aria-busy={moving}
-      data-moving={moving} data-offline={!!room.disconnected?.[id]}>
+      data-moving={moving} data-offline={!!room.disconnected?.[id]}
+      data-draggable={draggable}
+      data-seat={room.gameType === "gomoku" && !spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
+      onPointerDown={(event) => {
+        if (!draggable || !event.isPrimary || event.button !== 0 ||
+            (event.target as Element).closest("button, dialog, input, a")) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+      }}
+      onPointerMove={(event) => {
+        const start = drag.current;
+        if (!start || start.pointer !== event.pointerId) return;
+        if (!draggable) return cancelDrag();
+        if (!preview && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 6) return;
+        setPreview({ x: event.clientX, y: event.clientY, target: destination(event) });
+      }}
+      onPointerCancel={cancelDrag}
+      onLostPointerCapture={cancelDrag}
+      onPointerUp={(event) => {
+        if (drag.current?.pointer !== event.pointerId) return;
+        const drop = draggable && preview ? destination(event) : null;
+        cancelDrag();
+        if (!drop) return;
+        const seat = Number(drop.dataset.seat);
+        if (seat === 1 || seat === 2) {
+          if (spectator) onRoleChange(id, "player", seat);
+          else onSeatChange(id, seat);
+        } else onRoleChange(id, spectator ? "player" : "spectator");
+      }}
+    >
+      {preview && createPortal(
+        <div className="room-drag-preview" aria-hidden="true"
+          style={{ left: preview.x, top: preview.y, transform: "translate(-50%, -115%)" }}>
+          <RoomAvatar id={id} number={number} />
+          <strong>{name}</strong>
+        </div>, document.body
+      )}
       {room.gameType === "gomoku" && !spectator && (
         <span className="lounge-seat-label">
           <i
@@ -150,6 +218,10 @@ export function RoomRoster({ room, children }: { room: GameRoom; children?: Reac
       moving={optimisticMove?.playerId === id}
       blocked={blocked}
       onRoleChange={changeRole}
+      onSeatChange={(player, seat) => {
+        if (!host && (player !== viewerId || room.players.length === 2)) return;
+        moves.move(room, player, "player", () => client.changeSeat(seat, player), seat);
+      }}
     />
   );
   const vacancy = (seat?: 1 | 2) =>
