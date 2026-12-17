@@ -1,5 +1,6 @@
 "use client";
 import {
+  type ReactNode,
   useEffect,
   useContext,
   useId,
@@ -210,7 +211,7 @@ function MemberCard({
     </motion.li>
   );
 }
-export function RoomRoster({ room }: { room: GameRoom }) {
+export function RoomRoster({ room, children }: { room: GameRoom; children?: ReactNode }) {
   const { viewerId, client, pending, status } = useGameClient();
   const playerZone = useRef<HTMLDivElement>(null),
     spectatorZone = useRef<HTMLDivElement>(null);
@@ -326,33 +327,6 @@ export function RoomRoster({ room }: { room: GameRoom }) {
             <UsersRound size={17} />
             참가자
           </span>
-          {room.gameType === "gomoku" &&
-            room.status === "watting" &&
-            (host ||
-              (room.players.length === 1 &&
-                room.players.includes(viewerId))) && (
-              <Button
-                variant="outline"
-                className="arena-role lounge-swap"
-                disabled={
-                  blocked ||
-                  status !== "connected" ||
-                  room.players.length === 0 ||
-                  !!Object.keys(room.disconnected ?? {}).length
-                }
-                onClick={() => {
-                  const id = room.players.includes(viewerId)
-                    ? viewerId
-                    : room.players[0];
-                  changeSeat(id, gomokuSeats(room).indexOf(id) === 0 ? 2 : 1);
-                }}
-              >
-                <ArrowRightLeft size={15} />
-                {room.players.length === 2
-                  ? "흑·백 자리 바꾸기"
-                  : "흑·백 자리 이동"}
-              </Button>
-            )}
           {room.status === "watting" && (
             <Button
               variant="outline"
@@ -379,7 +353,8 @@ export function RoomRoster({ room }: { room: GameRoom }) {
           )}
         </div>
         <div className="arena-role-board" data-dragging={dragging}>
-          <section className="arena-role-section">
+          <section className="arena-role-section lounge-players">
+            {children}
             <h3 className="arena-zone-heading">
               <UsersRound size={16} aria-hidden="true" />
               게임 참가
@@ -408,25 +383,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
                           <i data-stone={index === 0 ? "black" : "white"} />
                           {index + 1}번 · {index === 0 ? "흑" : "백"}
                         </span>
-                        {room.status === "watting" &&
-                        room.players.length === 1 &&
-                        (host || room.players.includes(viewerId)) ? (
-                          <button
-                            className="lounge-empty-move"
-                            disabled={
-                              blocked ||
-                              status !== "connected" ||
-                              !!Object.keys(room.disconnected ?? {}).length
-                            }
-                            onClick={() =>
-                              changeSeat(room.players[0], (index + 1) as 1 | 2)
-                            }
-                          >
-                            이 자리로 이동
-                          </button>
-                        ) : (
-                          "참가 대기"
-                        )}
+                        참가 대기
                       </li>
                     ),
                   )
@@ -451,7 +408,7 @@ export function RoomRoster({ room }: { room: GameRoom }) {
               </ul>
             </div>
           </section>
-          <section className="arena-role-section">
+          <section className="arena-role-section lounge-viewers">
             <h3 className="arena-zone-heading">
               <Eye size={16} aria-hidden="true" />
               관전<span>{displayedRoom.spectatorIds?.length ?? 0}</span>

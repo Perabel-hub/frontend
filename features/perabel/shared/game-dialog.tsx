@@ -17,6 +17,12 @@ export function GameDialog({
   dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
+  function isBackdrop(e: React.MouseEvent<HTMLDialogElement>) {
+    if (e.target !== e.currentTarget) return false;
+    const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+    return e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom;
+  }
   const reduced = useReducedMotion();
   useEffect(() => {
     const dialog = ref.current;
@@ -33,8 +39,13 @@ export function GameDialog({
         e.preventDefault();
         if (dismissible) onClose();
       }}
+      onPointerDownCapture={(e) => {
+        backdropPress.current = isBackdrop(e);
+      }}
+      onPointerCancel={() => { backdropPress.current = false; }}
       onClick={(e) => {
-        if (dismissible && e.target === e.currentTarget) onClose();
+        if (dismissible && backdropPress.current && isBackdrop(e)) onClose();
+        backdropPress.current = false;
       }}
     >
       <motion.div

@@ -382,6 +382,35 @@ try {
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth+1"),mode+" overflow "+width);
     }
   }
+  await command("Emulation.setTouchEmulationEnabled", { enabled: false });
+  for (const viewer of ["a", "b", "c"]) {
+    await evaluate(`fixture.lounge("${viewer}")`);
+    await waitFor("!!document.querySelector('.lounge-start')");
+    for (const [width, height] of [[1440,960],[920,768],[390,960],[320,660]]) {
+      await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
+      await sleep(240);
+      assert.equal(await evaluate("!!document.querySelector('.lounge-actions')"), viewer === "a");
+      assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "lounge overflow " + width);
+      if (width > 900) {
+        assert.ok(await evaluate("document.querySelector('.lounge-viewers').getBoundingClientRect().right <= document.querySelector('.lounge-players').getBoundingClientRect().left"));
+        assert.ok(await evaluate("document.querySelector('.room-chat').getBoundingClientRect().bottom <= document.querySelector('.lounge-start').getBoundingClientRect().top"));
+      }
+      await screenshot("lounge-" + viewer + "-" + width);
+      if (viewer === "a" && width === 1440) {
+        await click(".lounge-edit");
+        await waitFor("!!document.querySelector('dialog[open] input[name=name]')");
+        const point = await evaluate("(() => { const r=document.querySelector('dialog input[name=name]').getBoundingClientRect(); return {x:r.x+40,y:r.y+12}; })()");
+        await command("Input.dispatchMouseEvent", { type:"mousePressed", ...point, button:"left", clickCount:1 });
+        await command("Input.dispatchMouseEvent", { type:"mouseMoved", x:10, y:10, buttons:1 });
+        await command("Input.dispatchMouseEvent", { type:"mouseReleased", x:10, y:10, button:"left", clickCount:1 });
+        assert.ok(await evaluate("!!document.querySelector('dialog[open]')"));
+        await command("Input.dispatchMouseEvent", { type:"mousePressed", x:10, y:10, button:"left", clickCount:1 });
+        await command("Input.dispatchMouseEvent", { type:"mouseReleased", x:10, y:10, button:"left", clickCount:1 });
+        await waitFor("!document.querySelector('dialog[open]')");
+      }
+    }
+  }
+  console.log("PASS lounge roles, layout and dialog drag");
   await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
   await evaluate("fixture.google()");
   await waitFor("!!document.querySelector('a[aria-busy]')");

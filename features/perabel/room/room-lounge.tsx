@@ -78,7 +78,7 @@ export function RoomLounge({
                 {host && (
                   <button
                     className="lounge-edit"
-                    aria-label="방 이름 변경"
+                    aria-label="방 설정"
                     onClick={() => setRoomSettings(true)}
                   >
                     <Pencil size={21} />
@@ -104,6 +104,13 @@ export function RoomLounge({
                 Object.keys(room.disconnected ?? {}).length ? "재접속 대기" :
                 room.players.length < 2 ? "상대 대기 중" : "시작 대기 중"}
             </span>
+            <button
+              className="lounge-leave"
+              disabled={pending || status !== "connected"}
+              onClick={() => void leave()}
+            >
+              <LogOut size={21} />방 나가기
+            </button>
           </section>
           {room.status === "playing" && (
             <p className="room-return-wait" role="status">
@@ -113,34 +120,28 @@ export function RoomLounge({
           )}
           <div className="lounge-layout">
             <section className="lounge-people" aria-label="참가자와 관전자">
-              <RoomRoster room={room} />
+              <RoomRoster room={room}>
+                {host && (
+                  <div className="lounge-actions">
+                    <button
+                      className="lounge-select"
+                      onClick={() => setSelecting(true)}
+                    >
+                      <Gamepad2 size={23} />
+                      게임 선택
+                    </button>
+                    <RoomOptions
+                      room={room}
+                      open={settings}
+                      onOpenChange={setSettings}
+                      label="게임 설정"
+                      mode="game"
+                    />
+                  </div>
+                )}
+              </RoomRoster>
             </section>
             <RoomChat room={room} />
-          </div>
-        </motion.div>
-        <footer className="lounge-toolbar">
-          <button
-            className="lounge-leave"
-            disabled={pending || status !== "connected"}
-            onClick={() => void leave()}
-          >
-            <LogOut size={21} />방 나가기
-          </button>
-          <div className="lounge-actions">
-            <button
-              className="lounge-select"
-              onClick={() => setSelecting(true)}
-            >
-              <Gamepad2 size={23} />
-              게임 선택
-            </button>
-            <RoomOptions
-              room={room}
-              open={settings}
-              onOpenChange={setSettings}
-              label="게임 설정"
-              mode="game"
-            />
             <button
               className="lounge-start"
               disabled={
@@ -155,9 +156,9 @@ export function RoomLounge({
               {host ? "게임 시작" : "방장 시작 대기"}
             </button>
           </div>
-        </footer>
+        </motion.div>
         <MobileRoomChat room={room} />
-        {selecting && (
+        {host && selecting && (
           <GameDialog
             title="게임 선택"
             onClose={() => setSelecting(false)}
@@ -167,7 +168,7 @@ export function RoomLounge({
               {GAME_TYPES.map((type) => (
                 <button
                   key={type}
-                  disabled={!host || disabled}
+                  disabled={disabled}
                   aria-pressed={room.gameType === type}
                   onClick={async () => {
                     try {
@@ -189,7 +190,6 @@ export function RoomLounge({
                 </button>
               ))}
             </div>
-            {!host && <p>게임은 방장이 선택할 수 있어요.</p>}
           </GameDialog>
         )}
       </div>

@@ -123,9 +123,9 @@ function openModal(children: ReactNode) {
 }
 const fixture = {
   google() { mode = "google"; update({ room: null }); },
-  lounge() {
+  lounge(viewerId = "a") {
     mode = "game";
-    update({ guest:false, room: { ...room, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+    update({ viewerId, guest:false, room: { ...room, spectatorIds:["c","d"], status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
   },
   roomsPreview() {
     mode = "game";

@@ -21,8 +21,10 @@ test("blocking reconnect dialogs prevent Escape and backdrop dismissal and omit 
   let closed = 0, prevented = false;
   const dialog = exports.GameDialog({ title: "재접속 대기", dismissible: false, onClose: () => closed++, children: "paused" });
   dialog.props.onCancel({ preventDefault() { prevented = true; } });
-  const backdrop = {};
-  dialog.props.onClick({ target: backdrop, currentTarget: backdrop });
+  const target = { getBoundingClientRect: () => ({ left: 50, top: 50, right: 250, bottom: 200 }) };
+  const outside = { target, currentTarget: target, clientX: 10, clientY: 10 };
+  dialog.props.onPointerDownCapture(outside);
+  dialog.props.onClick(outside);
   assert.equal(prevented, true);
   assert.equal(closed, 0);
   assert.equal(dialog.props.role, "alertdialog");
@@ -33,8 +35,20 @@ test("ordinary dialogs retain their Escape, backdrop and close-button behavior",
   let closed = 0;
   const dialog = exports.GameDialog({ title: "기록", onClose: () => closed++, children: "history" });
   dialog.props.onCancel({ preventDefault() {} });
-  const backdrop = {};
-  dialog.props.onClick({ target: backdrop, currentTarget: backdrop });
+  const target = { getBoundingClientRect: () => ({ left: 50, top: 50, right: 250, bottom: 200 }) };
+  const outside = { target, currentTarget: target, clientX: 10, clientY: 10 };
+  dialog.props.onPointerDownCapture(outside);
+  dialog.props.onClick(outside);
   dialog.props.children.props.children[0].props.children[1].props.onClick();
   assert.equal(closed, 3);
+});
+
+test("dragging from a field or dialog padding onto the backdrop preserves edits", () => {
+  const { props } = exports.GameDialog({ title: "Settings", onClose: () => assert.fail("unexpected close") });
+  const target = { getBoundingClientRect: () => ({ left: 50, top: 50, right: 250, bottom: 200 }) };
+  const outside = { target, currentTarget: target, clientX: 10, clientY: 10 };
+  for (const origin of [{}, target]) {
+    props.onPointerDownCapture({ ...outside, target: origin, clientX: 60, clientY: 60 });
+    props.onClick(outside);
+  }
 });
