@@ -24,7 +24,7 @@ import "@/features/perabel/room/room-arena.css";
 import "@/features/perabel/styles/game-theme.css";
 import "@/features/perabel/styles/table-theme.css";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
-import type { BoardView, GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import type { BoardView, GameRoom, GameType, GomokuView } from "@/features/perabel/shared/types";
 
 const now = Date.now();
 const game: GomokuView = {
@@ -86,6 +86,7 @@ const client = {
     update({ room: { ...current, players, spectatorIds, gomokuSeats: seats } });
   },
   async transferHost(id: string) { update({ room: { ...snapshot.room!, hostId: id } }); },
+  async selectGame(gameType: GameType) { update({ room: { ...snapshot.room!, gameType } }); },
   sendChat(text: string) {
     const id = `outgoing-${++nextId}`;
     update({ chatOutbox: [...snapshot.chatOutbox, { id, clientMessageId: id, roomCode: room.roomCode, playerId: "a", text, sentAt: Date.now(), delivery: "sending" }] });

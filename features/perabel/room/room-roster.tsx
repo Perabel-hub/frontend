@@ -1,8 +1,8 @@
 "use client";
 import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
-import { type ReactNode, type PointerEvent, useRef, useEffect, useContext, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type PointerEvent, useRef, useEffect, useContext, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Crown, Eye, LoaderCircle, Settings2, UsersRound } from "lucide-react";
+import { Crown, Eye, LoaderCircle, Settings2, UserMinus, UsersRound } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import {
   createRoleMoveController,
@@ -12,7 +12,6 @@ import {
 import { gomokuSeats, memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
-import { GameDialog } from "@/features/perabel/shared/game-dialog";
 type Role = RoomRole;
 function MemberCard({
   id,
@@ -33,7 +32,10 @@ function MemberCard({
 }) {
   const { viewerId, client, pending, status } = useGameClient();
   const { profile } = useContext(RoomIdentity);
-  const [menu, setMenu] = useState<"actions" | "transfer" | "kick" | null>(null);
+  const [confirmation, setConfirmation] = useState<"transfer" | "kick" | null>(null);
+  const menuId = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const host = room.hostId === viewerId;
   const spectator = !room.players.includes(id);
   const disabled = blocked || pending || status !== "connected";
@@ -42,7 +44,7 @@ function MemberCard({
   const canMove = !spectator || room.players.length < Math.min(room.gameType === "poker" || !room.gameType ? 7 : 2, room.maxPlayer);
   const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
   const [preview, setPreview] = useState<{ x: number; y: number; target: HTMLElement | null } | null>(null);
-  const draggable = (host || id === viewerId) && !disabled && !menu && room.status === "watting";
+  const draggable = (host || id === viewerId) && !disabled && room.status === "watting";
   const target = preview?.target;
   useEffect(() => {
     if (!target) return;
@@ -75,9 +77,15 @@ function MemberCard({
       data-moving={moving} data-offline={!!room.disconnected?.[id]}
       data-draggable={draggable}
       data-seat={room.gameType === "gomoku" && !spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
+      onContextMenu={(event) => {
+        if (!showMenu || disabled || !menu.current || !settingsButton.current) return;
+        event.preventDefault();
+        cancelDrag();
+        if (!menu.current.matches(":popover-open")) settingsButton.current.click();
+      }}
       onPointerDown={(event) => {
         if (!draggable || !event.isPrimary || event.button !== 0 ||
-            (event.target as Element).closest("button, dialog, input, a")) return;
+            (event.target as Element).closest("button, [popover], input, a")) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
       }}
@@ -140,49 +148,64 @@ function MemberCard({
       )}
       {showMenu && (
         <button className="member-settings" aria-label={name + " 설정"} disabled={disabled}
-          onClick={() => setMenu("actions")}>
+          ref={settingsButton} popoverTarget={menuId}>
           <Settings2 size={17} aria-hidden="true" />
         </button>
       )}
-      {showMenu && menu && (
-        <GameDialog title={name + " 설정"} onClose={() => setMenu(null)} className="member-dialog">
-          {menu === "actions" ? (
+      {showMenu && (
+        <div ref={menu} id={menuId} popover="auto" className="member-menu" role="group"
+          aria-label={name + " 설정"}
+          onToggle={(event) => {
+            if (event.newState === "closed") setConfirmation(null);
+          }}>
+          {!confirmation ? (
             <>
               {canMove && (
                 <button disabled={disabled} onClick={() => {
-                  setMenu(null);
+                  menu.current?.hidePopover();
                   onRoleChange(id, spectator ? "player" : "spectator");
-                }}>{spectator ? "빈자리로 이동" : "관전으로 이동"}</button>
+                }}>
+                  {spectator ? <UsersRound size={16} /> : <Eye size={16} />}
+                  {spectator ? "빈자리로 이동" : "관전으로 이동"}
+                </button>
               )}
               {manage && <>
-                <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setMenu("transfer")}>방장 넘기기</button>
-                <button className="member-kick" disabled={disabled} onClick={() => setMenu("kick")}>강퇴</button>
+                <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
+                  <Crown size={16} />방장 넘기기
+                </button>
+                <button className="member-kick" disabled={disabled} onClick={() => setConfirmation("kick")}>
+                  <UserMinus size={16} />강퇴
+                </button>
               </>}
             </>
           ) : manage && (
             <>
-              <p>{name}님{menu === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보낼까요?"}</p>
-              <button onClick={() => setMenu(null)}>취소</button>
-              <button className={menu === "kick" ? "member-kick" : "primary-button"}
-                disabled={disabled || (menu === "transfer" && !!room.disconnected?.[id])}
+              <p>{name}님{confirmation === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보낼까요?"}</p>
+              <button onClick={() => setConfirmation(null)}>취소</button>
+              <button className={confirmation === "kick" ? "member-kick" : "member-confirm"}
+                disabled={disabled || (confirmation === "transfer" && !!room.disconnected?.[id])}
                 onClick={async () => {
                   try {
-                    if (menu === "transfer") await client.transferHost(id);
+                    if (confirmation === "transfer") await client.transferHost(id);
                     else await client.kick(id);
                   } catch {
                     // The room client reports server errors.
                   } finally {
-                    setMenu(null);
+                    menu.current?.hidePopover();
                   }
-                }}>{menu === "transfer" ? "방장 넘기기" : "강퇴"}</button>
+                }}>{confirmation === "transfer" ? "방장 넘기기" : "강퇴"}</button>
             </>
           )}
-        </GameDialog>
+        </div>
       )}
     </li>
   );
 }
-export function RoomRoster({ room, children }: { room: GameRoom; children?: ReactNode }) {
+export function RoomRoster({ room, actions, playerFooter }: {
+  room: GameRoom;
+  actions?: ReactNode;
+  playerFooter?: ReactNode;
+}) {
   const { viewerId, client, pending, status } = useGameClient();
   const guard = useClickGuard();
   const [moves] = useState(() => createRoleMoveController());
@@ -235,14 +258,14 @@ export function RoomRoster({ room, children }: { room: GameRoom; children?: Reac
     <div className="arena-roster" {...guard}>
       <div className="arena-role-board">
         <section className="arena-role-section lounge-players">
-          {children}
-          <h3 className="arena-zone-heading">
-            <UsersRound size={16} aria-hidden="true" />
-            게임 참가
-            <span>
-              {displayedRoom.players.length} / {capacity}
-            </span>
-          </h3>
+          <header className="lounge-player-toolbar">
+            <h3 className="arena-zone-heading">
+              <UsersRound size={22} aria-hidden="true" />
+              플레이어
+              <span>{displayedRoom.players.length} / {capacity}</span>
+            </h3>
+            {actions}
+          </header>
           <div
             className="role-zone role-zone-players"
             aria-label="참가자 영역"
@@ -285,6 +308,19 @@ export function RoomRoster({ room, children }: { room: GameRoom; children?: Reac
                 </>
               )}
             </ul>
+          </div>
+          <div className="lounge-player-footer">
+            {room.status === "watting" && displayedRoom.players.includes(viewerId) && (
+              <button
+                className="lounge-spectate"
+                disabled={blocked || status !== "connected"}
+                onClick={() => changeRole(viewerId, "spectator")}
+              >
+                <Eye size={17} aria-hidden="true" />
+                관전으로 이동
+              </button>
+            )}
+            {playerFooter}
           </div>
         </section>
         <section className="arena-role-section lounge-viewers">

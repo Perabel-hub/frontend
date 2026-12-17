@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
   Eye,
@@ -18,10 +18,20 @@ import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import type { GameRoom } from "@/features/perabel/shared/types";
+import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
 import { GAME_TYPES, gameDetails } from '@/features/perabel/shared/game-catalog';
 import "@/features/perabel/room/room-lounge.css";
+
+const bannerPieces = {
+  gomoku: ["●", "●", "●", "●", "●", "○"],
+  go: ["●", "○", "○", "●", "○", "●", "●", "○", "●"],
+  chess: ["♞", "♔", "♟"],
+  janggi: ["楚", "漢", "馬"],
+  othello: ["●", "○", "○", "●"],
+  poker: ["♠", "♥", "♣"],
+} satisfies Record<GameType, string[]>;
+
 export function RoomLounge({
   room,
   leave,
@@ -39,6 +49,7 @@ export function RoomLounge({
     [settings, setSettings] = useState(false),
     [roomSettings, setRoomSettings] = useState(false);
   const reduced = useReducedMotion();
+  const gameType = room.gameType ?? "poker";
   const host = room.hostId === viewerId;
   const disabled =
     pending || status !== "connected" || room.status !== "watting";
@@ -65,8 +76,25 @@ export function RoomLounge({
           transition={{ duration: 0.35 }}
         >
           <section className="lounge-heading">
+            <span className="lounge-banner-art" aria-hidden="true">
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={gameType}
+                  className="lounge-banner-board"
+                  data-game={gameType}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.32 }}
+                >
+                  {bannerPieces[gameType].map((piece, index) => (
+                    <span key={index}>{piece}</span>
+                  ))}
+                </motion.span>
+              </AnimatePresence>
+            </span>
             <span className="lounge-heading-icon">
-              <GameChoiceIcon type={room.gameType ?? "poker"} size={32} />
+              <GameChoiceIcon type={gameType} size={32} />
             </span>
             <div>
               <div className="lounge-kicker">{gameDetails(room.gameType).label} · 대기실</div>
@@ -115,14 +143,15 @@ export function RoomLounge({
           )}
           <div className="lounge-layout">
             <section className="lounge-people" aria-label="참가자와 관전자">
-              <RoomRoster room={room}>
-                {host && (
+              <RoomRoster
+                room={room}
+                actions={host && (
                   <div className="lounge-actions">
                     <button
                       className="lounge-select"
                       onClick={() => setSelecting(true)}
                     >
-                      <Gamepad2 size={23} />
+                      <Gamepad2 size={20} aria-hidden="true" />
                       게임 선택
                     </button>
                     <RoomOptions
@@ -134,22 +163,24 @@ export function RoomLounge({
                     />
                   </div>
                 )}
-              </RoomRoster>
+                playerFooter={
+                  <button
+                    className="lounge-start"
+                    disabled={
+                      !host ||
+                      disabled ||
+                      room.players.length < 2 ||
+                      Object.keys(room.disconnected ?? {}).length > 0
+                    }
+                    onClick={() => void client.startGame().catch(() => {})}
+                  >
+                    <Play size={21} fill="currentColor" aria-hidden="true" />
+                    {host ? "게임 시작" : "방장 시작 대기"}
+                  </button>
+                }
+              />
             </section>
             <RoomChat room={room} />
-            <button
-              className="lounge-start"
-              disabled={
-                !host ||
-                disabled ||
-                room.players.length < 2 ||
-                Object.keys(room.disconnected ?? {}).length > 0
-              }
-              onClick={() => void client.startGame().catch(() => {})}
-            >
-              <Play size={21} fill="currentColor" />
-              {host ? "게임 시작" : "방장 시작 대기"}
-            </button>
           </div>
         </motion.div>
         <MobileRoomChat room={room} />

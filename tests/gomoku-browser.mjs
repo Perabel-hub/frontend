@@ -393,8 +393,8 @@ try {
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "lounge overflow " + width);
       if (width > 900) {
         assert.ok(await evaluate("document.querySelector('.lounge-viewers').getBoundingClientRect().right <= document.querySelector('.lounge-players').getBoundingClientRect().left"));
-        assert.ok(await evaluate("document.querySelector('.room-chat').getBoundingClientRect().bottom <= document.querySelector('.lounge-start').getBoundingClientRect().top"));
       }
+      assert.ok(await evaluate("document.querySelector('.lounge-players .lounge-start').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
       await screenshot("lounge-" + viewer + "-" + width);
       if (viewer === "a" && width === 1440) {
         await click(".lounge-edit");
@@ -413,19 +413,31 @@ try {
   await command("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await evaluate('fixture.lounge("a")');
   await waitFor("!!document.querySelector('.lounge-actions')");
+  await click(".lounge-select");
+  await waitFor("!!document.querySelector('.lounge-game-list .go')");
+  await click(".lounge-game-list button:has(.go)");
+  await waitFor("!!document.querySelector('.lounge-banner-board[data-game=go]') && !document.querySelector('.lounge-banner-board[data-game=gomoku]')");
+  await screenshot("lounge-go");
+  await click(".lounge-select");
+  await waitFor("!!document.querySelector('.lounge-game-list .gomoku')");
+  await click(".lounge-game-list button:has(.gomoku)");
+  await waitFor("!!document.querySelector('.lounge-banner-board[data-game=gomoku]')");
   await click('[data-player-id="b"] .member-settings');
-  await waitFor("document.querySelectorAll('.member-dialog[open] > div > button').length === 3");
+  await waitFor("document.querySelectorAll('.member-menu:popover-open > button').length === 3");
   await screenshot("member-actions");
-  await click(".member-dialog > div > button:first-of-type");
+  await click(".lounge-title h1");
+  await waitFor("!document.querySelector('.member-menu:popover-open')");
+  await evaluate("document.querySelector('[data-player-id=b]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))");
+  await waitFor("!!document.querySelector('.member-menu:popover-open')");
+  await click(".member-menu:popover-open > button:first-of-type");
   await waitFor("!!document.querySelector('.arena-spectators [data-player-id=b]')");
   assert.ok(await evaluate("!document.querySelector('.seat-join')"));
   assert.ok(await evaluate("Array.from(document.querySelectorAll('.arena-spectators')).every(e => e.scrollHeight <= e.clientHeight)"));
   await click('[data-player-id="b"] .member-settings');
-  await click(".member-dialog > div > button:nth-of-type(2)");
-  await click(".member-dialog .primary-button");
+  await click(".member-menu:popover-open > button:nth-of-type(2)");
+  await click(".member-menu:popover-open .member-confirm");
   await waitFor("!document.querySelector('.lounge-actions') && !!document.querySelector('.arena-spectators .arena-host')");
-  await click('[data-player-id="a"] .member-settings');
-  await click(".member-dialog > div > button:first-of-type");
+  await click(".lounge-spectate");
   await waitFor("document.querySelectorAll('.seat-join').length === 2");
   await screenshot("join-seat");
   await click("[data-seat='1'] .seat-join");
