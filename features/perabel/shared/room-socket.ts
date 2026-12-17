@@ -529,8 +529,8 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     sendChat,
     changeSeat: (seat: 1 | 2, playerId?: string) =>
       gameAction("room:seat", { seat, ...(playerId ? { playerId } : {}) }),
-    changeRole: (role: "player" | "spectator", playerId?: string) =>
-      gameAction("room:role", { role, ...(playerId ? { playerId } : {}) }),
+    changeRole: (role: "player" | "spectator", playerId?: string, seat?: 1 | 2) =>
+      gameAction("room:role", { role, ...(seat ? { seat } : {}), ...(playerId ? { playerId } : {}) }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),

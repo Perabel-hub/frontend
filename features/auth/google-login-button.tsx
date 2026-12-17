@@ -1,16 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Google_Sans } from "next/font/google";
 import { safeDestination } from "@/features/auth/redirect";
 import styles from "@/features/auth/google-login-button.module.css";
-
-const googleSans = Google_Sans({
-  weight: "500",
-  subsets: ["latin"],
-  display: "swap",
-  adjustFontFallback: false,
-});
 
 type GoogleLoginButtonProps = {
   next?: string;
@@ -31,7 +23,7 @@ export function GoogleLoginButton({
 
   return (
     <a
-      className={`${styles.button} ${googleSans.className}`}
+      className={styles.button}
       /* Keep the destination until the browser runs the native click action. */
       href={disabled ? undefined : `/api/auth/google?next=${encodeURIComponent(safeDestination(next))}`}
       role="link"

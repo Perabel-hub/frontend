@@ -28,7 +28,7 @@ await new Promise((resolve, reject) => {
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/features/auth/use-auth-session": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
-      "next/font/google": local("environment.ts"), "next/image": local("image.tsx"), "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
+      "next/image": local("image.tsx"), "next/navigation": local("environment.ts"), "next/link": local("link.ts"), "@": root,
     } },
     module: { rules: [
       { test: /\.tsx?$/, exclude: /node_modules/, use: local("source-loader.cjs") },
@@ -410,10 +410,42 @@ try {
       }
     }
   }
-  console.log("PASS lounge roles, layout and dialog drag");
+  await command("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await evaluate('fixture.lounge("a")');
+  await waitFor("!!document.querySelector('.lounge-actions')");
+  await click('[data-player-id="b"] .member-settings');
+  await waitFor("document.querySelectorAll('.member-dialog[open] > div > button').length === 3");
+  await screenshot("member-actions");
+  await click(".member-dialog > div > button:first-of-type");
+  await waitFor("!!document.querySelector('.arena-spectators [data-player-id=b]')");
+  assert.ok(await evaluate("!document.querySelector('.seat-join')"));
+  assert.ok(await evaluate("Array.from(document.querySelectorAll('.arena-spectators')).every(e => e.scrollHeight <= e.clientHeight)"));
+  await click('[data-player-id="b"] .member-settings');
+  await click(".member-dialog > div > button:nth-of-type(2)");
+  await click(".member-dialog .primary-button");
+  await waitFor("!document.querySelector('.lounge-actions') && !!document.querySelector('.arena-spectators .arena-host')");
+  await click('[data-player-id="a"] .member-settings');
+  await click(".member-dialog > div > button:first-of-type");
+  await waitFor("document.querySelectorAll('.seat-join').length === 2");
+  await screenshot("join-seat");
+  await click("[data-seat='1'] .seat-join");
+  await waitFor("!!document.querySelector('.lounge-players [data-player-id=a]')");
+  await evaluate("fixture.lounge('a', Array.from({length:14},(_,i)=>'guest'+i))");
+  await waitFor("document.querySelector('.arena-spectators').scrollHeight > document.querySelector('.arena-spectators').clientHeight");
+  await evaluate("fixture.roomsPreview(); delete document.body.dataset.route");
+  await waitFor("!!document.querySelector('.pb-lobby-enter')");
+  const pos = await evaluate("(() => {const r=document.querySelector('.pb-lobby-enter').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+  await command("Input.dispatchMouseEvent",{type:"mousePressed",...pos,button:"left",clickCount:1});
+  await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:pos.x-14,y:pos.y,buttons:1});
+  await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:pos.x-14,y:pos.y,button:"left",clickCount:1});
+  assert.equal(await evaluate("!!document.body.dataset.route"),false);
+  await click(".pb-lobby-enter");
+  await waitFor("!!document.body.dataset.route");
+  console.log("PASS lounge roles, seat actions, scrolling and drag prevention");
   await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
   await evaluate("fixture.google()");
   await waitFor("!!document.querySelector('a[aria-busy]')");
+  assert.ok(await evaluate('document.fonts.load(\'500 14px "Google Sans"\').then(fonts => fonts.length === 1)'));
   await command("Emulation.setTouchEmulationEnabled", {enabled:false});
   await click("a[aria-busy]");
   await sleep(200);

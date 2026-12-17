@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Google Sans";
+  src: url("/fonts/google-sans-500.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
 /* Light pill button: https://developers.google.com/identity/branding-guidelines */
 .button {
   box-sizing: border-box;
@@ -13,6 +21,7 @@
   border-radius: 22px;
   background: #fff;
   color: #1f1f1f;
+  font-family: "Google Sans", Arial, sans-serif;
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;

@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-export const Google_Sans = () => ({ className: 'fixture-font' });
 export function createGameClient() { throw new Error("The browser fixture supplies its own client."); }
 export const usePathname = () => "/rooms/TEST01/game";
 const authListeners = new Set<() => void>();

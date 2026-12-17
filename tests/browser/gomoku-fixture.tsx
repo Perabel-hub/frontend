@@ -68,6 +68,15 @@ const client = {
   getSnapshot: () => snapshot,
   getServerSnapshot: () => snapshot,
   subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
+  async changeRole(role: string, id: string, seat?: number) {
+    const current = snapshot.room!;
+    const players = current.players.filter(player => player !== id);
+    const spectatorIds = current.spectatorIds!.filter(player => player !== id);
+    if (role === "player") players.splice((seat ?? 2) - 1, 0, id);
+    else spectatorIds.push(id);
+    update({ room: { ...current, players, spectatorIds } });
+  },
+  async transferHost(id: string) { update({ room: { ...snapshot.room!, hostId: id } }); },
   sendChat(text: string) {
     const id = `outgoing-${++nextId}`;
     update({ chatOutbox: [...snapshot.chatOutbox, { id, clientMessageId: id, roomCode: room.roomCode, playerId: "a", text, sentAt: Date.now(), delivery: "sending" }] });
@@ -123,9 +132,9 @@ function openModal(children: ReactNode) {
 }
 const fixture = {
   google() { mode = "google"; update({ room: null }); },
-  lounge(viewerId = "a") {
+  lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
     mode = "game";
-    update({ viewerId, guest:false, room: { ...room, spectatorIds:["c","d"], status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+    update({ viewerId, guest:false, room: { ...room, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
   },
   roomsPreview() {
     mode = "game";

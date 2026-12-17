@@ -28,13 +28,8 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     reached(room, move)
   )
     return room;
-  if (move.seat) {
-    if (
-      room.gameType !== "gomoku" ||
-      room.players.length < 1 ||
-      !room.players.includes(move.playerId)
-    )
-      return room;
+  if (move.seat && room.gameType !== "gomoku") return room;
+  if (move.seat && room.players.includes(move.playerId)) {
     const seats = [...gomokuSeats(room)] as [string | null, string | null],
       from = seats.indexOf(move.playerId),
       to = move.seat - 1;
@@ -45,6 +40,9 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
       players: seats.filter((id): id is string => id !== null),
     };
   }
+  // A competing join may arrive before this request is rejected.
+  if (move.role === "player" && room.gameType === "gomoku" &&
+      (room.players.length >= 2 || (move.seat && gomokuSeats(room)[move.seat - 1]))) return room;
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
@@ -54,6 +52,7 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     const seats = gomokuSeats(room).map((id) =>
       id && players.includes(id) ? id : null,
     ) as [string | null, string | null];
+    if (move.seat && !seats[move.seat - 1]) seats[move.seat - 1] = move.playerId;
     for (const id of players)
       if (!seats.includes(id)) seats[seats.indexOf(null)] = id;
     return {
@@ -122,8 +121,8 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         !roomMembers(room).includes(playerId) ||
         (seat
           ? room.gameType !== "gomoku" ||
-            room.players.length < 1 ||
-            !room.players.includes(playerId) ||
+            role !== "player" ||
+            (!room.players.includes(playerId) && !!gomokuSeats(room)[seat - 1]) ||
             gomokuSeats(room)[seat - 1] === playerId
           : hasRole(room, playerId, role))
       )

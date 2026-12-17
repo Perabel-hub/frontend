@@ -123,3 +123,16 @@ test("a lone gomoku player can move to white while leaving the black seat vacant
   ack.resolve(); await tick();
   assert.equal(state.getSnapshot().move, null);
 });
+
+test("joining white projects the chosen seat and rejects occupied seats", () => {
+  const empty = room({ gameType: "gomoku", players: [], spectatorIds: ["a", "b"], gomokuSeats: [null, null] });
+  const state = createRoleMoveController();
+  assert.ok(state.move(empty, "b", "player", async () => {}, 2));
+  const joined = projectRoleMove(empty, state.getSnapshot().move);
+  assert.deepEqual(plain(joined.gomokuSeats), [null, "b"]);
+  assert.deepEqual(plain(joined.spectatorIds), ["a"]);
+  const taken = { ...empty, players: ["a"], spectatorIds: ["b"], gomokuSeats: [null, "a"] };
+  assert.equal(projectRoleMove(taken, state.getSnapshot().move), taken);
+  state.cancel();
+  assert.equal(state.move(joined, "a", "player", async () => {}, 2), false);
+});

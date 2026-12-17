@@ -1,3 +1,4 @@
+import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
 import Link from "next/link";
 import { GAME_DETAILS } from "@/features/perabel/shared/game-catalog";
 import {
@@ -43,10 +44,11 @@ export function LobbyRoomList({
   currentRoomCode?: string;
   authenticated?: boolean;
 }) {
+  const guard = useClickGuard();
   const reduced = useReducedMotion();
 
   return (
-    <ul className="pb-lobby-list" role="list">
+    <ul {...guard} className="pb-lobby-list" role="list">
       <AnimatePresence initial={false}>
         {rooms.map(
           ({
@@ -122,6 +124,7 @@ export function LobbyRoomList({
                 </div>
                 {canOpen ? (
                   <Link
+                    draggable={false}
                     className="pb-lobby-enter"
                     href={authenticated ? `/rooms/${encodeURIComponent(room.roomCode)}` : `/login?next=${encodeURIComponent(`/rooms/${room.roomCode}`)}`}
                     aria-label={`${room.name} · ${label}`}

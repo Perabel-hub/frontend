@@ -230,26 +230,6 @@
   padding: 26px;
   min-width: 0;
 }
-.room-lounge .arena-roster-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0 0 20px;
-  border: 0;
-  padding: 0;
-}
-.room-lounge .arena-roster-bar > span {
-  font-size: 15px;
-}
-.room-lounge .arena-role {
-  background: white;
-  border: 1px solid #ced7e4;
-  color: #2563eb;
-  border-radius: 12px;
-  font-size: 12px;
-  height: auto;
-  padding: 8px 12px;
-}
 .room-lounge .arena-role-board {
   display: flex;
   flex-direction: column;
@@ -273,10 +253,6 @@
   border-radius: 20px;
   padding: 0;
   min-height: 0;
-}
-.room-lounge .role-zone[data-drop-active="true"] {
-  background: #eff5ff;
-  border-color: #a387f1;
 }
 .room-lounge .arena-members {
   container-type: inline-size;
@@ -335,44 +311,6 @@
   background: #c5f4d8;
   font-size: 11px;
 }
-.room-lounge .member-role-switch {
-  position: absolute;
-  right: 9px;
-  bottom: 9px;
-  background: #ffffffb0;
-  border: 0;
-  color: #8b79ba;
-  border-radius: 9px;
-  padding: 6px;
-}
-.room-lounge .arena-member-menu {
-  position: absolute;
-  right: 10px;
-  top: 6px;
-  color: #8b79ba;
-}
-.room-lounge .member-host-transfer {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 6px 11px;
-  border: 1px solid var(--line, #e6e3d9);
-  border-radius: 10px;
-  color: var(--action, #315c49);
-  background: var(--surface, #fffefa);
-  font-size: 11px;
-  cursor: pointer;
-}
-.room-lounge .member-host-transfer:disabled { opacity: .4; cursor: not-allowed; }
-.room-lounge .member-host-transfer:focus-visible { outline: 2px solid var(--action, #315c49); outline-offset: 3px; }
-.room-lounge .member-host-transfer:not(:disabled):hover { background: var(--action-soft, #edf2e9); }
-.room-lounge .arena-member-menu > div {
-  background: #fff;
-  z-index: 50;
-  box-shadow: 0 10px 30px #41305520;
-}
 .room-lounge .arena-empty-seat {
   display: flex;
   flex-direction: column;
@@ -391,16 +329,66 @@
   font-weight: 300;
   line-height: 1;
 }
+.room-lounge .arena-members.arena-spectators {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-height: min(430px, 46dvh);
+  overflow: hidden auto;
+}
 .room-lounge .arena-spectators .arena-member {
-  min-height: 140px;
-  padding: 16px;
-  gap: 8px;
-  background: #fafbfd;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 5px 6px;
+  gap: 6px;
 }
 .room-lounge .arena-spectators .lounge-avatar {
-  width: 55px;
-  height: 55px;
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
+.room-lounge .arena-spectators .arena-member-name {
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+}
+.room-lounge .arena-spectators .arena-member-name strong {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-lounge .arena-spectators .arena-member-name strong::before { display: none; }
+.room-lounge .arena-spectators .arena-host { padding: 1px 4px; }
+.room-lounge .arena-members { user-select: none; }
+.member-settings {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--action);
+  background: transparent;
+  border: none;
+}
+.member-settings:hover { background: var(--action-soft); }
+.lounge-players .member-settings { position: absolute; top: 6px; right: 6px; }
+.member-dialog { width: min(330px, calc(100vw - 32px)); }
+.member-dialog > div > button,
+.seat-join {
+  font-size: 14px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-weight: 700;
+}
+.member-dialog > div > button { width: 100%; margin-top: 6px; }
+.member-dialog > div > button.member-kick { background: #fff5f1; color: #a13930; }
+.member-dialog > div > button:hover, .seat-join:hover { filter: brightness(.96); }
 .room-lounge .arena-spectators-empty {
   display: flex;
   gap: 9px;
@@ -896,14 +884,7 @@
   background: white;
   border-color: #c9bfdc;
 }
-.room-lounge .arena-roster-bar {
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.room-lounge .arena-roster-bar > span {
-  margin-right: auto;
-}
-.room-lounge .arena-role-board .arena-member {
+.room-lounge .role-zone-players .arena-member {
   gap: 9px;
 }
 .room-lounge .arena-empty-seat > .lounge-seat-label {
@@ -989,7 +970,6 @@
 .lounge-counts svg { width:15px; }
 .arena-room .room-lounge .lounge-heading .lounge-selected { color:#fff6d9; background:#10271f59; border:1px solid #fee3a544; font-size:13px; }
 .lounge-selected::before { content:""; width:7px; height:7px; background:#aed098; box-shadow:0 0 0 3px #badb9820; border-radius:50%; }
-.arena-room .room-lounge .arena-roster-bar > span { display:flex; align-items:center; gap:8px; font-size:19px; font-weight:750; color:#263e34; }
 .arena-room .room-lounge .arena-zone-heading { color:#686958; font-size:13px; }
 .arena-room .room-lounge .arena-spectators-empty { border:1px dashed #d7d3c5; border-radius:12px; background:#faf9f4; color:#767769; }
 .arena-room .room-lounge[data-duel=true] .role-zone-players .arena-members { position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
@@ -1015,31 +995,23 @@
   .arena-room .room-lounge .lounge-counts > span { font-size:11px; gap:4px; }
   .arena-room .room-lounge .mobile-chat-button { left:28px; right:auto; top:118px; width:44px; height:44px; }
   .arena-room .room-lounge .lounge-people { padding:14px 12px; }
-  .arena-room .room-lounge .arena-roster-bar { gap:5px; margin-bottom:15px; }
-  .arena-room .room-lounge .arena-roster-bar > span { font-size:15px; gap:4px; }
-  .arena-room .room-lounge .arena-role { font-size:11px; padding:8px 6px; }
   .arena-room .room-lounge .arena-role-board { gap:15px; }
   .arena-room .room-lounge .arena-zone-heading { margin-bottom:7px; }
   .arena-room .room-lounge[data-duel=true] .role-zone-players .arena-members { gap:10px; }
   .arena-room .room-lounge[data-duel=true] .role-zone-players .arena-members::after { width:30px; height:30px; font-size:11px; border-width:3px; }
-  .arena-room .room-lounge .role-zone-players :is(.arena-member,.arena-empty-seat) { padding:16px 6px 41px; gap:9px; min-height:164px; }
+  .arena-room .room-lounge .role-zone-players :is(.arena-member,.arena-empty-seat) { padding:36px 6px 16px; gap:9px; min-height:164px; }
   .arena-room .room-lounge .role-zone-players .lounge-avatar { width:54px; height:54px; }
   .arena-room .room-lounge .arena-spectators-empty { min-height:52px; padding:12px; height:auto; }
 }
 @media(max-width:360px) {
-  .arena-room .room-lounge .arena-roster-bar > span svg,.arena-room .room-lounge .arena-role svg { display:none; }
   .arena-room .room-lounge .lounge-counts svg { display:none; }
 }
 
-@media(max-width:900px) {
-  .arena-room .room-lounge .arena-member-menu { right:3px; top:2px; }
-}
 @media(max-height:730px) and (max-width:900px) {
   .arena-room .room-lounge .lounge-content { padding-block: 4px; }
   .arena-room .room-lounge .lounge-heading { padding-block: 10px; margin-bottom:8px; }
   .arena-room .room-lounge .mobile-chat-button { top:98px; }
   .arena-room .room-lounge .lounge-people { padding-block: 9px; }
-  .arena-room .room-lounge .arena-roster-bar { margin-bottom: 7px; }
   .arena-room .room-lounge .arena-role-board { gap:7px; }
   .arena-room .room-lounge .role-zone-players .lounge-avatar { width:41px; height:41px; }
   .arena-room .room-lounge .role-zone-players .arena-member { gap:5px; }
@@ -1054,7 +1026,7 @@
   .lounge-people { grid-row: span 2; }
   .room-lounge .arena-role-board {
     display: grid;
-    grid-template-columns: minmax(140px, 26%) minmax(0, 1fr);
+    grid-template-columns: minmax(174px, 26%) minmax(0, 1fr);
     gap: clamp(12px, 1.5vw, 22px);
   }
   .lounge-viewers {
@@ -1062,20 +1034,15 @@
     border-right: 1px solid var(--line, #dedace);
     padding-right: 12px;
   }
-  .room-lounge .arena-spectators {
-    grid-template-columns: 1fr;
-    max-height: 430px;
-    overflow-y: auto;
-  }
   .room-lounge .arena-spectators-empty {
     flex-direction: column;
     padding: 18px 6px;
   }
   .lounge-viewers .role-zone { min-height: 210px; }
+  .lounge-players, .lounge-viewers { min-width: 0; }
 }
 @media (max-width: 900px) {
   .arena-room .room-lounge .lounge-heading { gap: 8px; }
-  .room-lounge .arena-spectators .arena-member { padding: 12px 6px 44px; }
   .lounge-leave { padding: 8px; font-size: 12px; }
   .lounge-leave svg { display: none; }
   .room-lounge .lounge-counts { flex-wrap: wrap; }
@@ -1083,11 +1050,14 @@
   .lounge-start { margin-bottom: env(safe-area-inset-bottom); }
 }
 
-@container (max-width: 184px) {
-  .room-lounge .arena-spectators .arena-member { padding: 14px 6px 44px; }
-}
 @container (max-width: 380px) {
   .arena-room .room-lounge .role-zone-players .arena-member {
-    padding: 16px 6px 44px;
+    padding: 36px 6px 16px;
   }
+}
+
+@media (min-width: 901px) and (max-height: 820px) {
+  .arena-room .room-lounge .lounge-content { padding-block: 12px; }
+  .room-lounge .lounge-layout > .room-chat { min-height: 380px; }
+  .room-lounge .lounge-layout .room-chat-log { min-height: 160px; }
 }
