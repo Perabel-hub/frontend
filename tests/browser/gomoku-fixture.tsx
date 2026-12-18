@@ -124,7 +124,7 @@ function LoginProbe() {
 function Fixture() {
   const { room } = useGameClient();
   if (mode === 'google') return <LoginProbe />;
-  if (room?.status === "watting") return <main className="pb-page pb-room-page arena-room">
+  if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
   </main>;
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
@@ -147,6 +147,13 @@ const fixture = {
   lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
     mode = "game";
     update({ viewerId, guest:false, room: { ...room, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+  },
+  returningLounge(returnedIds = ["a"], finished = false) {
+    mode = "game";
+    update({ viewerId:"a", guest:false, status:"connected", room: {
+      ...room, status: finished ? "watting" : "playing", maxPlayer:16, spectatorIds:["c"], returnedIds:finished ? [] : returnedIds,
+      gomoku: finished ? null : {...game, phase:"finished", endsAt:0},
+    } });
   },
   roomsPreview() {
     mode = "game";

@@ -75,7 +75,7 @@ export function PerabelLobby() {
 
         </motion.header>
 
-        {choosingGame && <LobbyGameFilterDialog value={filter} rooms={rooms} onChange={setFilter} onClose={closeGamePicker} />}
+        {choosingGame && <LobbyGameFilterDialog value={filter} onChange={setFilter} onClose={closeGamePicker} />}
 
         {creating && (
           <CreateRoomForm

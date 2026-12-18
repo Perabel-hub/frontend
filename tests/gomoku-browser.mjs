@@ -265,8 +265,10 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===6 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
+    assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
-    await click('.pb-game-filter-options > button:nth-child(2)');
+    await click('.pb-game-filter-grid [data-game=gomoku]');
     await waitFor("!document.querySelector('.pb-game-filter-dialog') && document.querySelectorAll('.pb-lobby-row').length===1");
     assert.equal(await evaluate("document.querySelector('.pb-lobby-room-details h3').textContent"), 'Ivory Gomoku');
     await waitFor("document.activeElement===document.querySelector('.pb-lobby-game-select')");
@@ -415,6 +417,19 @@ try {
     }
   }
   await command("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await evaluate("fixture.returningLounge()");
+  await waitFor("document.querySelectorAll('.lounge-return-spinner').length === 2");
+  assert.ok(await evaluate("!document.querySelector('.room-return-wait') && document.querySelector('.lounge-start').disabled && document.querySelector('[data-player-id=b] .lounge-return-spinner') && !document.querySelector('[data-player-id=a] .lounge-return-spinner')"));
+  for (const [width,height] of [[1440,960],[390,844]]) {
+    await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
+    await sleep(240);
+    await screenshot("return-wait-"+width);
+  }
+  await evaluate("fixture.returningLounge(['a','b'])");
+  await waitFor("document.querySelectorAll('.lounge-return-spinner').length === 1 && !document.querySelector('[data-player-id=b] .lounge-return-spinner')");
+  await evaluate("fixture.returningLounge([],true)");
+  await waitFor("!document.querySelector('.lounge-return-spinner') && !document.querySelector('.lounge-start').disabled");
+  console.log("PASS individual return progress and start restriction");
   for (const viewer of ["a", "b", "c"]) {
     await evaluate(`fixture.lounge("${viewer}")`);
     await waitFor("!!document.querySelector('.lounge-start')");

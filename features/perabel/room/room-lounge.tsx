@@ -136,12 +136,6 @@ export function RoomLounge({
               <LogOut size={21} />방 나가기
             </button>
           </section>
-          {room.status === "playing" && (
-            <p className="room-return-wait" role="status">
-              다른 참가자가 결과를 확인하고 있어요. 모두 돌아오면 다음 게임을
-              시작할 수 있어요.
-            </p>
-          )}
           <div className="lounge-layout">
             <section className="lounge-people" aria-label="참가자와 관전자">
               <RoomRoster

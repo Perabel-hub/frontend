@@ -1251,3 +1251,15 @@
   .room-lounge .lounge-layout > .room-chat { min-height: 380px; }
   .room-lounge .lounge-layout .room-chat-log { min-height: 160px; }
 }
+
+/* A returning member keeps their seat and avatar; only the progress ring animates. */
+.lounge-member-avatar { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.lounge-return-spinner {
+  position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  border: 3px solid #c8d8c8; border-top-color: #315c49;
+  animation: lounge-return-spin 1.05s linear infinite;
+}
+.room-lounge .arena-spectators .lounge-return-spinner { inset: -3px; border-width: 2px; }
+.lounge-return-status { font-size: 11px; color: #526f5e; font-weight: 650; }
+@keyframes lounge-return-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lounge-return-spinner { animation: none; } }

@@ -38,6 +38,7 @@ function MemberCard({
   const settingsButton = useRef<HTMLButtonElement>(null);
   const host = room.hostId === viewerId;
   const spectator = !room.players.includes(id);
+  const awaitingReturn = room.status === "playing" && !room.returnedIds?.includes(id);
   const disabled = blocked || pending || status !== "connected";
   const name = memberName(room, id, viewerId, profile.name);
   const manage = host && id !== viewerId;
@@ -73,7 +74,7 @@ function MemberCard({
 
   const showMenu = room.status === "watting" && (manage || (id === viewerId && !spectator));
   return (
-    <li className="arena-member" data-player-id={id} aria-busy={moving}
+    <li className="arena-member" data-player-id={id} aria-busy={moving || awaitingReturn} data-awaiting-return={awaitingReturn}
       data-moving={moving} data-offline={!!room.disconnected?.[id]}
       data-draggable={draggable}
       data-seat={room.gameType === "gomoku" && !spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
@@ -126,9 +127,15 @@ function MemberCard({
           {gomokuSeats(room).indexOf(id) === 0 ? "흑" : "백"}
         </span>
       )}
-      <RoomAvatar id={id} number={number} />
+      <span className="lounge-member-avatar">
+        <RoomAvatar id={id} number={number} />
+        {awaitingReturn && <span className="lounge-return-spinner" aria-hidden="true" />}
+      </span>
       <div className="arena-member-name">
         <strong title={name}>{name}</strong>
+        {awaitingReturn && !room.disconnected?.[id] && (
+          <span className="lounge-return-status" role="status">복귀 대기</span>
+        )}
         {room.disconnected?.[id] && (
           <span className="lounge-reconnecting">재접속 대기</span>
         )}
@@ -180,7 +187,7 @@ function MemberCard({
             </>
           ) : manage && (
             <>
-              <p>{name}님{confirmation === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보낼까요?"}</p>
+              <p>{name}님{confirmation === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보내고 재입장을 제한할까요?"}</p>
               <button onClick={() => setConfirmation(null)}>취소</button>
               <button className={confirmation === "kick" ? "member-kick" : "member-confirm"}
                 disabled={disabled || (confirmation === "transfer" && !!room.disconnected?.[id])}
