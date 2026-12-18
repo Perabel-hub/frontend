@@ -707,7 +707,7 @@
   display: grid;
   gap: 10px;
 }
-.lounge-game-list > button {
+.lounge-game-grid > button {
   display: flex;
   align-items: center;
   gap: 15px;
@@ -720,11 +720,11 @@
   color: #27213e;
   cursor: pointer;
 }
-.lounge-game-list > button[aria-pressed="true"] {
+.lounge-game-grid > button[aria-pressed="true"] {
   border-color: #2563eb;
   background: #eff5ff;
 }
-.lounge-game-list > button:disabled {
+.lounge-game-grid > button:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -737,18 +737,17 @@
   color: #8c819f;
   margin-top: 4px;
 }
-.lounge-game-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 13px;
-  background: #eff5ff;
-  color: #2563eb;
-}
-.lounge-game-icon.poker {
-  background: #ffe6ee;
-  color: #dd6d91;
+.lounge-game-list .lounge-game-category h3 { font-size: 13px; margin: 0 0 9px; padding-bottom: 7px; border-bottom: 1px solid var(--line, #dedacf); color: var(--text-secondary, #52675a); }
+.lounge-game-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.lounge-game-grid > button { padding: 7px; gap: 8px; min-width: 0; border-color: var(--line, #dedacf); background: var(--surface-subtle, #f8f6f0); }
+.lounge-game-grid > button[aria-pressed=true] { background: var(--action-soft, #eaf0e7); border-color: var(--action, #315c49); }
+.lounge-game-grid .game-preview-image { width: 54px; height: 54px; }
+.lounge-game-list .game-preview-caption small { display: flex; gap: 4px; color: var(--text-secondary, #52675a); }
+.lounge-game-list .game-preview-caption strong { font-size: 14px; }
+@media(max-width: 420px) {
+  .lounge-game-grid > button { padding: 6px; gap: 5px; }
+  .lounge-game-grid .game-preview-image { width: 36px; height: 36px; }
+  .lounge-game-check { width: 15px; flex: none; }
 }
 .lounge-game-check {
   margin-left: auto;
@@ -1179,22 +1178,60 @@
 }
 
 @media (min-width: 901px) {
+  .arena-room .room-lounge .lounge-content { margin-block: 0; padding-block: 20px 24px; }
+  .arena-room .room-lounge .lounge-heading { padding: 19px 24px; margin-bottom: 16px; }
+  .room-lounge .lounge-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 25vw, 340px);
+    gap: 16px;
+    --lounge-panel-height: clamp(420px, calc(100dvh - 250px), 560px);
+  }
+  .arena-room .room-lounge .lounge-people {
+    padding: 0; background: transparent; border: 0; box-shadow: none;
+  }
   .room-lounge .arena-role-board {
     display: grid;
-    grid-template-columns: minmax(174px, 26%) minmax(0, 1fr);
-    gap: clamp(12px, 1.5vw, 22px);
+    grid-template-columns: clamp(150px, 23%, 220px) minmax(0, 1fr);
+    gap: 16px;
+    min-height: var(--lounge-panel-height);
   }
-  .lounge-viewers {
-    grid-area: 1 / 1;
-    border-right: 1px solid var(--line, #dedace);
-    padding-right: 12px;
+  .lounge-viewers { grid-area: 1 / 1; }
+  .room-lounge :is(.lounge-players, .lounge-viewers) {
+    min-width: 0;
+    padding: clamp(12px, 1.4vw, 22px);
+    border: 1px solid var(--line, #dedace);
+    border-radius: 18px;
+    background: var(--surface, #fffefa);
+    box-shadow: 0 8px 32px #40452e08;
   }
-  .room-lounge .arena-spectators-empty {
-    flex-direction: column;
-    padding: 18px 6px;
-  }
+  .room-lounge .lounge-players { display: flex; flex-direction: column; }
+  .room-lounge .lounge-viewers .arena-zone-heading { min-height: 36px; margin-bottom: 12px; border-bottom: 1px solid var(--line, #dedace); padding-bottom: 9px; font-size: 15px; }
+  .room-lounge .arena-spectators-empty { flex-direction: column; padding: 18px 6px; }
   .lounge-viewers .role-zone { min-height: 210px; }
-  .lounge-players, .lounge-viewers { min-width: 0; }
+  .room-lounge .role-zone-players { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .room-lounge[data-duel=true] .role-zone-players .arena-members { align-items: stretch; }
+  .arena-room .room-lounge[data-duel=true] .role-zone-players :is(.arena-member,.arena-empty-seat) {
+    min-height: clamp(220px, 36vh, 320px);
+    padding: 32px 8px 20px;
+  }
+  .room-lounge[data-duel=true] .role-zone-players .lounge-avatar { width: clamp(70px, 8vw, 110px); height: clamp(70px, 8vw, 110px); }
+  .room-lounge .role-zone-players .arena-member-name strong { font-size: 18px; }
+  .room-lounge .lounge-player-footer { margin-top: 16px; }
+  .room-lounge .lounge-layout > .room-chat { height: var(--lounge-panel-height); min-height: 0; max-height: none; padding: clamp(15px, 1.6vw, 24px); }
+  .room-lounge .lounge-layout > .room-chat > header { padding-bottom: 12px; }
+  .room-lounge .lounge-layout > .room-chat h2 { font-size: 17px; margin: 0; }
+  .room-lounge .lounge-layout .room-chat-log { min-height: 0; padding: 14px 0; }
+  .room-lounge:not([data-duel=true]) .role-zone-players .arena-members { grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 10px; }
+  .room-lounge:not([data-duel=true]) .role-zone-players :is(.arena-member,.arena-empty-seat) { min-height: 134px; padding: 22px 6px 12px; }
+  .room-lounge:not([data-duel=true]) .role-zone-players .lounge-avatar { width: 48px; height: 48px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .room-lounge .lounge-layout { gap: 12px; grid-template-columns: minmax(0,1fr) 250px; }
+  .room-lounge .arena-role-board { gap: 10px; grid-template-columns: 160px minmax(0,1fr); }
+  .room-lounge .lounge-viewers .member-settings { width: 25px; }
+  .room-lounge .lounge-viewers .lounge-avatar { width: 24px; height: 24px; }
+  .room-lounge[data-duel=true] .role-zone-players .lounge-avatar { width: 60px; height: 60px; }
+  .arena-room .room-lounge[data-duel=true] .role-zone-players .arena-members { gap: 10px; }
+  .room-lounge .lounge-player-footer .lounge-spectate { flex: 1; }
 }
 @media (max-width: 900px) {
   .arena-room .room-lounge .lounge-heading { gap: 8px; }

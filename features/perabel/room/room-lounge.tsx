@@ -20,7 +20,8 @@ import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
-import { GAME_TYPES, gameDetails } from '@/features/perabel/shared/game-catalog';
+import { GAME_CATEGORIES, gameDetails } from '@/features/perabel/shared/game-catalog';
+import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
 
 const bannerPieces = {
@@ -191,9 +192,14 @@ export function RoomLounge({
             className="lounge-dialog"
           >
             <div className="lounge-game-list">
-              {GAME_TYPES.map((type) => (
+              {GAME_CATEGORIES.map(category => (
+                <section className="lounge-game-category" key={category.id}>
+                  <h3>{category.label}</h3>
+                  <div className="lounge-game-grid">
+              {category.games.map((type) => (
                 <button
                   key={type}
+                  className={type}
                   disabled={disabled}
                   aria-pressed={room.gameType === type}
                   onClick={async () => {
@@ -203,17 +209,14 @@ export function RoomLounge({
                     } catch {}
                   }}
                 >
-                  <span className={`lounge-game-icon ${type}`}>
-                    <GameChoiceIcon type={type} size={29}/>
-                  </span>
-                  <span>
-                    <strong>{gameDetails(type).label}</strong>
-                    <small>{gameDetails(type).description}</small>
-                  </span>
+                  <GamePreview type={type} />
                   {room.gameType === type && (
                     <Check className="lounge-game-check" size={22} />
                   )}
                 </button>
+              ))}
+                  </div>
+                </section>
               ))}
             </div>
           </GameDialog>

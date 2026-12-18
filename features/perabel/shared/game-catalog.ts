@@ -1,6 +1,13 @@
 import { Crown, Grid3X3, CircleDot, Spade, Swords } from 'lucide-react';
 import type { GameType } from '@/features/perabel/shared/types';
-export const GAME_TYPES: GameType[] = ['gomoku', 'chess', 'janggi', 'go', 'othello', 'poker'];
+export const GAME_CATEGORIES: { id: string; label: string; games: readonly GameType[] }[] = [
+    { id: 'classic', label: '클래식', games: ['gomoku', 'chess', 'janggi', 'go', 'othello', 'poker'] },
+];
+export const GAME_TYPES: GameType[] = GAME_CATEGORIES.flatMap(category => category.games);
+export function gamePlayerCount(type: GameType) {
+    const limit = gameDetails(type).playerLimit;
+    return limit === 2 ? '2인' : `2~${limit}인`;
+}
 export const GAME_DETAILS = {
     gomoku: { label: '오목', description: '2인 · 다섯 돌을 연결하는 대국', icon: Grid3X3, tone: 'green', playerLimit: 2, rules: '다섯 돌 연결 · 금수와 착수 시간 설정 가능' },
     chess: { label: '체스', description: '2인 · 킹을 향한 전략 대결', icon: Crown, tone: 'amber', playerLimit: 2, rules: '체크메이트 · 캐슬링 · 앙파상 · 승격 · 반복 및 50수 무승부' },

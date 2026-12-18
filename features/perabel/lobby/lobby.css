@@ -1,7 +1,7 @@
 .pb-create-dialog {
   margin: auto;
   padding: 0;
-  width: min(460px, calc(100% - 32px));
+  width: min(590px, calc(100% - 24px));
   max-height: calc(100svh - 48px);
   overflow-y: auto;
   border: 1px solid var(--line);
@@ -14,12 +14,13 @@
   background: var(--overlay);
 }
 .pb-create-form {
-  padding: 30px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 .pb-create-form h2 {
+  margin: 0 0 10px;
   font-size: 22px;
   font-weight: 700;
 }
@@ -359,55 +360,52 @@
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-game-select label[data-selected='true'] { background: var(--action-soft); border-color: #88a17f; }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-create-form input::placeholder { color: var(--text-muted); }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-create-form .room-option-check { color: var(--text-secondary); }
-.pb-game-select {
+.pb-create-form .pb-game-select {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 8px 0 20px;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  margin: 12px 0 4px;
   border: 0;
   padding: 0;
   min-width: 0;
 }
 .pb-game-select legend {
-  font-size: 12px;
-  font-weight: 650;
-  margin-bottom: 10px;
-  color: var(--text-secondary);
-}
-.pb-game-select label {
-  display: grid !important;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px !important;
-  cursor: pointer;
-  background: var(--surface-subtle);
-}
-.pb-game-select label[data-selected="true"] {
-  border-color: var(--action);
-  background: var(--action-soft);
-}
-.pb-game-select input {
-  width: 14px !important;
-  height: 14px !important;
-  accent-color: var(--action);
-  padding: 0 !important;
-  margin: 0;
-}
-.pb-game-select strong {
   font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
-.pb-game-select small {
-  grid-column: 2;
-  font-size: 10px;
-  color: var(--text-muted);
-  font-weight: 400;
+.pb-game-category h3, .lounge-game-category h3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary, #52675a);
+  margin: 0 0 9px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line, #dedacf);
 }
-.pb-game-select:disabled label {
-  cursor: default;
-  opacity: 0.65;
+.pb-game-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.pb-create-form .pb-game-grid label {
+  display: grid;
+  grid-template-columns: 54px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 7px;
+  border: 1px solid var(--line, #dedacf);
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--surface-subtle, #f8f6f0);
+}
+.pb-game-grid label[data-selected=true] { background: var(--action-soft, #eaf0e7); border-color: var(--action, #315c49); }
+.pb-game-grid label:has(:focus-visible) { outline: 2px solid var(--action, #315c49); outline-offset: 2px; }
+.pb-game-grid input[type=radio] { grid-column: 3; grid-row: 1; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--action, #315c49); }
+.pb-game-grid .game-preview-image { grid-column: 1; grid-row: 1; width: 54px; height: 54px; }
+.pb-game-grid .game-preview-caption { grid-column: 2; grid-row: 1; }
+.pb-game-select:disabled label { cursor: default; opacity: .65; }
+@media(max-width: 420px) {
+  .pb-create-form { padding: 18px 14px; gap: 7px; }
+  .pb-create-form .pb-game-grid label { grid-template-columns: 36px minmax(0,1fr) auto; padding: 5px; gap: 6px; }
+  .pb-game-grid .game-preview-image { width: 36px; height: 36px; }
+  .pb-game-grid input[type=radio] { width: 13px; height: 13px; }
 }
 /* Compact brand and a single game picker beside the room search. */
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby-wordmark { display: flex; align-items: center; gap: 18px; }

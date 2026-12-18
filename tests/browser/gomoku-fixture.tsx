@@ -44,6 +44,7 @@ let nextId = 0;
 let moves = 0;
 let selectorCommits = 0;
 let leaves = 0;
+let createdRoom: unknown = null;
 let mode = 'game';
 let adminKey = 0;
 let allowed = true;
@@ -68,6 +69,7 @@ const client = {
   getSnapshot: () => snapshot,
   getServerSnapshot: () => snapshot,
   subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
+  async create(options: unknown) { createdRoom = options; return null; },
   async changeSeat(seat: number, id: string) {
     const current = snapshot.room!;
     const seats = [...(current.gomokuSeats ?? current.players)];
@@ -195,6 +197,7 @@ const fixture = {
   finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
   setPoker() { update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: 'poker', gomoku: undefined, boardGame: undefined, poker: { id: 'poker-final', round: 10, phase: 'finished', players: ['a','b'], gold: { a: 1700, b: 300 }, hands: { a: [0,1], b: [2,3] }, community: [4,5,6,7,8], folded: [], contributed: { a: 100, b: 100 }, bets: { a: 0, b: 0 }, turnId: '', street: 3, currentBet: 0, raises: 0, endsAt: 0, result: '최종 골드 정산', winners: ['a'] } } }); },
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },
+  createdRoom() { return createdRoom; },
   openCreate() { openModal(<CreateRoomForm onClose={() => {}} onCreated={() => {}} />); },
   closeModal() { modalRoot?.unmount(); modalElement?.remove(); modalRoot = null; modalElement = null; },
   showMatch() {

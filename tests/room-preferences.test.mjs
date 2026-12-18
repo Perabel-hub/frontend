@@ -18,6 +18,7 @@ function harness(filename, component, props, extra = {}) {
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
       useEffect: stub, useMemo: factory => factory(), createContext: () => ({}), useSyncExternalStore: () => "",
     },
+    "@/features/perabel/shared/game-preview": { GamePreview: stub },
     "react/jsx-runtime": jsx,
     "@/components/brand/brand": { Brand: "link" },
     "next/link": { default: "link" }, "next/navigation": { useRouter: () => ({ push: path => routes.push(path) }) },
@@ -50,14 +51,16 @@ function harness(filename, component, props, extra = {}) {
 test("room creation contains only name, game and optional password, and reserves spectator capacity", async () => {
   const h = harness("features/perabel/lobby/create-room-form.tsx", "CreateRoomForm", { onClose() {}, onCreated() {} });
   assert.equal(h.find(node => ["maxPlayers", "gomokuTurnSeconds", "boardSize"].includes(node.props?.name)), undefined);
-  assert.equal(h.find(node => node.props?.id === "pb-room-password"), undefined);
+  assert.equal(h.find(node => node.props?.id === "pb-room-password").props.value, "");
+  assert.equal(h.find(node => node.props?.id === "pb-room-password").props.required, undefined);
+  assert.equal(h.find(node => node.type === "input" && node.props.type === "checkbox"), undefined);
+  assert.equal(h.all(node => node.type === "input" && node.props.type === "radio").length, 6);
   h.find(node => node.props?.id === "pb-room-name").props.onChange({ target: { value: "우리 방" } }); h.render();
   await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(h.calls[0].name, "우리 방");
   assert.equal(h.calls[0].gameType, "gomoku");
   assert.equal(h.calls[0].password, "");
   assert.equal(h.calls[0].maxPlayers, 16);
-  h.find(node => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } }); h.render();
   h.find(node => node.props?.id === "pb-room-password").props.onChange({ target: { value: "private" } }); h.render();
   await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(h.calls[1].password, "private");

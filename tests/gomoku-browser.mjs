@@ -194,10 +194,29 @@ try {
   await click('#pb-room-name');
   assert.equal(await evaluate("document.querySelector('#pb-room-name').value"), 'My room', 'returning to the field keeps the custom name');
   assert.equal(await evaluate("!!document.querySelector('.pb-create-form [name=maxPlayers], .pb-create-form [name=gomokuTurnSeconds]')"), false);
-  await click(".pb-create-form input[type=checkbox]");
-  await waitFor("!!document.querySelector('#pb-room-password')");
+  assert.equal(await evaluate("!!document.querySelector('.pb-create-form input[type=checkbox]')"), false);
+  assert.equal(await evaluate("document.querySelector('#pb-room-password').value"), "");
+  assert.equal(await evaluate("document.querySelector('#pb-room-name').compareDocumentPosition(document.querySelector('#pb-room-password')) & Node.DOCUMENT_POSITION_FOLLOWING"), 4);
+  await click('.pb-game-grid label:has(input[value=chess])');
+  await click('.pb-create-form button[type=submit]');
+  await waitFor("fixture.createdRoom()?.gameType === 'chess' && fixture.createdRoom()?.password === ''");
+  await click('#pb-room-password');
+  await command('Input.insertText', {text:'secret'});
+  await click('.pb-create-form button[type=submit]');
+  await waitFor("fixture.createdRoom()?.password === 'secret'");
+  await click('#pb-room-password');
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'a', code:'KeyA', modifiers:2});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'a', code:'KeyA', modifiers:2});
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Backspace', code:'Backspace'});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
+  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 6);
+  await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
+  assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
   assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
   await screenshot("room-create-minimal");
+  await command("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await screenshot("room-create-desktop");
+  await command("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate("fixture.closeModal()");
   console.log("PASS native settings and minimal private-room creation dialogs");
   for (const size of [9, 13, 15, 19]) {
@@ -331,6 +350,11 @@ try {
   assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '승리!');
   assert.equal(await evaluate("document.querySelectorAll('.game-result-ranking li').length"), 2);
   await screenshot('poker-final-result');
+  await click('.game-result .secondary-button');
+  await waitFor("!document.querySelector('.game-result[open]')");
+  await command("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await sleep(250);
+  await screenshot('poker-preview-desktop');
   console.log('PASS poker final result and gold rankings');
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
@@ -373,6 +397,14 @@ try {
       await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<800});
       await sleep(240);
       await screenshot(mode+"-"+width);
+      if (mode === "roomsPreview") {
+        await click(".pb-lobby-create");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 6 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
+        await screenshot("create-room-" + width);
+        await click(".pb-create-form .secondary-button");
+        await waitFor("!document.querySelector('.pb-create-dialog')");
+      }
       if (mode === "roomsPreview" && width === 1440) {
         await evaluate("(() => {const input=document.querySelector('#pb-room-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'test03');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
         await waitFor("document.querySelectorAll('.pb-lobby-row').length===1 && !!document.querySelector('.pb-lobby-game-icon[data-game=janggi]')");

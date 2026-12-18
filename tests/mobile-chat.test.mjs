@@ -112,6 +112,7 @@ test("the waiting-room lounge composes the same mobile chat component", () => {
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
     '@/features/perabel/shared/game-catalog': catalog,
     '@/features/perabel/lobby/game-choice-icon': {GameChoiceIcon:stub},
+    '@/features/perabel/shared/game-preview': {GamePreview:stub},
     react: { useState: value => [value, stub] },
     "react/jsx-runtime": jsx,
     "motion/react": { motion: { div: "div" }, useReducedMotion: () => true },

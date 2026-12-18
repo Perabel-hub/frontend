@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import { GAME_TYPES, gameDetails } from '@/features/perabel/shared/game-catalog';
+import { GAME_CATEGORIES } from '@/features/perabel/shared/game-catalog';
+import { GamePreview } from '@/features/perabel/shared/game-preview';
 
 export function CreateRoomForm({
   onClose,
@@ -21,11 +22,14 @@ export function CreateRoomForm({
     return names[Math.floor(Math.random() * names.length)];
   });
   const defaultName = useRef(true);
-  const [privateRoom, setPrivateRoom] = useState(false);
+  const initialFocusDone = useRef(true);
   const [error, setError] = useState("");
   useEffect(() => {
     const element = dialog.current;
+    initialFocusDone.current = false;
     element?.showModal();
+    element?.querySelector("h2")?.focus();
+    initialFocusDone.current = true;
     return () => element?.close();
   }, []);
 
@@ -39,7 +43,7 @@ export function CreateRoomForm({
         // Room capacity includes spectators; game seats are limited by the server.
         maxPlayers: 16,
         gameType,
-        password: privateRoom ? password : "",
+        password,
       });
       if (room) onCreated(room);
     } catch (cause) {
@@ -60,30 +64,14 @@ export function CreateRoomForm({
       }}
     >
       <form onSubmit={submit} className="pb-create-form">
-        <h2 id="pb-create-title">새 게임방 만들기</h2>
-        <fieldset className="pb-game-select" disabled={pending}>
-          <legend>게임 선택</legend>
-          {GAME_TYPES.map((type) => (
-            <label key={type} data-selected={gameType === type}>
-              <input
-                type="radio"
-                name="gameType"
-                value={type}
-                checked={gameType === type}
-                onChange={() => setGameType(type)}
-              />
-              <strong>{gameDetails(type).label}</strong>
-              <small>{gameDetails(type).description}</small>
-            </label>
-          ))}
-        </fieldset>
-        <label htmlFor="pb-room-name">방 이름</label>
+        <h2 id="pb-create-title" tabIndex={-1}>새 게임방 만들기</h2>
+        <label htmlFor="pb-room-name">제목</label>
         <input
           id="pb-room-name"
           name="name"
           value={name}
           onFocus={() => {
-            if (defaultName.current) {
+            if (initialFocusDone.current && defaultName.current) {
               defaultName.current = false;
               setName("");
             }
@@ -94,22 +82,35 @@ export function CreateRoomForm({
           placeholder="함께 즐겨요"
           disabled={pending}
         />
-        <label className="room-option-check">
-          <input type="checkbox" checked={privateRoom} onChange={(event) => setPrivateRoom(event.target.checked)} disabled={pending} />
-          비밀번호 사용
-        </label>
-        {privateRoom && <input
+        <label htmlFor="pb-room-password">비밀번호</label>
+        <input
           id="pb-room-password"
+          name="password"
           type="password"
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           maxLength={32}
-          placeholder="입장 비밀번호"
-          required
+          placeholder="비워 두면 공개방"
           disabled={pending}
-          aria-label="입장 비밀번호"
-        />}
+        />
+        <fieldset className="pb-game-select" disabled={pending}>
+          <legend>게임 선택</legend>
+          {GAME_CATEGORIES.map(category => (
+            <section className="pb-game-category" key={category.id} aria-label={category.label}>
+              <h3>{category.label}</h3>
+              <div className="pb-game-grid">
+                {category.games.map(type => (
+                  <label key={type} data-selected={gameType === type}>
+                    <input type="radio" name="gameType" value={type}
+                      checked={gameType === type} onChange={() => setGameType(type)} />
+                    <GamePreview type={type} />
+                  </label>
+                ))}
+              </div>
+            </section>
+          ))}
+        </fieldset>
         {error && (
           <p className="pb-alert" role="alert">
             {error}

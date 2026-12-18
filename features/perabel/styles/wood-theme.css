@@ -93,9 +93,9 @@ body.perabel-wood .game-spectators-list small { color: var(--action); }
 body.perabel-wood .lounge-counts > span { color: var(--text-secondary); background: var(--surface-subtle); border-color: var(--line); }
 body.perabel-wood :is(.lounge-heading-icon,.lounge-game-icon) { color: var(--action); background: var(--action-soft); border-color: var(--line); }
 body.perabel-wood :is(.lounge-people h2,.lounge-seat-label,.lounge-edit,.lounge-game-list small,.room-lounge .arena-roster-bar,.room-lounge .arena-spectators-title,.arena-settings dt,.arena-host,.room-option-check,.lounge-dialog label) { color: var(--text-secondary); }
-body.perabel-wood .room-lounge :is(.arena-member,.arena-empty-seat,.lounge-game-list > button) { background: var(--surface-subtle); border-color: var(--line); box-shadow: none; color: var(--text); }
+body.perabel-wood .room-lounge :is(.arena-member,.arena-empty-seat,.lounge-game-grid > button) { background: var(--surface-subtle); border-color: var(--line); box-shadow: none; color: var(--text); }
 body.perabel-wood .room-lounge .arena-member[draggable=true]:hover { border-color: #9daf91; }
-body.perabel-wood .lounge-game-list > button[aria-pressed=true] { background: var(--action-soft); border-color: #bccdb4; }
+body.perabel-wood .lounge-game-grid > button[aria-pressed=true] { background: var(--action-soft); border-color: #bccdb4; }
 body.perabel-wood .room-lounge :is(.room-chat > header,.arena-settings > div) { border-color: var(--line); }
 body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-body > span { color: var(--text-secondary); }
 body.perabel-wood :is(.room-lounge,.room-drawer) .room-chat-body time { color: var(--text-muted); }
