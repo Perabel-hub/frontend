@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
-import { useRoomProfile, compactProfilePhoto } from "@/features/perabel/room/room-profile";
+import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 import { useAuthSession } from '@/features/auth/use-auth-session';
 
@@ -38,15 +38,7 @@ function RoomProfileSync() {
   const roomCode = room?.roomCode;
   useEffect(() => {
     if (!roomCode || !viewerId || status !== "connected") return;
-    let cancelled = false;
-    void compactProfilePhoto(profile.photo)
-      .then((photo) => {
-        if (!cancelled) return client.updateProfile({ name: profile.name, photo });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    void client.updateProfile(profile).catch(() => {});
   }, [roomCode, viewerId, status, client, profile.name, profile.photo]);
   return null;
 }

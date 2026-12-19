@@ -250,3 +250,19 @@ test("local container hosts allow local token requests even when APP_ORIGIN is p
   const forwarded = setup({ requestBase: "http://0.0.0.0:3000", appOrigin: "https://front.example.test", requestHeaders: { "x-forwarded-host": "localhost:3000" }, initialCookies: { "perabel-session": refreshToken } });
   assert.equal((await forwarded.post("token", {}, "http://localhost:3000")).status, 403);
 });
+test("profile photos are forwarded only as bounded image data or an explicit removal", async () => {
+  const photo = "data:image/webp;base64,UklGRg==";
+  const url = "https://cdn.perabel.xyz/profiles/123/file.webp";
+  const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { userId: "member", nickname: "test", photo: url } });
+  const result = await h.post("profile", { nickname: "test", photo });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).photo, url);
+  assert.equal(h.requests[0].body.photo, photo);
+  for (const bad of [url, "data:image/svg+xml;base64,PHN2Zz4=", "x".repeat(80001), null])
+    assert.equal((await h.post("profile", { nickname: "test", photo: bad })).status, 400);
+  assert.equal(h.requests.length, 1);
+  await h.post("profile", { nickname: "test", photo: "" });
+  assert.equal(h.requests[1].body.photo, "");
+  const session = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { authenticated: true, userId: "member", photo: url } });
+  assert.equal((await (await session.session()).json()).photo, url);
+});

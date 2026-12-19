@@ -2,9 +2,7 @@
 import {
   createContext,
   useContext,
-  useSyncExternalStore,
   useState,
-  useMemo,
   useRef,
 } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
@@ -21,59 +19,39 @@ export const RoomIdentity = createContext<{
   profiles?: Record<string, MemberProfile>;
 }>({ viewerId: "", profile: { name: "나", photo: "" } });
 const fallback = { name: "나", photo: "" };
-const subscribe = (callback: () => void) => {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-};
 export function useRoomProfile() {
-  const { userId, nickname, setNickname } = useAuthSession();
-  const key = `perabel-profile:${userId}`;
-  const raw = useSyncExternalStore(
-    subscribe,
-    () => {
-      try {
-        return localStorage.getItem(key) ?? "";
-      } catch {
-        return "";
-      }
-    },
-    () => "",
-  );
-  const profile = useMemo(() => {
-    let local = fallback;
-    try {
-      const data = JSON.parse(raw);
-      if (typeof data.name === "string" && typeof data.photo === "string") local = data;
-    } catch {}
-    return { name: nickname || local.name, photo: local.photo };
-  }, [raw, nickname]);
+  const { userId, nickname, photo, setNickname } = useAuthSession();
+  const profile = { name: nickname || fallback.name, photo: photo || "" };
   return {
     profile,
     save: async (value: RoomProfile) => {
       if (!userId) throw new Error("다시 로그인해 주세요.");
-      const photo = await compactProfilePhoto(value.photo);
-      const saved = await saveAccountNickname(value.name);
-      if (!setNickname(saved.userId, saved.nickname)) throw new Error("로그인 계정이 변경되었습니다. 다시 확인해 주세요.");
-      localStorage.setItem(key, JSON.stringify({ name: saved.nickname, photo }));
-      window.dispatchEvent(new Event("storage"));
+      const changed = value.photo !== profile.photo;
+      const image = changed ? await compactProfilePhoto(value.photo) : undefined;
+      const saved = await saveAccountNickname(value.name, image);
+      if (!setNickname(saved.userId, saved.nickname, saved.photo))
+        throw new Error("로그인 계정이 변경되었어요. 다시 확인해 주세요.");
     },
   };
 }
 export async function compactProfilePhoto(photo: string): Promise<string> {
-  if (!photo || photo.length <= 80_000) return photo;
+  if (!photo) return "";
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 160 / Math.max(image.width, image.height));
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const side = Math.min(image.width, image.height);
+      canvas.width = canvas.height = 256;
       const context = canvas.getContext("2d");
-      if (!context) return reject(new Error("사진을 처리하지 못했어요."));
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/webp", 0.82));
+      if (!context) return reject(new Error("이미지를 처리하지 못했어요."));
+      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+      for (const quality of [0.85, 0.7, 0.5, 0.35]) {
+        const result = canvas.toDataURL("image/webp", quality);
+        if (result.length <= 80000) return resolve(result);
+      }
+      reject(new Error("사진 크기를 줄여 다시 선택해 주세요."));
     };
-    image.onerror = () => reject(new Error("사진을 읽지 못했어요."));
+    image.onerror = () => reject(new Error("이미지를 열지 못했어요."));
     image.src = photo;
   });
 }
@@ -222,12 +200,12 @@ export function RoomProfileMenu({
                   const file = e.target.files?.[0];
                   if (!file) return;
                   if (
-                    file.size > 1024 * 1024 ||
+                    file.size > 5 * 1024 * 1024 ||
                     !["image/png", "image/jpeg", "image/webp"].includes(
                       file.type,
                     )
                   ) {
-                    setError("1MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
+                    setError("5MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
                     return;
                   }
                   const reader = new FileReader();
@@ -240,13 +218,16 @@ export function RoomProfileMenu({
               />
             </label>
             {photo && (
+              <div className="lounge-avatar" role="img" aria-label="프로필 사진 미리보기" style={{ backgroundImage: `url("${photo}")` }} />
+            )}
+            {photo && (
               <button type="button" disabled={saving} onClick={() => setPhoto("")}>
                 기본 사진으로 변경
               </button>
             )}
             <p>
               닉네임은 계정에 저장되며 같은 방의 참가자에게 표시됩니다.
-              프로필 사진은 이 브라우저에 저장됩니다.
+              프로필 사진은 계정에 저장됩니다.
             </p>
             {error && <p role="alert">{error}</p>}
             <button className="primary-button" type="submit" disabled={saving}>

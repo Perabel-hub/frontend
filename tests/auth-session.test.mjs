@@ -132,3 +132,16 @@ test("disposing cancels requests and prevents updates from the old provider", as
   assert.equal(store.getState(), initial);
   assert.equal(calls, 1);
 });
+test("account photo persists across refresh and is cleared on logout", async () => {
+  const store = createSessionStore();
+  const photo = "https://cdn.perabel.xyz/profiles/123/example.webp";
+  store.getState().update({ ...signedIn, photo });
+  assert.equal(store.getState().photo, photo);
+  assert.equal(store.getState().setNickname("other", "test", ""), false);
+  assert.equal(store.getState().setNickname("member", "test", ""), true);
+  assert.equal(store.getState().photo, "");
+  await createSessionSync(store, async () => response({ ...signedIn, photo })).refresh();
+  assert.equal(store.getState().photo, photo);
+  store.getState().update(signedOut);
+  assert.equal(store.getState().photo, null);
+});

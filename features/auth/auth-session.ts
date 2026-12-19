@@ -4,7 +4,7 @@ import type { Session } from "@/features/auth/types";
 type SessionState = Session & {
   ready: boolean;
   update: (session: Session) => void;
-  setNickname: (userId: string, nickname: string) => boolean;
+  setNickname: (userId: string, nickname: string, photo?: string) => boolean;
 };
 
 // Every provider owns a separate store, including during server rendering.
@@ -17,12 +17,13 @@ export function createSessionStore() {
       set({
         ...session,
         isAdmin: session.authenticated && session.isAdmin === true,
+        photo: session.authenticated ? (session.photo ?? null) : null,
         nickname: session.authenticated ? (session.nickname ?? null) : null,
         ready: true,
       }),
-    setNickname: (userId, nickname) => {
+    setNickname: (userId, nickname, photo) => {
       if (!get().authenticated || get().userId !== userId) return false;
-      set({ nickname });
+      set({ nickname, ...(photo !== undefined ? { photo } : {}) });
       return true;
     },
   }));
