@@ -252,7 +252,7 @@ test("local container hosts allow local token requests even when APP_ORIGIN is p
 });
 test("profile photos are forwarded only as bounded image data or an explicit removal", async () => {
   const photo = "data:image/webp;base64,UklGRg==";
-  const url = "https://cdn.perabel.xyz/profiles/123/file.webp";
+  const url = "https://cdn.perabel.net/profiles/123/file.webp";
   const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { userId: "member", nickname: "test", photo: url } });
   const result = await h.post("profile", { nickname: "test", photo });
   assert.equal(result.status, 200);

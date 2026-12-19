@@ -9,7 +9,7 @@ export default async function AdminPage() {
 
   // Check the live server session; client state never grants admin access.
   const base = (process.env.AUTH_API_URL || (process.env.NODE_ENV === 'production'
-    ? 'https://api.perabel.xyz' : 'http://localhost:3001')).replace(/\/$/, '');
+    ? 'https://api.perabel.net' : 'http://localhost:3001')).replace(/\/$/, '');
   const response = await fetch(`${base}/auth/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

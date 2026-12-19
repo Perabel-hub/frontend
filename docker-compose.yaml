@@ -3,13 +3,13 @@ services:
     build:
       context: .
       args:
-        NEXT_PUBLIC_PERABEL_SERVER_URL: ${NEXT_PUBLIC_PERABEL_SERVER_URL:-https://game.perabel.xyz}
+        NEXT_PUBLIC_PERABEL_SERVER_URL: ${NEXT_PUBLIC_PERABEL_SERVER_URL:-https://game.perabel.net}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
       TZ: Asia/Seoul
-      APP_ORIGIN: ${APP_ORIGIN:-https://front.perabel.xyz}
-      AUTH_API_URL: ${AUTH_API_URL:-https://api.perabel.xyz}
+      APP_ORIGIN: ${APP_ORIGIN:-https://front.perabel.net}
+      AUTH_API_URL: ${AUTH_API_URL:-https://api.perabel.net}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     init: true

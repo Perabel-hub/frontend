@@ -134,7 +134,7 @@ test("disposing cancels requests and prevents updates from the old provider", as
 });
 test("account photo persists across refresh and is cleared on logout", async () => {
   const store = createSessionStore();
-  const photo = "https://cdn.perabel.xyz/profiles/123/example.webp";
+  const photo = "https://cdn.perabel.net/profiles/123/example.webp";
   store.getState().update({ ...signedIn, photo });
   assert.equal(store.getState().photo, photo);
   assert.equal(store.getState().setNickname("other", "test", ""), false);

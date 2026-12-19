@@ -20,7 +20,7 @@ import type { OutgoingRoomMessage } from "@/features/perabel/room/room-chat-mess
 export const gameServerUrl =
   process.env.NEXT_PUBLIC_PERABEL_SERVER_URL ||
   (process.env.NODE_ENV === "production"
-    ? "https://game.perabel.xyz"
+    ? "https://game.perabel.net"
     : "http://localhost:3001");
 export type GameSnapshot = {
   rooms: GameRoom[];

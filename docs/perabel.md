@@ -9,7 +9,7 @@
 - `/rooms/[roomCode]/game`: 개인 카드, 공용 카드, 팟, 베팅과 결과. 서버가 `playing`이면 자동 이동합니다.
 - 방 코드는 대문자·숫자 6자리입니다. 이전 `/perabel/...` 경로는 현재 경로로 이동합니다.
 - Google 로그인은 인증 backend가 담당합니다. 프런트엔드는 HttpOnly 세션으로 `/api/auth/token`에서 access token을 받고 `auth: { token }`으로 Socket.IO에 연결합니다.
-- 로컬 기본 주소는 `http://localhost:3002`, 운영 기본 주소는 `https://game.perabel.xyz`입니다. `NEXT_PUBLIC_PERABEL_SERVER_URL`로 지정하며 변경 후 다시 빌드합니다.
+- 로컬 기본 주소는 `http://localhost:3002`, 운영 기본 주소는 `https://game.perabel.net`입니다. `NEXT_PUBLIC_PERABEL_SERVER_URL`로 지정하며 변경 후 다시 빌드합니다.
 
 ## 규칙
 

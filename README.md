@@ -14,7 +14,7 @@ import "@/features/perabel/games/gomoku/gomoku.css";
 
 VS Code 자동 import도 `.vscode/settings.json`에서 상대 경로 대신 alias를 우선하도록 설정했습니다. 소스의 상대 경로 import는 ESLint로 검사합니다. Node.js 테스트의 `new URL(..., import.meta.url)`은 파일을 읽는 경로이므로 상대 경로를 사용합니다.
 
-Perabel은 최대 7명이 개인 카드 2장과 공용 카드 5장으로 승부하는 7홀덤을 제공합니다. `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.xyz`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel은 최대 7명이 개인 카드 2장과 공용 카드 5장으로 승부하는 7홀덤을 제공합니다. `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.net`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
@@ -30,7 +30,7 @@ npm run dev
 `.env.local`의 서버 환경변수로 백엔드를 설정합니다.
 
 ```env
-AUTH_API_URL=https://api.perabel.xyz
+AUTH_API_URL=https://api.perabel.net
 ```
 
 ## Docker 실행
@@ -59,8 +59,8 @@ docker compose --env-file .env.docker up --build -d
 | 변수 | 기본값 | 적용 시점 |
 | --- | --- | --- |
 | `FRONTEND_PORT` | `3000` | 호스트에 공개하는 포트 |
-| `NEXT_PUBLIC_PERABEL_SERVER_URL` | `https://game.perabel.xyz` | 이미지 빌드 시 브라우저 코드에 포함 |
-| `AUTH_API_URL` | `https://api.perabel.xyz` | 컨테이너 실행 시 인증 프록시에 적용 |
+| `NEXT_PUBLIC_PERABEL_SERVER_URL` | `https://game.perabel.net` | 이미지 빌드 시 브라우저 코드에 포함 |
+| `AUTH_API_URL` | `https://api.perabel.net` | 컨테이너 실행 시 인증 프록시에 적용 |
 
 게임 서버에는 브라우저가 직접 연결하므로 공개 주소를 사용해야 합니다. 로컬 개발에서는 `http://localhost:3002`처럼 실행 중인 게임 서버 주소를 지정하고, 다른 PC에서 접속하거나 배포할 때는 게임 서버의 실제 공개 주소로 바꾸고 다시 빌드하세요. 게임 서버 CORS에도 실제 프런트엔드 origin을 허용해야 합니다. Next.js 서버에서 호스트의 인증 백엔드로 연결할 경우에는 `AUTH_API_URL=http://host.docker.internal:<포트>`를 사용합니다.
 
@@ -117,7 +117,7 @@ AUTH_API_URL=http://localhost:3001
 NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:3001
 ```
 
-운영에서는 `AUTH_API_URL=https://api.perabel.xyz`, `NEXT_PUBLIC_PERABEL_SERVER_URL=https://game.perabel.xyz`처럼 인증 backend와 게임 서버 주소를 각각 설정합니다. `AUTH_API_URL`은 Next.js 서버에서 사용하고 `NEXT_PUBLIC_PERABEL_SERVER_URL`은 브라우저에서 사용하므로 변경 후 다시 빌드합니다.
+운영에서는 `AUTH_API_URL=https://api.perabel.net`, `NEXT_PUBLIC_PERABEL_SERVER_URL=https://game.perabel.net`처럼 인증 backend와 게임 서버 주소를 각각 설정합니다. `AUTH_API_URL`은 Next.js 서버에서 사용하고 `NEXT_PUBLIC_PERABEL_SERVER_URL`은 브라우저에서 사용하므로 변경 후 다시 빌드합니다.
 
 백엔드 `.env.example`의 Google OAuth 설정을 적용하고, [Google OAuth 웹 서버 가이드](https://developers.google.com/identity/protocols/oauth2/web-server)에 따라 웹 애플리케이션 클라이언트를 만드세요. Google Console의 승인된 리디렉션 URI와 `GOOGLE_REDIRECT_URI`는 다음 주소와 정확히 일치해야 합니다.
 
@@ -148,11 +148,11 @@ access·refresh 토큰의 해시와 만료 시각은 중앙 `backend`의 MongoDB
 운영 frontend 환경:
 
 ```dotenv
-APP_ORIGIN=https://front.perabel.xyz
-AUTH_API_URL=https://api.perabel.xyz
+APP_ORIGIN=https://front.perabel.net
+AUTH_API_URL=https://api.perabel.net
 ```
 
-운영 backend에는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`과 `GOOGLE_REDIRECT_URI=https://front.perabel.xyz/api/auth/callback`을 설정하고 Google Console의 웹 OAuth 클라이언트에도 정확히 같은 승인된 리디렉션 URI를 등록합니다. OAuth 동의 화면이 테스트 상태라면 사용할 계정을 테스트 사용자로 추가합니다. 비밀키는 backend에만 보관합니다.
+운영 backend에는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`과 `GOOGLE_REDIRECT_URI=https://front.perabel.net/api/auth/callback`을 설정하고 Google Console의 웹 OAuth 클라이언트에도 정확히 같은 승인된 리디렉션 URI를 등록합니다. OAuth 동의 화면이 테스트 상태라면 사용할 계정을 테스트 사용자로 추가합니다. 비밀키는 backend에만 보관합니다.
 
 `APP_ORIGIN`은 프록시 뒤에서 토큰 발급·로그아웃 요청의 실제 출처를 검사하는 공개 frontend 주소입니다. 내부 페이지 이동은 상대 경로로 응답하여 `HOSTNAME=0.0.0.0` 같은 서버 바인드 주소가 브라우저 주소에 노출되지 않도록 합니다. 환경변수 변경은 컨테이너 재생성이 필요합니다.
 

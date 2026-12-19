@@ -5,7 +5,7 @@ export async function GET() {
   const jar = await cookies();
   const refreshToken = jar.get('perabel-session')?.value;
   if (!refreshToken) return Response.json({ message: '로그인이 필요합니다.' }, { status: 401, headers });
-  const base = (process.env.AUTH_API_URL || (process.env.NODE_ENV === 'production' ? 'https://api.perabel.xyz' : 'http://localhost:3001')).replace(/\/$/, '');
+  const base = (process.env.AUTH_API_URL || (process.env.NODE_ENV === 'production' ? 'https://api.perabel.net' : 'http://localhost:3001')).replace(/\/$/, '');
   try {
     const tokenResponse = await fetch(`${base}/auth/accessToken`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }),
