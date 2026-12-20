@@ -92,7 +92,7 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
     if (!response.ok) throw new Error();
     const session = await response.json();
     if (!session.authenticated || typeof session.userId !== "string") throw new Error();
-    return json({ authenticated: true, userId: session.userId, isAdmin: session.isAdmin === true, ...(typeof session.nickname === "string" ? { nickname: session.nickname } : {}), ...(typeof session.photo === "string" ? { photo: session.photo } : {}) });
+    return json({ authenticated: true, userId: session.userId, isAdmin: session.isAdmin === true, ...(typeof session.nickname === "string" ? { nickname: session.nickname } : {}), ...(typeof session.bio === "string" ? { bio: session.bio } : {}), ...(typeof session.photo === "string" ? { photo: session.photo } : {}) });
   } catch { return json({ message: "로그인 상태를 확인하지 못했습니다." }, 503); }
 }
 
@@ -108,12 +108,18 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
   if (!refreshToken) return action === "logout" ? json(signedOut) : json({ message: "로그인이 필요합니다." }, 401);
   try {
     let nickname: string | undefined;
+    let bio: string | undefined;
     let photo: string | undefined;
     if (action === "profile") {
       let input: unknown;
       try { input = await request.json(); } catch { return json({ message: "닉네임을 확인해 주세요." }, 400); }
       if (!input || typeof input !== "object" || !("nickname" in input) || typeof input.nickname !== "string")
         return json({ message: "닉네임을 확인해 주세요." }, 400);
+      if ("bio" in input) {
+        if (typeof input.bio !== "string" || input.bio.length > 60 || /[\u0000-\u001f\u007f\u2028\u2029]/u.test(input.bio))
+          return json({ message: "한 줄 소개는 60자 이내로 입력해 주세요." }, 400);
+        bio = input.bio.trim();
+      }
       if ("photo" in input) {
         if (typeof input.photo !== "string" || input.photo.length > 80000 || (input.photo !== "" && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(input.photo)))
           return json({ message: "프로필 사진 형식을 확인해 주세요." }, 400);
@@ -123,7 +129,7 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
       if (!nickname || nickname.length > 16 || /[\u0000-\u001f\u007f]/u.test(nickname))
         return json({ message: "닉네임은 제어 문자를 제외한 1~16자로 입력해 주세요." }, 400);
     }
-    const response = await backend(action === "token" ? "accessToken" : action, { refreshToken, ...(nickname !== undefined ? { nickname } : {}), ...(photo !== undefined ? { photo } : {}) });
+    const response = await backend(action === "token" ? "accessToken" : action, { refreshToken, ...(nickname !== undefined ? { nickname } : {}), ...(bio !== undefined ? { bio } : {}), ...(photo !== undefined ? { photo } : {}) });
     if (response.status === 401 || (action === "logout" && response.ok)) {
       jar.delete(refreshCookie);
       jar.delete("moa-refresh-token"); jar.delete("moa-user-id");
@@ -137,7 +143,7 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
     if (action === "profile") {
       const profile = await response.json();
       if (typeof profile.userId !== "string" || !profile.userId || typeof profile.nickname !== "string" || !profile.nickname.trim() || profile.nickname.length > 16) throw new Error();
-      return json({ userId: profile.userId, nickname: profile.nickname, ...(typeof profile.photo === "string" ? { photo: profile.photo } : {}) });
+      return json({ userId: profile.userId, nickname: profile.nickname, ...(typeof profile.bio === "string" ? { bio: profile.bio } : {}), ...(typeof profile.photo === "string" ? { photo: profile.photo } : {}) });
     }
     const tokens = await response.json();
     if (typeof tokens.accessToken !== "string" || typeof tokens.expiresIn !== "number") throw new Error();

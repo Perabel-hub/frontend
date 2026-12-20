@@ -118,8 +118,17 @@ test("profile editing waits for persistence, disables repeated saves and retains
   const h = harness("features/perabel/room/room-profile.tsx", "RoomProfileMenu", {
     profile: { name: "기존 이름", photo: "" }, viewerId: "a", save: value => { saves.push(value); return pending; },
   });
-  h.find(node => node.type === "button" && [node.props.children].flat().includes("내정보")).props.onClick(); h.render();
-  const submit = () => h.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { name: "새 이름" } });
+  h.find(node => node.type === "button" && [node.props.children].flat().includes("내정보")).props.onClick({currentTarget:{closest:()=>null}}); h.render();
+  const actions = () => h.find(node => node.props?.className === "profile-editor-actions");
+  const change = (name, value) => { h.find(n => n.props?.name === name).props.onChange({ target: { value } }); h.render(); };
+  assert.equal(actions(), undefined);
+  change("bio", "한 줄 소개");
+  h.find(n => n.props?.children === "취소").props.onClick(); h.render();
+  assert.equal(actions(), undefined);
+  assert.equal(h.find(n => n.props?.name === "bio").props.value, "");
+  change("name", "새 이름");
+  change("bio", "오목 한 판");
+  const submit = () => h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   const first = submit(); submit(); h.render();
   assert.equal(saves.length, 1);
   assert.equal(h.find(node => node.type === "button" && node.props.type === "submit").props.disabled, true);
@@ -128,5 +137,6 @@ test("profile editing waits for persistence, disables repeated saves and retains
   pending = new Promise(done => { resolve = done; });
   const retry = submit(); resolve(); await retry; h.render();
   assert.equal(h.find(node => node.type === "form"), undefined);
+  assert.equal(saves[1].bio, "오목 한 판");
   assert.equal(saves[1].name, "새 이름");
 });

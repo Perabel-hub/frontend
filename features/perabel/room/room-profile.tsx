@@ -1,18 +1,13 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useState,
-  useRef,
-} from "react";
-import { ChevronDown, UserRound } from "lucide-react";
-import Link from 'next/link';
+import { createContext, useContext, useState, useRef } from "react";
+import { Camera, ChevronDown, UserRound } from "lucide-react";
+import Link from "next/link";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { saveAccountNickname } from "@/features/auth/account-profile";
 import type { MemberProfile } from "@/features/perabel/shared/types";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-export type RoomProfile = MemberProfile;
+export type RoomProfile = MemberProfile & { bio?: string };
 export const RoomIdentity = createContext<{
   viewerId: string;
   profile: RoomProfile;
@@ -20,16 +15,24 @@ export const RoomIdentity = createContext<{
 }>({ viewerId: "", profile: { name: "나", photo: "" } });
 const fallback = { name: "나", photo: "" };
 export function useRoomProfile() {
-  const { userId, nickname, photo, setNickname } = useAuthSession();
-  const profile = { name: nickname || fallback.name, photo: photo || "" };
+  const { userId, nickname, photo, bio, setNickname } = useAuthSession();
+  const profile = {
+    name: nickname || fallback.name,
+    photo: photo || "",
+    bio: bio ?? "",
+  };
   return {
     profile,
     save: async (value: RoomProfile) => {
       if (!userId) throw new Error("다시 로그인해 주세요.");
       const changed = value.photo !== profile.photo;
-      const image = changed ? await compactProfilePhoto(value.photo) : undefined;
-      const saved = await saveAccountNickname(value.name, image);
-      if (!setNickname(saved.userId, saved.nickname, saved.photo))
+      const image = changed ? value.photo : undefined;
+      const saved = await saveAccountNickname(
+        value.name,
+        image,
+        value.bio !== profile.bio ? value.bio : undefined,
+      );
+      if (!setNickname(saved.userId, saved.nickname, saved.photo, saved.bio))
         throw new Error("로그인 계정이 변경되었어요. 다시 확인해 주세요.");
     },
   };
@@ -44,7 +47,17 @@ export async function compactProfilePhoto(photo: string): Promise<string> {
       canvas.width = canvas.height = 256;
       const context = canvas.getContext("2d");
       if (!context) return reject(new Error("이미지를 처리하지 못했어요."));
-      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+      context.drawImage(
+        image,
+        (image.width - side) / 2,
+        (image.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        256,
+        256,
+      );
       for (const quality of [0.85, 0.7, 0.5, 0.35]) {
         const result = canvas.toDataURL("image/webp", quality);
         if (result.length <= 80000) return resolve(result);
@@ -124,11 +137,47 @@ export function RoomProfileMenu({
   viewerId: string;
 }) {
   const { isAdmin, userId } = useAuthSession();
-  const [open, setOpen] = useState(false),
-    [photo, setPhoto] = useState(""),
-    [error, setError] = useState("");
+  const [draft, setDraft] = useState<RoomProfile | null>(null);
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
   const submitting = useRef(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const dirty =
+    draft &&
+    (draft.name.trim() !== profile.name ||
+      draft.photo !== profile.photo ||
+      (draft.bio ?? "").trim() !== (profile.bio ?? ""));
+
+  function reset(value: RoomProfile | null) {
+    setDraft(value);
+    setError("");
+  }
+
+  async function selectPhoto(file?: File) {
+    if (!file || !draft) return;
+    if (
+      file.size > 5 * 1024 * 1024 ||
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+    ) {
+      setError("5MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
+      return;
+    }
+    setReading(true);
+    const url = URL.createObjectURL(file);
+    try {
+      const photo = await compactProfilePhoto(url);
+      setDraft((current) => current && { ...current, photo });
+      setError("");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "사진을 열지 못했어요.",
+      );
+    } finally {
+      URL.revokeObjectURL(url);
+      setReading(false);
+    }
+  }
   return (
     <>
       <details className="lounge-profile">
@@ -139,100 +188,143 @@ export function RoomProfileMenu({
         </summary>
         <div className="lounge-profile-menu">
           <button
-            onClick={() => {
-              setPhoto(profile.photo);
-              setError("");
-              setOpen(true);
+            onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              reset(profile);
             }}
           >
             <UserRound size={19} />
             내정보
           </button>
           <LogoutButton />
-          {isAdmin && <Link href="/admin" className="lounge-admin-link">관리자 페이지</Link>}
-          {userId && <small className="lounge-account-id">회원 ID · {userId}</small>}
+          {isAdmin && (
+            <Link href="/admin" className="lounge-admin-link">
+              관리자 페이지
+            </Link>
+          )}
+          {userId && (
+            <small className="lounge-account-id">회원 ID · {userId}</small>
+          )}
         </div>
       </details>
-      {open && (
+      {draft && (
         <GameDialog
           title="내정보"
-          onClose={() => { if (!saving) setOpen(false); }}
-          className="lounge-dialog"
+          onClose={() => {
+            if (!saving && !reading) reset(null);
+          }}
+          className="profile-editor"
         >
           <form
             className="lounge-profile-form"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (submitting.current) return;
-              const name = String(new FormData(e.currentTarget).get("name")).trim();
-              if (!name || name.length > 16) { setError("닉네임은 1~16자로 입력해 주세요."); return; }
+              if (reading || submitting.current || !dirty) return;
+              const name = draft.name.trim();
+              if (!name || name.length > 16) {
+                setError("닉네임은 1~16자로 입력해 주세요.");
+                return;
+              }
               submitting.current = true;
               setSaving(true);
               setError("");
               try {
-                await save({ name, photo });
-                setOpen(false);
+                await save({
+                  name,
+                  photo: draft.photo,
+                  bio: (draft.bio ?? "").trim(),
+                });
+                reset(null);
               } catch (cause) {
-                setError(cause instanceof Error ? cause.message : "프로필을 저장하지 못했어요.");
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : "프로필을 저장하지 못했어요.",
+                );
               } finally {
                 submitting.current = false;
                 setSaving(false);
               }
             }}
           >
-            <label>
-              닉네임
+            <div className="profile-editor-photo">
+              <button
+                type="button"
+                className="profile-editor-avatar"
+                aria-label="프로필 사진 변경"
+                aria-busy={reading}
+                disabled={reading || saving}
+                onClick={() => fileInput.current?.click()}
+              >
+                <RoomAvatar id={viewerId} person={draft} />
+                <span>
+                  <Camera size={16} aria-hidden="true" />
+                </span>
+              </button>
               <input
-                name="name"
-                defaultValue={profile.name}
-                maxLength={16}
-                required
-                disabled={saving}
-              />
-            </label>
-            <label>
-              프로필 사진
-              <input
+                hidden
+                ref={fileInput}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                disabled={saving}
+                disabled={reading || saving}
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  if (
-                    file.size > 5 * 1024 * 1024 ||
-                    !["image/png", "image/jpeg", "image/webp"].includes(
-                      file.type,
-                    )
-                  ) {
-                    setError("5MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    setPhoto(String(reader.result));
-                    setError("");
-                  };
-                  reader.readAsDataURL(file);
+                  void selectPhoto(e.target.files?.[0]);
+                  e.target.value = "";
                 }}
               />
-            </label>
-            {photo && (
-              <div className="lounge-avatar" role="img" aria-label="프로필 사진 미리보기" style={{ backgroundImage: `url("${photo}")` }} />
-            )}
-            {photo && (
-              <button type="button" disabled={saving} onClick={() => setPhoto("")}>
-                기본 사진으로 변경
-              </button>
-            )}
-            <p>
-              닉네임은 계정에 저장되며 같은 방의 참가자에게 표시됩니다.
-              프로필 사진은 계정에 저장됩니다.
-            </p>
+              {draft.photo && (
+                <button
+                  type="button"
+                  className="profile-editor-remove"
+                  disabled={reading || saving}
+                  onClick={() => reset({ ...draft, photo: "" })}
+                >
+                  기본 사진
+                </button>
+              )}
+            </div>
+            <div className="profile-editor-fields">
+              <label>
+                닉네임
+                <input
+                  name="name"
+                  value={draft.name}
+                  maxLength={16}
+                  required
+                  disabled={reading || saving}
+                  onChange={(e) => reset({ ...draft, name: e.target.value })}
+                />
+              </label>
+              <label>
+                한 줄 소개
+                <input
+                  name="bio"
+                  value={draft.bio ?? ""}
+                  placeholder="한 줄 소개를 입력하세요"
+                  maxLength={60}
+                  disabled={reading || saving}
+                  onChange={(e) => reset({ ...draft, bio: e.target.value })}
+                />
+              </label>
+            </div>
             {error && <p role="alert">{error}</p>}
-            <button className="primary-button" type="submit" disabled={saving}>
-              {saving ? "저장 중…" : "저장"}
-            </button>
+            {dirty && (
+              <div className="profile-editor-actions">
+                <button
+                  type="button"
+                  disabled={reading || saving}
+                  onClick={() => reset(profile)}
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  disabled={reading || saving || !draft.name.trim()}
+                >
+                  {saving ? "저장 중…" : "저장"}
+                </button>
+              </div>
+            )}
           </form>
         </GameDialog>
       )}

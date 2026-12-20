@@ -34,12 +34,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
 function RoomProfileSync() {
   const { room, viewerId, status, client } = useGameClient();
-  const { profile } = useRoomProfile();
+  const { profile: { name, photo } } = useRoomProfile();
   const roomCode = room?.roomCode;
   useEffect(() => {
     if (!roomCode || !viewerId || status !== "connected") return;
-    void client.updateProfile(profile).catch(() => {});
-  }, [roomCode, viewerId, status, client, profile.name, profile.photo]);
+    void client.updateProfile({ name, photo }).catch(() => {});
+  }, [roomCode, viewerId, status, client, name, photo]);
   return null;
 }
 

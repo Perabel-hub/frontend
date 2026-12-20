@@ -9,7 +9,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { LobbyGameFilterDialog, type LobbyGameFilter } from "@/features/perabel/lobby/lobby-game-filter";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -29,6 +29,9 @@ export function PerabelLobby() {
     guest,
   } = useGameClient();
   const router = useRouter();
+  useEffect(() => {
+    void client.recoverLobbyRoom();
+  }, [client]);
   const [filter, setFilter] = useState<LobbyGameFilter>("all");
   const [creating, setCreating] = useState(false);
   const [choosingGame, setChoosingGame] = useState(false);

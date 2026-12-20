@@ -266,3 +266,15 @@ test("profile photos are forwarded only as bounded image data or an explicit rem
   const session = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { authenticated: true, userId: "member", photo: url } });
   assert.equal((await (await session.session()).json()).photo, url);
 });
+
+test("one-line bio can be saved and cleared but rejects invalid values", async () => {
+  const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { userId: "member", nickname: "test", bio: "오목" } });
+  const result = await h.post("profile", { nickname: "test", bio: " 오목 " });
+  assert.equal((await result.json()).bio, "오목");
+  assert.equal(h.requests[0].body.bio, "오목");
+  await h.post("profile", { nickname: "test", bio: "" });
+  assert.equal(h.requests[1].body.bio, "");
+  for (const bio of ["a\nb", null, 1, "x".repeat(61)])
+    assert.equal((await h.post("profile", { nickname: "test", bio })).status, 400);
+  assert.equal(h.requests.length, 2);
+});

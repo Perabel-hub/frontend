@@ -24,7 +24,6 @@ await new Promise((resolve, reject) => {
     mode: "development", devtool: false, context: root, entry: local("gomoku-fixture.tsx"),
     output: { path: work, filename: "fixture.js" },
     resolve: { extensions: [".tsx", ".ts", ".js"], alias: {
-      "@/features/perabel/room/room-profile": local("room-profile.tsx"),
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/features/auth/use-auth-session": local("environment.ts"),
       "@/components/ui/button": local("room-profile.tsx"),
@@ -253,6 +252,38 @@ try {
   await waitFor("document.body.dataset.route==='/' && !!document.querySelector('[data-lobby]')");
   assert.equal(await evaluate("fixture.counters().leaves"), 1);
   console.log("PASS in-game logo exits the room and reaches room selection");
+  for (const width of [1440, 390, 320]) {
+    await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
+    await evaluate("document.querySelector('.lounge-profile').open = true; document.querySelector('.lounge-profile-menu button').click()");
+    await waitFor("!!document.querySelector('.profile-editor[open]')");
+    assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions')"), false);
+    assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
+    await screenshot("profile-view-" + width);
+    if (width === 390) {
+      await evaluate(`(async () => {
+        const input = document.querySelector('.profile-editor input[type=file]');
+        const files = new DataTransfer();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 40;
+        const blob = await new Promise(resolve => canvas.toBlob(resolve));
+        files.items.add(new File([blob], "avatar.png", {type: "image/png"}));
+        input.files = files.files;
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+      })()`);
+      await waitFor("!!document.querySelector('.profile-editor-remove') && !!document.querySelector('.profile-editor-actions')");
+      await click(".profile-editor-remove");
+      await waitFor("!document.querySelector('.profile-editor-actions')");
+    }
+    await evaluate("document.querySelector('.profile-editor input[name=bio]').focus()");
+    await command("Input.insertText", {text: "오목 한 판 어때요?"});
+    await waitFor("!!document.querySelector('.profile-editor-actions')");
+    await screenshot("profile-edit-" + width);
+    await click(".profile-editor-actions button[type=button]");
+    await waitFor("!document.querySelector('.profile-editor-actions') && !document.querySelector('.profile-editor input[name=bio]').value");
+    await click(".profile-editor .icon-button");
+    await evaluate("document.querySelector('.lounge-profile').open = false");
+  }
+  console.log("PASS account profile layout, edit and cancel");
   // The game picker filters rooms while preserving the independent name search.
   for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
     await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 900 });

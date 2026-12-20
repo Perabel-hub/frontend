@@ -69,6 +69,7 @@ function update(change: Partial<GameSnapshot>) {
   listeners.forEach(listener => listener());
 }
 const client = {
+  recoverLobbyRoom() {},
   getSnapshot: () => snapshot,
   getServerSnapshot: () => snapshot,
   subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },

@@ -17,7 +17,7 @@ const { createGameClient } = load('../features/perabel/shared/room-socket.ts', {
 });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function harness() {
+function harness(recover = () => ({ success: true, room: null })) {
   const handlers = new Map(), calls = [], refs = [], effects = [];
   let cursor = 0, rejectJoin = false;
   const socket = {
@@ -26,6 +26,7 @@ function harness() {
     timeout() { return this; },
     async emitWithAck(name, payload) {
       calls.push(name);
+      if (name === 'room:recover') return recover();
       if (name === 'room:list') return [];
       if (name === 'room:join') return rejectJoin ? { success: false, message: 'Room is full' } : {
         success: true, room: {
@@ -114,4 +115,19 @@ test('a rejected entry retries on a new visit without looping on the same visit'
   assert.equal(h.calls.filter(name => name === 'room:join').length, 2);
   assert.equal(h.client.getSnapshot().room?.roomCode, 'ABC123');
   h.client.stop(); await tick();
+});
+
+test('a preserved lobby recovers current membership once without joining a second room', async () => {
+  let room = null;
+  const h = harness(() => ({ success: true, room }));
+  await tick();
+  room = { id: 'room', roomCode: 'ABC123', name: 'Room', hostId: 'viewer', players: ['viewer'], maxPlayer: 2, status: 'watting' };
+  await Promise.all([h.client.recoverLobbyRoom(), h.client.recoverLobbyRoom()]);
+  assert.equal(h.calls.filter(c => c === 'room:recover').length, 2);
+  assert.equal(h.client.getSnapshot().room.roomCode, 'ABC123');
+  assert.equal(h.calls.includes('room:join'), false);
+  await h.client.leave();
+  room = null;
+  await h.client.recoverLobbyRoom();
+  assert.equal(h.client.getSnapshot().room, null);
 });

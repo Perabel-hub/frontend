@@ -215,6 +215,24 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     return response.room;
   }
 
+  // Lobby navigation can reuse an already connected socket, so connect may not fire.
+  let lobbyRecovery: Promise<void> | undefined;
+  function recoverLobbyRoom() {
+    if (!authenticated || snapshot.status !== "connected" || snapshot.room || snapshot.pending || leaveRequest) return;
+    if (lobbyRecovery) return lobbyRecovery;
+    const version = connectionVersion;
+    lobbyRecovery = request("room:recover").then(response => {
+      if (version !== connectionVersion || snapshot.room || snapshot.pending || leaveRequest) return;
+      if (!response || typeof response !== "object" || !("room" in response) || !response.room) return;
+      const room = readRoom(response);
+      desiredRoomCode = room.roomCode;
+      update({ room, viewerId: socket.id ?? "" });
+    }).catch(() => {
+      // A failed lookup must not prevent browsing the lobby.
+    }).finally(() => { lobbyRecovery = undefined; });
+    return lobbyRecovery;
+  }
+
   async function refresh() {
     const version = listVersion;
     update({ loading: true, error: "" });
@@ -566,6 +584,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       }, 0);
     },
     refresh,
+    recoverLobbyRoom,
     join,
     create(input: CreateRoomInput) {
       return mutate(async () => {

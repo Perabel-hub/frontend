@@ -1,8 +1,8 @@
-export async function saveAccountNickname(nickname: string, photo?: string) {
+export async function saveAccountNickname(nickname: string, photo?: string, bio?: string) {
   const response = await fetch("/api/auth/profile", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nickname, ...(photo !== undefined ? { photo } : {}) }),
+    body: JSON.stringify({ nickname, bio, ...(photo !== undefined ? { photo } : {}) }),
     signal: AbortSignal.timeout(15000),
   });
   const data: unknown = await response.json();
@@ -25,5 +25,5 @@ export async function saveAccountNickname(nickname: string, photo?: string) {
     typeof data.userId !== "string"
   )
     throw new Error("닉네임 저장 결과를 확인해 주세요.");
-  return { userId: data.userId, nickname: data.nickname, ...("photo" in data && typeof data.photo === "string" ? { photo: data.photo } : {}) };
+  return { userId: data.userId, nickname: data.nickname, ...("bio" in data && typeof data.bio === "string" ? { bio: data.bio } : {}), ...("photo" in data && typeof data.photo === "string" ? { photo: data.photo } : {}) };
 }
