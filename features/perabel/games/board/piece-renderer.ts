@@ -1,4 +1,4 @@
-import { boardModel } from "@/features/perabel/games/gomoku/model";
+import { boardModel } from "@/features/perabel/games/stones/model";
 import { model } from "@/features/perabel/games/board/piece-models";
 import type { BoardView } from "@/features/perabel/shared/types";
 

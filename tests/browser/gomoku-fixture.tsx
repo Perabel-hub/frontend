@@ -2,7 +2,10 @@ import { memo, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { GameConnection, GameContext, useGameClient, useGameSelector } from "@/features/perabel/shared/room-provider";
 import { GomokuGame } from "@/features/perabel/games/gomoku/gomoku-game";
-import { BoardGame } from "@/features/perabel/games/board/board-game";
+import { ChessGame } from "@/features/perabel/games/chess/chess-game";
+import { JanggiGame } from "@/features/perabel/games/janggi/janggi-game";
+import { GoGame } from "@/features/perabel/games/go/go-game";
+import { OthelloGame } from "@/features/perabel/games/othello/othello-game";
 import { PokerGame } from "@/features/perabel/games/poker/poker-game";
 import { NicknameSetup } from '@/features/auth/nickname-setup';
 import { AdminDashboard } from '@/features/admin/admin-dashboard';
@@ -121,8 +124,10 @@ function LoginProbe() {
   const [pending,setPending] = useState(false);
   return <GoogleLoginButton next="/rooms/TEST01" pending={pending} onStart={() => setPending(true)} />;
 }
+const boardGames = { chess: ChessGame, janggi: JanggiGame, go: GoGame, othello: OthelloGame };
 function Fixture() {
   const { room } = useGameClient();
+  const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   if (mode === 'google') return <LoginProbe />;
   if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
@@ -131,7 +136,7 @@ function Fixture() {
   if (!room) return <div data-lobby><PerabelLobby /></div>;
   return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${room.gameType === 'gomoku' ? ' gm-room-page' : ' match-room-page'}`}>
     <PerabelHeader roomCode={room.roomCode} />
-    {room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : room.poker ? <PokerGame room={room} game={room.poker} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
+    {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : room.poker ? <PokerGame room={room} game={room.poker} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
   </main></>;
 }
 let modalRoot: ReturnType<typeof createRoot> | null = null;

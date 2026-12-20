@@ -12,7 +12,6 @@ function harness(fail = false) {
   const stub = () => null;
   const dependencies = {
     '@/features/perabel/shared/game-catalog': catalog,
-    '@/features/perabel/games/board/board-game': {BoardGame:stub},
     "react": { useRef: value => ({ current: value }), useState: value => { const index = states.push(value) - 1; return [value, next => { states[index] = next; }]; }, useEffect: callback => { const dispose = callback(); if (dispose) cleanup.push(dispose); } },
     "react/jsx-runtime": jsx,
     "next/navigation": { useRouter: () => ({ replace: stub, push: stub }) },

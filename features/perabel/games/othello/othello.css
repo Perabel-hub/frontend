@@ -1,0 +1,28 @@
+.othello.board-surface {
+  background: #688575;
+  border-color: #c9b387;
+}
+.othello .board-cell {
+  border: 1px solid #364e3b60;
+}
+.othello .board-intersection {
+  display: none;
+}
+.board-table .othello {
+  background:
+    radial-gradient(ellipse at 35% 18%, #43836b44, #102e2440),
+    repeating-linear-gradient(23deg, #fff1 0 0.4px, transparent 0.4px 3px),
+    #3f735c;
+  border-color: #244b39;
+}
+.othello .board-cell {
+  border-color: #173d2f70;
+  box-shadow: inset 0 1px 0 #a7c0a116;
+}
+.othello .board-piece {
+  width: 79%;
+  height: 79%;
+}
+.othello .piece-scene[data-ready] ~ .board-cell .board-piece {
+  visibility: hidden;
+}

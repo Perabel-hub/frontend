@@ -20,10 +20,24 @@ const PokerGame = dynamic(
   () => import("@/features/perabel/games/poker/poker-game").then((module) => module.PokerGame),
   { loading: GameLoading },
 );
-const BoardGame = dynamic(
-  () => import("@/features/perabel/games/board/board-game").then((module) => module.BoardGame),
-  { loading: GameLoading },
-);
+const boardGames = {
+  chess: dynamic(
+    () => import("@/features/perabel/games/chess/chess-game").then((module) => module.ChessGame),
+    { loading: GameLoading },
+  ),
+  janggi: dynamic(
+    () => import("@/features/perabel/games/janggi/janggi-game").then((module) => module.JanggiGame),
+    { loading: GameLoading },
+  ),
+  go: dynamic(
+    () => import("@/features/perabel/games/go/go-game").then((module) => module.GoGame),
+    { loading: GameLoading },
+  ),
+  othello: dynamic(
+    () => import("@/features/perabel/games/othello/othello-game").then((module) => module.OthelloGame),
+    { loading: GameLoading },
+  ),
+};
 
 export function PerabelRoom({
   roomCode,
@@ -55,6 +69,7 @@ export function PerabelRoom({
   const connected = status === "connected";
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
+  const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   const playing = room?.status === "playing" && !returned;
   async function leave() {
     try {
@@ -125,7 +140,7 @@ export function PerabelRoom({
         </section>
       ) : playing ? (
         <>
-          {room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
+          {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
             <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
           ) : (
             room.poker && <PokerGame room={room} game={room.poker} />

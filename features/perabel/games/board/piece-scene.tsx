@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { BoardView } from "@/features/perabel/shared/types";
 import { createPieceRenderer, type Piece } from "@/features/perabel/games/board/piece-renderer";
-import { tap } from "@/features/perabel/games/stones/stone-scene";
+import { tap } from "@/features/perabel/games/board/tap";
 
 type Snapshot = { cells: string; count: number; from?: number; to?: number };
 

@@ -1,0 +1,120 @@
+.chess .board-cell.light {
+  background: #f4eddd;
+}
+.chess .board-cell.dark {
+  background: #83937a;
+}
+.chess .board-piece {
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
+  font-size: clamp(23px, 5vw, 64px);
+  filter: drop-shadow(0 2px 1px #0005);
+}
+.chess .board-piece.first {
+  color: #fff9e9;
+  text-shadow: 0 0 2px #332c21;
+}
+.chess .board-piece.second {
+  color: #292d27;
+}
+@media (max-width: 800px) {
+  .chess .board-piece {
+    font-size: clamp(23px, 8vw, 60px);
+  }
+}
+.board-table .chess .board-cell.light {
+  background: linear-gradient(140deg, #f7f1e5f5, #e9ddc7e8);
+}
+.board-table .chess .board-cell.dark {
+  background: linear-gradient(140deg, #748b72f5, #536f58f0);
+}
+.chess .board-piece {
+  width: 91%;
+  height: 91%;
+  font-size: clamp(24px, 5vw, 66px);
+  transform: translateY(-1px);
+}
+.chess .board-piece.first {
+  color: #fffaf0;
+  -webkit-text-stroke: 0.7px #6b5e48;
+  text-shadow:
+    0 2px 0 #c4b28e,
+    0 4px 2px #27332680;
+  filter: drop-shadow(1px 3px 2px #142c2a55);
+}
+.chess .board-piece.second {
+  color: #202f29;
+  -webkit-text-stroke: 0.45px #101f19;
+  text-shadow:
+    0 1px 0 #91a391,
+    0 3px 1px #14251b;
+  filter: drop-shadow(1px 3px 2px #101d2c55);
+}
+@media (max-width: 800px) {
+  .chess .board-piece {
+    font-size: clamp(24px, 8vw, 62px);
+  }
+}
+.chess .piece-scene[data-ready] ~ .board-cell .board-piece {
+  visibility: hidden;
+}
+.board-table .chess.board-surface:has(.piece-scene[data-ready]) {
+  overflow: visible;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.board-table .chess .piece-scene[data-ready] {
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  z-index: auto;
+}
+.board-table .chess .piece-scene[data-ready] ~ .board-cell {
+  background: transparent;
+}
+.board-match[data-game="chess"] .board-table {
+  padding: 32px 24px 10px 34px;
+}
+.board-match[data-game="chess"] .board-coordinate-files {
+  inset: 2px 24px auto 34px;
+}
+.board-match[data-game="chess"] .board-coordinate-ranks {
+  inset: 32px auto 58px 1px;
+}
+.board-match[data-game="chess"] .board-turn-caption {
+  margin-top: 30px;
+}
+@media (max-width: 800px) {
+  .board-match[data-game="chess"] .board-table {
+    padding: 23px 11px 8px 24px;
+  }
+}
+@media (max-width: 800px) {
+  .board-match[data-game="chess"] .board-coordinate-files {
+    inset: 1px 11px auto 24px;
+  }
+}
+@media (max-width: 800px) {
+  .board-match[data-game="chess"] .board-coordinate-ranks {
+    inset: 23px auto 41px 0;
+    width: 14px;
+  }
+}
+@media (max-width: 800px) {
+  .board-match[data-game="chess"] .board-turn-caption {
+    margin-top: 15px;
+  }
+}
+
+.board-match[data-game="chess"] .board-table:has(.piece-scene[data-ready]) {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.board-match[data-game="chess"]
+  .board-table:has(.piece-scene[data-ready])::after {
+  content: none;
+}
+.board-match[data-game="chess"] .piece-scene[data-ready] {
+  filter: drop-shadow(5px 14px 10px #30160655);
+}

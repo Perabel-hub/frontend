@@ -1,4 +1,4 @@
-import { boardModel, stoneModel, type Mesh } from "@/features/perabel/games/gomoku/model";
+import { boardModel, stoneModel, type Mesh } from "@/features/perabel/games/stones/model";
 
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;

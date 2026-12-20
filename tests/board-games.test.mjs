@@ -21,9 +21,15 @@ function harness(g=state(),viewerId='a') {
   const deps={'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/stones/stone-scene':{StoneScene:stub},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
-  const {BoardGame}=load('../features/perabel/games/board/board-game.tsx',deps);
+  const base='../features/perabel/games/';
+  deps['@/features/perabel/games/'+g.type+'/'+g.type+'.css']={};
+  deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
+  deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
+  deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
+  const games=load(base+g.type+'/'+g.type+'-game.tsx',deps);
+  const Game=games[g.type[0].toUpperCase()+g.type.slice(1)+'Game'];
   function all(node,predicate) { if(!node||typeof node!=='object')return [];return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>all(child,predicate))]; }
-  const render=()=>{cursor=0;tree=BoardGame({room,game:g});};render();
+  const render=()=>{cursor=0;const match=Game({room,game:g});tree=match.type(match.props);};render();
   return {calls,room,g,connection,render,all:p=>all(tree,p),cell:to=>all(tree,n=>n.type==='button'&&n.props.className?.startsWith('board-cell'))[to]};
 }
 test('every new game validates at the room boundary and remains limited to two players',()=>{
@@ -62,4 +68,34 @@ test('go scoring lets either participant mark dead stones and agree without a tu
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls[0])),['game',0,{action:'dead',to:0}]);
   h.all(n=>n.type==='button'&&[n.props.children].flat().includes('계가 동의'))[0].props.onClick();await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls[1])),['game',0,{action:'approve'}]);
+});
+
+test('janggi flips the second seat and sends original board indices', async () => {
+  const g = state('janggi');
+  g.turnId = 'b';
+  g.board[0] = 'r';
+  g.legalMoves = [{ from: 0, to: 9 }];
+  const h = harness(g, 'b');
+  assert.equal(h.cell(89).props['aria-label'], 'A10 한 차');
+  h.cell(89).props.onClick();
+  h.render();
+  h.cell(80).props.onClick();
+  await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['game', 0, { from: 0, to: 9 }]]);
+});
+
+test('chess discards the promotion prompt when the server advances the move', () => {
+  const g = state('chess');
+  g.board[8] = 'P';
+  g.legalMoves = [{ from: 8, to: 0, promotion: 'q' }];
+  const h = harness(g);
+  h.cell(8).props.onClick();
+  h.render();
+  h.cell(0).props.onClick();
+  h.render();
+  assert.equal(h.all(n => n.type === 'dialog').length, 1);
+  g.moves.push(g.legalMoves[0]);
+  h.render();
+  assert.equal(h.all(n => n.type === 'dialog').length, 0);
+  assert.equal(h.calls.length, 0);
 });

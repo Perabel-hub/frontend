@@ -1,7 +1,7 @@
 // Run from frontend with Node 22.18+ to export a self-contained, Y-up glTF 2.0 scene.
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
-import { boardModel, stoneModel } from "../features/perabel/games/gomoku/model.ts";
+import { boardModel, stoneModel } from "../features/perabel/games/stones/model.ts";
 
 const chunks = [], bufferViews = [], accessors = [], meshes = [], nodes = [];
 let length = 0;
