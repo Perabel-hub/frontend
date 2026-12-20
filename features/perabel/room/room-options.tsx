@@ -26,7 +26,6 @@ export function RoomOptions({
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen,
     setOpen = onOpenChange ?? setLocalOpen;
-  const [error, setError] = useState("");
   const host = viewerId === room.hostId,
     gomoku = room.gameType === "gomoku";
   return (
@@ -36,7 +35,6 @@ export function RoomOptions({
           className="secondary-button"
           onClick={() => {
             setOpen(!open);
-            setError("");
           }}
         >
           <Settings2 size={20} />
@@ -81,14 +79,7 @@ export function RoomOptions({
                       },
                 );
                 setOpen(false);
-                setError("");
-              } catch (cause) {
-                setError(
-                  cause instanceof Error
-                    ? cause.message
-                    : "설정을 저장하지 못했어요.",
-                );
-              }
+              } catch { /* GameProvider displays command errors. */ }
             }}
           >
             <fieldset
@@ -200,11 +191,6 @@ export function RoomOptions({
                 </button>
               )}
             </fieldset>
-            {error && (
-              <p className="pb-alert" role="alert">
-                {error}
-              </p>
-            )}
           </form>
         </GameDialog>
       )}

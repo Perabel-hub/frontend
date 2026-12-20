@@ -60,6 +60,25 @@
   padding: 11px 18px;
   font-size: 12px;
 }
+.warning-dialog {
+  width: min(360px, calc(100vw - 32px));
+}
+.warning-dialog p[role="alert"] {
+  margin: 0;
+  color: #574638;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.warning-dialog .warning-confirm {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: #304e40;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 @media (max-width: 600px) {
   .game-dialog {

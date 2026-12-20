@@ -4,7 +4,7 @@ import { UserRound } from "lucide-react";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { saveAccountNickname } from "@/features/auth/account-profile";
 import { LogoutButton } from "@/features/auth/logout-button";
-import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { GameDialog, WarningDialog } from "@/features/perabel/shared/game-dialog";
 import "@/features/auth/nickname-setup.css";
 
 export function NicknameSetup() {
@@ -71,9 +71,7 @@ function NicknameForm({
           disabled={pending}
         />
         {error && (
-          <p role="alert" className="pb-alert">
-            {error}
-          </p>
+          <WarningDialog key={error} message={error} onClose={() => setError("")} />
         )}
         <button
           type="submit"

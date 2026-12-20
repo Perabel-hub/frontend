@@ -60,6 +60,25 @@ test("GameRoom validates the actual server contract, including watting and maxPl
   assert.equal(types.isRoomList([]), true);
 });
 
+test("join, recovery and live updates accept URL-backed account photos", async () => {
+  const photo = "https://cdn.perabel.net/profiles/6aee6a1996994dbd5f910a6d/0fe815b3-ab08-47a7-a7da-c823333e3012.webp";
+  const value = room({ memberProfiles: { host: { name: "참가자", photo } } });
+  assert.equal(types.isGameRoom(value), true);
+  for (const bad of ['javascript:alert(1)', 'https://example.com/photo.png', photo + '"', photo.replace('https:', 'http:')]) {
+    assert.equal(types.isMemberProfile({ name: '참가자', photo: bad }), false);
+  }
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: value }));
+  await h.client.join("ABC123");
+  h.push("room:update", value);
+  assert.equal(h.client.getSnapshot().room.memberProfiles.host.photo, photo);
+  assert.equal(h.client.getSnapshot().error, "");
+  h.replies.set("room:recover", () => ({ success: true, room: value }));
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  assert.equal(h.client.getSnapshot().room.memberProfiles.host.photo, photo);
+  h.client.stop(); await tick();
+});
+
 test('Snowflake room IDs survive validation, navigation and socket entry without precision loss', async () => {
   const id = '253000000000000001';
   assert.equal(types.normalizeRoomCode(` ${id} `), id);

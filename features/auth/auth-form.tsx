@@ -15,6 +15,7 @@ import { Brand } from "@/components/brand/brand";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { safeDestination } from "@/features/auth/redirect";
 import "@/features/auth/auth.css";
+import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export function AuthForm() {
   const reduced = useReducedMotion();
@@ -71,15 +72,11 @@ export function AuthForm() {
                   pending={pending}
                   onStart={() => setPending(true)}
                 />
-                <div className="form-feedback" aria-live="polite">
-                  {error && (
-                    <p role="alert">
-                      {error === "unavailable"
-                        ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
-                        : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요."}
-                    </p>
-                  )}
-                </div>
+                {error && (
+                  <WarningDialog key={error} message={error === "unavailable"
+                    ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                    : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요."} />
+                )}
               </div>
             </motion.section>
           </motion.div>

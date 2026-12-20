@@ -17,6 +17,7 @@ function entryHarness(initial) {
   };
   const exports = {};
   const dependencies = {
+    "@/features/perabel/shared/game-dialog": {},
     "@/features/auth/use-auth-session": {},
     react: {
       createContext: () => ({}), useContext: () => client,

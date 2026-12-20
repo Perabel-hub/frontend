@@ -6,6 +6,7 @@ import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 import { useAuthSession } from '@/features/auth/use-auth-session';
+import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export const GameContext = createContext<GameClient | null>(null);
 
@@ -28,8 +29,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     <GameContext.Provider value={client}>
       <RoomProfileSync />
       <GameConnection>{children}</GameConnection>
+      <GameWarnings />
     </GameContext.Provider>
   );
+}
+
+function GameWarnings() {
+  const { error, errorVersion } = useGameClient();
+  const pathname = usePathname();
+  if (!error || pathname === "/admin") return null;
+  return <WarningDialog key={errorVersion ?? error} message={error} />;
 }
 
 function RoomProfileSync() {

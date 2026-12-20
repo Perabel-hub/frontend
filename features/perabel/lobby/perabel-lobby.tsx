@@ -4,7 +4,7 @@ import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import Link from "next/link";
 import {
-  ArrowRight, ChevronDown, DoorOpen, Plus, RefreshCw, Search, SlidersHorizontal, WifiOff, X,
+  ArrowRight, ChevronDown, DoorOpen, Plus, RefreshCw, Search, SlidersHorizontal, X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,6 @@ export function PerabelLobby() {
     room: currentRoom,
     client,
     loading,
-    error,
     status,
     pending,
     guest,
@@ -178,9 +177,7 @@ export function PerabelLobby() {
                 key={
                   loading
                     ? "loading"
-                    : error
-                      ? "error"
-                      : visibleRooms.length
+                    : visibleRooms.length
                         ? "rooms"
                         : "empty"
                 }
@@ -196,22 +193,6 @@ export function PerabelLobby() {
                     </span>
                     <h3>방을 불러오고 있어요</h3>
                     <p>함께할 수 있는 방을 확인하고 있어요.</p>
-                  </div>
-                ) : error ? (
-                  <div className="pb-lobby-message">
-                    <span>
-                      <WifiOff size={22} aria-hidden="true" />
-                    </span>
-                    <h3>서버에 연결하지 못했어요</h3>
-                    <p>{error}</p>
-                    <button
-                      className="text-button"
-                      onClick={() =>
-                        connected ? void client.refresh() : client.reconnect()
-                      }
-                    >
-                      다시 시도 <ArrowRight size={16} aria-hidden="true" />
-                    </button>
                   </div>
                 ) : visibleRooms.length === 0 ? (
                   <div className="pb-lobby-message pb-lobby-empty">

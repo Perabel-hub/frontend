@@ -64,7 +64,9 @@ export function isMemberProfile(value: unknown): value is MemberProfile {
     typeof p.photo === "string" &&
     p.photo.length <= 120_000 &&
     (p.photo === "" ||
-      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo))
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) ||
+      // Account photos are now served by GCS via the configured profile URL.
+      /^(?:https:\/\/[a-z0-9.-]+(?::\d+)?|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)(?:\/[a-zA-Z0-9._-]+)*\/profiles\/(?:[1-9]\d{0,18}|[a-f\d]{24})\/[a-f\d-]{36}\.webp$/.test(p.photo))
   );
 }
 export function memberName(

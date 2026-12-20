@@ -6,7 +6,7 @@ import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { saveAccountNickname } from "@/features/auth/account-profile";
 import type { MemberProfile } from "@/features/perabel/shared/types";
-import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { GameDialog, WarningDialog } from "@/features/perabel/shared/game-dialog";
 export type RoomProfile = MemberProfile & { bio?: string };
 export const RoomIdentity = createContext<{
   viewerId: string;
@@ -214,6 +214,7 @@ export function RoomProfileMenu({
             if (!saving && !reading) reset(null);
           }}
           className="profile-editor"
+          showCloseButton={false}
         >
           <form
             className="lounge-profile-form"
@@ -307,24 +308,22 @@ export function RoomProfileMenu({
                 />
               </label>
             </div>
-            {error && <p role="alert">{error}</p>}
-            {dirty && (
+            {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
               <div className="profile-editor-actions">
                 <button
                   type="button"
-                  disabled={reading || saving}
+                  disabled={!dirty || reading || saving}
                   onClick={() => reset(profile)}
                 >
                   취소
                 </button>
                 <button
                   type="submit"
-                  disabled={reading || saving || !draft.name.trim()}
+                  disabled={!dirty || reading || saving || !draft.name.trim()}
                 >
                   {saving ? "저장 중…" : "저장"}
                 </button>
               </div>
-            )}
           </form>
         </GameDialog>
       )}

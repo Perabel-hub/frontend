@@ -15,6 +15,7 @@ import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import type { GameType } from "@/features/perabel/shared/types";
 import "@/features/admin/admin-dashboard.css";
+import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 type Overview = {
   generatedAt: number;
@@ -197,11 +198,7 @@ export function AdminDashboard() {
                 {loading ? "불러오는 중" : "새로고침"}
               </button>
             </div>
-            {error && (
-              <p className="pb-alert" role="alert">
-                {error}
-              </p>
-            )}
+            {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
             {data && (
               <>
                 <div className="admin-metrics">

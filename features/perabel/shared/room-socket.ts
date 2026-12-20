@@ -30,6 +30,7 @@ export type GameSnapshot = {
   loading: boolean;
   pending: boolean;
   error: string;
+  errorVersion?: number;
   replaced: boolean;
   chatOutbox: OutgoingRoomMessage[];
   guest?: boolean;
@@ -145,7 +146,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
 
   function update(next: Partial<Snapshot>) {
     if (snapshot.replaced && !("replaced" in next)) return;
-    snapshot = { ...snapshot, ...next };
+    snapshot = { ...snapshot, ...next, ...(next.error ? { errorVersion: (snapshot.errorVersion ?? 0) + 1 } : {}) };
     if ("room" in next) {
       const room = snapshot.room;
       snapshot.chatOutbox = snapshot.chatOutbox.filter((pending) => pending.roomCode === room?.roomCode && !room.chat?.some((message) => message.playerId === pending.playerId && message.clientMessageId === pending.clientMessageId));

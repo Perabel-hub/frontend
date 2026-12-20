@@ -96,7 +96,6 @@ export function BoardMatch({
     canMove,
     scoring,
     move,
-    error,
   } = match;
   const detail = gameDetails(g.type);
   const cells = Array.from({ length: g.board.length }, (_, i) =>
@@ -307,11 +306,6 @@ export function BoardMatch({
             {!player && <span className="board-spectator-label">관전 중</span>}
           </div>
           {info}
-          {error && (
-            <p className="pb-alert" role="alert">
-              {error}
-            </p>
-          )}
           <details className="board-rules">
             <summary>게임 규칙</summary>
             <p>{detail.rules}</p>

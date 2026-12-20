@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, LogOut } from "lucide-react";
 import { useAuthSession } from "@/features/auth/use-auth-session";
+import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export function LogoutButton() {
   const { update } = useAuthSession();
@@ -42,7 +43,7 @@ export function LogoutButton() {
         {pending ? <LoaderCircle size={16} className="loading-icon" aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
         {pending ? "로그아웃 중" : "로그아웃"}
       </button>
-      {error && <span className="pb-logout-error" role="alert">{error}</span>}
+      {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
     </div>
   );
 }

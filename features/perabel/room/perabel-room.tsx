@@ -98,11 +98,6 @@ export function PerabelRoom({
           }}
         />
       )}
-      {error && (
-        <div className="pb-alert" role="alert">
-          {error}
-        </div>
-      )}
       {room && status !== "connected" && !(playing && room.gomoku?.phase === "playing") && (
         <div className="pb-reconnect-notice" role="status" aria-live="polite">
           <span className="pb-reconnect-dot" aria-hidden="true" />

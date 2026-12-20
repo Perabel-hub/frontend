@@ -256,9 +256,24 @@ try {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
     await evaluate("document.querySelector('.lounge-profile').open = true; document.querySelector('.lounge-profile-menu button').click()");
     await waitFor("!!document.querySelector('.profile-editor[open]')");
-    assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')"), false);
     assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
     await screenshot("profile-view-" + width);
+    if (width !== 320) {
+      const before = await evaluate("document.querySelector('.profile-editor').getBoundingClientRect().height");
+      await evaluate(`(() => {
+        const input = document.querySelector('.profile-editor input[type=file]');
+        const files = new DataTransfer();
+        files.items.add(new File(["invalid"], "bad.txt", {type: "text/plain"}));
+        input.files = files.files;
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+      })()`);
+      await waitFor("!!document.querySelector('.warning-dialog[open]')");
+      assert.equal(await evaluate("document.querySelector('.profile-editor').getBoundingClientRect().height"), before);
+      await screenshot("profile-warning-" + width);
+      await click(".warning-confirm");
+      await waitFor("!document.querySelector('.warning-dialog[open]') && !!document.querySelector('.profile-editor[open]')");
+    }
     if (width === 390) {
       await evaluate(`(async () => {
         const input = document.querySelector('.profile-editor input[type=file]');
@@ -270,17 +285,18 @@ try {
         input.files = files.files;
         input.dispatchEvent(new Event('change', {bubbles: true}));
       })()`);
-      await waitFor("!!document.querySelector('.profile-editor-remove') && !!document.querySelector('.profile-editor-actions')");
+      await waitFor("!!document.querySelector('.profile-editor-remove') && !!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
       await click(".profile-editor-remove");
-      await waitFor("!document.querySelector('.profile-editor-actions')");
+      await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
     }
     await evaluate("document.querySelector('.profile-editor input[name=bio]').focus()");
     await command("Input.insertText", {text: "오목 한 판 어때요?"});
-    await waitFor("!!document.querySelector('.profile-editor-actions')");
+    await waitFor("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
     await screenshot("profile-edit-" + width);
     await click(".profile-editor-actions button[type=button]");
-    await waitFor("!document.querySelector('.profile-editor-actions') && !document.querySelector('.profile-editor input[name=bio]').value");
-    await click(".profile-editor .icon-button");
+    await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
+    assert.equal(await evaluate("!!document.querySelector('.profile-editor .icon-button')"), false);
+    await evaluate("document.querySelector('.profile-editor').dispatchEvent(new Event('cancel', {cancelable:true,bubbles:true}))");
     await evaluate("document.querySelector('.lounge-profile').open = false");
   }
   console.log("PASS account profile layout, edit and cancel");

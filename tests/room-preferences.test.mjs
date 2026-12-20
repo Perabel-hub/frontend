@@ -28,7 +28,7 @@ function harness(filename, component, props, extra = {}) {
     "@/features/auth/use-auth-session": { useAuthSession: () => ({ userId: "a" }) },
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/features/auth/account-profile": {},
-    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog" },
+    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog", WarningDialog: "warning-dialog" },
     "@/features/perabel/room/turn-time-slider": { TurnTimeSlider: "time-slider" },
     "@/features/perabel/room/room-lounge.css": {}, "@/features/perabel/shared/perabel-header.css": {},
   };
@@ -121,10 +121,14 @@ test("profile editing waits for persistence, disables repeated saves and retains
   h.find(node => node.type === "button" && [node.props.children].flat().includes("내정보")).props.onClick({currentTarget:{closest:()=>null}}); h.render();
   const actions = () => h.find(node => node.props?.className === "profile-editor-actions");
   const change = (name, value) => { h.find(n => n.props?.name === name).props.onChange({ target: { value } }); h.render(); };
-  assert.equal(actions(), undefined);
+  assert.ok(actions());
+  assert.equal(h.find(n => n.props?.children === "취소").props.disabled, true);
+  assert.equal(h.find(n => n.props?.type === "submit").props.disabled, true);
+  assert.equal(h.find(n => n.type === "dialog").props.showCloseButton, false);
   change("bio", "한 줄 소개");
   h.find(n => n.props?.children === "취소").props.onClick(); h.render();
-  assert.equal(actions(), undefined);
+  assert.ok(actions());
+  assert.equal(h.find(n => n.props?.type === "submit").props.disabled, true);
   assert.equal(h.find(n => n.props?.name === "bio").props.value, "");
   change("name", "새 이름");
   change("bio", "오목 한 판");
@@ -133,7 +137,7 @@ test("profile editing waits for persistence, disables repeated saves and retains
   assert.equal(saves.length, 1);
   assert.equal(h.find(node => node.type === "button" && node.props.type === "submit").props.disabled, true);
   reject(new Error("저장 실패")); await first; h.render();
-  assert.equal(h.find(node => node.props?.role === "alert").props.children, "저장 실패");
+  assert.equal(h.find(node => node.type === "warning-dialog").props.message, "저장 실패");
   pending = new Promise(done => { resolve = done; });
   const retry = submit(); resolve(); await retry; h.render();
   assert.equal(h.find(node => node.type === "form"), undefined);

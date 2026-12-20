@@ -23,7 +23,6 @@ export function CreateRoomForm({
   });
   const defaultName = useRef(true);
   const initialFocusDone = useRef(true);
-  const [error, setError] = useState("");
   useEffect(() => {
     const element = dialog.current;
     initialFocusDone.current = false;
@@ -36,7 +35,6 @@ export function CreateRoomForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setError("");
     try {
       const room = await client.create({
         name,
@@ -46,11 +44,7 @@ export function CreateRoomForm({
         password,
       });
       if (room) onCreated(room);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "방을 만들지 못했습니다.",
-      );
-    }
+    } catch { /* GameProvider displays command errors. */ }
   }
 
   return (
@@ -111,11 +105,6 @@ export function CreateRoomForm({
             </section>
           ))}
         </fieldset>
-        {error && (
-          <p className="pb-alert" role="alert">
-            {error}
-          </p>
-        )}
         <div className="pb-form-actions">
           <button
             type="button"
