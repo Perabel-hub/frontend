@@ -74,6 +74,7 @@ function NicknameForm({
           <WarningDialog key={error} message={error} onClose={() => setError("")} />
         )}
         <div className="nickname-setup-actions">
+          <LogoutButton />
           <button
             type="submit"
             className="primary-button"
@@ -81,7 +82,6 @@ function NicknameForm({
           >
             {pending ? "저장 중…" : "확인"}
           </button>
-          <LogoutButton />
         </div>
       </form>
     </GameDialog>

@@ -430,7 +430,7 @@ try {
   await nicknameInput('');
   for (const [width, height] of [[1440,1000], [390,844], [320,568]]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
-    assert.equal(await evaluate(`(() => { const a=document.querySelector('${confirmSelector}').getBoundingClientRect(); const b=document.querySelector('.nickname-setup .pb-logout').getBoundingClientRect(); return Math.abs(a.top-b.top)<1 && a.right<b.left && b.right<=innerWidth && a.left>=0; })()`), true, `nickname buttons at ${width}`);
+    assert.equal(await evaluate(`(() => { const a=document.querySelector('${confirmSelector}').getBoundingClientRect(); const b=document.querySelector('.nickname-setup .pb-logout').getBoundingClientRect(); return Math.abs(a.top-b.top)<1 && b.right<a.left && a.right<=innerWidth && b.left>=0; })()`), true, `nickname buttons at ${width}`);
     await screenshot(`first-nickname-${width}`);
   }
   await evaluate("(() => { const e=document.querySelector('#first-nickname'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'새 이름'); e.dispatchEvent(new Event('input',{bubbles:true})); })()");
