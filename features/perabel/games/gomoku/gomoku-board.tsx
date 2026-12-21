@@ -1,11 +1,13 @@
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
 import {
   GOMOKU_COLUMNS,
   gomokuCoordinate,
 } from "@/features/perabel/games/gomoku/gomoku-format";
+
+import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
 type GomokuBoardProps = {
   game: GomokuView;
@@ -35,13 +37,25 @@ export const GomokuBoard = memo(function GomokuBoard({
   } | null>(null);
   const activePointer = useRef<number | null>(null);
   const handledPointer = useRef(false);
+  // Mark the current turn's forbidden intersections for players and spectators.
+  const nextStone = game.turnId === game.players[1] ? 2 : 1;
+  const forbidden = useMemo(() => {
+    const cells = new Set<number>();
+    if (game.phase !== "playing" || game.forbidDoubleThree === false) return cells;
+    game.board.forEach((stone, index) => {
+      if (!stone && isGomokuDoubleThree(game.board, size, index % size, Math.floor(index / size), nextStone))
+        cells.add(index);
+    });
+    return cells;
+  }, [game.board, game.phase, game.forbidDoubleThree, size, nextStone]);
   const selected =
     confirmPlacement &&
     candidate &&
     candidate.gameId === game.id &&
     candidate.moveNumber === game.moves.length &&
     canPlay &&
-    !game.board[candidate.index]
+    !game.board[candidate.index] &&
+    !forbidden.has(candidate.index)
       ? candidate.index
       : null;
   const moveNumbers = useMemo(() => {
@@ -60,7 +74,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   const starInset = size === 9 ? 2 : 3;
   const starPoints = [starInset, Math.floor(size / 2), size - starInset - 1];
   function choose(index: number) {
-    if (!canPlay || game.board[index]) return;
+    if (!canPlay || game.board[index] || forbidden.has(index)) return;
     if (confirmPlacement)
       setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
     else void onMove(index).catch(() => {});
@@ -84,7 +98,7 @@ export const GomokuBoard = memo(function GomokuBoard({
     );
     const index = y * size + x;
     setCandidate(
-      game.board[index]
+      game.board[index] || forbidden.has(index)
         ? null
         : { index, gameId: game.id, moveNumber: game.moves.length },
     );
@@ -141,7 +155,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                   activePointer.current = null;
                   setCandidate(null);
                 }}
-                data-next-stone={(game.moves.length % 2) + 1}
+                data-next-stone={nextStone}
               >
                 <svg
                   className="gm-grid"
@@ -177,8 +191,10 @@ export const GomokuBoard = memo(function GomokuBoard({
                       tabIndex={-1}
                       data-selected={selected === index}
                       aria-pressed={selected === index}
-                      aria-disabled={!canPlay || !!stone}
-                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : " 빈 자리"}`}
+                      aria-disabled={!canPlay || !!stone || forbidden.has(index)}
+                      data-forbidden={forbidden.has(index)}
+                      title={forbidden.has(index) ? "3·3 금수 · 착수 불가" : undefined}
+                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`}
                       onClick={(event) => {
                         if (event?.detail === 0) return;
                         if (
@@ -214,10 +230,12 @@ export const GomokuBoard = memo(function GomokuBoard({
                             <span className="gm-last-ring" />
                           )}
                         </motion.span>
+                      ) : forbidden.has(index) ? (
+                        <span className="gm-forbidden-mark" aria-hidden="true"><X strokeWidth={2.8} /></span>
                       ) : selected === index ? (
                         <span
                           className="gm-selected-stone"
-                          data-stone={(game.moves.length % 2) + 1}
+                          data-stone={nextStone}
                         >
                           <span />
                         </span>

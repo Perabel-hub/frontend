@@ -120,32 +120,27 @@ export function RoomOptions({
                   </p>
                 </>
               ) : gomoku ? (
-                <>
-                  <label>
+                <div className="gomoku-settings-fields">
+                  <div className="gomoku-time-card">
+                    <TurnTimeSlider defaultValue={room.gomokuTurnSeconds ?? 60} />
+                  </div>
+                  <label className="gomoku-setting-size">
                     오목판 크기
                     <select name="boardSize" defaultValue={room.boardSize ?? 15}>
                       {[9, 13, 15, 19].map((size) => <option key={size} value={size}>{size} × {size}</option>)}
                     </select>
                   </label>
-                  <label className="room-option-check">
-                    <input type="checkbox" name="gomokuForbidDoubleThree" defaultChecked={room.gomokuForbidDoubleThree ?? true} />
-                    3·3 금수
-                  </label>
-                  <p>흑돌과 백돌 모두 열린 3을 동시에 두 개 이상 만드는 자리에 둘 수 없습니다.</p>
-                  <TurnTimeSlider defaultValue={room.gomokuTurnSeconds ?? 60} />
-                  <label className="room-option-check">
-                    <input
-                      type="checkbox"
-                      name="gomokuAllowUndo"
-                      defaultChecked={room.gomokuAllowUndo ?? false}
-                    />
-                    무르기 허용
-                  </label>
-                  <p>
-                    상대가 수락하면 요청자의 마지막 수까지 되돌립니다. 요청
-                    중에도 착수 시간은 흐릅니다.
-                  </p>
-                </>
+                  <div className="gomoku-switch-group">
+                    <label className="gomoku-setting-switch">
+                      <span>3·3 금수</span>
+                      <input type="checkbox" role="switch" name="gomokuForbidDoubleThree" defaultChecked={room.gomokuForbidDoubleThree ?? true} />
+                    </label>
+                    <label className="gomoku-setting-switch">
+                      <span>무르기 허용</span>
+                      <input type="checkbox" role="switch" name="gomokuAllowUndo" defaultChecked={room.gomokuAllowUndo ?? false} />
+                    </label>
+                  </div>
+                </div>
               ) : room.gameType === 'go' ? (
                 <><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}

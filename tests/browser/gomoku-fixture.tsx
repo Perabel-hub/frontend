@@ -228,6 +228,16 @@ const fixture = {
   createdRoom() { return createdRoom; },
   openCreate() { openModal(<CreateRoomForm onClose={() => {}} onCreated={() => {}} />); },
   closeModal() { modalRoot?.unmount(); modalElement?.remove(); modalRoot = null; modalElement = null; },
+  forbiddenMatch(enabled = true) {
+    mode = "game";
+    const board = game.board.slice();
+    const moves = [[6,7],[3,3],[8,7],[4,3],[7,6],[5,4],[7,8],[4,5]].map(([x,y], i) => {
+      const stone = (i % 2 ? 2 : 1) as 1 | 2;
+      board[y*15+x] = stone;
+      return {x,y,stone};
+    });
+    update({viewerId:"a",status:"connected",room:{...room,chat:[],gomoku:{...game,id:"forbidden",endsAt:Date.now()+180000,board,moves,forbidDoubleThree:enabled}}});
+  },
   showMatch() {
     const board = game.board.slice();
     const moves = [[7,7],[8,7],[7,8],[7,6],[6,8],[8,6],[9,6],[8,8],

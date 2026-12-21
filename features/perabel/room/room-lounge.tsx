@@ -33,12 +33,12 @@ const bannerPieces = {
   poker: ["♠", "♥", "♣"],
 } satisfies Record<GameType, string[]>;
 
-function GameRuleSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
+function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const seconds = room.gomokuTurnSeconds ?? 60;
   const rows = gameType === "gomoku" ? [
+    ["한 수 제한 시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
     ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
     ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
-    ["한 수 제한 시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
     ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
   ] : gameType === "go" ? [
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
@@ -51,11 +51,6 @@ function GameRuleSummary({ room, gameType }: { room: GameRoom; gameType: GameTyp
     ["대국 인원", "2명"],
     ["착수 시간 제한", "없음"],
   ];
-  const rules = gameType === "gomoku" ? [
-    "흑돌부터 번갈아 착수",
-    "가로·세로·대각선으로 다섯 돌 이상 연결하면 승리",
-    "두 플레이어가 합의하면 무승부",
-  ] : gameType === "poker" ? ["텍사스 홀덤", "자유 금액 베팅 · 올인 · 사이드 팟"] : gameDetails(gameType).rules.split(" · ");
   return (
     <>
       <div className="lounge-rule-game">
@@ -67,10 +62,6 @@ function GameRuleSummary({ room, gameType }: { room: GameRoom; gameType: GameTyp
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-      <div className="lounge-rule-description">
-        <h3>게임 규칙</h3>
-        <ul>{rules.map(rule => <li key={rule}>{rule}</li>)}</ul>
-      </div>
     </>
   );
 }
@@ -203,7 +194,7 @@ export function RoomLounge({
                   </button>
                 )}
               </header>
-              <GameRuleSummary room={room} gameType={gameType} />
+              <GameSettingsSummary room={room} gameType={gameType} />
             </aside>
           </div>
         </motion.div>

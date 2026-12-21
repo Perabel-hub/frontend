@@ -93,7 +93,7 @@ function harness(touch = true) {
           if (name in dependencies) return dependencies[name];
           if (name.startsWith("@/features/perabel/games/gomoku/")) {
             const basename = name.split("/").at(-1);
-            const filename = basename + (basename.startsWith("use-") || ["gomoku-clock", "gomoku-permissions"].includes(basename) ? ".ts" : ".tsx");
+            const filename = basename + (basename.startsWith("use-") || ["gomoku-clock", "gomoku-permissions", "gomoku-forbidden"].includes(basename) ? ".ts" : ".tsx");
             return dependencies[name] = loadModule(filename);
           }
           throw new Error(name);
@@ -409,4 +409,43 @@ test("reconnection blocks play with a modal until the server resumes or finishes
   assert.equal(popup().props.dismissible, false);
   h.render({ phase: "finished" });
   assert.equal(popup(), undefined);
+});
+
+test("double-three markers follow the actual turn, reject PC and touch placement, and disappear when disabled", () => {
+  for (const stone of [1,2]) {
+    const viewerId = stone === 1 ? "a" : "b";
+    const board = Array(225).fill(0), center = 7 * 15 + 7;
+    for (const i of [center-1,center+1,center-15,center+15]) board[i] = stone;
+    for (const touch of [false,true]) {
+      const h = harness(touch);
+      h.render({ board, turnId: viewerId }, { connection: { viewerId } });
+      assert.equal(h.cell(center).props["data-forbidden"], true);
+      assert.equal(h.cell(center).props["aria-disabled"], true);
+      assert.match(h.cell(center).props["aria-label"], /3·3 금수, 착수 불가/);
+      h.cell(center).props.onClick();
+      if (touch) {
+        const target = { getBoundingClientRect: () => ({left:0,top:0,width:150,height:150}), setPointerCapture(){}, hasPointerCapture:()=>true, releasePointerCapture(){} };
+        const event = {currentTarget:target,pointerId:1,button:0,clientX:75,clientY:75,preventDefault(){}};
+        h.board().props.onPointerDown(event);
+        h.board().props.onPointerUp(event);
+      }
+      h.render();
+      assert.equal(h.moves.length,0);
+      assert.equal(h.cell(center).props["aria-pressed"],false);
+      if (touch) assert.equal(h.button("gm-place-button").props.disabled,true);
+      h.render({forbidDoubleThree:false});
+      assert.equal(h.cell(center).props["data-forbidden"],false);
+      assert.equal(h.cell(center).props["aria-disabled"],false);
+      h.render({forbidDoubleThree:true,turnId: viewerId === "a" ? "b" : "a"});
+      assert.equal(h.cell(center).props["data-forbidden"],false);
+      h.render({turnId:viewerId,phase:"finished"});
+      assert.equal(h.cell(center).props["data-forbidden"],false);
+    }
+  }
+});
+test("winning five takes priority over the double-three marker", () => {
+  const h = harness(false), board = Array(225).fill(0), center = 112;
+  for (const i of [center-2,center-1,center+1,center+2,center-15,center+15,center-16,center+16]) board[i] = 1;
+  h.render({board});
+  assert.equal(h.cell(center).props["data-forbidden"],false);
 });

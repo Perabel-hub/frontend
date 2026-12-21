@@ -15,7 +15,7 @@ function harness(mode, gameType = "gomoku") {
   return { calls, fields: all(tree, node => node.props?.name || node.type === "time-slider").map(node => node.type === "time-slider" ? "gomokuTurnSeconds" : node.props.name), save: values => all(tree, node => node.type === "form")[0].props.onSubmit({ preventDefault() {}, currentTarget: values }) };
 }
 test("game settings expose board size, both-color double-three, time and takeback without changing protection", async () => {
-  const h = harness("game"); assert.deepEqual(h.fields, ["boardSize", "gomokuForbidDoubleThree", "gomokuTurnSeconds", "gomokuAllowUndo"]);
+  const h = harness("game"); assert.deepEqual(h.fields, ["gomokuTurnSeconds", "boardSize", "gomokuForbidDoubleThree", "gomokuAllowUndo"]);
   await h.save({ boardSize: "9", gomokuForbidDoubleThree: "on", gomokuTurnSeconds: "30", gomokuAllowUndo: "on", name: "injected", password: "" });
   assert.equal(h.calls[0].boardSize, 9); assert.equal(h.calls[0].gomokuForbidDoubleThree, true);
   assert.equal(h.calls[0].name, "room"); assert.equal(h.calls[0].gomokuTurnSeconds, 30); assert.equal(h.calls[0].gomokuAllowUndo, true); assert.equal("password" in h.calls[0], false);

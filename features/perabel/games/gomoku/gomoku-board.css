@@ -569,3 +569,12 @@
 
 .gm-room-page .gm-main { overflow-x: clip; }
 .gm-room-page .gm-columns { position: relative; }
+
+/* Show double-three intersections without obscuring the playable grid. */
+.gm-cell[data-forbidden=true] { cursor: not-allowed; }
+.gm-forbidden-mark {
+  display: grid; place-items: center; width: 58%; height: 58%;
+  color: #a12224; background: #fff2d7e8; border: 1px solid #b65244;
+  border-radius: 50%; position: relative; z-index: 1; pointer-events: none;
+}
+.gm-forbidden-mark svg { width: 85%; height: 85%; }

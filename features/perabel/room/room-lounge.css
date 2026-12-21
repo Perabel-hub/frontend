@@ -1356,7 +1356,7 @@
   .profile-editor-actions button { flex: 1; }
 }
 
-/* Game rules remain visible to everyone, while editing is a separate dialog. */
+/* Configuration remains visible; editing is a separate dialog. */
 .room-lounge .lounge-settings-panel { min-width: 0; align-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: clamp(12px, 1.4vw, 22px); color: var(--text); box-shadow: 0 8px 32px #40452e08; }
 .lounge-rule-heading { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-bottom: 9px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 .room-lounge .lounge-rule-heading h2 { margin: 0; font-size: 17px; }
@@ -1367,10 +1367,6 @@
 .lounge-rule-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 0; border-bottom: 1px solid var(--line); }
 .lounge-rule-list dt { color: var(--text-secondary); font-size: 13px; }
 .lounge-rule-list dd { margin: 0; font-size: 14px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.lounge-rule-description { margin-top: 22px; }
-.lounge-rule-description h3 { margin: 0 0 10px; font-size: 14px; }
-.lounge-rule-description ul { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; line-height: 1.7; }
-.lounge-rule-description li + li { margin-top: 5px; }
 .lounge-player-toolbar .lounge-actions { margin-left: auto; justify-content: flex-end; }
 .room-lounge .arena-role-board > .room-chat { margin-top: 0; height: 300px; min-height: 280px; max-height: 340px; padding: 12px; border-radius: 12px; box-shadow: none; }
 .room-lounge .arena-role-board > .room-chat > header { padding-bottom: 9px; }
@@ -1393,4 +1389,33 @@
   .room-lounge .lounge-settings-panel { padding: 16px; }
   .room-lounge .lounge-player-toolbar .lounge-actions > button { gap: 5px; padding-inline: 7px; min-height: 34px; font-size: 12px; }
   .room-lounge .lounge-player-toolbar .lounge-actions > button svg { width: 15px; }
+}
+
+/* Compact gomoku settings. Native checkbox state is submitted by the form. */
+.lounge-dialog .gomoku-settings-fields { display: grid; gap: 16px; min-width: 0; }
+.lounge-dialog .gomoku-time-card { padding: 14px 12px 12px; border: 1px solid var(--line, #ded9ca); border-radius: 12px; background: var(--surface-subtle, #f8f6ef); }
+.lounge-dialog .gomoku-time-card .turn-time-slider { margin: 0; }
+.lounge-dialog .gomoku-time-card input[type=range] { accent-color: var(--action, #344c3e); background: transparent; }
+.lounge-dialog .gomoku-setting-size { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.lounge-dialog .gomoku-setting-size select { width: auto; min-width: 112px; }
+.lounge-dialog .gomoku-switch-group { border: 1px solid var(--line, #ded9ca); border-radius: 12px; padding: 0 12px; }
+.lounge-dialog .gomoku-setting-switch { display: flex; justify-content: space-between; align-items: center; min-height: 55px; gap: 14px; cursor: pointer; }
+.lounge-dialog .gomoku-setting-switch + .gomoku-setting-switch { border-top: 1px solid var(--line, #ded9ca); }
+body .lounge-dialog .gomoku-setting-switch input[role=switch] {
+  appearance: none; display: block; position: relative; flex: 0 0 44px;
+  width: 44px; height: 26px; padding: 0; margin: 0;
+  border: 1px solid #a9aea4; border-radius: 999px; background: #c2c5bc;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+body .lounge-dialog .gomoku-setting-switch input[role=switch]::before {
+  content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .15s;
+}
+body .lounge-dialog .gomoku-setting-switch input[role=switch]:checked { background: var(--action, #344c3e); border-color: var(--action, #344c3e); }
+body .lounge-dialog .gomoku-setting-switch input[role=switch]:checked::before { transform: translateX(18px); }
+body .lounge-dialog .gomoku-setting-switch input[role=switch]:disabled { opacity: .55; cursor: default; }
+body .lounge-dialog .gomoku-setting-switch input[role=switch]:focus-visible { outline: 2px solid var(--action, #344c3e); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  body .lounge-dialog .gomoku-setting-switch input[role=switch],
+  body .lounge-dialog .gomoku-setting-switch input[role=switch]::before { transition: none; }
 }

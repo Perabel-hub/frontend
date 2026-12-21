@@ -168,12 +168,28 @@ try {
     }
     console.log(`PASS ${width}x${height}: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', no page scroll and touch drag' : ''}`);
   }
+  for (const [width,height] of [[1440,960],[390,844]]) {
+    await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
+    await command("Emulation.setTouchEmulationEnabled", {enabled:width<800,maxTouchPoints:1});
+    await evaluate("fixture.forbiddenMatch()");
+    await waitFor("!!document.querySelector('.gm-cell[data-forbidden=true]')");
+    const before = await evaluate("fixture.counters().moves");
+    const center = ".gm-cell[data-forbidden=true]";
+    await screenshot("gomoku-forbidden-"+width);
+    await click(center);
+    assert.equal(await evaluate("fixture.counters().moves"),before);
+    if (width<800) assert.ok(await evaluate("document.querySelector('.gm-place-button').disabled"));
+    await evaluate("fixture.forbiddenMatch(false)");
+    await waitFor("!document.querySelector('.gm-cell[data-forbidden=true]')");
+  }
   await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await evaluate("fixture.openRules()");
   await waitFor("!!document.querySelector('.lounge-dialog[open] select[name=boardSize]')");
   assert.deepEqual(await evaluate("Array.from(document.querySelector('select[name=boardSize]').options, option => Number(option.value))"), [9, 13, 15, 19]);
   assert.equal(await evaluate("document.querySelector('select[name=boardSize]').value"), "15");
   assert.equal(await evaluate("document.querySelector('input[name=gomokuForbidDoubleThree]').checked"), true);
+  assert.equal(await evaluate("document.querySelectorAll('dialog input[role=switch]').length"),2);
+  assert.ok(await evaluate("document.querySelector('.gomoku-time-card').getBoundingClientRect().bottom < document.querySelector('.gomoku-setting-size').getBoundingClientRect().top"));
   await screenshot("gomoku-rule-settings");
   await evaluate("fixture.closeModal()");
   await evaluate("fixture.openCreate()");
@@ -507,7 +523,7 @@ try {
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-room-edit')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-select')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-rule-edit')"), viewer === "a");
-      assert.ok(await evaluate("document.querySelector('.lounge-rule-list').textContent.includes('3·3 금수') && !document.querySelector('.lounge-settings-panel form')"));
+      assert.ok(await evaluate("document.querySelector('.lounge-rule-list').textContent.includes('3·3 금수') && !document.querySelector('.lounge-settings-panel form, .lounge-rule-description')"));
       if (width > 900) {
         assert.ok(await evaluate("document.querySelector('.lounge-settings-panel').getBoundingClientRect().left >= document.querySelector('.lounge-players').getBoundingClientRect().right"));
         assert.ok(await evaluate("Math.abs(document.querySelector('.lounge-settings-panel').getBoundingClientRect().bottom - document.querySelector('.lounge-viewers').getBoundingClientRect().bottom) <= 1"));
