@@ -231,6 +231,7 @@ export interface GomokuView {
   pausedAt?: number | null;
   allowUndo?: boolean;
   undoRequest?: { playerId: string; moveNumber: number } | null;
+  drawRequest?: { id: string; playerId: string; moveNumber: number } | null;
   turnSeconds?: number;
   endsAt?: number;
   size?: number;
@@ -265,6 +266,10 @@ export function isGomokuView(value: unknown): value is GomokuView {
         Array.isArray(g.moves) &&
         g.undoRequest.moveNumber === g.moves.length &&
         Number.isInteger(g.undoRequest.moveNumber))) &&
+    (g.drawRequest == null || (g.phase === "playing" && !g.undoRequest &&
+      typeof g.drawRequest.id === "string" && !!g.drawRequest.id && Array.isArray(g.players) &&
+      g.players.includes(g.drawRequest.playerId) && Array.isArray(g.moves) &&
+      g.drawRequest.moveNumber === g.moves.length)) &&
     (g.turnSeconds === undefined ||
       (Number.isInteger(g.turnSeconds) &&
         (g.turnSeconds === 0 ||

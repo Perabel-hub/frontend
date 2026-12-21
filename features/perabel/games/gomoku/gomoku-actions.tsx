@@ -1,6 +1,5 @@
-import { ArrowLeft, Flag, Undo2, Clock3 } from "lucide-react";
+import { ArrowLeft, Flag, Undo2, Handshake } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
-import { InGameRoomSettings } from "@/features/perabel/shared/in-game-room-settings";
 import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
 
@@ -13,7 +12,8 @@ type Props = {
   onNumbersChange: (numbers: boolean) => void;
   openPanel: (panel: GomokuPanel) => void;
   returnToRoom: () => Promise<void>;
-  undo: (action: "request" | "accept" | "reject") => Promise<void>
+  undo: (action: "request" | "accept" | "reject") => Promise<void>;
+  draw: (action: "request" | "accept" | "reject") => Promise<void>;
 };
 
 export function GomokuActions({
@@ -25,7 +25,7 @@ export function GomokuActions({
   onNumbersChange,
   openPanel,
   returnToRoom,
-  undo
+  undo, draw
 }: Props) {
   const { finished, canUndo, canReturn: canReturnToRoom } = permissions;
   const undoDisabled = !canUndo;
@@ -40,9 +40,9 @@ export function GomokuActions({
     /></label>
     <nav className="gm-actions" aria-label="대국 기능">
       <GameSpectators room={room} />
-      <button aria-label="착수 기록" onClick={() => openPanel("history")}>
-        <Clock3 size={21} />
-        <span>착수 기록</span>
+      <button className="gm-draw" aria-label="무승부 요청" disabled={!permissions.canDraw} onClick={() => void draw("request")}>
+        <Handshake size={21} />
+        <span>{game.drawRequest?.playerId === viewerId ? "요청 중" : "무승부"}</span>
       </button>
       <button
         className="gm-undo"
@@ -63,7 +63,6 @@ export function GomokuActions({
         <Flag size={21} />
         <span>기권</span>
       </button>
-      <InGameRoomSettings room={room} />
     </nav>
     <div className="gm-return-area">
       <button

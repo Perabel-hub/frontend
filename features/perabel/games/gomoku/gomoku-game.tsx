@@ -52,6 +52,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
       setPanel(null);
     } catch { }
   }
+  async function draw(action: "request" | "accept" | "reject") {
+    if (action === "request" ? !permissions.canDraw : !permissions.canAnswerDraw) return;
+    try { await client.gomokuDraw(game.id, game.moves.length, action, game.drawRequest?.id); setDrawer(null); } catch { }
+  }
   const size = game.size ?? 15;
   const placeStone = useCallback((index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length), [client, game.id, game.moves.length, size]);
   function openPanel(next: GomokuPanel) {
@@ -67,6 +71,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     onNumbersChange={setNumbers}
     openPanel={openPanel}
     undo={undo}
+    draw={draw}
     returnToRoom={returnToRoom}
   />;
   return (
@@ -95,7 +100,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         </header>
         <aside className="gm-controls" aria-label="대국 정보와 메뉴">
           <header className="gm-controls-heading">
-            <span className="gm-controls-eyebrow">GOMOKU · {room.hasPassword ? "PRIVATE ROOM" : "GAME ROOM"}</span>
             <h2>{room.name}</h2>
           </header>
           <div className="gm-match-overview" role="group" aria-label="대국 현황">
@@ -113,7 +117,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           onMove={placeStone}
         />
         <aside className="gm-sidebar">
-          <section className="gm-ad-slot" aria-label="광고 예정 공간" data-ad-placeholder><span>광고</span></section>
           <RoomChat room={room} />
         </aside>
         {drawer && <RoomDrawer id="gm-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
@@ -140,6 +143,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           name={name}
           returnToRoom={returnToRoom}
           undo={undo}
+          draw={draw}
         />
         {permissions.connectionBlocked && <GomokuReconnectDialog room={room} game={game} status={status} name={name} />}
       </motion.section>

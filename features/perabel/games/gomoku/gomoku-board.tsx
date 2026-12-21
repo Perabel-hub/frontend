@@ -1,4 +1,3 @@
-import { StoneScene } from "@/features/perabel/games/stones/stone-scene";
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
@@ -27,7 +26,6 @@ export const GomokuBoard = memo(function GomokuBoard({
   onMove,
 }: GomokuBoardProps) {
   const size = game.size ?? 15;
-  const [overhead, setOverhead] = useState(false);
   const reduced = useReducedMotion();
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
   const [candidate, setCandidate] = useState<{
@@ -94,12 +92,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
-        <div className="gm-board-surface" data-overhead={overhead || confirmPlacement}>
-          {!confirmPlacement && (
-            <button type="button" className="gm-camera" aria-pressed={!overhead} onClick={() => setOverhead(!overhead)}>
-              <span aria-hidden="true" /> 3D 시점
-            </button>
-          )}
+        <div className="gm-board-surface" data-overhead={true}>
           <div className="gm-slab">
             <div className="gm-board-frame">
               <div
@@ -172,7 +165,6 @@ export const GomokuBoard = memo(function GomokuBoard({
                     )),
                   )}
                 </svg>
-                <StoneScene overhead={overhead || confirmPlacement} key={game.id} size={size} board={game.board} moves={game.moves.length} last={lastIndex} />
                 {game.board.map((stone, index) => {
                   const x = index % size;
                   const y = Math.floor(index / size);
@@ -246,7 +238,6 @@ export const GomokuBoard = memo(function GomokuBoard({
                 ))}
               </div>
             </div>
-            <div className="gm-endgrain" aria-hidden="true" />
           </div>
         </div>
       </div>

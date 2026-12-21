@@ -5,7 +5,6 @@ import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import type { GameClient } from "@/features/perabel/shared/room-socket";
 import type { ConnectionStatus, GomokuView } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
-import { gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
 
 type Props = {
   game: GomokuView;
@@ -21,6 +20,7 @@ type Props = {
   name: (id: string) => string;
   returnToRoom: () => Promise<void>;
   undo: (action: "request" | "accept" | "reject") => Promise<void>;
+  draw: (action: "request" | "accept" | "reject") => Promise<void>;
 };
 
 export function GomokuDialogs({
@@ -36,14 +36,12 @@ export function GomokuDialogs({
   setResultDismissed,
   name,
   returnToRoom,
-  undo
+  undo, draw
 }: Props) {
   const reduced = useReducedMotion();
   const { finished, paused, spectator, canReturn: canReturnToRoom } = permissions;
   const won = game.winnerId === viewerId;
   const resultTitle = !game.winnerId ? "무승부" : spectator ? name(game.winnerId) + " 승리" : won ? "승리!" : "패배";
-  const last = game.moves.at(-1);
-  const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, game.size ?? 15);
   return (
     <>
       {panel === "resign" && !finished && (
@@ -89,22 +87,13 @@ export function GomokuDialogs({
           </div>
         </GameDialog>
       )}
-      {panel === "history" && (
-        <GameDialog title="착수 기록" onClose={() => setPanel(null)}>
-          <ol className="gm-moves">
-            {game.moves
-              .map((m, i) => ({ ...m, number: i + 1 }))
-              .reverse()
-              .map((m) => (
-                <li key={m.number}>
-                  <span>{String(m.number).padStart(2, "0")}</span>
-                  <i className="gm-player-stone" data-stone={m.stone} />
-                  <strong>{coordinate(m.x, m.y)}</strong>
-                  {m.number === game.moves.length && <small>마지막</small>}
-                </li>
-              ))}
-          </ol>
-          {!last && <p className="gm-empty">아직 둔 돌이 없어요.</p>}
+      {!finished && !spectator && game.drawRequest && game.drawRequest.playerId !== viewerId && (
+        <GameDialog title="상대가 무승부를 요청했어요" onClose={() => void draw("reject")}>
+          <p>수락하면 양쪽 모두 무승부로 대국이 종료됩니다. 요청 중에도 제한 시간은 흐릅니다.</p>
+          <div className="dialog-actions">
+            <button className="secondary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("reject")}>거절</button>
+            <button className="primary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("accept")}>수락</button>
+          </div>
         </GameDialog>
       )}
       {panel === "return" && (

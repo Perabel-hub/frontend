@@ -557,11 +557,6 @@
   border-width: 1px;
   opacity: .7;
 }
-.gm-room-page .gm-board .stone-scene {
-  inset: -12%;
-  width: 124%;
-  height: 124%;
-}
 .gm-room-page .gm-rows {
   right: auto;
   left: 3px;
@@ -571,78 +566,6 @@
 .gm-room-page .gm-grid circle { fill: #361d0d; }
 .gm-room-page .gm-stone .gm-last-dot { background: #e54b2c; box-shadow: 0 0 0 1px #fff3; }
 .gm-room-page .gm-stone .gm-last-ring { border-color: #fbe8b1aa; box-shadow: none; border-width: 1px; }
-.gm-camera, .gm-endgrain { display: none; }
-@media (min-width: 901px) and (pointer: fine) {
-  .gm-room-page .gm-board-surface { container-type: inline-size; }
-  .gm-room-page .gm-board-surface[data-overhead=false] .gm-slab {
-    transform-style: preserve-3d;
-    transform: perspective(2400px) translateY(-2%) rotateX(15deg) scale3d(.94,.94,.94);
-    box-shadow: none;
-  }
-  .gm-room-page .gm-board-surface[data-overhead=false] .gm-endgrain {
-    display: block;
-    position: absolute;
-    left: 1px;
-    right: 1px;
-    top: calc(100% - 2px);
-    height: 7%;
-    transform-origin: top;
-    transform: rotateX(-90deg);
-    border-radius: 0 0 6px 6px;
-    background:
-      linear-gradient(#66330a55, #52260890 96%, #290e02ab),
-      url('/textures/gomoku-kaya.webp') center bottom / 100% auto;
-    box-shadow: inset 0 2px 2px #edb968, inset 0 -3px 4px #421b0699;
-  }
-  .gm-room-page .gm-board-surface[data-overhead=false] .gm-slab::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateZ(-6.9cqw);
-    box-shadow: 4px 8px 12px #361a0838, 14px 20px 30px #351d0926;
-    background: #210e04;
-  }
-  .gm-room-page .gm-board-surface[data-overhead=false] .stone-scene[data-ready] ~ .gm-cell .gm-stone[data-stone] {
-    top: -5%;
-  }
-}
 
 .gm-room-page .gm-main { overflow-x: clip; }
-@media (min-width: 1200px) {
-  .gm-room-page .gm-game .gm-board-frame:has(.stone-scene[data-ready]) .gm-columns {
-    transform: translateY(-4px);
-  }
-}
-.gm-room-page .gm-board-frame:has(.stone-scene[data-ready]) .gm-columns {
-  transform: translateY(-8px);
-}
-/* Keep the SVG and CSS board available until the mesh has been drawn. */
-.gm-room-page .gm-game[data-my-turn] .gm-board-frame:has(.stone-scene[data-ready]) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-.gm-room-page .gm-board-frame:has(.stone-scene[data-ready]) :is(.gm-rows,.gm-columns) {
-  z-index: 1;
-  pointer-events: none;
-}
 .gm-room-page .gm-columns { position: relative; }
-.gm-room-page .gm-board-surface .gm-slab:has(.stone-scene[data-ready]) .gm-endgrain,
-.gm-room-page .gm-board:has(.stone-scene[data-ready]) .gm-grid {
-  display: none;
-}
-.gm-room-page .gm-board-surface .gm-slab:has(.stone-scene[data-ready]) {
-  box-shadow: none;
-}
-.gm-room-page .gm-board-surface[data-overhead=false] .gm-slab:has(.stone-scene[data-ready])::before {
-  inset: 1.5%;
-}
-.gm-room-page .gm-board-surface[data-overhead=true] .gm-slab:has(.stone-scene[data-ready]) .stone-scene {
-  filter: drop-shadow(2px 6px 5px #260d0466);
-}
-.gm-room-page .gm-board-surface[data-overhead=true] .stone-scene[data-ready] ~ .gm-cell .gm-stone[data-stone] {
-  top: 0;
-}
-.gm-room-page .gm-game[data-turn] .gm-board-frame:has(.stone-scene[data-ready])::after {
-  content: none;
-}

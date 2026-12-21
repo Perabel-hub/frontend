@@ -7,13 +7,11 @@ import {
   Eye,
   Gamepad2,
   LogOut,
-  Pencil,
   Play,
   LockKeyhole,
 } from "lucide-react";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { RoomChat } from "@/features/perabel/room/room-chat";
-import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -47,8 +45,7 @@ export function RoomLounge({
   const { viewerId, client, status, pending } = useGameClient();
   const { profile } = useRoomProfile();
   const [selecting, setSelecting] = useState(false),
-    [settings, setSettings] = useState(false),
-    [roomSettings, setRoomSettings] = useState(false);
+    [settings, setSettings] = useState(false);
   const reduced = useReducedMotion();
   const gameType = room.gameType ?? "poker";
   const host = room.hostId === viewerId;
@@ -62,13 +59,6 @@ export function RoomLounge({
           roomCode={room.roomCode}
           onCopy={onCopy}
           copyStatus={copyStatus}
-        />
-        <RoomOptions
-          room={room}
-          mode="room"
-          open={roomSettings}
-          onOpenChange={setRoomSettings}
-          hideTrigger
         />
         <motion.div
           className="lounge-content"
@@ -104,15 +94,6 @@ export function RoomLounge({
                 {room.hasPassword && (
                   <LockKeyhole size={18} aria-label="비밀번호가 설정된 방" />
                 )}
-                {host && (
-                  <button
-                    className="lounge-edit"
-                    aria-label="방 설정"
-                    onClick={() => setRoomSettings(true)}
-                  >
-                    <Pencil size={21} />
-                  </button>
-                )}
               </div>
               <div className="lounge-counts">
                 <span>
@@ -140,24 +121,7 @@ export function RoomLounge({
             <section className="lounge-people" aria-label="참가자와 관전자">
               <RoomRoster
                 room={room}
-                actions={host && (
-                  <div className="lounge-actions">
-                    <button
-                      className="lounge-select"
-                      onClick={() => setSelecting(true)}
-                    >
-                      <Gamepad2 size={20} aria-hidden="true" />
-                      게임 선택
-                    </button>
-                    <RoomOptions
-                      room={room}
-                      open={settings}
-                      onOpenChange={setSettings}
-                      label="게임 설정"
-                      mode="game"
-                    />
-                  </div>
-                )}
+                playerChat={<RoomChat room={room} />}
                 playerFooter={
                   <button
                     className="lounge-start"
@@ -175,10 +139,30 @@ export function RoomLounge({
                 }
               />
             </section>
-            <RoomChat room={room} />
+            <aside className="lounge-settings-panel">
+              <h2>방 설정</h2>
+              <RoomOptions key={room.roomCode + room.name + room.maxPlayer + room.hasPassword} room={room} mode="room" inline />
+              {host && (
+                  <div className="lounge-actions">
+                    <button
+                      className="lounge-select"
+                      onClick={() => setSelecting(true)}
+                    >
+                      <Gamepad2 size={20} aria-hidden="true" />
+                      게임 선택
+                    </button>
+                    <RoomOptions
+                      room={room}
+                      open={settings}
+                      onOpenChange={setSettings}
+                      label="게임 설정"
+                      mode="game"
+                    />
+                  </div>
+                )}
+            </aside>
           </div>
         </motion.div>
-        <MobileRoomChat room={room} />
         {host && selecting && (
           <GameDialog
             title="게임 선택"

@@ -107,7 +107,7 @@ test("shared mobile chat opens and closes, preserves reading position, and marks
   assert.equal(reading, false);
 });
 
-test("the waiting-room lounge composes the same mobile chat component", () => {
+test("the waiting-room lounge places inline chat below the players on all devices", () => {
   const stub = () => null;
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
     '@/features/perabel/shared/game-catalog': catalog,
@@ -118,8 +118,8 @@ test("the waiting-room lounge composes the same mobile chat component", () => {
     "motion/react": { motion: { div: "div" }, useReducedMotion: () => true },
     "lucide-react": new Proxy({}, { get: () => stub }),
     "@/features/perabel/shared/perabel-header": { PerabelHeader: stub },
-    "@/features/perabel/room/room-roster": { RoomRoster: stub },
-    "@/features/perabel/room/room-chat": { RoomChat: stub },
+    "@/features/perabel/room/room-roster": { RoomRoster: "room-roster" },
+    "@/features/perabel/room/room-chat": { RoomChat: "room-chat" },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/room/room-options": { RoomOptions: stub },
     "@/features/perabel/room/room-profile": { RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "me" } }) },
@@ -129,6 +129,9 @@ test("the waiting-room lounge composes the same mobile chat component", () => {
   });
   const room = { hostId: "me", players: ["me"], status: "watting" };
   const tree = RoomLounge({ room, leave: stub, onCopy: stub, copyStatus: "" });
-  const chat = tree.props.children.props.children.find(node => node?.type === "mobile-room-chat");
-  assert.equal(chat.props.room, room);
+  const all = (node, type) => !node || typeof node !== "object" ? [] : [...(node.type === type ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap(child => all(child, type))];
+  const roster = all(tree, "room-roster")[0];
+  assert.equal(roster.props.playerChat.props.room, room);
+  assert.equal(roster.props.playerChat.type, "room-chat");
+  assert.equal(all(tree, "mobile-room-chat").length, 0);
 });

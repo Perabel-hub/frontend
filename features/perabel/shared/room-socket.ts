@@ -531,6 +531,8 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       moveNumber: number,
       action: "request" | "accept" | "reject",
     ) => gameAction("gomoku:undo", { id, moveNumber, action }),
+    gomokuDraw: (id: string, moveNumber: number, action: "request" | "accept" | "reject", requestId?: string) =>
+      gameAction("gomoku:draw", { id, moveNumber, action, requestId }),
     configureRoom: (settings: RoomSettingsInput) =>
       gameAction("room:settings", { settings }),
     pokerAction: (

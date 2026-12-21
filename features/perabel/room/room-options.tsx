@@ -14,6 +14,7 @@ export function RoomOptions({
   label = "방 설정",
   mode = "room",
   hideTrigger = false,
+  inline = false,
 }: {
   room: GameRoom;
   open?: boolean;
@@ -21,6 +22,7 @@ export function RoomOptions({
   label?: string;
   mode?: "room" | "game";
   hideTrigger?: boolean;
+  inline?: boolean;
 }) {
   const { client, viewerId, pending, status } = useGameClient();
   const [localOpen, setLocalOpen] = useState(false);
@@ -28,33 +30,14 @@ export function RoomOptions({
     setOpen = onOpenChange ?? setLocalOpen;
   const host = viewerId === room.hostId,
     gomoku = room.gameType === "gomoku";
-  return (
-    <div className="room-options">
-      {!hideTrigger && (
-        <button
-          className="secondary-button"
-          onClick={() => {
-            setOpen(!open);
-          }}
-        >
-          <Settings2 size={20} />
-          {label}
-        </button>
-      )}
-      {open && (
-        <GameDialog
-          title={
-            mode === "room" ? "방 설정" : `${gameDetails(room.gameType).label} 설정`
-          }
-          onClose={() => setOpen(false)}
-          className="lounge-dialog"
-        >
+  const fields = <>
           {room.status !== "watting" && <p role="status">게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.</p>}
           <form
             aria-label={mode === "room" ? "방 설정" : "게임 설정"}
             onSubmit={async (e) => {
               e.preventDefault();
-              const data = new FormData(e.currentTarget);
+              const form = e.currentTarget;
+              const data = new FormData(form);
               try {
                 await client.configureRoom(
                   mode === "room"
@@ -78,6 +61,10 @@ export function RoomOptions({
                         boardSize: Number(data.get("boardSize")),
                       },
                 );
+                if (inline) {
+                  const password = form.elements.namedItem("password") as HTMLInputElement | null;
+                  if (password) password.value = "";
+                }
                 setOpen(false);
               } catch { /* GameProvider displays command errors. */ }
             }}
@@ -192,8 +179,13 @@ export function RoomOptions({
               )}
             </fieldset>
           </form>
-        </GameDialog>
-      )}
+  </>;
+  return (
+    <div className={`room-options${inline ? " lounge-inline-options" : ""}`}>
+      {inline ? fields : <>
+        {!hideTrigger && <button type="button" className="secondary-button" onClick={() => setOpen(!open)}><Settings2 size={20} />{label}</button>}
+        {open && <GameDialog title={mode === "room" ? "방 설정" : `${gameDetails(room.gameType).label} 설정`} onClose={() => setOpen(false)} className="lounge-dialog">{fields}</GameDialog>}
+      </>}
     </div>
   );
 }

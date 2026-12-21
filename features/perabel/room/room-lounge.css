@@ -1355,3 +1355,33 @@
   .profile-editor-fields input { font-size: 16px; }
   .profile-editor-actions button { flex: 1; }
 }
+
+/* The room controls are separate from the roster and chat. */
+.room-lounge .lounge-settings-panel { min-width: 0; align-self: start; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; color: var(--text); box-shadow: 0 8px 32px #40452e08; }
+.room-lounge .lounge-settings-panel h2 { margin: 0 0 20px; font-size: 17px; }
+.room-lounge .lounge-inline-options :is(form,fieldset) { display: grid; gap: 14px; padding: 0; border: 0; min-width: 0; margin: 0; }
+.room-lounge .lounge-inline-options label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
+.room-lounge .lounge-inline-options input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-subtle); color: var(--text); }
+.room-lounge .lounge-inline-options :is(small,p) { font-size: 11px; color: var(--text-secondary); line-height: 1.55; margin: 0; }
+.room-lounge .lounge-settings-panel .lounge-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
+.room-lounge .lounge-settings-panel .lounge-actions :is(.lounge-select,.room-options > button) { width: 100%; justify-content: center; }
+.room-lounge .arena-role-board > .room-chat { margin-top: 0; height: 300px; min-height: 280px; max-height: 340px; padding: 12px; border-radius: 12px; box-shadow: none; }
+.room-lounge .arena-role-board > .room-chat > header { padding-bottom: 9px; }
+.room-lounge .arena-role-board > .room-chat h2 { font-size: 15px; margin: 0; }
+.room-lounge .arena-role-board > .room-chat .room-chat-log { min-height: 0; padding: 12px 0; }
+@media (min-width: 901px) {
+  .room-lounge .lounge-layout { align-items: start; }
+  .room-lounge .arena-role-board { min-height: 0; align-items: start; grid-template-areas: "viewers players" "viewers chat"; }
+  .room-lounge .lounge-players { grid-area: players; }
+  .room-lounge .arena-role-board > .room-chat { grid-area: chat; }
+  .room-lounge .lounge-viewers { grid-area: viewers; align-self: stretch; }
+  .room-lounge .role-zone-players { flex: none; }
+  .arena-room .room-lounge[data-duel=true] .role-zone-players :is(.arena-member,.arena-empty-seat) { min-height: clamp(160px, 24vh, 220px); padding: 28px 8px 12px; }
+  .room-lounge[data-duel=true] .role-zone-players .lounge-avatar { width: clamp(54px, 6vw, 78px); height: clamp(54px, 6vw, 78px); }
+}
+@media (max-width: 900px) {
+  .room-lounge .lounge-layout { grid-template-columns: minmax(0,1fr); }
+  .arena-room .room-lounge .lounge-heading { padding-left: 16px; }
+  .room-lounge .arena-role-board > .room-chat { height: 260px; min-height: 260px; max-height: 260px; }
+  .room-lounge .lounge-settings-panel { padding: 16px; }
+}

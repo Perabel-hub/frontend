@@ -208,10 +208,11 @@ function MemberCard({
     </li>
   );
 }
-export function RoomRoster({ room, actions, playerFooter }: {
+export function RoomRoster({ room, actions, playerFooter, playerChat }: {
   room: GameRoom;
   actions?: ReactNode;
   playerFooter?: ReactNode;
+  playerChat?: ReactNode;
 }) {
   const { viewerId, client, pending, status } = useGameClient();
   const guard = useClickGuard();
@@ -350,6 +351,7 @@ export function RoomRoster({ room, actions, playerFooter }: {
             )}
           </div>
         </section>
+        {playerChat}
       </div>
       <span className="sr-only" role="status">
         {notice}

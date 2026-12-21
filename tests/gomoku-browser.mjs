@@ -106,8 +106,8 @@ try {
     await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
-    await waitFor(`!!document.querySelector(".gm-board .stone-scene[data-ready]")`);
-    assert.ok(await evaluate("document.querySelector('.gm-board canvas').getContext('webgl2').getContextAttributes().depth"), "3D depth buffer");
+    assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
+    assert.equal(await tilt(".gm-slab"), 0);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
@@ -125,16 +125,9 @@ try {
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
       await sleep(400);
       await screenshot("gomoku-match-" + width);
-      if (!mobile) {
-        assert.equal(await tilt(".gm-slab"), 15);
-        await click(".gm-camera");
-        await waitFor("document.querySelector('.gm-camera').getAttribute('aria-pressed') === 'false'");
-        assert.equal(await tilt(".gm-slab"), 0);
-        await screenshot("gomoku-overhead");
-        await click(".gm-camera");
-      }
+      assert.equal(await tilt(".gm-slab"), 0);
       await command("Page.reload");
-      await waitFor("!!document.querySelector('.gm-board .stone-scene[data-ready]') && !document.querySelector('.gm-board .gm-stone')");
+      await waitFor("!!document.querySelector('.gm-board .gm-cell') && !document.querySelector('.gm-board .gm-stone')");
     }
     const commits = await evaluate("fixture.counters().selectorCommits");
     await evaluate("fixture.send('상태 구독 테스트')");
@@ -504,18 +497,9 @@ try {
       }
       assert.ok(await evaluate("document.querySelector('.lounge-players .lounge-start').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
       await screenshot("lounge-" + viewer + "-" + width);
-      if (viewer === "a" && width === 1440) {
-        await click(".lounge-edit");
-        await waitFor("!!document.querySelector('dialog[open] input[name=name]')");
-        const point = await evaluate("(() => { const r=document.querySelector('dialog input[name=name]').getBoundingClientRect(); return {x:r.x+40,y:r.y+12}; })()");
-        await command("Input.dispatchMouseEvent", { type:"mousePressed", ...point, button:"left", clickCount:1 });
-        await command("Input.dispatchMouseEvent", { type:"mouseMoved", x:10, y:10, buttons:1 });
-        await command("Input.dispatchMouseEvent", { type:"mouseReleased", x:10, y:10, button:"left", clickCount:1 });
-        assert.ok(await evaluate("!!document.querySelector('dialog[open]')"));
-        await command("Input.dispatchMouseEvent", { type:"mousePressed", x:10, y:10, button:"left", clickCount:1 });
-        await command("Input.dispatchMouseEvent", { type:"mouseReleased", x:10, y:10, button:"left", clickCount:1 });
-        await waitFor("!document.querySelector('dialog[open]')");
-      }
+      assert.ok(await evaluate("document.querySelector('.arena-role-board > .room-chat').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
+      assert.equal(await evaluate("document.querySelector('.lounge-inline-options fieldset').disabled"), viewer !== "a");
+      if (width > 900) assert.ok(await evaluate("document.querySelector('.lounge-settings-panel').getBoundingClientRect().left >= document.querySelector('.lounge-players').getBoundingClientRect().right"));
     }
   }
   await command("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -594,6 +578,19 @@ try {
     await screenshot("restored-" + (touch ? "mobile" : "pc"));
   }
   console.log("PASS lounge roles, seat actions, scroll, link guard, mouse and touch drag");
+  await command("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setTouchEmulationEnabled", {enabled:false});
+  await evaluate('fixture.drawMatch()');
+  await waitFor("!!document.querySelector('.gm-draw:not(:disabled)')");
+  await click('.gm-draw');
+  await waitFor("document.querySelector('.gm-draw').disabled");
+  await evaluate('fixture.drawMatch(true)');
+  await waitFor("!!document.querySelector('dialog[open] .dialog-actions .primary-button')");
+  await screenshot('gomoku-draw-request');
+  await click('dialog[open] .dialog-actions .primary-button');
+  await waitFor("!!document.querySelector('.gm-result[open]')");
+  await screenshot('gomoku-draw-result');
+  assert.equal(await evaluate("document.querySelector('.gm-result h3').textContent"), '무승부');
   await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
   await evaluate("fixture.google()");
   await waitFor("!!document.querySelector('a[aria-busy]')");

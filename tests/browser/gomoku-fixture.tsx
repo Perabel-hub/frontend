@@ -103,6 +103,12 @@ const client = {
   boardResign() { return Promise.resolve(); },
   pokerAction() { return Promise.resolve(); },
   gomokuUndo() { return Promise.resolve(); },
+  gomokuDraw(_id: string, moveNumber: number, action: string) {
+    const current = snapshot.room!, g = current.gomoku!;
+    update({ room: { ...current, gomoku: { ...g, drawRequest: action === "request" ? { id: "draw-offer", playerId: snapshot.viewerId, moveNumber } : null,
+      ...(action === "accept" ? { phase: "finished", winnerId: null, turnId: "", endsAt: 0, result: "무승부 · 상호 합의" } as const : {}) } } });
+    return Promise.resolve();
+  },
   gomokuResign() { return Promise.resolve(); },
   stopGame() { return Promise.resolve(); },
   returnToRoom() { return Promise.resolve(); },
@@ -149,6 +155,10 @@ function openModal(children: ReactNode) {
   modalRoot.render(<GameContext value={client}>{children}</GameContext>);
 }
 const fixture = {
+  drawMatch(incoming = false) {
+    mode = "game";
+    update({ viewerId: "a", status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: "b", moveNumber: 0 } : null } } });
+  },
   google() { mode = "google"; update({ room: null }); },
   lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
     mode = "game";
