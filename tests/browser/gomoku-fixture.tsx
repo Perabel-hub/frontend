@@ -160,9 +160,9 @@ function openModal(children: ReactNode) {
   modalRoot.render(<GameContext value={client}>{children}</GameContext>);
 }
 const fixture = {
-  drawMatch(incoming = false) {
+  drawMatch(incoming = false, viewerId = "a") {
     mode = "game";
-    update({ viewerId: "a", status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: "b", moveNumber: 0 } : null } } });
+    update({ viewerId, status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: viewerId === "a" ? "b" : "a", moveNumber: 0 } : null } } });
   },
   google() { mode = "google"; update({ room: null }); },
   lounge(viewerId = "a", spectatorIds = ["c", "d"]) {

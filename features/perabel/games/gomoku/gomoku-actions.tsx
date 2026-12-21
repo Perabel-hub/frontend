@@ -64,7 +64,7 @@ export function GomokuActions({
         <span>기권</span>
       </button>
     </nav>
-    <div className="gm-return-area">
+    {(finished || room.hostId === viewerId) && <div className="gm-return-area">
       <button
         className="gm-return-button"
         aria-label="대기실로 돌아가기"
@@ -75,6 +75,6 @@ export function GomokuActions({
         <ArrowLeft size={17} />
         <span>대기실로 돌아가기</span>
       </button>
-    </div>
+    </div>}
   </section>);
 }

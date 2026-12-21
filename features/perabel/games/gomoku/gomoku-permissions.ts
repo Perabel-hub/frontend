@@ -19,7 +19,7 @@ export function gomokuPermissions(
     paused,
     spectator,
     myTurn,
-    canPlay: playing && myTurn && !turnExpired,
+    canPlay: playing && myTurn && !turnExpired && !game.drawRequest,
     canUndo: playing && !!game.allowUndo && !game.undoRequest && !game.drawRequest &&
       game.moves.some((move) => move.stone === game.players.indexOf(viewerId) + 1),
     canResign: playing,

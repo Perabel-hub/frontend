@@ -624,9 +624,16 @@ try {
   await waitFor("!!document.querySelector('.gm-draw:not(:disabled)')");
   await click('.gm-draw');
   await waitFor("document.querySelector('.gm-draw').disabled");
-  await evaluate('fixture.drawMatch(true)');
+  await evaluate('fixture.drawMatch(false, "b")');
+  await waitFor("!document.querySelector('.gm-return-button')");
+  await screenshot('gomoku-guest-menu');
+  await evaluate('fixture.drawMatch(true, "b")');
   await waitFor("!!document.querySelector('dialog[open] .dialog-actions .primary-button')");
   await screenshot('gomoku-draw-request');
+  assert.equal(await evaluate("document.querySelector('dialog[open]').getAttribute('role')"), 'alertdialog');
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Escape', code:'Escape', windowsVirtualKeyCode:27});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Escape', code:'Escape', windowsVirtualKeyCode:27});
+  assert.ok(await evaluate("!!document.querySelector('dialog[open] .dialog-actions .primary-button')"));
   await click('dialog[open] .dialog-actions .primary-button');
   await waitFor("!!document.querySelector('.gm-result[open]')");
   await screenshot('gomoku-draw-result');

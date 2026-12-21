@@ -44,7 +44,7 @@ export function GomokuDialogs({
   const resultTitle = !game.winnerId ? "무승부" : spectator ? name(game.winnerId) + " 승리" : won ? "승리!" : "패배";
   return (
     <>
-      {panel === "resign" && !finished && (
+      {panel === "resign" && !finished && !game.drawRequest && (
         <GameDialog title="대국을 포기할까요?" onClose={() => setPanel(null)}>
           <p>상대의 승리로 대국이 끝납니다. 방에는 그대로 남아 결과를 확인할 수 있어요.</p>
           <div className="dialog-actions">
@@ -88,7 +88,7 @@ export function GomokuDialogs({
         </GameDialog>
       )}
       {!finished && !spectator && game.drawRequest && game.drawRequest.playerId !== viewerId && (
-        <GameDialog title="상대가 무승부를 요청했어요" onClose={() => void draw("reject")}>
+        <GameDialog title="상대가 무승부를 요청했어요" dismissible={false} onClose={() => {}}>
           <p>수락하면 양쪽 모두 무승부로 대국이 종료됩니다. 요청 중에도 제한 시간은 흐릅니다.</p>
           <div className="dialog-actions">
             <button className="secondary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("reject")}>거절</button>
@@ -96,7 +96,7 @@ export function GomokuDialogs({
           </div>
         </GameDialog>
       )}
-      {panel === "return" && (
+      {panel === "return" && !game.drawRequest && (
         <GameDialog title="대국을 중단할까요?" onClose={() => setPanel(null)}>
           <p>진행 중인 판을 마치고 모두 대기방으로 돌아갑니다.</p>
           <div className="dialog-actions">

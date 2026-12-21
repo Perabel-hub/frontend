@@ -54,7 +54,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   }
   async function draw(action: "request" | "accept" | "reject") {
     if (action === "request" ? !permissions.canDraw : !permissions.canAnswerDraw) return;
-    try { await client.gomokuDraw(game.id, game.moves.length, action, game.drawRequest?.id); setDrawer(null); } catch { }
+    try { await client.gomokuDraw(game.id, game.moves.length, action, game.drawRequest?.id); setDrawer(null); setPanel(null); } catch { }
   }
   const size = game.size ?? 15;
   const placeStone = useCallback((index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length), [client, game.id, game.moves.length, size]);

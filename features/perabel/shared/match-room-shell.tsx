@@ -61,13 +61,13 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
       <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button>
       {onResign && <button type="button" className="match-resign" disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
     </nav>
-    <div className="match-return-area">
+    {(finished || host) && <div className="match-return-area">
       <button type="button" className="match-return" disabled={!canReturn}
         title={!finished && !host ? "대국 중에는 방장만 대기실로 돌아갈 수 있어요." : "대기실로 돌아가기"}
         onClick={() => { if (finished) void returnToRoom(); else openPanel("return"); }}>
         <ArrowLeft size={17} aria-hidden="true" /><span>대기실로 돌아가기</span>
       </button>
-    </div>
+    </div>}
   </section>;
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
     <section className="match-room-shell" data-game={room.gameType}>

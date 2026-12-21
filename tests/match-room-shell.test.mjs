@@ -43,7 +43,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
 
 test('only the host can interrupt a match and interruption requires confirmation', async () => {
   const guest = harness({ host: false });
-  assert.equal(guest.returnButton().props.disabled, true);
+  assert.equal(guest.returnButton(), undefined);
   const h = harness();
   h.returnButton().props.onClick(); h.render();
   assert.deepEqual(h.calls, []);

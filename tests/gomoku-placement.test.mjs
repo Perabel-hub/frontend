@@ -346,12 +346,11 @@ test("disabled takebacks remain visible and only enabled takebacks can submit a 
   assert.equal(action().props.disabled, true);
 });
 
-test("return stays visible for guests but only the host can stop an active game", async () => {
+test("return is hidden for guests and only the host can stop an active game", async () => {
   const h = harness(false);
   const action = () => h.gameNode(node => node.props?.className === "gm-return-button");
   h.render({}, { connection: { viewerId: "b" } });
-  assert.equal(action().props.disabled, true);
-  action().props.onClick(); h.render();
+  assert.equal(action(), undefined);
   assert.equal(h.gameNode(node => node.props?.title === "대국을 중단할까요?"), undefined);
   h.render({}, { connection: { viewerId: "a" } });
   assert.equal(action().props.disabled, false);
