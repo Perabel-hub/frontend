@@ -39,7 +39,7 @@ export function LogoutButton() {
 
   return (
     <div className="pb-account-action">
-      <button className="text-button pb-logout" disabled={pending} onClick={() => void logout()}>
+      <button type="button" className="text-button pb-logout" disabled={pending} onClick={() => void logout()}>
         {pending ? <LoaderCircle size={16} className="loading-icon" aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
         {pending ? "로그아웃 중" : "로그아웃"}
       </button>

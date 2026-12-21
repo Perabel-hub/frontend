@@ -27,7 +27,7 @@ function NicknameForm({
   const busy = useRef(false);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current || !value.trim()) return;
     busy.current = true;
     setPending(true);
     setError("");
@@ -73,15 +73,17 @@ function NicknameForm({
         {error && (
           <WarningDialog key={error} message={error} onClose={() => setError("")} />
         )}
-        <button
-          type="submit"
-          className="primary-button"
-          disabled={pending || !value.trim()}
-        >
-          {pending ? "저장 중…" : "이 이름으로 시작하기"}
-        </button>
+        <div className="nickname-setup-actions">
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={pending || !value.trim()}
+          >
+            {pending ? "저장 중…" : "확인"}
+          </button>
+          <LogoutButton />
+        </div>
       </form>
-      <LogoutButton />
     </GameDialog>
   );
 }

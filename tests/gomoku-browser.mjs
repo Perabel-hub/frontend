@@ -420,9 +420,23 @@ try {
   await waitFor("!!document.querySelector('.nickname-setup[open]')");
   await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   assert.equal(await evaluate("!!document.querySelector('.nickname-setup[open]')"), true);
-  await screenshot('first-nickname');
+  const nicknameInput = value => evaluate(`(() => { const e=document.querySelector('#first-nickname'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(value)}); e.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+  const confirmSelector = '.nickname-setup button[type=submit]';
+  assert.equal(await evaluate(`document.querySelector('${confirmSelector}').textContent`), '확인');
+  assert.equal(await evaluate(`document.querySelector('${confirmSelector}').disabled`), true);
+  assert.equal(await evaluate("document.querySelector('.nickname-setup .pb-logout').type"), 'button');
+  await nicknameInput('   ');
+  assert.equal(await evaluate(`document.querySelector('${confirmSelector}').disabled`), true);
+  await nicknameInput('');
+  for (const [width, height] of [[1440,1000], [390,844], [320,568]]) {
+    await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
+    assert.equal(await evaluate(`(() => { const a=document.querySelector('${confirmSelector}').getBoundingClientRect(); const b=document.querySelector('.nickname-setup .pb-logout').getBoundingClientRect(); return Math.abs(a.top-b.top)<1 && a.right<b.left && b.right<=innerWidth && a.left>=0; })()`), true, `nickname buttons at ${width}`);
+    await screenshot(`first-nickname-${width}`);
+  }
   await evaluate("(() => { const e=document.querySelector('#first-nickname'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'새 이름'); e.dispatchEvent(new Event('input',{bubbles:true})); })()");
-  await click('.nickname-setup form button');
+  await waitFor(`!document.querySelector('${confirmSelector}').disabled`);
+  await screenshot('first-nickname-enabled');
+  await click(confirmSelector);
   await waitFor("!document.querySelector('.nickname-setup[open]')");
   assert.equal(await evaluate('fixture.nicknameSaves()'), 1);
   await evaluate('fixture.closeModal()');
