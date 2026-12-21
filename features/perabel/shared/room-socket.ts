@@ -235,7 +235,9 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   }
 
   async function refresh() {
-    const version = listVersion;
+    const version = ++listVersion;
+    const connection = connectionVersion;
+    const current = () => version === listVersion && connection === connectionVersion;
     update({ loading: true, error: "" });
     try {
       const response = await request("room:list");
@@ -243,10 +245,11 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         throw new Error("방 목록 응답 형식을 확인해 주세요.");
       }
 
-      if (version === listVersion) {
+      if (current()) {
         update({ rooms: response });
       }
     } catch (cause) {
+      if (!current()) return;
       update({
         error:
           cause instanceof Error
@@ -254,7 +257,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
             : "방 목록을 불러오지 못했습니다.",
       });
     } finally {
-      update({ loading: false });
+      if (current()) update({ loading: false });
     }
   }
 
@@ -262,11 +265,13 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     if (snapshot.pending) {
       throw new Error("이전 요청이 처리 중입니다.");
     }
+    const connection = connectionVersion;
     update({ pending: true, error: "" });
 
     try {
       return await action();
     } catch (cause) {
+      if (connection !== connectionVersion) throw cause;
       update({
         error:
           cause instanceof Error
@@ -275,7 +280,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       });
       throw cause;
     } finally {
-      update({ pending: false });
+      if (connection === connectionVersion) update({ pending: false });
     }
   }
 
@@ -377,6 +382,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   socket.on("disconnect", () => {
     connectionVersion++;
     update({
+      pending: false,
       status: socket.active ? "reconnecting" : "closed",
       loading: false,
     });

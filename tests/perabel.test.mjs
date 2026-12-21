@@ -154,6 +154,42 @@ test("create emits maxPlayers, preserves the socket and avoids duplicate joins a
   h.client.stop(); await tick();
 });
 
+test("only the latest refresh owns the lobby list, loading and error", async () => {
+  const h = harness(); await tick();
+  const pending = [];
+  h.replies.set("room:list", () => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+  const first = h.client.refresh(), second = h.client.refresh(), latest = h.client.refresh();
+  pending[1].reject(new Error("obsolete"));
+  await second;
+  assert.equal(h.client.getSnapshot().loading, true);
+  assert.equal(h.client.getSnapshot().error, "");
+  pending[2].resolve([room()]);
+  await latest;
+  pending[0].resolve([]);
+  await first;
+  assert.equal(h.client.getSnapshot().rooms.length, 1);
+  assert.equal(h.client.getSnapshot().loading, false);
+  h.client.stop();
+});
+
+test("a disconnected command cannot release a new connection's pending action", async () => {
+  const h = harness(); await tick();
+  const pending = [];
+  h.replies.set("room:join", () => new Promise(resolve => pending.push(resolve)));
+  const old = assert.rejects(h.client.join("ABC123"));
+  h.socket.disconnect();
+  h.socket.connect(); await tick();
+  const current = h.client.join("ABC123");
+  pending[0]({ success: true, room: room() });
+  await old;
+  assert.equal(h.client.getSnapshot().pending, true);
+  assert.equal(h.client.getSnapshot().error, "");
+  pending[1]({ success: true, room: room() });
+  await current;
+  assert.equal(h.client.getSnapshot().pending, false);
+  h.client.stop();
+});
+
 test("list broadcasts cannot be overwritten by a late list acknowledgment", async () => {
   const h = harness(); await tick();
   let resolve;
