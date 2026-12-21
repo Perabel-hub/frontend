@@ -93,6 +93,11 @@ const client = {
   },
   async transferHost(id: string) { update({ room: { ...snapshot.room!, hostId: id } }); },
   async selectGame(gameType: GameType) { update({ room: { ...snapshot.room!, gameType } }); },
+  async configureRoom(settings: Parameters<GameClient["configureRoom"]>[0]) {
+    const { maxPlayers, password, ...rest } = settings;
+    const current = snapshot.room!;
+    update({ room: { ...current, ...rest, maxPlayer: maxPlayers, hasPassword: password === undefined ? current.hasPassword : !!password } });
+  },
   sendChat(text: string) {
     const id = `outgoing-${++nextId}`;
     update({ chatOutbox: [...snapshot.chatOutbox, { id, clientMessageId: id, roomCode: room.roomCode, playerId: "a", text, sentAt: Date.now(), delivery: "sending" }] });

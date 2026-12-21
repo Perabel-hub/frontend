@@ -631,7 +631,7 @@
   gap: 6px;
 }
 .lounge-actions .room-options { margin: 0; }
-.room-lounge .lounge-actions :is(.lounge-select, .room-options > button) {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button) {
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid #dedacf;
@@ -640,7 +640,7 @@
   color: #25392f;
   font-size: 13px;
 }
-.room-lounge .lounge-actions :is(.lounge-select, .room-options > button):hover {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button):hover:not(:disabled) {
   background: #ebece2;
 }
 .lounge-player-toolbar {
@@ -1204,7 +1204,7 @@
     box-shadow: 0 8px 32px #40452e08;
   }
   .room-lounge .lounge-players { display: flex; flex-direction: column; }
-  .room-lounge .lounge-viewers .arena-zone-heading { min-height: 36px; margin-bottom: 12px; border-bottom: 1px solid var(--line, #dedace); padding-bottom: 9px; font-size: 15px; }
+  .room-lounge .lounge-viewers .arena-zone-heading { min-height: 46px; margin-bottom: 12px; border-bottom: 1px solid var(--line, #dedace); padding-bottom: 9px; font-size: 15px; }
   .room-lounge .arena-spectators-empty { flex-direction: column; padding: 18px 6px; }
   .lounge-viewers .role-zone { min-height: 210px; }
   .room-lounge .role-zone-players { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -1356,21 +1356,28 @@
   .profile-editor-actions button { flex: 1; }
 }
 
-/* The room controls are separate from the roster and chat. */
-.room-lounge .lounge-settings-panel { min-width: 0; align-self: start; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; color: var(--text); box-shadow: 0 8px 32px #40452e08; }
-.room-lounge .lounge-settings-panel h2 { margin: 0 0 20px; font-size: 17px; }
-.room-lounge .lounge-inline-options :is(form,fieldset) { display: grid; gap: 14px; padding: 0; border: 0; min-width: 0; margin: 0; }
-.room-lounge .lounge-inline-options label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
-.room-lounge .lounge-inline-options input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-subtle); color: var(--text); }
-.room-lounge .lounge-inline-options :is(small,p) { font-size: 11px; color: var(--text-secondary); line-height: 1.55; margin: 0; }
-.room-lounge .lounge-settings-panel .lounge-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
-.room-lounge .lounge-settings-panel .lounge-actions :is(.lounge-select,.room-options > button) { width: 100%; justify-content: center; }
+/* Game rules remain visible to everyone, while editing is a separate dialog. */
+.room-lounge .lounge-settings-panel { min-width: 0; align-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: clamp(12px, 1.4vw, 22px); color: var(--text); box-shadow: 0 8px 32px #40452e08; }
+.lounge-rule-heading { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-bottom: 9px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.room-lounge .lounge-rule-heading h2 { margin: 0; font-size: 17px; }
+.lounge-rule-edit { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle); color: var(--action); }
+.lounge-rule-edit:hover:not(:disabled) { background: var(--action-soft); }
+.lounge-rule-game { display: flex; align-items: center; gap: 10px; padding: 13px 14px; background: var(--action-soft); color: var(--action); border-radius: 11px; font-size: 16px; }
+.lounge-rule-list { margin: 10px 0 0; }
+.lounge-rule-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.lounge-rule-list dt { color: var(--text-secondary); font-size: 13px; }
+.lounge-rule-list dd { margin: 0; font-size: 14px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.lounge-rule-description { margin-top: 22px; }
+.lounge-rule-description h3 { margin: 0 0 10px; font-size: 14px; }
+.lounge-rule-description ul { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; line-height: 1.7; }
+.lounge-rule-description li + li { margin-top: 5px; }
+.lounge-player-toolbar .lounge-actions { margin-left: auto; justify-content: flex-end; }
 .room-lounge .arena-role-board > .room-chat { margin-top: 0; height: 300px; min-height: 280px; max-height: 340px; padding: 12px; border-radius: 12px; box-shadow: none; }
 .room-lounge .arena-role-board > .room-chat > header { padding-bottom: 9px; }
 .room-lounge .arena-role-board > .room-chat h2 { font-size: 15px; margin: 0; }
 .room-lounge .arena-role-board > .room-chat .room-chat-log { min-height: 0; padding: 12px 0; }
 @media (min-width: 901px) {
-  .room-lounge .lounge-layout { align-items: start; }
+  .room-lounge .lounge-layout { align-items: stretch; }
   .room-lounge .arena-role-board { min-height: 0; align-items: start; grid-template-areas: "viewers players" "viewers chat"; }
   .room-lounge .lounge-players { grid-area: players; }
   .room-lounge .arena-role-board > .room-chat { grid-area: chat; }
@@ -1384,4 +1391,6 @@
   .arena-room .room-lounge .lounge-heading { padding-left: 16px; }
   .room-lounge .arena-role-board > .room-chat { height: 260px; min-height: 260px; max-height: 260px; }
   .room-lounge .lounge-settings-panel { padding: 16px; }
+  .room-lounge .lounge-player-toolbar .lounge-actions > button { gap: 5px; padding-inline: 7px; min-height: 34px; font-size: 12px; }
+  .room-lounge .lounge-player-toolbar .lounge-actions > button svg { width: 15px; }
 }

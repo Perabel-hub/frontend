@@ -497,18 +497,42 @@ try {
       }
       assert.ok(await evaluate("document.querySelector('.lounge-players .lounge-start').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
       await screenshot("lounge-" + viewer + "-" + width);
+      if (viewer === "a" && width === 390) {
+        await evaluate("document.querySelector('.lounge-settings-panel').scrollIntoView({ block: 'end' })");
+        await sleep(150);
+        await screenshot("lounge-rules-390");
+        await evaluate("window.scrollTo(0, 0)");
+      }
       assert.ok(await evaluate("document.querySelector('.arena-role-board > .room-chat').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
-      assert.equal(await evaluate("document.querySelector('.lounge-inline-options fieldset').disabled"), viewer !== "a");
-      if (width > 900) assert.ok(await evaluate("document.querySelector('.lounge-settings-panel').getBoundingClientRect().left >= document.querySelector('.lounge-players').getBoundingClientRect().right"));
+      assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-room-edit')"), viewer === "a");
+      assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-select')"), viewer === "a");
+      assert.equal(await evaluate("!!document.querySelector('.lounge-rule-edit')"), viewer === "a");
+      assert.ok(await evaluate("document.querySelector('.lounge-rule-list').textContent.includes('3·3 금수') && !document.querySelector('.lounge-settings-panel form')"));
+      if (width > 900) {
+        assert.ok(await evaluate("document.querySelector('.lounge-settings-panel').getBoundingClientRect().left >= document.querySelector('.lounge-players').getBoundingClientRect().right"));
+        assert.ok(await evaluate("Math.abs(document.querySelector('.lounge-settings-panel').getBoundingClientRect().bottom - document.querySelector('.lounge-viewers').getBoundingClientRect().bottom) <= 1"));
+        assert.ok(await evaluate("Math.abs(document.querySelector('.lounge-settings-panel').getBoundingClientRect().bottom - document.querySelector('.arena-role-board > .room-chat').getBoundingClientRect().bottom) <= 1"));
+      }
     }
   }
   await command("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await evaluate('fixture.lounge("a")');
   await waitFor("!!document.querySelector('.lounge-actions')");
+  await click(".lounge-room-edit");
+  await waitFor("!!document.querySelector('dialog[open] input[name=name]')");
+  await screenshot("lounge-room-edit");
+  await click("dialog[open] .game-dialog-heading button");
+  await click(".lounge-rule-edit");
+  await waitFor("!!document.querySelector('dialog[open] select[name=boardSize]')");
+  await screenshot("lounge-rule-edit");
+  await evaluate("(() => { const select = document.querySelector('dialog[open] select[name=boardSize]'); select.value = '13'; select.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await click("dialog[open] button[type=submit]");
+  await waitFor("!document.querySelector('dialog[open]') && document.querySelector('.lounge-rule-list').textContent.includes('13 × 13')");
   await click(".lounge-select");
   await waitFor("!!document.querySelector('.lounge-game-list .go')");
   await click(".lounge-game-list button:has(.go)");
   await waitFor("!!document.querySelector('.lounge-banner-board[data-game=go]') && !document.querySelector('.lounge-banner-board[data-game=gomoku]')");
+  assert.ok(await evaluate("document.querySelector('.lounge-rule-game').textContent.includes('바둑') && document.querySelector('.lounge-rule-list').textContent.includes('바둑판 크기')"));
   await screenshot("lounge-go");
   await click(".lounge-select");
   await waitFor("!!document.querySelector('.lounge-game-list .gomoku')");

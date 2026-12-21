@@ -9,6 +9,8 @@ import {
   LogOut,
   Play,
   LockKeyhole,
+  Settings,
+  Settings2,
 } from "lucide-react";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { RoomChat } from "@/features/perabel/room/room-chat";
@@ -31,6 +33,48 @@ const bannerPieces = {
   poker: ["♠", "♥", "♣"],
 } satisfies Record<GameType, string[]>;
 
+function GameRuleSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
+  const seconds = room.gomokuTurnSeconds ?? 60;
+  const rows = gameType === "gomoku" ? [
+    ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
+    ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
+    ["한 수 제한 시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
+    ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
+  ] : gameType === "go" ? [
+    ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
+    ["착수 시간 제한", "없음"],
+  ] : gameType === "poker" ? [
+    ["시작 골드", "1,000 G"],
+    ["라운드", "10"],
+    ["참가 인원", "2~7명"],
+  ] : [
+    ["대국 인원", "2명"],
+    ["착수 시간 제한", "없음"],
+  ];
+  const rules = gameType === "gomoku" ? [
+    "흑돌부터 번갈아 착수",
+    "가로·세로·대각선으로 다섯 돌 이상 연결하면 승리",
+    "두 플레이어가 합의하면 무승부",
+  ] : gameType === "poker" ? ["텍사스 홀덤", "자유 금액 베팅 · 올인 · 사이드 팟"] : gameDetails(gameType).rules.split(" · ");
+  return (
+    <>
+      <div className="lounge-rule-game">
+        <GameChoiceIcon type={gameType} size={24} />
+        <strong>{gameDetails(gameType).label}</strong>
+      </div>
+      <dl className="lounge-rule-list">
+        {rows.map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+      <div className="lounge-rule-description">
+        <h3>게임 규칙</h3>
+        <ul>{rules.map(rule => <li key={rule}>{rule}</li>)}</ul>
+      </div>
+    </>
+  );
+}
+
 export function RoomLounge({
   room,
   leave,
@@ -45,6 +89,7 @@ export function RoomLounge({
   const { viewerId, client, status, pending } = useGameClient();
   const { profile } = useRoomProfile();
   const [selecting, setSelecting] = useState(false),
+    [roomSettings, setRoomSettings] = useState(false),
     [settings, setSettings] = useState(false);
   const reduced = useReducedMotion();
   const gameType = room.gameType ?? "poker";
@@ -121,6 +166,16 @@ export function RoomLounge({
             <section className="lounge-people" aria-label="참가자와 관전자">
               <RoomRoster
                 room={room}
+                actions={host && (
+                  <div className="lounge-actions">
+                    <button className="lounge-room-edit" disabled={disabled} onClick={() => setRoomSettings(true)}>
+                      <Settings2 size={17} aria-hidden="true" />방 설정
+                    </button>
+                    <button className="lounge-select" disabled={disabled} onClick={() => setSelecting(true)}>
+                      <Gamepad2 size={17} aria-hidden="true" />게임 선택
+                    </button>
+                  </div>
+                )}
                 playerChat={<RoomChat room={room} />}
                 playerFooter={
                   <button
@@ -140,29 +195,20 @@ export function RoomLounge({
               />
             </section>
             <aside className="lounge-settings-panel">
-              <h2>방 설정</h2>
-              <RoomOptions key={room.roomCode + room.name + room.maxPlayer + room.hasPassword} room={room} mode="room" inline />
-              {host && (
-                  <div className="lounge-actions">
-                    <button
-                      className="lounge-select"
-                      onClick={() => setSelecting(true)}
-                    >
-                      <Gamepad2 size={20} aria-hidden="true" />
-                      게임 선택
-                    </button>
-                    <RoomOptions
-                      room={room}
-                      open={settings}
-                      onOpenChange={setSettings}
-                      label="게임 설정"
-                      mode="game"
-                    />
-                  </div>
+              <header className="lounge-rule-heading">
+                <h2>게임 설정</h2>
+                {host && (gameType === "gomoku" || gameType === "go") && (
+                  <button className="lounge-rule-edit" aria-label="게임 설정 수정" title="게임 설정 수정" disabled={disabled} onClick={() => setSettings(true)}>
+                    <Settings size={20} aria-hidden="true" />
+                  </button>
                 )}
+              </header>
+              <GameRuleSummary room={room} gameType={gameType} />
             </aside>
           </div>
         </motion.div>
+        {host && roomSettings && <RoomOptions room={room} mode="room" open hideTrigger onOpenChange={setRoomSettings} />}
+        {host && settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
         {host && selecting && (
           <GameDialog
             title="게임 선택"
