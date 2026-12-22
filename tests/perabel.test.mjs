@@ -1,26 +1,11 @@
+import { loadRoomClient } from "./helpers/room-client.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import vm from "node:vm";
-import ts from "typescript";
 
-function load(file, globals = {}, dependencies = {}) {
-  const exports = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, {
-    exports, setTimeout, clearTimeout, ...globals,
-    require: name => {
-      if (name in dependencies) return dependencies[name];
-      throw new Error(`Unexpected dependency: ${name}`);
-    },
-  });
-  return exports;
-}
-const types = load("../features/perabel/shared/types.ts");
-const clientModule = load("../features/perabel/shared/room-socket.ts", {
-  process: { env: {} },
-}, { "@/features/perabel/shared/types": types, "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } } });
+const clientModule = loadRoomClient({}, {
+  "socket.io-client": { io: () => { throw new Error("Expected injected socket"); } },
+});
+const { types } = clientModule;
 const room = (change = {}) => ({
   id: "internal-id", roomCode: "ABC123", name: "함께 즐겨요", hostId: "host", maxPlayer: 4,
   players: ["host"], status: "watting", ...change,
@@ -578,7 +563,7 @@ test("gomoku players send chat during a match and receive the room broadcast", a
 async function chatHarness() {
   let clock = 1000;
   const timers = [];
-  const source = load("../features/perabel/shared/room-socket.ts", {
+  const source = loadRoomClient({
     process: { env: {} },
     Date: class extends Date { static now() { return clock; } },
     setTimeout(callback, delay) { const timer = { callback, delay }; timers.push(timer); return timer; },

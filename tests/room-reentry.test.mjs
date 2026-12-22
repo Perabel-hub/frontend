@@ -1,3 +1,4 @@
+import { loadRoomClient } from "./helpers/room-client.mjs";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -11,10 +12,7 @@ function load(file, dependencies) {
   }).outputText, { exports, process: { env: {} }, setTimeout, clearTimeout, require: name => dependencies[name] });
   return exports;
 }
-const types = load('../features/perabel/shared/types.ts', {});
-const { createGameClient } = load('../features/perabel/shared/room-socket.ts', {
-  '@/features/perabel/shared/types': types,
-});
+const { createGameClient } = loadRoomClient({}, { "socket.io-client": {} });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function harness(recover = () => ({ success: true, room: null })) {

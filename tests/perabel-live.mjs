@@ -1,24 +1,11 @@
+import { loadRoomClient } from "./helpers/room-client.mjs";
 // Explicit integration check: creates one temporary room at a time, then leaves it.
 // Run only against a development server: npm run test:perabel:live
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { io } from "socket.io-client";
 
-function load(file, dependencies = {}) {
-  const exports = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, process, setTimeout, clearTimeout, require: name => {
-    if (name in dependencies) return dependencies[name];
-    throw new Error(`Unexpected dependency: ${name}`);
-  } });
-  return exports;
-}
-const types = load("../features/perabel/shared/types.ts");
-const { createGameClient, gameServerUrl } = load("../features/perabel/shared/room-socket.ts", {
-  "@/features/perabel/shared/types": types, "socket.io-client": { io },
+const { createGameClient, gameServerUrl } = loadRoomClient({ process, fetch, AbortSignal }, {
+  "socket.io-client": { io },
 });
 const clients = [createGameClient(), createGameClient()];
 function until(client, predicate) {
