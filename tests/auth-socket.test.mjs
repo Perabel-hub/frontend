@@ -1,8 +1,6 @@
+import { loadRoomClient } from "./helpers/room-client.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import vm from "node:vm";
-import ts from "typescript";
 
 function harness({ status = 200, authenticated = true } = {}) {
   const events = new Map(), timers = new Map(), dispatched = [], requests = [];
@@ -18,20 +16,14 @@ function harness({ status = 200, authenticated = true } = {}) {
     connect() { this.connected = true; for (const cb of events.get("connect") || []) cb(); },
     disconnect() { this.connected = false; for (const cb of events.get("disconnect") || []) cb(); },
   };
-  const exports = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-socket.ts", import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, {
-    exports, process: { env: {} }, AbortSignal, Event,
+  const exports = loadRoomClient({
+    AbortSignal, Event,
     window: { dispatchEvent: event => dispatched.push(event.type) },
     setTimeout: (callback, delay) => { timers.set(++timerId, { callback, delay }); return timerId; },
     clearTimeout: id => timers.delete(id),
     fetch: async (url, options) => { requests.push({ url, options }); return Response.json({ accessToken: "memory-only" }, { status }); },
-    require: name => {
-      if (name === "socket.io-client") return { io: (_url, options) => { config = options; return socket; } };
-      if (name === "@/features/perabel/shared/types") return { isRoomList: Array.isArray };
-      throw new Error(`Unexpected dependency: ${name}`);
-    },
+  }, {
+    "socket.io-client": { io: (_url, options) => { config = options; return socket; } },
   });
   const client = exports.createGameClient(undefined, authenticated);
   return { client, socket, timers, dispatched, requests, get config() { return config; },
