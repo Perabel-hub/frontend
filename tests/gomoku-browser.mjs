@@ -245,8 +245,17 @@ try {
   assert.equal(await evaluate("fixture.counters().moves"), 0);
   await evaluate("fixture.resume()");
   await waitFor("!document.querySelector('.gm-reconnect-dialog')");
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+  await waitFor("!matchMedia('(prefers-reduced-motion: reduce)').matches");
   await evaluate("fixture.finish()");
+  await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
+  assert.equal(await evaluate("document.querySelectorAll('.gm-winning-halo').length"), 5);
+  assert.equal(await evaluate("!!document.querySelector('.gm-winning-line')"), true);
+  assert.equal(await evaluate("!!document.querySelector('.gm-result[open]')"), false);
+  await sleep(1000);
+  await screenshot("gomoku-winning-line-390");
   await waitFor("!!document.querySelector('.gm-result[open]')");
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const finished = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
@@ -254,7 +263,7 @@ try {
   await waitFor("!document.querySelector('.gm-result[open]')");
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.gm-move-number'), node=>Number(node.textContent)).sort((a,b)=>a-b)"), [1,2,3,4,5,6,7,8,9]);
   assert.equal(await evaluate("document.querySelector('input[aria-label=\"수순 표시\"]').checked"), true);
-  console.log("PASS finished board review automatically shows the full move order");
+  console.log("PASS winning animation precedes result; finished board review shows the full move order");
   await evaluate("fixture.startAgain()");
   await waitFor("!document.querySelector('.gm-result[open]')");
   await click(".perabel-header .lounge-brand");
@@ -617,6 +626,28 @@ try {
   await waitFor("!!document.querySelector('.gm-result[open]')");
   await screenshot('gomoku-draw-result');
   assert.equal(await evaluate("document.querySelector('.gm-result h3').textContent"), '무승부');
+  await evaluate('fixture.drawMatch(false)');
+  await waitFor("!document.querySelector('.gm-result[open]')");
+  await evaluate('fixture.autoDraw()');
+  await waitFor("!!document.querySelector('.gm-result[open]')");
+  assert.equal(await evaluate("document.querySelector('.gm-result h3').textContent"), '무승부');
+  assert.match(await evaluate("document.querySelector('.gm-result p').textContent"), /양쪽 모두/);
+  await screenshot('gomoku-auto-draw-1440');
+  await command("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await sleep(200);
+  await screenshot('gomoku-auto-draw-390');
+  await command("Emulation.setDeviceMetricsOverride", {width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+  await evaluate('fixture.drawMatch(false)');
+  await waitFor("!document.querySelector('.gm-result[open]') && !matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await evaluate("fixture.finish()");
+  await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
+  await sleep(1000);
+  await screenshot('gomoku-winning-line-1440');
+  await waitFor("!!document.querySelector('.gm-result[open]')");
+  await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+
+
   await command("Emulation.setDeviceMetricsOverride",{width:1024,height:768,deviceScaleFactor:1,mobile:false});
   await evaluate("fixture.google()");
   await waitFor("!!document.querySelector('a[aria-busy]')");

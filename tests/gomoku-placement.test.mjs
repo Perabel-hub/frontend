@@ -40,6 +40,7 @@ function harness(touch = true) {
         ];
       },
       useEffect: stub,
+      useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) => serverSnapshot(),
       useMemo: (factory) => factory(),
       useCallback: (callback) => callback,
       memo: (component) => component,

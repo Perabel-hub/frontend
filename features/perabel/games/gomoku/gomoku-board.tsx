@@ -13,6 +13,7 @@ type GomokuBoardProps = {
   game: GomokuView;
   canPlay: boolean;
   numbers: boolean;
+  celebrating?: boolean;
   confirmPlacement: boolean;
   showPlacement: boolean;
   onMove: (index: number) => Promise<unknown>;
@@ -23,6 +24,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   game,
   canPlay,
   numbers,
+  celebrating = false,
   confirmPlacement,
   showPlacement,
   onMove,
@@ -69,6 +71,12 @@ export const GomokuBoard = memo(function GomokuBoard({
     () => new Set(game.winningCells),
     [game.winningCells],
   );
+  const winLine = useMemo(() => {
+    if (game.phase !== "finished" || !game.winnerId || winningCells.size < 5) return null;
+    // The engine reports a straight contiguous run, but the move index is first in its array.
+    const ordered = [...winningCells].sort((a, b) => a - b);
+    return { first: ordered[0], last: ordered.at(-1)!, ordered };
+  }, [game.phase, game.winnerId, winningCells]);
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
   const starInset = size === 9 ? 2 : 3;
@@ -126,6 +134,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 role="group"
                 aria-label={`${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`}
                 data-can-play={canPlay}
+                data-celebrating={celebrating}
                 data-touch={confirmPlacement}
                 onPointerDown={(event) => {
                   if (
@@ -190,6 +199,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                       key={index}
                       tabIndex={-1}
                       data-selected={selected === index}
+                      data-winner-cell={winningCells.has(index)}
                       aria-pressed={selected === index}
                       aria-disabled={!canPlay || !!stone || forbidden.has(index)}
                       data-forbidden={forbidden.has(index)}
@@ -221,6 +231,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                             damping: 23,
                           }}
                         >
+                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" style={{ animationDelay: `${winLine.ordered.indexOf(index) * 75}ms` }} aria-hidden="true" />}
                           {numbers ? (
                             <span className="gm-move-number">{move}</span>
                           ) : lastIndex === index ? (
@@ -245,6 +256,12 @@ export const GomokuBoard = memo(function GomokuBoard({
                     </button>
                   );
                 })}
+                {winLine && (
+                  <svg className="gm-winning-line" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+                    <line x1={winLine.first % size + .5} y1={Math.floor(winLine.first / size) + .5}
+                      x2={winLine.last % size + .5} y2={Math.floor(winLine.last / size) + .5} pathLength={1} />
+                  </svg>
+                )}
               </div>
               <div
                 className="gm-columns"

@@ -1,5 +1,5 @@
 "use client";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Ellipsis } from "lucide-react";
 import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-provider";
@@ -19,6 +19,15 @@ import { gomokuPermissions, type GomokuPanel } from "@/features/perabel/games/go
 import { useGomokuTurnExpired } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import "@/features/perabel/games/gomoku/gomoku.css";
 
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotionPreference(listener: () => void) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+const prefersReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
+const serverMotionPreference = () => true;
+
 export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView }) {
   const client = useGameActions();
   const viewerId = useGameSelector((state) => state.viewerId);
@@ -28,7 +37,17 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const reduced = useReducedMotion();
   const [drawer, setDrawer] = useState<"menu" | null>(null);
   const [sequence, setSequence] = useState<{ phase: GomokuView["phase"]; enabled: boolean } | null>(null);
-  const numbers = sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished";
+  // Reopening an already finished game shows its result immediately; only a live finish animates.
+  const [revealedResult, setRevealedResult] = useState<string | null>(() => game.phase === "finished" ? game.id : null);
+  const reduceWinMotion = useSyncExternalStore(subscribeMotionPreference, prefersReducedMotion, serverMotionPreference);
+  const celebrating = !reduceWinMotion && game.phase === "finished" && !!game.winnerId &&
+    game.winningCells.length >= 5 && revealedResult !== game.id;
+  useEffect(() => {
+    if (!celebrating) return;
+    const timeout = setTimeout(() => setRevealedResult(game.id), 1650);
+    return () => clearTimeout(timeout);
+  }, [celebrating, game.id]);
+  const numbers = !celebrating && (sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished");
   const setNumbers = (enabled: boolean) => setSequence({ phase: game.phase, enabled });
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
@@ -112,6 +131,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           game={game}
           canPlay={permissions.canPlay}
           numbers={numbers}
+          celebrating={celebrating}
           confirmPlacement={confirmPlacement}
           showPlacement={!permissions.spectator && !permissions.finished}
           onMove={placeStone}
@@ -119,7 +139,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         <aside className="gm-sidebar">
           <RoomChat room={room} />
         </aside>
-        {drawer && <RoomDrawer id="gm-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
+        {drawer && (!permissions.finished || resultDismissed) && <RoomDrawer id="gm-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
           <div className="gm-drawer-menu">
             <div className="gm-drawer-room"><strong>{room.name}</strong></div>
             <ul className="gm-drawer-players" aria-label="대국 플레이어">
@@ -136,9 +156,9 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           pending={pending}
           status={status}
           permissions={permissions}
-          panel={panel}
+          panel={permissions.finished ? null : panel}
           setPanel={setPanel}
-          resultDismissed={resultDismissed}
+          resultDismissed={resultDismissed || celebrating}
           setResultDismissed={setResultDismissed}
           name={name}
           returnToRoom={returnToRoom}

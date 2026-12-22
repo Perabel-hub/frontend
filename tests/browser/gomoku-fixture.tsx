@@ -264,9 +264,15 @@ const fixture = {
     const moves = Array.from({ length: 9 }, (_, i) => ({ x: 3 + Math.floor(i / 2), y: i % 2 ? 8 : 7, stone: (i % 2 ? 2 : 1) as 1 | 2 }));
     const board = Array(size * size).fill(0);
     moves.forEach(move => { board[move.y * size + move.x] = move.stone; });
-    update({ room: { ...snapshot.room!, gomoku: { ...game, board, moves, phase: "finished", finishedAt: Date.now(), winnerId: "a", result: "흑 승리", endsAt: 0 } } });
+    update({ room: { ...snapshot.room!, gomoku: { ...game, board, moves, phase: "finished", finishedAt: Date.now(), winnerId: "a", winningCells: moves.filter(move => move.stone === 1).map(move => move.y * size + move.x), result: "흑 승리", endsAt: 0 } } });
   },
-  startAgain() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, id: "next-game", phase: "playing", winnerId: null, result: "", startedAt: Date.now(), finishedAt: null, pausedDurationMs: 0, endsAt: Date.now() + 180000 } } }); },
+  autoDraw() {
+    const g = snapshot.room!.gomoku!, size = g.size ?? 15;
+    const board = Array.from({ length: size * size }, (_, i) => i === 0 || i === size * size - 1 ? 0 : (i % size + 2 * Math.floor(i / size)) % 4 < 2 ? 1 : 2);
+    const moves = board.flatMap((stone, i) => stone ? [{ x: i % size, y: Math.floor(i / size), stone: stone as 1 | 2 }] : []);
+    update({ room: { ...snapshot.room!, gomoku: { ...g, board, moves, phase: "finished", winnerId: null, winningCells: [], turnId: "", endsAt: 0, finishedAt: Date.now(), result: "무승부 · 양쪽 모두 오목을 완성할 수 없어요" } } });
+  },
+  startAgain() { update({ room: { ...snapshot.room!, gomoku: { ...snapshot.room!.gomoku!, id: "next-game", phase: "playing", winnerId: null, winningCells: [], result: "", startedAt: Date.now(), finishedAt: null, pausedDurationMs: 0, endsAt: Date.now() + 180000 } } }); },
   counters: () => ({ moves, selectorCommits, leaves }),
 };
 Object.assign(window, { fixture });
