@@ -1,71 +1,25 @@
-.go .board-intersection {
-  display: none;
-}
-.board-match[data-game="go"] .board-table:has(.stone-scene[data-ready]) {
-  padding: 2.5%;
+/* Real wood and stone shading, with an orthographic, native-button board. */
+.go .board-intersection { display: none; }
+.board-table .go.board-surface {
   border: 0;
-  background: none;
-  box-shadow: none;
-  margin-bottom: 44px;
-}
-.board-match[data-game="go"] .board-table:has(.stone-scene[data-ready])::after {
-  content: none;
-}
-.board-table .go:has(.stone-scene[data-ready]) {
-  overflow: visible;
-  border: 0;
-  background: none;
+  background: transparent;
   box-shadow: none;
 }
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-coordinate-files {
-  inset: auto 2.5% 0.75%;
-  color: #593316;
-  font:
-    9px/1 Arial,
-    sans-serif;
-  z-index: 1;
-  pointer-events: none;
+.go .board-lines { stroke: #604827b5; stroke-width: .026; }
+.go .board-lines circle { fill: #604827; }
+.go .board-piece { width: 91%; height: 91%; }
+.go .board-cell[data-last=true]::after {
+  inset: 35%;
+  border-radius: 50%;
+  border: 1.5px solid #e3ae54;
+  box-shadow: 0 0 0 1px #1f2e2040;
 }
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-coordinate-ranks {
-  inset: 2.5% auto 2.5% 0.55%;
-  width: 2.3%;
-  color: #593316;
-  font:
-    9px/1 Arial,
-    sans-serif;
-  z-index: 1;
-  pointer-events: none;
-}
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-turn-caption {
-  position: absolute;
-  inset: 100% 0 auto;
-  margin-top: 18px;
-}
-.board-match[data-game="go"] .stone-scene[data-ready] {
-  filter: drop-shadow(4px 10px 10px #361a0838);
-}
-.board-match[data-game="go"] .board-match-main {
-  overflow-x: clip;
-  overflow-clip-margin: 16px;
-}
-@media (min-width: 901px) and (pointer: fine) {
-  .board-match[data-game="go"] .gm-camera {
-    position: relative;
-    inset: auto;
-    transform: none;
-    margin: 0 auto 10px;
+.go .board-cell[data-legal=true]:hover { box-shadow: none; }
+@media (hover:hover) and (pointer:fine) {
+  .go .board-cell[data-legal=true]:hover:not(:has(.board-piece))::before {
+    content: ""; position: absolute; width: 85%; height: 85%;
+    border-radius: 50%; background: #27312d55; pointer-events: none;
   }
+  .go[data-white="true"] .board-cell[data-legal=true]:hover:not(:has(.board-piece))::before { background: #fffefa99; }
 }
-@media (max-width: 800px) {
-  .board-match[data-game="go"]
-    .board-table:has(.stone-scene[data-ready])
-    :is(.board-coordinate-files, .board-coordinate-ranks) {
-    font-size: 7px;
-  }
-}
+.go .board-legal-dot { display: none; }

@@ -1,9 +1,10 @@
-import { gomokuSeats, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
+import { duelSeatKey, duelSeats, duelSide, isDuelGame, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {
   roomCode: string;
   playerId: string;
+  gameType: GameRoom["gameType"];
   role: RoomRole;
   seat?: 1 | 2;
   acknowledged: boolean;
@@ -15,7 +16,7 @@ const hasRole = (room: GameRoom, id: string, role: RoomRole) =>
 
 const reached = (room: GameRoom, move: Move) =>
   move.seat
-    ? gomokuSeats(room)[move.seat - 1] === move.playerId
+    ? duelSeats(room)[move.seat - 1] === move.playerId
     : hasRole(room, move.playerId, move.role);
 
 // Overlay only the moving member, so concurrent room updates remain visible.
@@ -23,33 +24,34 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
   if (
     !move ||
     move.roomCode !== room.roomCode ||
+    move.gameType !== room.gameType ||
     room.status !== "watting" ||
     !roomMembers(room).includes(move.playerId) ||
     reached(room, move)
   )
     return room;
-  if (move.seat && room.gameType !== "gomoku") return room;
+  if (move.seat && !isDuelGame(room.gameType)) return room;
   if (move.seat && room.players.includes(move.playerId)) {
-    const seats = [...gomokuSeats(room)] as [string | null, string | null],
+    const seats = [...duelSeats(room)] as [string | null, string | null],
       from = seats.indexOf(move.playerId),
       to = move.seat - 1;
     [seats[from], seats[to]] = [seats[to], seats[from]];
     return {
       ...room,
-      gomokuSeats: seats,
+      [duelSeatKey(room)]: seats,
       players: seats.filter((id): id is string => id !== null),
     };
   }
   // A competing join may arrive before this request is rejected.
-  if (move.role === "player" && room.gameType === "gomoku" &&
-      (room.players.length >= 2 || (move.seat && gomokuSeats(room)[move.seat - 1]))) return room;
+  if (move.role === "player" && isDuelGame(room.gameType) &&
+      (room.players.length >= 2 || (move.seat && duelSeats(room)[move.seat - 1]))) return room;
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
   );
   (move.role === "player" ? players : spectators).push(move.playerId);
-  if (room.gameType === "gomoku") {
-    const seats = gomokuSeats(room).map((id) =>
+  if (isDuelGame(room.gameType)) {
+    const seats = duelSeats(room).map((id) =>
       id && players.includes(id) ? id : null,
     ) as [string | null, string | null];
     if (move.seat && !seats[move.seat - 1]) seats[move.seat - 1] = move.playerId;
@@ -59,7 +61,7 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
       ...room,
       players: seats.filter((id): id is string => id !== null),
       spectatorIds: spectators,
-      gomokuSeats: seats,
+      [duelSeatKey(room)]: seats,
     };
   }
   return { ...room, players, spectatorIds: spectators };
@@ -81,7 +83,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
   const success = (move: Move) =>
     finish(
       move.seat
-        ? `${move.seat}번 ${move.seat === 1 ? "흑" : "백"} 자리로 이동`
+        ? `${move.seat}번 ${duelSide(move.gameType, move.seat - 1).label} 자리로 이동`
         : move.role === "player"
           ? "참가자로 이동"
           : "관전으로 이동",
@@ -102,6 +104,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
       if (
         !connected ||
         room.roomCode !== move.roomCode ||
+        room.gameType !== move.gameType ||
         room.status !== "watting" ||
         !roomMembers(room).includes(move.playerId)
       ) {
@@ -120,16 +123,17 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         room.status !== "watting" ||
         !roomMembers(room).includes(playerId) ||
         (seat
-          ? room.gameType !== "gomoku" ||
+          ? !isDuelGame(room.gameType) ||
             role !== "player" ||
-            (!room.players.includes(playerId) && !!gomokuSeats(room)[seat - 1]) ||
-            gomokuSeats(room)[seat - 1] === playerId
+            (!room.players.includes(playerId) && !!duelSeats(room)[seat - 1]) ||
+            duelSeats(room)[seat - 1] === playerId
           : hasRole(room, playerId, role))
       )
         return false;
       latestRoom = room;
       const move: Move = {
         roomCode: room.roomCode,
+        gameType: room.gameType,
         playerId,
         role,
         seat,
@@ -168,3 +172,4 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
     },
   };
 }
+

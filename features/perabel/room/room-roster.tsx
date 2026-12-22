@@ -9,7 +9,7 @@ import {
   projectRoleMove,
   type RoomRole,
 } from "@/features/perabel/room/role-move";
-import { gomokuSeats, memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
+import { duelSeats, duelSide, isDuelGame, memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
@@ -47,6 +47,7 @@ function MemberCard({
   const [preview, setPreview] = useState<{ x: number; y: number; target: HTMLElement | null } | null>(null);
   const draggable = (host || id === viewerId) && !disabled && room.status === "watting";
   const target = preview?.target;
+  const side = isDuelGame(room.gameType) && !spectator ? duelSide(room.gameType, duelSeats(room).indexOf(id)) : null;
   useEffect(() => {
     if (!target) return;
     target.setAttribute("data-drop-target", "true");
@@ -58,7 +59,7 @@ function MemberCard({
     const zone = hit?.closest(".arena-role-section")?.querySelector<HTMLElement>(".role-zone");
     if (!zone || !event.currentTarget.closest(".arena-roster")?.contains(zone)) return null;
     if (zone.classList.contains("role-zone-spectators")) return spectator ? null : zone;
-    if (room.gameType !== "gomoku") return spectator && canMove ? zone : null;
+    if (!isDuelGame(room.gameType)) return spectator && canMove ? zone : null;
     const seat = hit?.closest<HTMLElement>("[data-seat]");
     if (!seat) return spectator && canMove ? zone.querySelector<HTMLElement>(".arena-empty-seat") : null;
     if (seat.dataset.playerId === id) return null;
@@ -77,7 +78,8 @@ function MemberCard({
     <li className="arena-member" data-player-id={id} aria-busy={moving || awaitingReturn} data-awaiting-return={awaitingReturn}
       data-moving={moving} data-offline={!!room.disconnected?.[id]}
       data-draggable={draggable}
-      data-seat={room.gameType === "gomoku" && !spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
+      data-seat={side ? duelSeats(room).indexOf(id) + 1 : undefined}
+      data-side={side?.tone}
       onContextMenu={(event) => {
         if (!showMenu || disabled || !menu.current || !settingsButton.current) return;
         event.preventDefault();
@@ -118,32 +120,18 @@ function MemberCard({
           <strong>{name}</strong>
         </div>, document.body
       )}
-      {room.gameType === "gomoku" && !spectator && (
-        <span className="lounge-seat-label">
-          <i
-            data-stone={gomokuSeats(room).indexOf(id) === 0 ? "black" : "white"}
-          />
-          {gomokuSeats(room).indexOf(id) + 1}번 ·{" "}
-          {gomokuSeats(room).indexOf(id) === 0 ? "흑" : "백"}
-        </span>
-      )}
       <span className="lounge-member-avatar">
         <RoomAvatar id={id} number={number} />
+        {side && <span className="lounge-side-badge" data-side={side.tone} title={side.label} aria-label={side.label}>{side.symbol || side.label}</span>}
         {awaitingReturn && <span className="lounge-return-spinner" aria-hidden="true" />}
       </span>
       <div className="arena-member-name">
-        <strong title={name}>{name}</strong>
+        <strong title={name}>{id === room.hostId && <Crown className="lounge-host-crown" size={17} aria-label="방장" />}{name}</strong>
         {awaitingReturn && !room.disconnected?.[id] && (
           <span className="lounge-return-status" role="status">복귀 대기</span>
         )}
         {room.disconnected?.[id] && (
           <span className="lounge-reconnecting">재접속 대기</span>
-        )}
-        {id === room.hostId && (
-          <span className="arena-host">
-            <Crown size={12} />
-            방장
-          </span>
         )}
       </div>
       {moving && (
@@ -174,6 +162,15 @@ function MemberCard({
                 }}>
                   {spectator ? <UsersRound size={16} /> : <Eye size={16} />}
                   {spectator ? "빈자리로 이동" : "관전으로 이동"}
+                </button>
+              )}
+              {side && !Object.keys(room.disconnected ?? {}).length &&
+                (host || room.players.length < 2) && (
+                <button disabled={disabled} onClick={() => {
+                  menu.current?.hidePopover();
+                  onSeatChange(id, duelSeats(room).indexOf(id) === 0 ? 2 : 1);
+                }}>
+                  <UsersRound size={16} /> {duelSide(room.gameType, duelSeats(room).indexOf(id) === 0 ? 1 : 0).label} 자리로 이동
                 </button>
               )}
               {manage && <>
@@ -250,7 +247,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
       blocked={blocked}
       onRoleChange={changeRole}
       onSeatChange={(player, seat) => {
-        if (!host && (player !== viewerId || room.players.length === 2)) return;
+        if (room.status !== "watting" || blocked || status !== "connected" || Object.keys(room.disconnected ?? {}).length || (!host && (player !== viewerId || room.players.length === 2))) return;
         moves.move(room, player, "player", () => client.changeSeat(seat, player), seat);
       }}
     />
@@ -279,8 +276,8 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
             aria-label="참가자 영역"
           >
             <ul className="arena-members">
-              {room.gameType === "gomoku" ? (
-                gomokuSeats(displayedRoom).map((id, index) =>
+              {isDuelGame(room.gameType) ? (
+                duelSeats(displayedRoom).map((id, index) =>
                   id ? (
                     member(id)
                   ) : (
@@ -288,10 +285,11 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
                       key={`seat-${index}`}
                       className="arena-empty-seat"
                       data-seat={index + 1}
+                      data-side={duelSide(room.gameType, index).tone}
                     >
-                      <span className="lounge-seat-label">
-                        <i data-stone={index === 0 ? "black" : "white"} />
-                        {index + 1}번 · {index === 0 ? "흑" : "백"}
+                      <span className="lounge-vacant-side" data-side={duelSide(room.gameType, index).tone}>
+                        <i aria-hidden="true">{duelSide(room.gameType, index).symbol}</i>
+                        {duelSide(room.gameType, index).label}
                       </span>
                       {vacancy((index + 1) as 1 | 2)}
                     </li>
@@ -359,3 +357,4 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
     </div>
   );
 }
+

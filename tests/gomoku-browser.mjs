@@ -349,8 +349,7 @@ try {
       await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
       await command("Emulation.setTouchEmulationEnabled", { enabled: width < 800, maxTouchPoints: 1 });
       await evaluate(`fixture.setBoard('${type}')`);
-      if (type !== "go") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
-      if (type === "go") await waitFor(`!!document.querySelector(".go .stone-scene[data-ready]")`);
+      if (type === "chess" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
       if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
@@ -361,19 +360,18 @@ try {
       await evaluate('fixture.online()');
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='opponent'");
       assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true);
-      if (type === "go" || type === "chess") {
+      if (type === "chess") {
         assert.equal(await tilt(".board-table"), width > 900 ? 15 : 0);
         assert.ok(await evaluate("document.querySelector('.board-surface canvas').getContext('webgl2').getContextAttributes().depth"));
       }
-      if (type === "go" && width > 900) {
-        await click(".board-match .gm-camera");
-        await waitFor("document.querySelector('.board-match').dataset.overhead === 'true'");
+      if (type === "go" || type === "janggi") {
         assert.equal(await tilt(".board-table"), 0);
-        await click(".board-match .gm-camera");
-        await waitFor("document.querySelector('.board-match').dataset.overhead === 'false'");
-        assert.equal(await tilt(".board-table"), 15);
-        assert.ok(await evaluate("document.querySelector('.board-coordinate-files').getBoundingClientRect().top > document.querySelector('.go').getBoundingClientRect().top + 300"));
+        assert.equal(await evaluate("!!document.querySelector('.board-surface canvas, .gm-camera, .board-rules')"), false);
       }
+      assert.equal(await evaluate("!!document.querySelector('.match-ad-slot, .match-controls-heading > span')"), false);
+      assert.match(await evaluate("document.querySelector('.match-elapsed time').textContent"), /^\d+:\d{2}$/);
+      if (width > 900) assert.ok(await evaluate("Math.abs(document.querySelector('.match-controls').getBoundingClientRect().height - document.querySelector('.match-sidebar .room-chat').getBoundingClientRect().height) <= 2"), "aligned panels");
+      if (type === "go") assert.equal(await evaluate("!![...document.querySelectorAll('.match-desktop-menu button')].find(b=>b.textContent.includes('패스'))"), true);
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
@@ -388,7 +386,7 @@ try {
         await evaluate("fixture.playBoardMove()");
         await waitFor("!!document.querySelector('.board-cell[data-last=true] .board-piece')");
         await sleep(550);
-        assert.equal(await evaluate("document.querySelector('.piece-scene').getContext('webgl2').getError()"), 0);
+        if (type !== "janggi") assert.equal(await evaluate("document.querySelector('.piece-scene').getContext('webgl2').getError()"), 0);
         if (type === "othello") assert.equal(await evaluate("document.querySelectorAll('.othello .board-piece.black').length"), 4);
         await screenshot(type + "-move");
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -555,7 +553,7 @@ try {
   await click(".lounge-game-list button:has(.gomoku)");
   await waitFor("!!document.querySelector('.lounge-banner-board[data-game=gomoku]')");
   await click('[data-player-id="b"] .member-settings');
-  await waitFor("document.querySelectorAll('.member-menu:popover-open > button').length === 3");
+  await waitFor("document.querySelectorAll('.member-menu:popover-open > button').length === 4");
   await screenshot("member-actions");
   await click(".lounge-title h1");
   await waitFor("!document.querySelector('.member-menu:popover-open')");
@@ -568,7 +566,7 @@ try {
   await click('[data-player-id="b"] .member-settings');
   await click(".member-menu:popover-open > button:nth-of-type(2)");
   await click(".member-menu:popover-open .member-confirm");
-  await waitFor("!document.querySelector('.lounge-actions') && !!document.querySelector('.arena-spectators .arena-host')");
+  await waitFor("!document.querySelector('.lounge-actions') && !!document.querySelector('.arena-spectators .lounge-host-crown')");
   await click(".lounge-spectate");
   await waitFor("document.querySelectorAll('.seat-join').length === 2");
   await screenshot("join-seat");
@@ -616,6 +614,15 @@ try {
     await drag('[data-player-id=a] .lounge-avatar', '[data-player-id=b]');
     await waitFor("!!document.querySelector('[data-player-id=a][data-seat=\"2\"]')");
     await screenshot("restored-" + (touch ? "mobile" : "pc"));
+    for (const type of ["chess", "janggi", "go", "othello"]) {
+      await evaluate(`fixture.lounge("a", ["c"], "${type}")`);
+      await waitFor("!!document.querySelector('[data-player-id=a][data-seat=\"1\"] .lounge-side-badge')");
+      assert.equal(await evaluate("!!document.querySelector('[data-player-id=a] .lounge-host-crown')"), true);
+      await drag('[data-player-id=a] .lounge-avatar', '[data-player-id=b]');
+      await waitFor("!!document.querySelector('[data-player-id=a][data-seat=\"2\"]')");
+      await screenshot(`lounge-${type}-${touch ? "mobile" : "pc"}`);
+    }
+
   }
   console.log("PASS lounge roles, seat actions, scroll, link guard, mouse and touch drag");
   await command("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
@@ -652,3 +659,4 @@ try {
 } finally {
   chrome.kill();
 }
+

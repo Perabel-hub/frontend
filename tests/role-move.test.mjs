@@ -136,3 +136,29 @@ test("joining white projects the chosen seat and rejects occupied seats", () => 
   state.cancel();
   assert.equal(state.move(joined, "a", "player", async () => {}, 2), false);
 });
+
+
+for (const gameType of ["chess", "janggi", "go", "othello"]) {
+  test(`${gameType}: explicit side selection and host exchange reconcile with authoritative seats`, async () => {
+    const original = room({gameType, players: ["a"], boardSeats: [null, "a"]});
+    const controller = createRoleMoveController(), ack = deferred();
+    assert.equal(controller.move(original, "c", "player", () => ack.promise, 1), true);
+    const joined = projectRoleMove(original, controller.getSnapshot().move);
+    assert.deepEqual(plain(joined.boardSeats), ["c", "a"]);
+    assert.deepEqual(plain(joined.players), ["c", "a"]);
+    ack.resolve(); await tick(); controller.sync(joined, true);
+    assert.equal(controller.getSnapshot().move, null);
+    const next = deferred();
+    controller.move(joined, "a", "player", () => next.promise, 1);
+    const swapped = projectRoleMove(joined, controller.getSnapshot().move);
+    assert.deepEqual(plain(swapped.boardSeats), ["a", "c"]);
+    next.resolve(); await tick(); controller.sync(swapped, true);
+    assert.equal(controller.getSnapshot().move, null);
+  });
+}
+test("side presentation respects chess and janggi engine ordering", () => {
+  assert.equal(types.duelSide("chess",0).label,"백");
+  assert.equal(types.duelSide("chess",1).label,"흑");
+  assert.equal(types.duelSide("janggi",0).label,"초");
+  assert.equal(types.duelSide("janggi",1).label,"한");
+});

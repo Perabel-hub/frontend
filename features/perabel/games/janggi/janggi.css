@@ -1,121 +1,32 @@
-.janggi .board-cell {
-  background:
-    linear-gradient(
-      90deg,
-      transparent 49.5%,
-      #8b6b4599 49.5%,
-      #8b6b4599 50.5%,
-      transparent 50.5%
-    ),
-    linear-gradient(
-      0deg,
-      transparent 49.5%,
-      #8b6b4599 49.5%,
-      #8b6b4599 50.5%,
-      transparent 50.5%
-    );
-}
-.janggi .board-piece {
-  font-family: serif;
-  border-radius: 40%;
-  background: #fff1cf;
-  border: 2px solid #c3a46a;
-  box-shadow: 1px 2px 2px #0004;
-  font-weight: bold;
-  font-size: clamp(16px, 3vw, 34px);
-  width: 82%;
-  height: 82%;
-}
-.janggi .first {
-  color: #267247;
-}
-.janggi .second {
-  color: #ae473d;
-}
-@media (max-width: 800px) {
-  .janggi .board-piece {
-    font-size: clamp(16px, 5vw, 32px);
-  }
-}
-.janggi .board-intersection {
-  display: none;
-}
-.board-table .janggi .board-cell {
-  background: transparent;
-}
-.board-table .janggi .board-piece {
-  width: 76%;
-  height: 76%;
-  border-radius: 35%;
-  border: 2px solid #c6a36a;
-  background: radial-gradient(
-    ellipse at 35% 22%,
-    #fff7df,
-    #f3ddb0 75%,
-    #d1af74
-  );
-  box-shadow:
-    inset 0 0 0 2px #fff4d9,
-    inset 0 0 0 3px #c1a06766,
-    0 3px 0 #a07d47,
-    1px 5px 4px #49361655;
-  font-weight: 800;
-  text-shadow: 0 1px #fff4d9;
-}
-.janggi .board-piece[data-kind="k"] {
-  width: 89%;
-  height: 89%;
-  font-size: clamp(19px, 3.4vw, 39px);
-}
-.janggi .board-piece[data-kind="p"] {
-  width: 66%;
-  height: 66%;
-  font-size: clamp(14px, 2.7vw, 28px);
-}
-@media (max-width: 800px) {
-  .board-table .janggi .board-piece {
-    font-size: clamp(16px, 4.8vw, 32px);
-  }
-}
-@media (max-width: 800px) {
-  .board-table .janggi .board-piece[data-kind="p"] {
-    font-size: clamp(13px, 4vw, 26px);
-  }
-}
-@media (max-width: 800px) {
-  .board-table .janggi .board-piece[data-kind="k"] {
-    font-size: clamp(19px, 5.3vw, 36px);
-  }
-}
-.board-table .janggi .piece-scene[data-ready] {
-  z-index: auto;
-}
-.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece {
-  top: auto;
-  margin-bottom: 11%;
-  background: none;
+/* Top-down wooden janggi board, engraved palace lines and ivory octagonal pieces. */
+.board-table .janggi.board-surface {
   border: 0;
+  background: transparent;
   box-shadow: none;
-  font-family: "Malgun Gothic", serif;
-  text-shadow: 0 1px 0 #fff6d6;
 }
-.board-table .janggi .piece-scene[data-ready] ~ .board-cell {
-  container-type: inline-size;
+.janggi .board-cell { background: transparent; container-type: inline-size; }
+.janggi .board-lines { stroke: #78542f; stroke-width: .027; }
+.janggi .board-palaces { stroke: #78542f; stroke-width: .028; z-index: 0; }
+.janggi .board-piece {
+  width: 84%; height: 84%; border: 0;
+  clip-path: polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);
+  background: linear-gradient(145deg,#fff8dc 0%,#b59153 56%,#836437 100%);
+  font: 800 46cqw/1 "Noto Serif KR","Batang","Malgun Gothic",serif;
+  text-shadow: 0 1px #fff8dc;
 }
-.board-table .janggi .piece-scene[data-ready] ~ .board-cell .board-piece {
-  font-size: 48cqw;
+.janggi .board-piece::before {
+  content: ""; position: absolute; inset: 5%; z-index: -1;
+  clip-path: inherit;
+  background: radial-gradient(ellipse at 34% 22%,#fffdf0,#f7e4b7 76%,#e3c58c);
 }
-.board-table
-  .janggi
-  .piece-scene[data-ready]
-  ~ .board-cell
-  .board-piece[data-kind="k"] {
-  font-size: 55cqw;
+.janggi .board-piece::after {
+  content: ""; position: absolute; inset: 11%; border: 1px solid currentColor;
+  opacity: .42; border-radius: 50%; pointer-events: none;
 }
-.board-table
-  .janggi
-  .piece-scene[data-ready]
-  ~ .board-cell
-  .board-piece[data-kind="p"] {
-  font-size: 40cqw;
-}
+.janggi .board-piece.first { color: #226343; }
+.janggi .board-piece.second { color: #a33d30; }
+.janggi .board-piece[data-kind="k"] { width: 95%; height: 95%; font-size: 55cqw; }
+.janggi .board-piece[data-kind="p"] { width: 69%; height: 69%; font-size: 39cqw; }
+.janggi .board-cell:has(.board-piece) { filter: drop-shadow(0 2px 1px #4d35255c); }
+.janggi .board-cell[data-selected="true"] { box-shadow: inset 0 0 0 2px #648450; }
+.janggi .board-cell[data-last="true"]::after { inset: 2%; border-radius: 8%; }
