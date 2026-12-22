@@ -2,7 +2,6 @@
 import { BoardMatch } from "@/features/perabel/games/board/board-match";
 import { useBoardMatch, type BoardGameProps } from "@/features/perabel/games/board/use-board-match";
 import { usePieceMoves } from "@/features/perabel/games/board/use-piece-moves";
-import { PieceScene } from "@/features/perabel/games/board/piece-scene";
 import { useState } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import "@/features/perabel/games/chess/chess.css";
@@ -59,6 +58,7 @@ export function ChessGame(props: BoardGameProps) {
         names: chessNames,
         symbol: (p) => chessPieces[p.toLowerCase()],
       }}
+      overhead
       flipped={flipped}
       selected={selected}
       destinations={destinations}
@@ -87,7 +87,7 @@ export function ChessGame(props: BoardGameProps) {
         )
       }
     >
-      <PieceScene key={g.id} game={g} flipped={flipped} />
+      {null}
     </BoardMatch>
   );
 }

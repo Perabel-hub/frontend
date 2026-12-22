@@ -15,7 +15,7 @@ function harness(fail = false) {
     "react": { useRef: value => ({ current: value }), useState: value => { const index = states.push(value) - 1; return [value, next => { states[index] = next; }]; }, useEffect: callback => { const dispose = callback(); if (dispose) cleanup.push(dispose); } },
     "react/jsx-runtime": jsx,
     "next/navigation": { useRouter: () => ({ replace: stub, push: stub }) },
-    "next/link": { default: stub },
+    "next/image": { default: "img" }, "next/link": { default: stub },
     "next/dynamic": { default: () => stub },
     "motion/react": { motion: { div: "div", section: "section", aside: "aside" }, useReducedMotion: () => true },
     "lucide-react": { Copy: stub, LogOut: stub, Spade: stub },
@@ -26,7 +26,6 @@ function harness(fail = false) {
     "@/features/perabel/room/room-options": { RoomOptions: stub }, "@/features/perabel/room/room-chat": { RoomChat: stub }, "@/features/perabel/room/room-roster": { RoomRoster: stub },
     "@/features/perabel/lobby/lobby.css": {},
     "@/features/perabel/games/gomoku/gomoku-game": { GomokuGame: stub },
-    "@/features/perabel/games/poker/poker-game": { PokerGame: stub },
     "@/features/perabel/shared/room-provider": { useGameClient: () => ({ room: { roomCode: "ABC123", status: "playing", hostId: "a", players: ["a", "b"] }, viewerId: "a", status: "connected", client: {}, pending: false }) },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/room/perabel-room.tsx", import.meta.url), "utf8"), {

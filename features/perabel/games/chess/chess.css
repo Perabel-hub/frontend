@@ -118,3 +118,9 @@
 .board-match[data-game="chess"] .piece-scene[data-ready] {
   filter: drop-shadow(5px 14px 10px #30160655);
 }
+
+.board-match[data-game="chess"] .board-surface { border-radius:4px; }
+.board-match[data-game="chess"] .board-piece { transform:none; font-size:clamp(19px, 4.5vw, 60px); }
+@media(max-width:800px) { .board-match[data-game="chess"] .board-piece { font-size:clamp(19px, 7vw, 52px); } }
+
+.board-match[data-game="chess"][data-overhead="true"] .board-table { transform:none; }

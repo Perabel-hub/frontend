@@ -60,7 +60,7 @@ test("interrupted connections preserve every game's board on the current room ro
   assert.equal(h.render(state, "/rooms/ABC123/game"), "page content");
   assert.deepEqual(h.redirects, []);
   assert.equal(h.render(state, "/"), "page content");
-  for (const gameType of ['chess', 'janggi', 'go', 'othello', 'poker']) {
+  for (const gameType of ['chess', 'janggi', 'go', 'othello']) {
     assert.equal(h.render({ ...state, room: { ...state.room, gameType, gomoku: null } }, "/rooms/ABC123/game"), "page content");
   }
 });

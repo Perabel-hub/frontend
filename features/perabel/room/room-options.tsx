@@ -145,27 +145,8 @@ export function RoomOptions({
                 <><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
                 </select></label><p>{gameDetails('go').rules}</p><p>착수 시간 제한 없음</p></>
-              ) : room.gameType !== 'poker' ? (
-                <div className="board-rule-note"><p>{gameDetails(room.gameType).rules}</p><p>대국 인원 2명 · 착수 시간 제한 없음</p></div>
               ) : (
-                <dl className="arena-settings">
-                  <div>
-                    <dt>시작 골드</dt>
-                    <dd>1,000 G</dd>
-                  </div>
-                  <div>
-                    <dt>라운드</dt>
-                    <dd>10</dd>
-                  </div>
-                  <div>
-                    <dt>참가 인원</dt>
-                    <dd>2~7명</dd>
-                  </div>
-                  <div>
-                    <dt>베팅</dt>
-                    <dd>자유 금액 · 올인 · 사이드 팟</dd>
-                  </div>
-                </dl>
+                <div className="board-rule-note"><p>{gameDetails(room.gameType).rules}</p><p>대국 인원 2명 · 착수 시간 제한 없음</p></div>
               )}
               {host && (mode === "room" || gomoku || room.gameType === 'go') && (
                 <button type="submit" className="primary-button">

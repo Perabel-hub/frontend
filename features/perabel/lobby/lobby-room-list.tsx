@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
 import Link from "next/link";
 import { GAME_DETAILS } from "@/features/perabel/shared/game-catalog";
@@ -13,7 +14,7 @@ import type { GameRoom } from "@/features/perabel/shared/types";
 const gameDetails = GAME_DETAILS;
 
 export function getLobbyRoom(room: GameRoom) {
-  const game = gameDetails[room.gameType ?? "poker"];
+  const game = gameDetails[room.gameType ?? "gomoku"];
   const players = room.players.length;
   const spectators = room.spectatorIds?.length ?? 0;
   const playerLimit = Math.min(game.playerLimit, room.maxPlayer);
@@ -75,7 +76,7 @@ export function LobbyRoomList({
                 : spectate
                   ? "관전 가능"
                   : "참가 가능";
-            const type = room.gameType ?? "poker";
+            const type = room.gameType ?? "gomoku";
 
             return (
               <motion.li
@@ -89,7 +90,7 @@ export function LobbyRoomList({
                 data-current={current} data-spectate={spectate}
               >
                 <span className="pb-lobby-game-icon" data-game={type} aria-hidden="true">
-                  <i /><i />
+                  <Image src={`/textures/game-previews/${type}.webp`} alt="" width={64} height={64} unoptimized />
                 </span>
                 <div className="pb-lobby-room-details">
                   <h3 title={room.name}>

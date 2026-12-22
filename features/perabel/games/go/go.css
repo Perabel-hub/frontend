@@ -1,71 +1,8 @@
-.go .board-intersection {
-  display: none;
-}
-.board-match[data-game="go"] .board-table:has(.stone-scene[data-ready]) {
-  padding: 2.5%;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  margin-bottom: 44px;
-}
-.board-match[data-game="go"] .board-table:has(.stone-scene[data-ready])::after {
-  content: none;
-}
-.board-table .go:has(.stone-scene[data-ready]) {
-  overflow: visible;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-coordinate-files {
-  inset: auto 2.5% 0.75%;
-  color: #593316;
-  font:
-    9px/1 Arial,
-    sans-serif;
-  z-index: 1;
-  pointer-events: none;
-}
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-coordinate-ranks {
-  inset: 2.5% auto 2.5% 0.55%;
-  width: 2.3%;
-  color: #593316;
-  font:
-    9px/1 Arial,
-    sans-serif;
-  z-index: 1;
-  pointer-events: none;
-}
-.board-match[data-game="go"]
-  .board-table:has(.stone-scene[data-ready])
-  .board-turn-caption {
-  position: absolute;
-  inset: 100% 0 auto;
-  margin-top: 18px;
-}
-.board-match[data-game="go"] .stone-scene[data-ready] {
-  filter: drop-shadow(4px 10px 10px #361a0838);
-}
-.board-match[data-game="go"] .board-match-main {
-  overflow-x: clip;
-  overflow-clip-margin: 16px;
-}
-@media (min-width: 901px) and (pointer: fine) {
-  .board-match[data-game="go"] .gm-camera {
-    position: relative;
-    inset: auto;
-    transform: none;
-    margin: 0 auto 10px;
-  }
-}
-@media (max-width: 800px) {
-  .board-match[data-game="go"]
-    .board-table:has(.stone-scene[data-ready])
-    :is(.board-coordinate-files, .board-coordinate-ranks) {
-    font-size: 7px;
-  }
-}
+/* Flat intersections, wood frame, and stones match the Gomoku board. */
+.board-match[data-game="go"] .board-table { background:radial-gradient(ellipse at 19% 8%, #fffadc4a, transparent 62%),linear-gradient(118deg,#ffdb9514 45%,#a8541129 100%),url("/textures/gomoku-kaya.webp") center / cover,#eab363; border:1px solid #b47b42; border-radius:8px; box-shadow:inset 1px 2px 2px #fff4c9,inset -1px -2px 2px #72340970; }
+.board-match[data-game="go"] .board-surface { background:transparent; border:0; box-shadow:none; }
+.go .board-intersection { display:none; }
+.go .board-lines { fill:#361d0d; stroke:#40210e; stroke-width:.022; }
+.go .board-piece.black { background:radial-gradient(circle at 32% 24%,#58616e,#252b35 48%,#151a22 90%); box-shadow:1px 3px 4px #4738263b; }
+.go .board-piece.white { background:radial-gradient(circle at 32% 24%,#fff,#f9fafb 45%,#dce1e8 95%); box-shadow:1px 3px 4px #47382629,inset 0 0 0 1px #0000000c; }
+.go .board-piece::before { content:none; }

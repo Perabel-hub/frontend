@@ -16,10 +16,6 @@ const GomokuGame = dynamic(
   () => import("@/features/perabel/games/gomoku/gomoku-game").then((module) => module.GomokuGame),
   { loading: GameLoading },
 );
-const PokerGame = dynamic(
-  () => import("@/features/perabel/games/poker/poker-game").then((module) => module.PokerGame),
-  { loading: GameLoading },
-);
 const boardGames = {
   chess: dynamic(
     () => import("@/features/perabel/games/chess/chess-game").then((module) => module.ChessGame),
@@ -138,7 +134,7 @@ export function PerabelRoom({
           {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
             <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
           ) : (
-            room.poker && <PokerGame room={room} game={room.poker} />
+            <GameLoading />
           )}
         </>
       ) : (

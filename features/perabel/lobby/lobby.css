@@ -718,12 +718,8 @@ body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon[data-game=othel
 .pb-lobby-list [data-game=go] i { width: .31em; height: .31em; left: 22%; top: 22%; box-shadow: 1px 2px 3px #39200666,.32em .32em #1c1c19; }
 .pb-lobby-list [data-game=go] i+i { top: 22%; left: 53%; box-shadow: 1px 2px 3px #39200666,-.32em .32em #fff8e9; }
 body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon[data-game=chess] { --edge: #735038; background: repeating-conic-gradient(#72513b 0 25%,#e2c9a0 0 50%) center/66% 66%; }
-.pb-lobby-list :is([data-game=chess],[data-game=janggi],[data-game=poker]) i { display: none; }
 .pb-lobby-list [data-game=chess]::after { content: "♞"; color: #212521; font: .86em/1 "Segoe UI Symbol",serif; filter: drop-shadow(1px 2px 0 #fff1ce) drop-shadow(0 3px 2px #28150899); }
 .pb-lobby-list [data-game=janggi]::after { content: "車"; display:grid; place-items:center; width: 1.52em; height: 1.52em; font: bold .46em/1 serif; color: #a33929; background: #ffebba; clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%); box-shadow: inset 0 -4px #c39153; }
-body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon[data-game=poker] { --edge: #593130; background: linear-gradient(130deg,#94483d,#50282b); }
-.pb-lobby-list [data-game=poker]::before,.pb-lobby-list [data-game=poker]::after { content: "♥"; position:absolute; background:#fff7e7; color:#af3931; transform:translateX(-20%) rotate(-14deg); font: .36em/1.8 serif; width:1.25em; text-align:center; border-radius:4px; box-shadow:1px 2px 4px #32151566; }
-.pb-lobby-list [data-game=poker]::after { content:"♠"; color:#21352f; transform:translateX(20%) rotate(12deg); }
 @media (max-width: 1000px) {
   body .pb-lobby-shell .pb-page.pb-lobby .pb-lobby-list { grid-template-columns: minmax(0,1fr); }
 }
@@ -748,3 +744,8 @@ body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon[data-game=poker
   -webkit-tap-highlight-color: transparent;
 }
 .pb-lobby-shell :is(input, textarea) { user-select: text; -webkit-user-select: text; }
+
+body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon { overflow:hidden; background:none; }
+body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon::before,
+body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon::after { content:none; }
+.pb-lobby-game-icon img { width:100%; height:100%; object-fit:cover; display:block; }

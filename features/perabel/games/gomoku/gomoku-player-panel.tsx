@@ -1,3 +1,4 @@
+import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { memo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Clock3 } from "lucide-react";
@@ -32,7 +33,7 @@ export const GomokuPlayerPanel = memo(function GomokuPlayerPanel({ room, game, v
         className="gm-player"
         data-active={!finished && game.turnId === id && !paused}
       >
-        <span className="gm-player-stone gm-player-piece" data-stone={i + 1} aria-hidden="true" />
+        <span className="gm-player-piece"><RoomAvatar id={id} number={i + 1} /></span>
         <div className="gm-player-identity">
           <strong title={name(id)}>{name(id)}</strong>
           <span className="gm-stone-name">{i === 0 ? "흑돌" : "백돌"}</span>

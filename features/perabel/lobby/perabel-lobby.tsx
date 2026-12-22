@@ -41,7 +41,7 @@ export function PerabelLobby() {
   const connected = status === "connected";
   const canCreate = connected && !pending && !currentRoom;
   const lobbyRooms = rooms
-    .filter((room) => filter === "all" || (room.gameType ?? "poker") === filter)
+    .filter((room) => filter === "all" || (room.gameType ?? "gomoku") === filter)
     .map(getLobbyRoom);
   const query = search.normalize("NFKC").trim().toLocaleLowerCase("ko-KR");
   const visibleRooms = lobbyRooms.filter(
@@ -71,7 +71,7 @@ export function PerabelLobby() {
         >
           <div className="pb-lobby-intro">
             <div className="pb-lobby-wordmark">
-              <div><h1>PERABEL</h1><p>온라인 보드게임</p></div>
+              <div><h1>PERABEL</h1></div>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-export type GameType = "poker" | "gomoku" | "chess" | "janggi" | "go" | "othello";
+export type GameType = "gomoku" | "chess" | "janggi" | "go" | "othello";
 export function isGameType(value: unknown): value is GameType {
-  return typeof value === 'string' && ['poker','gomoku','chess','janggi','go','othello'].includes(value);
+  return typeof value === 'string' && ['gomoku','go','janggi','chess','othello'].includes(value);
 }
 export interface BoardMove { from?: number; to?: number; pass?: boolean; promotion?: string }
 export interface BoardView {
@@ -102,123 +102,6 @@ export function isRoomMessage(value: unknown): value is RoomMessage {
     (m.clientMessageId === undefined ||
       (typeof m.clientMessageId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(m.clientMessageId)))
   );
-}
-export interface PokerPot {
-  amount: number;
-  eligibleIds: string[];
-  winnerIds: string[];
-  awards: Record<string, number>;
-  refund: boolean;
-}
-export interface PokerView {
-  id: string;
-  round: number;
-  phase: "betting" | "reveal" | "finished";
-  players: string[];
-  gold: Record<string, number>;
-  hands: Record<string, (number | null)[]>;
-  community: number[];
-  folded: string[];
-  contributed: Record<string, number>;
-  bets: Record<string, number>;
-  turnId: string;
-  street: number;
-  currentBet: number;
-  raises: number;
-  minRaise?: number;
-  canRaise?: boolean;
-  pots?: PokerPot[];
-  endsAt: number;
-  result: string;
-  winners: string[];
-}
-
-export function isPokerView(value: unknown): value is PokerView {
-  if (!value || typeof value !== "object") return false;
-  const p = value as PokerView;
-  const ids = (items: unknown): items is string[] =>
-    Array.isArray(items) &&
-    items.every((id) => typeof id === "string" && id.length > 0) &&
-    new Set(items).size === items.length;
-  const amount = (n: unknown) => Number.isSafeInteger(n) && Number(n) >= 0;
-  const card = (n: unknown) =>
-    Number.isInteger(n) && Number(n) >= 0 && Number(n) < 52;
-  const balances = (map: unknown): map is Record<string, number> =>
-    !!map &&
-    typeof map === "object" &&
-    !Array.isArray(map) &&
-    Object.entries(map).every(([id, n]) => p.players.includes(id) && amount(n));
-  if (!(
-    typeof p.id === "string" &&
-    p.id.length > 0 &&
-    Number.isInteger(p.round) &&
-    p.round >= 1 &&
-    p.round <= 10 &&
-    ["betting", "reveal", "finished"].includes(p.phase) &&
-    ids(p.players) &&
-    p.players.length >= 2 &&
-    p.players.length <= 7 &&
-    ids(p.folded) &&
-    p.folded.every((id) => p.players.includes(id)) &&
-    ids(p.winners) &&
-    p.winners.every((id) => p.players.includes(id)) &&
-    Number.isInteger(p.street) &&
-    p.street >= 0 &&
-    p.street <= 3 &&
-    Array.isArray(p.community) &&
-    p.community.length === [0, 3, 4, 5][p.street] &&
-    p.community.every(card) &&
-    balances(p.gold) &&
-    p.players.every((id) => amount(p.gold[id])) &&
-    balances(p.bets) &&
-    balances(p.contributed) &&
-    amount(p.currentBet) &&
-    Number.isInteger(p.raises) &&
-    p.raises >= 0 &&
-    (p.minRaise === undefined ||
-      (Number.isSafeInteger(p.minRaise) && p.minRaise > 0)) &&
-    (p.canRaise === undefined || typeof p.canRaise === "boolean") &&
-    (p.pots === undefined ||
-      (Array.isArray(p.pots) &&
-        p.pots.every(
-          (pot) =>
-            pot &&
-            amount(pot.amount) &&
-            pot.amount > 0 &&
-            ids(pot.eligibleIds) &&
-            pot.eligibleIds.every((id) => p.players.includes(id)) &&
-            ids(pot.winnerIds) &&
-            pot.winnerIds.every((id) => pot.eligibleIds.includes(id)) &&
-            balances(pot.awards) &&
-            typeof pot.refund === "boolean",
-        ))) &&
-    Number.isFinite(p.endsAt) &&
-    p.endsAt >= 0 &&
-    typeof p.result === "string" &&
-    typeof p.turnId === "string" &&
-    (p.phase !== "betting" || p.players.includes(p.turnId)) &&
-    p.hands &&
-    typeof p.hands === "object" &&
-    !Array.isArray(p.hands) &&
-    Object.entries(p.hands).every(
-      ([id, cards]) =>
-        p.players.includes(id) &&
-        Array.isArray(cards) &&
-        cards.length === 2 &&
-        cards.every((c) => c === null || card(c)),
-    ) &&
-    !("deck" in p) &&
-    !("pending" in p) &&
-    !("actedAtBet" in p)
-  ))
-    return false;
-  const visible = [
-    ...p.community,
-    ...Object.values(p.hands)
-      .flat()
-      .filter((c): c is number => c !== null),
-  ];
-  return new Set(visible).size === visible.length;
 }
 export interface GomokuView {
   /** Server time when this snapshot was sent; used to correct device clock differences. */
@@ -326,7 +209,6 @@ export interface GameRoom {
   boardSize?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
-  poker?: PokerView | null;
   gomoku?: GomokuView | null;
   chat?: RoomMessage[];
   spectatorIds?: string[];
@@ -423,12 +305,11 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length <= (room.gameType === "poker" || room.gameType === undefined ? 7 : 2) &&
+    room.players.length <= 2 &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
     (room.gomokuSeats === undefined ||
-      (room.gameType === "gomoku" &&
-        Array.isArray(room.gomokuSeats) &&
+      (Array.isArray(room.gomokuSeats) &&
         room.gomokuSeats.length === 2 &&
         room.gomokuSeats.every(
           (id) =>
@@ -451,7 +332,6 @@ export function isGameRoom(value: unknown): value is GameRoom {
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
     (room.gameType === undefined || isGameType(room.gameType)) &&
     (room.boardGame == null || (isBoardView(room.boardGame) && room.boardGame.type === room.gameType)) &&
-    (room.poker == null || isPokerView(room.poker)) &&
     (room.gomoku == null || isGomokuView(room.gomoku))
   );
 }

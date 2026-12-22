@@ -69,7 +69,5 @@
   .match-stage .pk-game.pk-immersive { min-height: 500px; }
   .match-stage .pk-table-scene { min-height: 390px; }
   .match-stage .pk-away-seat { width: clamp(88px, 24vw, 145px); left: clamp(55px, var(--seat-x), calc(100% - 55px)); }
-  .match-room-shell[data-game="poker"] .match-players { display: flex; overflow-x: auto; padding-bottom: 4px; }
-  .match-room-shell[data-game="poker"] .match-players li { flex: 0 0 145px; }
 }
 @media (max-width: 760px) { .match-room-page .mobile-chat-button { top: 64px; } }

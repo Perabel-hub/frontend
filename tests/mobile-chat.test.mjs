@@ -110,6 +110,7 @@ test("shared mobile chat opens and closes, preserves reading position, and marks
 test("the waiting-room lounge places inline chat below the players on all devices", () => {
   const stub = () => null;
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
+    "next/image": { default: "img" },
     '@/features/perabel/shared/game-catalog': catalog,
     '@/features/perabel/lobby/game-choice-icon': {GameChoiceIcon:stub},
     '@/features/perabel/shared/game-preview': {GamePreview:stub},

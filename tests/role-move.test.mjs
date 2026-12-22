@@ -101,7 +101,7 @@ test("gomoku seat swaps optimistically reorder both players and wait for the mat
   assert.ok(state.getSnapshot().move);
   state.sync(room({ gameType: "gomoku", players: ["b", "a"] }), true);
   assert.equal(state.getSnapshot().move, null);
-  assert.match(state.getSnapshot().notice, /2번 백/);
+  assert.match(state.getSnapshot().notice, /2번 자리/);
 });
 test("rejected seat swaps retain concurrent spectators and restore original order", async () => {
   const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku" });
@@ -135,4 +135,14 @@ test("joining white projects the chosen seat and rejects occupied seats", () => 
   assert.equal(projectRoleMove(taken, state.getSnapshot().move), taken);
   state.cancel();
   assert.equal(state.move(joined, "a", "player", async () => {}, 2), false);
+});
+
+test("all duel games preserve empty seats and swap occupied seats", () => {
+  for (const gameType of ["chess", "janggi", "go", "othello"]) {
+    const original = room({ gameType, players: ["a"], gomokuSeats: ["a", null] });
+    const move = { roomCode: original.roomCode, playerId: "a", role: "player", seat: 2, acknowledged: false };
+    assert.deepEqual(plain(projectRoleMove(original, move).gomokuSeats), [null, "a"]);
+    const filled = room({ gameType, players: ["a", "b"], gomokuSeats: ["a", "b"] });
+    assert.deepEqual(plain(projectRoleMove(filled, move).players), ["b", "a"]);
+  }
 });

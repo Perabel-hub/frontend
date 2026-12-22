@@ -21,16 +21,6 @@ export function createRoomCommands(
       gameAction("gomoku:draw", { id, moveNumber, action, requestId }),
     configureRoom: (settings: RoomSettingsInput) =>
       gameAction("room:settings", { settings }),
-    pokerAction: (
-      id: string,
-      action: "fold" | "call" | "raise",
-      amount?: number,
-    ) =>
-      gameAction("poker:action", {
-        id,
-        action,
-        ...(amount === undefined ? {} : { amount }),
-      }),
     updateProfile: (profile: MemberProfile) =>
       request("room:profile", { profile }),
     changeSeat: (seat: 1 | 2, playerId?: string) =>

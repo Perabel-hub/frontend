@@ -25,4 +25,3 @@ test("room settings expose no game fields and an empty password explicitly unloc
   await h.save({ name: "renamed", maxPlayers: "4", password: "" });
   assert.equal(h.calls[0].password, ""); assert.equal(h.calls[0].name, "renamed"); assert.equal("gomokuAllowUndo" in h.calls[0], false);
 });
-test("poker settings contain no room or gomoku inputs", () => { assert.deepEqual(harness("game", "poker").fields, []); });

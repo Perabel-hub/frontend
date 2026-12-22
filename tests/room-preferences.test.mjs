@@ -54,7 +54,7 @@ test("room creation contains only name, game and optional password, and reserves
   assert.equal(h.find(node => node.props?.id === "pb-room-password").props.value, "");
   assert.equal(h.find(node => node.props?.id === "pb-room-password").props.required, undefined);
   assert.equal(h.find(node => node.type === "input" && node.props.type === "checkbox"), undefined);
-  assert.equal(h.all(node => node.type === "input" && node.props.type === "radio").length, 6);
+  assert.equal(h.all(node => node.type === "input" && node.props.type === "radio").length, 5);
   h.find(node => node.props?.id === "pb-room-name").props.onChange({ target: { value: "우리 방" } }); h.render();
   await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(h.calls[0].name, "우리 방");

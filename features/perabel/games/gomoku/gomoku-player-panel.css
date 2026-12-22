@@ -333,3 +333,6 @@
     transition: none;
   }
 }
+
+.gm-player-piece .lounge-avatar { display:block; width:100%; height:100%; border-radius:50%; overflow:hidden; background-size:cover; background-position:center; }
+.gm-player-piece .lounge-avatar svg { width:100%; height:100%; }

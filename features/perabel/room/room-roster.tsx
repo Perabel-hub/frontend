@@ -13,6 +13,12 @@ import { gomokuSeats, memberName, roomMembers, type GameRoom } from "@/features/
 
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
+function seatLabel(room: GameRoom, index: number) {
+  return (room.gameType === "chess" ? ["백","흑"] : room.gameType === "janggi" ? ["초","한"] : ["흑","백"])[index];
+}
+function seatTone(room: GameRoom, index: number) {
+  return room.gameType === "janggi" ? (index === 0 ? "cho" : "han") : seatLabel(room,index) === "흑" ? "black" : "white";
+}
 function MemberCard({
   id,
   room,
@@ -42,7 +48,7 @@ function MemberCard({
   const disabled = blocked || pending || status !== "connected";
   const name = memberName(room, id, viewerId, profile.name);
   const manage = host && id !== viewerId;
-  const canMove = !spectator || room.players.length < Math.min(room.gameType === "poker" || !room.gameType ? 7 : 2, room.maxPlayer);
+  const canMove = !spectator || room.players.length < Math.min(2, room.maxPlayer);
   const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
   const [preview, setPreview] = useState<{ x: number; y: number; target: HTMLElement | null } | null>(null);
   const draggable = (host || id === viewerId) && !disabled && room.status === "watting";
@@ -58,7 +64,6 @@ function MemberCard({
     const zone = hit?.closest(".arena-role-section")?.querySelector<HTMLElement>(".role-zone");
     if (!zone || !event.currentTarget.closest(".arena-roster")?.contains(zone)) return null;
     if (zone.classList.contains("role-zone-spectators")) return spectator ? null : zone;
-    if (room.gameType !== "gomoku") return spectator && canMove ? zone : null;
     const seat = hit?.closest<HTMLElement>("[data-seat]");
     if (!seat) return spectator && canMove ? zone.querySelector<HTMLElement>(".arena-empty-seat") : null;
     if (seat.dataset.playerId === id) return null;
@@ -77,7 +82,7 @@ function MemberCard({
     <li className="arena-member" data-player-id={id} aria-busy={moving || awaitingReturn} data-awaiting-return={awaitingReturn}
       data-moving={moving} data-offline={!!room.disconnected?.[id]}
       data-draggable={draggable}
-      data-seat={room.gameType === "gomoku" && !spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
+      data-seat={!spectator ? gomokuSeats(room).indexOf(id) + 1 : undefined}
       onContextMenu={(event) => {
         if (!showMenu || disabled || !menu.current || !settingsButton.current) return;
         event.preventDefault();
@@ -118,13 +123,13 @@ function MemberCard({
           <strong>{name}</strong>
         </div>, document.body
       )}
-      {room.gameType === "gomoku" && !spectator && (
+      {!spectator && (
         <span className="lounge-seat-label">
           <i
-            data-stone={gomokuSeats(room).indexOf(id) === 0 ? "black" : "white"}
+            data-stone={seatTone(room, gomokuSeats(room).indexOf(id))}
           />
           {gomokuSeats(room).indexOf(id) + 1}번 ·{" "}
-          {gomokuSeats(room).indexOf(id) === 0 ? "흑" : "백"}
+          {seatLabel(room, gomokuSeats(room).indexOf(id))}
         </span>
       )}
       <span className="lounge-member-avatar">
@@ -229,7 +234,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
   const displayedRoom = projectRoleMove(room, optimisticMove);
   const blocked = pending || !!optimisticMove;
   const host = room.hostId === viewerId;
-  const capacity = Math.min(room.gameType === "poker" || room.gameType === undefined ? 7 : 2, room.maxPlayer);
+  const capacity = Math.min(2, room.maxPlayer);
   function changeRole(id: string, role: Role, seat?: 1 | 2) {
     if (
       (!host && id !== viewerId) ||
@@ -279,7 +284,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
             aria-label="참가자 영역"
           >
             <ul className="arena-members">
-              {room.gameType === "gomoku" ? (
+              {(
                 gomokuSeats(displayedRoom).map((id, index) =>
                   id ? (
                     member(id)
@@ -290,30 +295,13 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
                       data-seat={index + 1}
                     >
                       <span className="lounge-seat-label">
-                        <i data-stone={index === 0 ? "black" : "white"} />
-                        {index + 1}번 · {index === 0 ? "흑" : "백"}
+                        <i data-stone={seatTone(room, index)} />
+                        {index + 1}번 · {seatLabel(room, index)}
                       </span>
                       {vacancy((index + 1) as 1 | 2)}
                     </li>
                   ),
                 )
-              ) : (
-                <>
-                  {displayedRoom.players.map(member)}
-                  {Array.from(
-                    {
-                      length: Math.max(
-                        0,
-                        capacity - displayedRoom.players.length,
-                      ),
-                    },
-                    (_, index) => (
-                      <li key={`empty-${index}`} className="arena-empty-seat">
-                        {vacancy()}
-                      </li>
-                    ),
-                  )}
-                </>
               )}
             </ul>
           </div>

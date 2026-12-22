@@ -217,7 +217,7 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'a', code:'KeyA', modifiers:2});
   await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Backspace', code:'Backspace'});
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
-  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 6);
+  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 5);
   await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
   assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
   assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
@@ -321,7 +321,7 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
-    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===6 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===5 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
     assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
     await click('.pb-game-filter-grid [data-game=gomoku]');
@@ -349,8 +349,7 @@ try {
       await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
       await command("Emulation.setTouchEmulationEnabled", { enabled: width < 800, maxTouchPoints: 1 });
       await evaluate(`fixture.setBoard('${type}')`);
-      if (type !== "go") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
-      if (type === "go") await waitFor(`!!document.querySelector(".go .stone-scene[data-ready]")`);
+      if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
       if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
@@ -362,17 +361,8 @@ try {
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='opponent'");
       assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true);
       if (type === "go" || type === "chess") {
-        assert.equal(await tilt(".board-table"), width > 900 ? 15 : 0);
-        assert.ok(await evaluate("document.querySelector('.board-surface canvas').getContext('webgl2').getContextAttributes().depth"));
-      }
-      if (type === "go" && width > 900) {
-        await click(".board-match .gm-camera");
-        await waitFor("document.querySelector('.board-match').dataset.overhead === 'true'");
         assert.equal(await tilt(".board-table"), 0);
-        await click(".board-match .gm-camera");
-        await waitFor("document.querySelector('.board-match').dataset.overhead === 'false'");
-        assert.equal(await tilt(".board-table"), 15);
-        assert.ok(await evaluate("document.querySelector('.board-coordinate-files').getBoundingClientRect().top > document.querySelector('.go').getBoundingClientRect().top + 300"));
+        assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
       }
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
@@ -383,7 +373,7 @@ try {
         await click('.chess .board-cell[aria-label^="E4 "]');
         await waitFor("!document.querySelector('.chess .board-cell[data-selected=true]')");
       }
-      if (type !== "go" && width === 1440) {
+      if ((type === "janggi" || type === "othello") && width === 1440) {
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
         await evaluate("fixture.playBoardMove()");
         await waitFor("!!document.querySelector('.board-cell[data-last=true] .board-piece')");
@@ -403,17 +393,6 @@ try {
     }
     console.log(`PASS ${type}: desktop/mobile board detail, full opacity on opponent turns, DOM preservation on reconnect, result dialog and review`);
   }
-  await evaluate('fixture.setPoker()');
-  await waitFor("!!document.querySelector('.game-result[open]')");
-  assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '승리!');
-  assert.equal(await evaluate("document.querySelectorAll('.game-result-ranking li').length"), 2);
-  await screenshot('poker-final-result');
-  await click('.game-result .secondary-button');
-  await waitFor("!document.querySelector('.game-result[open]')");
-  await command("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  await sleep(250);
-  await screenshot('poker-preview-desktop');
-  console.log('PASS poker final result and gold rankings');
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
   assert.equal(await evaluate("document.querySelector('.pb-lobby-enter').getAttribute('href')"), '/login?next=%2Frooms%2FTEST01');
@@ -464,14 +443,14 @@ try {
   await evaluate("sessionStorage.removeItem('perabel:chat-button-position:v2')");
   for (const mode of ["roomsPreview","lounge"]) {
     await evaluate("fixture."+mode+"()");
-    await waitFor(mode==="lounge" ? "!!document.querySelector('.lounge-start')" : "document.querySelectorAll('.pb-lobby-row').length===6");
+    await waitFor(mode==="lounge" ? "!!document.querySelector('.lounge-start')" : "document.querySelectorAll('.pb-lobby-row').length===5");
     for (const [width,height] of [[1440,960],[390,844],[320,660]]) {
       await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<800});
       await sleep(240);
       await screenshot(mode+"-"+width);
       if (mode === "roomsPreview") {
         await click(".pb-lobby-create");
-        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 6 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 5 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
         assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
         await screenshot("create-room-" + width);
         await click(".pb-create-form .secondary-button");
@@ -481,7 +460,7 @@ try {
         await evaluate("(() => {const input=document.querySelector('#pb-room-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'test03');input.dispatchEvent(new Event('input',{bubbles:true}));})()");
         await waitFor("document.querySelectorAll('.pb-lobby-row').length===1 && !!document.querySelector('.pb-lobby-game-icon[data-game=janggi]')");
         await click('.pb-lobby-search button');
-        await waitFor("document.querySelectorAll('.pb-lobby-row').length===6");
+        await waitFor("document.querySelectorAll('.pb-lobby-row').length===5");
       }
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth+1"),mode+" overflow "+width);
     }

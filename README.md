@@ -14,7 +14,7 @@ import "@/features/perabel/games/gomoku/gomoku.css";
 
 VS Code 자동 import도 `.vscode/settings.json`에서 상대 경로 대신 alias를 우선하도록 설정했습니다. 소스의 상대 경로 import는 ESLint로 검사합니다. Node.js 테스트의 `new URL(..., import.meta.url)`은 파일을 읽는 경로이므로 상대 경로를 사용합니다.
 
-Perabel은 최대 7명이 개인 카드 2장과 공용 카드 5장으로 승부하는 7홀덤을 제공합니다. `/` 방 찾기, `/rooms/[roomCode]` 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.net`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel은 오목·바둑·장기·체스·오셀로의 2인 대국, 방 찾기, 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.net`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
@@ -136,7 +136,7 @@ NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:3001
 
 access·refresh 토큰의 해시와 만료 시각은 중앙 `backend`의 MongoDB에 저장합니다. 같은 중앙 서버의 Socket.IO가 `AuthService.introspect()`로 참가 자격을 검증합니다. 독립 게임 서버에는 Google·JWT 비밀키나 MongoDB 정보가 없습니다. 현재 중앙 서버는 단일 프로세스로 실행하며 방·대국 스냅샷을 메모리에 보관합니다. 자세한 실행 설정은 [중앙 서버 구조](../backend/MICROSERVICES.md)를 확인하세요.
 
-대기방은 7홀덤 규칙 / 참가·관전 / 방 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 게임 참가자는 최대 7명이며 초과 인원은 관전으로 전환됩니다. 역할 변경은 대기방에서 가능하며 진행 중 입장은 관전입니다. 프런트엔드와 게임 서버를 함께 업데이트해야 합니다.
+대기방은 좌우 진영 선택, 참가·관전 및 방 설정으로 구성합니다. 방장은 준비 없이 시작할 수 있으며 참가자 메뉴에서 강퇴·방장 전달이 가능합니다. 두 자리의 교환은 방장이 할 수 있습니다. 프런트엔드와 백엔드를 함께 업데이트해야 합니다.
 
 디자인은 Tailwind CSS + shadcn/ui + Lucide React로 구성하며 Motion으로 카드 배분·공개, 칩, 점수, 화면 전환과 드래그 반응을 처리합니다. 방 목록은 Socket.IO 구독으로 자동 갱신되고 재연결 시 목록을 다시 가져옵니다. 방장은 대기방에서 참가자 카드의 손잡이를 참가·관전 영역으로 드래그하거나 카드 메뉴로 역할을 변경할 수 있습니다.
 

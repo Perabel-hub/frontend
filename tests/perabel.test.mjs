@@ -312,7 +312,7 @@ test("failed recovery and re-entry clear stale membership and retain the server'
 
 test("spectator membership accepts updates and kick clears automatic reconnect intent", async () => {
   const h = harness(); await tick();
-  const watching = room({ players: ["guest", "other"], spectatorIds: ["host"], gameType: "poker" });
+  const watching = room({ players: ["guest", "other"], spectatorIds: ["host"], gameType: "chess" });
   assert.equal(types.isGameRoom(watching), true);
   assert.equal(types.isGameRoom(room({players:[], spectatorIds:["host"]})), true);
   assert.equal(types.isGameRoom(room({spectatorIds:["host"]})), false);
@@ -352,53 +352,9 @@ test("room chat accepts only current-room events and ignores duplicate messages"
  h.client.stop();await tick();
 });
 
-const holdem = (change = {}) => ({
-  id: "hand-1", round: 1, phase: "betting", players: ["host", "guest"],
-  gold: { host: 990, guest: 990 }, hands: { host: [0, 12], guest: [null, null] }, community: [],
-  folded: [], contributed: { host: 10, guest: 10 }, bets: { host: 0, guest: 0 },
-  turnId: "host", street: 0, currentBet: 0, raises: 0, endsAt: 99_999, result: "", winners: [], ...change,
+test("retired game types are rejected", () => {
+  for (const gameType of ["poker", "drawing", "unknown"]) assert.equal(types.isGameRoom(room({ gameType })), false);
 });
-
-test("holdem validates two-card hands and shared boards, rejecting old games and private deck data", () => {
-  assert.equal(types.isPokerView(holdem()), true);
-  assert.equal(types.isPokerView(holdem({ raises: 8, minRaise: 100, canRaise: false })), true);
-  for (const [street, size] of [0, 3, 4, 5].entries()) {
-    const board = Array.from({ length: size }, (_, i) => i + 20);
-    assert.equal(types.isPokerView(holdem({ street, community: board })), true);
-  }
-  for (const change of [
-    { hands: { host: [0, 1, 2], guest: [null, null] } },
-    { community: [1, 2, 3] }, { community: [0, 1, 2], street: 1 },
-    { hands: { host: [52, 12] } }, { street: 4 }, { deck: [1, 2] }, { pending: ["host"] },
-    { gold: { host: -1, guest: 990 } }, { turnId: "outsider" }, { raises: -1 }, { minRaise: 0 }, { canRaise: "yes" }, { pots: [{ amount: -1 }] },
-  ]) assert.equal(types.isPokerView(holdem(change)), false, JSON.stringify(change));
-  for (const gameType of ["drawing", "unknown"]) assert.equal(types.isGameRoom(room({ gameType })), false);
-  assert.equal(types.isGameRoom(room({ gameType: "poker", poker: holdem() })), true);
-  assert.equal(types.isGameRoom(room({ poker: holdem({ street: 4 }) })), false);
-});
-
-test("holdem actions use the hand identity and wait for authoritative room broadcasts", async () => {
-  const h = harness(); await tick();
-  h.replies.set("room:join", () => ({ success: true, room: room() }));
-  await h.client.join("ABC123");
-  const playing = room({ status: "playing", players: ["host", "guest"], gameType: "poker", poker: holdem() });
-  h.push("room:update", playing);
-  h.replies.set("poker:action", () => ({ success: true }));
-  await h.client.pokerAction("hand-1", "raise");
-  assert.deepEqual({ ...h.calls.at(-1).payload }, { id: "hand-1", action: "raise" });
-  await h.client.pokerAction("hand-1", "raise", 247);
-  assert.deepEqual({ ...h.calls.at(-1).payload }, { id: "hand-1", action: "raise", amount: 247 });
-  assert.equal(h.client.getSnapshot().room.poker.gold.host, 990);
-  const updated = { ...playing, poker: holdem({ street: 1, community: [20, 21, 22] }) };
-  h.push("room:update", updated);
-  assert.deepEqual(h.client.getSnapshot().room.poker.community, [20, 21, 22]);
-  h.replies.set("poker:action", () => ({ success: false, message: "현재 내 차례가 아니에요." }));
-  await assert.rejects(h.client.pokerAction("old-hand", "call"), /차례/);
-  assert.equal(h.client.getSnapshot().pending, false);
-  for (const name of ["draw", "move", "guess", "configureDrawing"]) assert.equal(name in h.client, false);
-  h.client.stop(); await tick();
-});
-
 
 const gomoku = (change = {}) => ({ id: "match-1", phase: "playing", players: ["host", "guest"], board: Array(225).fill(0), moves: [], turnId: "host", winnerId: null, winningCells: [], result: "", ...change });
 test("gomoku validates the board, move sequence, turn and two-player capacity", () => {

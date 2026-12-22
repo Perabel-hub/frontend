@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -30,7 +31,6 @@ const bannerPieces = {
   chess: ["♞", "♔", "♟"],
   janggi: ["楚", "漢", "馬"],
   othello: ["●", "○", "○", "●"],
-  poker: ["♠", "♥", "♣"],
 } satisfies Record<GameType, string[]>;
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
@@ -43,10 +43,6 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
   ] : gameType === "go" ? [
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
     ["착수 시간 제한", "없음"],
-  ] : gameType === "poker" ? [
-    ["시작 골드", "1,000 G"],
-    ["라운드", "10"],
-    ["참가 인원", "2~7명"],
   ] : [
     ["대국 인원", "2명"],
     ["착수 시간 제한", "없음"],
@@ -83,7 +79,7 @@ export function RoomLounge({
     [roomSettings, setRoomSettings] = useState(false),
     [settings, setSettings] = useState(false);
   const reduced = useReducedMotion();
-  const gameType = room.gameType ?? "poker";
+  const gameType = room.gameType ?? "gomoku";
   const host = room.hostId === viewerId;
   const disabled =
     pending || status !== "connected" || room.status !== "watting";
@@ -120,9 +116,7 @@ export function RoomLounge({
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="lounge-heading-icon">
-              <GameChoiceIcon type={gameType} size={32} />
-            </span>
+            <span className="lounge-heading-icon"><Image src={`/textures/game-previews/${gameType}.webp`} alt="" width={64} height={64} unoptimized /></span>
             <div>
               <div className="lounge-kicker">{gameDetails(room.gameType).label} · 대기실</div>
               <div className="lounge-title">

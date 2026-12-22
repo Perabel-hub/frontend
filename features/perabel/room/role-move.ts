@@ -28,7 +28,6 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     reached(room, move)
   )
     return room;
-  if (move.seat && room.gameType !== "gomoku") return room;
   if (move.seat && room.players.includes(move.playerId)) {
     const seats = [...gomokuSeats(room)] as [string | null, string | null],
       from = seats.indexOf(move.playerId),
@@ -41,14 +40,14 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     };
   }
   // A competing join may arrive before this request is rejected.
-  if (move.role === "player" && room.gameType === "gomoku" &&
+  if (move.role === "player" &&
       (room.players.length >= 2 || (move.seat && gomokuSeats(room)[move.seat - 1]))) return room;
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
   );
   (move.role === "player" ? players : spectators).push(move.playerId);
-  if (room.gameType === "gomoku") {
+  {
     const seats = gomokuSeats(room).map((id) =>
       id && players.includes(id) ? id : null,
     ) as [string | null, string | null];
@@ -62,7 +61,6 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
       gomokuSeats: seats,
     };
   }
-  return { ...room, players, spectatorIds: spectators };
 }
 
 export function createRoleMoveController(confirmationTimeout = 6000) {
@@ -81,7 +79,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
   const success = (move: Move) =>
     finish(
       move.seat
-        ? `${move.seat}번 ${move.seat === 1 ? "흑" : "백"} 자리로 이동`
+        ? `${move.seat}번 자리로 이동`
         : move.role === "player"
           ? "참가자로 이동"
           : "관전으로 이동",
@@ -120,8 +118,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         room.status !== "watting" ||
         !roomMembers(room).includes(playerId) ||
         (seat
-          ? room.gameType !== "gomoku" ||
-            role !== "player" ||
+          ? role !== "player" ||
             (!room.players.includes(playerId) && !!gomokuSeats(room)[seat - 1]) ||
             gomokuSeats(room)[seat - 1] === playerId
           : hasRole(room, playerId, role))

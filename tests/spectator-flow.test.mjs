@@ -20,7 +20,7 @@ function all(node, predicate) {
 const lobby = load("../features/perabel/lobby/lobby-room-list.tsx", {
   "@/features/perabel/shared/use-click-guard": { useClickGuard: () => ({}) },
   "@/features/perabel/shared/game-catalog": catalog,
-  "react/jsx-runtime": jsx, "next/link": { default: "room-link" },
+  "react/jsx-runtime": jsx, "next/image": { default: "img" }, "next/link": { default: "room-link" },
   "lucide-react": new Proxy({}, { get: () => stub }), "motion/react": { AnimatePresence: "presence", motion: { li: "li" }, useReducedMotion: () => true },
 });
 test("ongoing games expose a spectator entry link while full rooms remain closed", () => {
