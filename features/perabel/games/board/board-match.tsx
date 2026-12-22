@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { SkipForward, Undo2, Handshake } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
@@ -51,14 +51,14 @@ export function BoardLines({
 type Props = {
   match: BoardMatchState;
   labels: [string, string];
-  pieces?: { names: Record<string, string>; symbol: (code: string) => string };
+  pieces?: { names: Record<string, string>; symbol: (code: string) => ReactNode };
   selected?: number | null;
   flipped?: boolean;
   destinations: Set<number | undefined>;
   click: (i: number) => void;
   children: ReactNode;
   overhead?: boolean;
-  camera?: ReactNode;
+  placement?: { drag: (event: PointerEvent<HTMLDivElement>) => void; cancel: () => void };
   actions?: ReactNode;
   info?: ReactNode;
 
@@ -77,7 +77,7 @@ export function BoardMatch({
   click,
   children,
   overhead = false,
-  camera,
+  placement,
   actions,
   info,
 
@@ -118,30 +118,14 @@ export function BoardMatch({
           ? "paused"
           : !player
             ? "spectating"
-            : g.turnId === viewerId
+            : agreement ? "waiting" : g.turnId === viewerId
               ? "mine"
               : "opponent";
   return (
     <MatchRoomShell
       room={room}
-      players={g.players}
+      game={g}
       playerLabels={labels}
-      turnId={g.turnId}
-      finished={g.phase === "finished"}
-      summary={
-        <>
-          <strong>{g.moves.length}수</strong>
-          <span>
-            {g.check
-              ? "체크 / 장군"
-              : g.phase === "scoring"
-                ? "사석 확인 · 계가"
-                : g.phase === "finished"
-                  ? "대국 종료"
-                  : "대국 진행 중"}
-          </span>
-        </>
-      }
       canResign={
         player &&
         g.phase !== "finished" &&
@@ -150,13 +134,12 @@ export function BoardMatch({
         !paused
       }
       onResign={() => client.boardResign(g.id)}
-      goGame={g}
-      goMenu={<>
-        {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{passLabel}</span></button>}
-        <button type="button" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기"}</span></button>
-        {!go && <button type="button" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? "응답 대기" : "무승부 요청"}</span></button>}
+      menuActions={<>
+        {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{passLabel}</span></button>}
+        <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기 요청"}</span></button>
+        {!go && <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? "응답 대기" : "무승부 요청"}</span></button>}
       </>}
-      history={go ? undefined :
+      history={
         <div className="board-move-history">
           <ol>
             {g.moves.map((m, i) => (
@@ -175,6 +158,7 @@ export function BoardMatch({
       <section
         className="board-match"
         data-game={g.type}
+        data-phase={g.phase}
         data-overhead={overhead}
         data-turn={turnState}
       >
@@ -187,7 +171,6 @@ export function BoardMatch({
             </> : <strong>{player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중"}</strong>}
             <span>{g.setupReady?.length ?? 0}/2 준비 완료</span>
           </div>}
-          {camera}
           <div className="board-table">
             <div
               className="board-coordinate-files"
@@ -208,6 +191,11 @@ export function BoardMatch({
               ))}
             </div>
             <div
+              data-placement={!!placement}
+              onPointerDown={placement?.drag}
+              onPointerMove={placement?.drag}
+              onPointerUp={placement?.drag}
+              onPointerCancel={placement?.cancel}
               data-white={!pieces && match.ownSide === 1}
               className={`board-surface ${pieces ? "piece-board" : "stone-board"} ${g.type}`}
               style={{
@@ -224,7 +212,11 @@ export function BoardMatch({
                   y = Math.floor(i / g.width),
                   last = !!p && g.moves.at(-1)?.to === i,
                   dead = g.deadStones?.includes(i);
-                const label = pieces?.symbol(p);
+                const label = p && pieces?.symbol(p);
+                const checked = g.phase === "playing" && g.check && p === (g.turnId === g.players[0] ? "K" : "k");
+                const hint = checked ? (g.type === "chess" ? "체크" : "장군")
+                  : canMove && !go && destinations.has(i) ? (p ? "잡을 수 있는 기물" : "이동 가능")
+                  : last ? "마지막 착수" : "";
                 const pieceName = pieces
                   ? pieces.names[p.toLowerCase()]
                   : p === "b"
@@ -239,14 +231,20 @@ export function BoardMatch({
                     data-selected={selected === i}
                     data-legal={!go && canMove && destinations.has(i)}
                     data-last={last}
+                    data-origin={g.moves.at(-1)?.from === i}
+                    data-check={checked}
+                    data-capture={!!p && canMove && destinations.has(i)}
                     disabled={!(canMove || scoring)}
-                    onClick={() => click(i)}
-                    aria-label={`${coordinate(i)} ${p ? (pieces ? `${sideName} ${pieceName}` : pieceName) : "빈 칸"}`}
+                    onClick={(event) => {
+                      // A short drag may synthesize a click at the initial contact point.
+                      // Pointer capture already resolved the final touch or pen location.
+                      if (placement && event?.detail && (event.nativeEvent as globalThis.PointerEvent).pointerType !== "mouse") return;
+                      click(i);
+                    }}
+                    aria-label={`${coordinate(i)} ${p ? (pieces ? `${sideName} ${pieceName}` : pieceName) : "빈 칸"}${hint ? `, ${hint}` : ""}`}
                     aria-pressed={selected === i}
                   >
-                    {!pieces && (
-                      <span className="board-intersection" aria-hidden="true" />
-                    )}
+                    {go && selected === i && <span className={`board-piece board-preview ${match.ownSide === 1 ? "white" : "black"}`} aria-hidden="true" />}
                     {p && (
                       <span
                         className={`board-piece ${pieces ? (p === p.toUpperCase() ? "first" : "second") : p === "b" ? "black" : "white"}`}
@@ -260,42 +258,12 @@ export function BoardMatch({
                     {!go && !p && canMove && destinations.has(i) && (
                       <span className="board-legal-dot" />
                     )}
-                    {(flipped ? y === 0 : y === g.height - 1) && (
-                      <small className="board-file">
-                        {columns[x]}
-                      </small>
-                    )}
                   </button>
                 );
               })}
             </div>
-            {!go && <div
-              className="board-turn-caption"
-              role="status"
-              aria-live="polite"
-            >
-              <i aria-hidden="true" />
-              {g.phase === "finished"
-                ? "대국 종료"
-                : g.phase === "setup" ? "포진 선택 중" : g.phase === "scoring"
-                  ? "사석 확인 · 계가 중"
-                  : paused || status !== "connected"
-                    ? "연결 복구 대기"
-                    : !player
-                      ? "관전 중"
-                      : g.turnId === viewerId
-                        ? "내 차례 · 착수해 주세요"
-                        : "상대 차례 · 판을 살펴보세요"}
-            </div>}
           </div>
-          <div className="board-match-actions">
-            {g.phase !== "finished" && (
-              <>
-                {actions}
-              </>
-            )}
-            {!player && <span className="board-spectator-label">관전 중</span>}
-          </div>
+          {actions && g.phase !== "finished" && <div className="board-match-actions">{actions}</div>}
           {info}
         </div>
         {dialog}

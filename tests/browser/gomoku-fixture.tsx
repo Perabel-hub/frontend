@@ -204,12 +204,18 @@ const fixture = {
       for (const i of [27,29,31,33,35]) { board[i] = 'p'; board[89 - i] = 'P'; }
     } else if (type === 'othello') { board[27] = 'w'; board[28] = 'b'; board[35] = 'b'; board[36] = 'w'; }
     else { for (const [i, p] of [[180,'b'],[181,'w'],[162,'b'],[200,'w'],[163,'b']] as const) board[i] = p; }
-    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: type === 'go' ? [180,181,162,200,163].map(to => ({to})) : [], turnSeconds:60, endsAt:Date.now()+45000, ...(type === 'go' ? {canUndo:true, komi:6.5} : {}), legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
+    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: type === 'go' ? [180,181,162,200,163].map(to => ({to})) : [], turnSeconds:60, endsAt:Date.now()+45000, ...(type === 'go' ? {canUndo:true, komi:6.5} : {}), legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}]
+      : type === 'go' ? [{to:179},{to:178},{pass:true}]
+      : type === 'othello' ? [19,26,37,44].map(to => ({to})) : [{from:54,to:45},{pass:true}], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
     update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : type === 'janggi' ? '장기 한 판' : '오셀로 한 판', gameType: type, gomoku: undefined, boardGame: g } });
   },
   setupJanggi(ready: string[] = []) {
     const g = snapshot.room!.boardGame!;
     update({ room: { ...snapshot.room!, boardGame: { ...g, phase: 'setup', setupReady: ready, legalMoves: [], endsAt: undefined } } });
+  },
+  scoreGo() {
+    const g = snapshot.room!.boardGame!;
+    update({ room: { ...snapshot.room!, boardGame: { ...g, phase: 'scoring', legalMoves: [], score: [3,8.5], deadStones: [181] } } });
   },
   playBoardMove() {
     const game = snapshot.room!.boardGame!;

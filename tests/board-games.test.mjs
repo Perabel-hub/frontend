@@ -18,7 +18,7 @@ function harness(g=state(),viewerId='a') {
   let cursor=0,tree;const states=[],calls=[],stub=()=>null;
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
-  const deps={'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/stones/stone-scene':{StoneScene:stub},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const deps={'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/stones/stone-scene':{StoneScene:stub},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
@@ -131,4 +131,37 @@ test('draw agreement blocks board moves and can be accepted by its recipient',as
   const button=h.all(n=>n.type==='button'&&n.props.children==='수락')[0];
   button.props.onClick();await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'drawAccept',requestId:'request'}]]);
+});
+
+test('touch Go previews, repositions and confirms a single legal point, invalidating stale selections', async () => {
+  const g = state('go');
+  g.legalMoves = [{ to: 19 }, { to: 20 }];
+  const h = harness(g);
+  h.connection.touch = true;
+  h.render();
+  const confirm = () => h.all(n => n.props?.className === 'gm-place-button')[0];
+  h.cell(19).props.onClick(); h.render();
+  assert.equal(h.cell(19).props['aria-pressed'], true);
+  h.cell(20).props.onClick(); h.render();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.cell(19).props['aria-pressed'], false);
+  assert.equal(confirm().props.disabled, false);
+  await confirm().props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['game', 0, { to: 20 }]]);
+  h.cell(19).props.onClick(); g.moves.push({to: 20}); h.render();
+  assert.equal(confirm().props.disabled, true);
+});
+
+test('chess distinguishes origin, destination, check and a legal capture', () => {
+  const g = state('chess');
+  g.board[60] = 'K'; g.board[52] = 'r'; g.check = true;
+  g.moves = [{from: 4, to: 52}]; g.legalMoves = [{from: 60, to: 52}];
+  const h = harness(g);
+  assert.equal(h.cell(4).props['data-origin'], true);
+  assert.equal(h.cell(52).props['data-last'], true);
+  assert.equal(h.cell(60).props['data-check'], true);
+  h.cell(60).props.onClick(); h.render();
+  assert.equal(h.cell(52).props['data-capture'], true);
+  h.cell(60).props.onClick(); h.render();
+  assert.equal(h.cell(60).props['aria-pressed'], false);
 });

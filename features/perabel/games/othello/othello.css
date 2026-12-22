@@ -26,3 +26,13 @@
 .othello .piece-scene[data-ready] ~ .board-cell .board-piece {
   visibility: hidden;
 }
+
+.othello .board-legal-dot {
+  width: 32%;
+  height: 32%;
+  background: #ffffff29;
+  box-shadow: inset 0 0 0 2px #f7f7d6bb, 0 2px 4px #102e2440;
+}
+.othello .board-cell[data-legal=true]:hover .board-legal-dot { background: #172720b0; }
+.othello[data-white=true] .board-cell[data-legal=true]:hover .board-legal-dot { background: #fffc; }
+.othello .piece-scene[data-ready] { z-index: 1; }

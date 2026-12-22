@@ -21,13 +21,6 @@ export function OthelloGame(props: BoardGameProps) {
       labels={["흑", "백"]}
       {...moves}
       scoreSuffix=" 돌"
-      info={
-        g.score && (
-          <p className="board-score">
-            돌 수 · 흑 {g.score[0]} / 백 {g.score[1]}
-          </p>
-        )
-      }
     >
       <PieceScene key={g.id} game={g} flipped={false} />
     </BoardMatch>

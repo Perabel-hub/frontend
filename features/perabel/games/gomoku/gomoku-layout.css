@@ -13,7 +13,6 @@
 }
 .gm-room-page .gm-game {
   --gm-wing-width: 248px;
-  --gm-board-size: min(640px, max(280px, calc(100svh - 220px)));
   --gm-panel-gap: 24px;
   --gm-outer-padding: 32px;
   display: grid;
@@ -72,16 +71,6 @@
 .gm-room-page .gm-game button:focus-visible {
   outline: 2px solid var(--wood-gold);
   outline-offset: 3px;
-}
-@media (min-width: 901px) and (max-width: 1199px) {
-  .gm-room-page .gm-game {
-    grid-template-columns: 250px minmax(0, 1fr);
-    grid-template-areas: "controls board" "chat chat";
-  }
-  .gm-room-page .gm-sidebar {
-    flex-direction: row;
-    align-items: stretch;
-  }
 }
 @media (min-width: 901px) and (max-height: 850px) {
   .gm-room-page .gm-controls {
@@ -200,4 +189,69 @@
     top: calc(var(--gm-nav-height) + 44px);
     right: calc(100vw - var(--gm-landscape-panel) + 40px);
   }
+}
+
+/* Give every board the same bounded row. Chat and controls scroll independently. */
+@media (min-width: 901px) {
+  .gm-room-page .gm-game {
+    --match-height: clamp(500px, calc(100dvh - 112px), 900px);
+    padding-block: 24px;
+    grid-template-rows: var(--match-height);
+    align-content: center;
+  }
+  .gm-room-page .gm-game > :is(.gm-controls, .gm-sidebar, .gm-main) {
+    min-height: 0;
+    max-height: none;
+  }
+  .gm-room-page .gm-game > .gm-controls {
+    gap: clamp(10px, 1.5vh, 18px);
+    padding: clamp(12px, 1.6vh, 18px);
+  }
+  .gm-room-page .gm-controls-heading h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(19px, 2.5vh, 24px);
+  }
+  .gm-room-page .gm-game .gm-desktop-actions { padding-top: 0; }
+  .gm-room-page .gm-game .gm-match-overview { gap: 10px; }
+  .gm-room-page .gm-game > .gm-main {
+    align-self: stretch;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    container-type: size;
+  }
+  .gm-room-page .gm-game .gm-board-scroll { width: min(100%, calc(100cqh - 24px)); }
+  .gm-room-page .gm-game .gm-main:has(.gm-placement) .gm-board-scroll { width: min(100%, calc(100cqh - 100px)); }
+  .gm-room-page .gm-game .gm-main .gm-placement { width: min(100%, calc(100cqh - 100px)); margin-top: 24px; }
+  .gm-room-page .gm-game .gm-sidebar .room-chat {
+    max-height: none;
+    min-height: 0;
+    height: 100%;
+  }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+  .gm-room-page .gm-game {
+    grid-template-columns: clamp(216px, 22vw, 248px) minmax(0, 1fr) clamp(204px, 21vw, 248px);
+    gap: 12px;
+    padding-inline: 14px;
+  }
+  .gm-room-page .gm-game > .gm-controls, .gm-room-page .gm-game .gm-sidebar .room-chat { padding: 10px; }
+  .gm-room-page .gm-game .gm-player { padding-inline: 7px; gap: 5px; }
+  .gm-room-page .gm-game .gm-player-clock { font-size: 22px; }
+  .gm-room-page .gm-game .gm-play-actions button { font-size: 11px; }
+}
+@media (min-width: 901px) and (max-height: 610px) {
+  .gm-room-page .gm-game { --match-height: max(260px, calc(100dvh - 86px)); padding-block: 11px; }
+  .gm-room-page .gm-game .gm-sidebar .room-chat-log { min-height: 0; }
+}
+@media (max-width: 900px) {
+  .gm-room-page .gm-game { row-gap: 6px; }
+  .gm-room-page .gm-game .mobile-chat-button { top: calc(var(--gm-nav-height) + 6px); }
+}
+@media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
+  .gm-room-page .gm-game .mobile-chat-button { top: calc(var(--gm-nav-height) + 41px); }
 }

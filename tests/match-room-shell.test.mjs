@@ -9,7 +9,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
   const calls = [], states = [];
   let cursor = 0, tree;
   const room = { name: 'Room', gameType: 'chess', hostId: host ? 'a' : 'b', memberProfiles: {}, players: ['a', 'b'] };
-  const props = { room, players: room.players, finished, summary: 'summary', children: 'board', history: 'moves' };
+  const props = { room, game: { players: room.players, phase: finished ? 'finished' : 'playing' }, playerLabels: ['백', '흑'], children: 'board', history: 'moves' };
   const dependencies = {
     react: { useCallback: callback => callback, useState(initial) { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; } },
     'react/jsx-runtime': jsx,
@@ -40,7 +40,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
   }
   const render = () => { cursor = 0; tree = exports.MatchRoomShell(props); };
   render();
-  return { props, calls, render, all: predicate => all(tree, predicate), returnButton: () => all(tree, n => n.props?.className === 'match-return')[0] };
+  return { props, calls, render, all: predicate => all(tree, predicate), returnButton: () => all(tree, n => n.props?.className === 'gm-return-button')[0] };
 }
 
 test('only the host can interrupt a match and interruption requires confirmation', async () => {

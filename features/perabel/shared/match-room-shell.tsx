@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { ArrowLeft, Clock3, Crown, Ellipsis, Flag, Settings2, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Clock3, Ellipsis, Flag, Settings2, SlidersHorizontal } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 import { memberName, type GameRoom, type BoardView } from "@/features/perabel/shared/types";
@@ -18,21 +18,17 @@ import "@/features/perabel/shared/match-room-shell.css";
 
 type Props = {
   room: GameRoom;
-  players: string[];
-  playerLabels?: string[];
-  turnId?: string;
-  finished: boolean;
-  summary: ReactNode;
+  game: BoardView;
+  playerLabels: string[];
   children: ReactNode;
   history?: ReactNode;
-  actions?: ReactNode;
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
-  goGame?: BoardView;
-  goMenu?: ReactNode;
+  menuActions: ReactNode;
 };
 
-export function MatchRoomShell({ room, players, playerLabels, turnId, finished, summary, children, history, actions, onResign, canResign = false, goGame, goMenu }: Props) {
+export function MatchRoomShell({ room, game, playerLabels, children, history, onResign, canResign = false, menuActions }: Props) {
+  const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
   const { profile } = useRoomProfile();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,7 +38,7 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
   const host = room.hostId === viewerId;
   const connected = status === "connected";
   const paused = Object.keys(room.disconnected ?? {}).length > 0 || !connected;
-  const canReturn = !pending && connected && (finished || host);
+  const canReturn = !pending && connected && (finished || (host && !paused));
   const name = (id: string) => memberName(room, id, viewerId, profile.name);
   function openPanel(next: typeof panel) {
     setMenuOpen(false);
@@ -56,50 +52,50 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
       setPanel(null);
     } catch { /* The shared room alert displays command failures. */ }
   }
-  const menu = <section className={goGame ? "gm-menu-controls" : "match-menu"} aria-label="대국 메뉴">
-    <p className={goGame ? "gm-menu-caption" : "match-caption"}>대국 메뉴</p>
-    <nav className={goGame ? "gm-actions" : "match-actions"} aria-label="대국 기능">
+  const menu = <section className="gm-menu-controls" aria-label="대국 메뉴">
+    <p className="gm-menu-caption">대국 메뉴</p>
+    <nav className="gm-actions gm-tools" aria-label="대국 기능">
       <GameSpectators room={room} />
       {history && <button type="button" onClick={() => openPanel("history")}><Clock3 size={21} aria-hidden="true" /><span>착수 기록</span></button>}
-      {<><button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
-      <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button></>}
-      {goMenu}
-      {onResign && <button type="button" className={goGame ? "gm-surrender" : "match-resign"} disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
+      <button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
+      <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button>
     </nav>
-    {(finished || host) && <div className={goGame ? "gm-return-area" : "match-return-area"}>
-      <button type="button" className={goGame ? "gm-return-button" : "match-return"} disabled={!canReturn}
-        title={!finished && !host ? "대국 중에는 방장만 대기실로 돌아갈 수 있어요." : "대기실로 돌아가기"}
+    <nav className="gm-actions gm-play-actions" aria-label="대국 조작">
+      {menuActions}
+      {onResign && <button type="button" className="gm-surrender" disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
+    </nav>
+    {(finished || host) && <div className="gm-return-area">
+      <button type="button" className="gm-return-button" disabled={!canReturn}
+        title="대기실로 돌아가기"
         onClick={() => { if (finished) void returnToRoom(); else openPanel("return"); }}>
         <ArrowLeft size={17} aria-hidden="true" /><span>대기실로 돌아가기</span>
       </button>
     </div>}
   </section>;
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
-    <section className={goGame ? "gm-game go-match-shell" : "match-room-shell"} data-game={room.gameType}>
-      <header className={goGame ? "gm-mobile-header" : "match-mobile-header"}>
-        <h2 className={goGame ? "gm-mobile-room-title" : undefined} title={room.name}>{room.name}</h2>
-        <div className={goGame ? "gm-mobile-toolbar" : "match-mobile-toolbar"}><button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={menuOpen}
+    <section className="gm-game" data-game={room.gameType}>
+      <header className="gm-mobile-header">
+        <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
+        <div className="gm-mobile-toolbar"><button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={menuOpen}
           aria-controls={menuOpen ? "match-menu-drawer" : undefined} onClick={() => setMenuOpen(!menuOpen)}><Ellipsis size={21} aria-hidden="true" /></button></div>
       </header>
-      <aside className={goGame ? "gm-controls" : "match-controls"} aria-label="대국 정보와 메뉴">
-        <header className={goGame ? "gm-controls-heading" : "match-controls-heading"}><h2>{room.name}</h2></header>
-        <div className={goGame ? "gm-match-overview" : "match-overview"}>
-          {goGame ? <GoMatchOverview game={goGame} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} labels={playerLabels} /> : <><ul className="match-players" aria-label="대국 참가자">
-            {players.map((id, index) => <li key={id} data-active={!finished && !paused && turnId === id} data-offline={!!room.disconnected?.[id]}>
-              <RoomAvatar id={id} number={index + 1} />
-              <div><strong title={name(id)}>{name(id)}{id === viewerId && <small>나</small>}</strong>
-                <span>{playerLabels?.[index] && `${playerLabels[index]} · `}{room.disconnected?.[id] ? "재접속 대기" : finished ? "대국 종료" : paused ? "연결 복구 대기" : turnId === id ? "진행 중" : "대기 중"}</span></div>
-              {id === room.hostId && <Crown size={14} aria-label="방장" />}
-            </li>)}
-          </ul>
-          <div className="match-summary" role="status" aria-live="polite">{summary}</div></>}
+      <aside className="gm-controls" aria-label="대국 정보와 메뉴">
+        <header className="gm-controls-heading"><h2>{room.name}</h2></header>
+        <div className="gm-match-overview" role="group" aria-label="대국 현황">
+          <GoMatchOverview game={game} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} labels={playerLabels} />
         </div>
-        <div className={goGame ? "gm-desktop-actions" : "match-desktop-menu"}>{menu}</div>
+        <div className="gm-desktop-actions">{menu}</div>
       </aside>
-      <div className={goGame ? "go-match-stage" : "match-stage"}>{children}{actions && <div className="match-game-actions">{actions}</div>}</div>
-      <aside className={goGame ? "gm-sidebar" : "match-sidebar"}><RoomChat room={room} /></aside>
+      <div className="board-stage">{children}</div>
+      <aside className="gm-sidebar"><RoomChat room={room} /></aside>
       {menuOpen && <RoomDrawer id="match-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
-        <div className="match-drawer-menu"><h2>{room.name}</h2>{menu}</div>
+        <div className="gm-drawer-menu">
+          <div className="gm-drawer-room"><strong>{room.name}</strong></div>
+          <ul className="gm-drawer-players" aria-label="대국 플레이어">
+            {game.players.map((id, index) => <li key={id}><RoomAvatar id={id} number={index + 1} /><strong title={name(id)}>{name(id)}</strong></li>)}
+          </ul>
+          {menu}
+        </div>
       </RoomDrawer>}
       <MobileRoomChat room={room} onOpen={closeMenu} />
       {settingsMode && <InGameSettingsDialog room={room} mode={settingsMode} onClose={() => setSettingsMode(null)} />}

@@ -106,6 +106,7 @@ function harness(touch = true) {
   dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
+  dependencies["@/features/perabel/shared/match-players"] = loadModule("../../shared/match-players.tsx");
   const exports = loadModule("gomoku-game.tsx");
   let tree, parent;
   function all(node, predicate) {
@@ -121,7 +122,7 @@ function harness(touch = true) {
     function expand(node, key = "root") {
       if (!node || typeof node !== "object") return node;
       if (Array.isArray(node)) return node.map((child, i) => expand(child, key + ":" + i));
-      if (typeof node.type === "function" && node.type !== GomokuBoard && node.type.name.startsWith("Gomoku")) {
+      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || node.type.name === "MatchPlayers")) {
         const componentKey = key + ":" + node.type.name;
         if (!componentStates.has(componentKey)) componentStates.set(componentKey, []);
         activeStates = componentStates.get(componentKey); cursor = 0;

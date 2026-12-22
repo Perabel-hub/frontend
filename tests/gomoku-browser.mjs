@@ -354,9 +354,9 @@ try {
   }
   console.log('PASS lobby branding, game picker, focus return, Escape dismissal and combined name search at desktop and mobile sizes');
   for (const type of ['chess', 'janggi', 'go', 'othello']) {
-    for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
-      await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
-      await command("Emulation.setTouchEmulationEnabled", { enabled: width < 800, maxTouchPoints: 1 });
+    for (const [width, height] of [[1440, 1000], [1366, 768], [1024, 768], [844, 390], [568, 320], [390, 844], [320, 568]]) {
+      await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
+      await command("Emulation.setTouchEmulationEnabled", { enabled: width <= 900, maxTouchPoints: 1 });
       await evaluate(`fixture.setBoard('${type}')`);
       if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
@@ -374,6 +374,17 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
       }
       if (width === 1440) assert.ok(await evaluate("Math.abs(document.querySelector('.gm-controls').getBoundingClientRect().height - document.querySelector('.gm-sidebar .room-chat').getBoundingClientRect().height) <= 1"), type + " equal panel heights");
+      const layout = await evaluate(`(() => {
+        const board = document.querySelector('.board-table').getBoundingClientRect();
+        const panel = document.querySelector('.gm-controls');
+        const place = document.querySelector('.board-match-actions button');
+        return { bottom: (place?.getBoundingClientRect() ?? board).bottom, top: board.top,
+          width: board.width, page: document.documentElement.scrollHeight,
+          scroll: panel.scrollHeight-panel.clientHeight,
+          sides: [...document.querySelectorAll('.gm-stone-name')].every(e=>e.offsetWidth > 0) };
+      })()`);
+      assert.ok(layout.width > 145 && layout.sides && layout.top >= 0 && layout.bottom <= height+1 &&
+        layout.page <= height+1 && layout.scroll <= 1, `${type} ${width}x${height}: ${JSON.stringify(layout)}`);
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
@@ -385,11 +396,27 @@ try {
       if (type === 'go') {
         assert.equal(await evaluate("document.querySelectorAll('.board-legal-dot, .board-rules, .board-turn-caption, .board-match-heading, .match-ad-slot').length"), 0);
         assert.equal(await evaluate("!!document.querySelector('.gm-player[data-active=true]')"), true);
-        await screenshot(`go-own-turn-${width}`);
+        if (width <= 900) {
+          const before = await evaluate("fixture.counters().moves");
+          const point = await evaluate("(() => {const r=document.querySelector('.go.board-surface').getBoundingClientRect();return {x:r.left+r.width*7.5/19,y:r.top+r.height/2,dx:r.width/19}})()");
+          await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
+          await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x + point.dx, y: point.y }] });
+          await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await waitFor("document.querySelector('.board-match-actions .gm-place-button')?.textContent.includes('J10')");
+          assert.equal(await evaluate("fixture.counters().moves"), before);
+          await screenshot(`go-preview-${width}`);
+          await click(".board-match-actions .gm-place-button");
+          await waitFor(`fixture.counters().moves===${before+1}`);
+          await evaluate("fixture.scoreGo()");
+          await waitFor("!!document.querySelector('.board-rule-note')");
+          assert.ok(await evaluate("document.querySelector('.board-rule-note').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
+          await screenshot(`go-scoring-${width}`);
+        } else await screenshot(`go-own-turn-${width}`);
       }
       if (type === "chess") {
         await click('.chess .board-cell[aria-label^="E2 "]');
         await waitFor("document.querySelectorAll('.chess .board-legal-dot').length === 2");
+        await screenshot(`chess-selected-${width}`);
         await click('.chess .board-cell[aria-label^="E4 "]');
         await waitFor("!document.querySelector('.chess .board-cell[data-selected=true]')");
       }
@@ -400,6 +427,7 @@ try {
         await sleep(550);
         assert.equal(await evaluate("document.querySelector('.piece-scene').getContext('webgl2').getError()"), 0);
         if (type === "othello") assert.equal(await evaluate("document.querySelectorAll('.othello .board-piece.black').length"), 4);
+        if (type === "othello") assert.deepEqual(await evaluate("[...document.querySelectorAll('.gm-stone-name')].map(e=>e.textContent)"), ["흑 · 4개","백 · 1개"]);
         await screenshot(type + "-move");
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
       }

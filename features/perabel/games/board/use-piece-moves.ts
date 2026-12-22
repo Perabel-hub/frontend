@@ -34,7 +34,7 @@ export function usePieceMoves(
       )
         onPromotion(selected, i);
       else void play(selected, i);
-    } else if (g.legalMoves.some((m) => m.from === i))
+    } else if (i !== selected && g.legalMoves.some((m) => m.from === i))
       setSelection({ id: g.id, move: g.moves.length, from: i });
     else setSelection(null);
   }

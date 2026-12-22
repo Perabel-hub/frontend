@@ -6,6 +6,8 @@ import {
   stoneMoves,
 } from "@/features/perabel/games/board/use-board-match";
 
+import { useState, type PointerEvent } from "react";
+import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { Check } from "lucide-react";
 import "@/features/perabel/games/go/go.css";
 
@@ -13,6 +15,26 @@ export function GoGame(props: BoardGameProps) {
   const match = useBoardMatch(props);
   const { game: g, scoring, viewerId, move } = match;
   const moves = stoneMoves(match);
+  const touch = useTouchDevice();
+  const [candidate, setCandidate] = useState<{ id: string; ply: number; to: number } | null>(null);
+  const confirm = touch && g.phase === "playing" && match.player;
+  const selected = confirm && match.canMove && candidate?.id === g.id && candidate.ply === g.moves.length &&
+    moves.destinations.has(candidate.to) ? candidate.to : null;
+  function preview(to: number) {
+    if (selected === to) return;
+    setCandidate(moves.destinations.has(to) ? { id: g.id, ply: g.moves.length, to } : null);
+  }
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    if (!match.canMove || event.pointerType === "mouse" || !event.isPrimary) return;
+    const surface = event.currentTarget;
+    if (event.type === "pointerdown") surface.setPointerCapture(event.pointerId);
+    if (!surface.hasPointerCapture(event.pointerId)) return;
+    const rect = surface.getBoundingClientRect();
+    const x = Math.floor((event.clientX - rect.left) * g.width / rect.width);
+    const y = Math.floor((event.clientY - rect.top) * g.height / rect.height);
+    if (x < 0 || x >= g.width || y < 0 || y >= g.height) setCandidate(null);
+    else preview(y * g.width + x);
+  }
   const starInset = g.width === 9 ? 2 : 3;
   const starPoints = [starInset, Math.floor(g.width / 2), g.width - starInset - 1];
   function click(i: number) {
@@ -20,7 +42,8 @@ export function GoGame(props: BoardGameProps) {
       void move({ action: "dead", to: i });
       return;
     }
-    moves.click(i);
+    if (confirm && match.canMove) preview(i);
+    else moves.click(i);
   }
   return (
     <BoardMatch
@@ -28,11 +51,21 @@ export function GoGame(props: BoardGameProps) {
       labels={["흑", "백"]}
       destinations={moves.destinations}
       click={click}
+      selected={selected}
+      placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
       overhead
       passLabel="패스"
       scoreSuffix=" (덤 포함)"
       actions={
-        g.phase === "scoring" && match.player && (
+        confirm ? (
+          <button type="button" className="gm-place-button" disabled={selected === null}
+            onClick={async () => {
+              if (selected !== null && await move({ to: selected })) setCandidate(null);
+            }}>
+            <Check size={18} />
+            {selected === null ? "착수" : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} 착수`}
+          </button>
+        ) : g.phase === "scoring" && match.player && (
           <>
             <button
               className="primary-button"
@@ -56,16 +89,15 @@ export function GoGame(props: BoardGameProps) {
       }
       info={
         <>
-          {g.score && (
+          {g.score && g.phase === "scoring" && (
             <p className="board-score">
-              면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 6.5}집
+              면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집
               포함
             </p>
           )}
           {g.phase === "scoring" && (
             <p className="board-rule-note">
-              사석인 돌 무리를 누르면 표시가 바뀝니다. 양쪽 모두 동의하면
-              종료됩니다. 의견이 다르면 대국을 계속하세요.
+              사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.
             </p>
           )}
         </>
