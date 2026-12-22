@@ -42,7 +42,9 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
     ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
   ] : gameType === "go" ? [
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
-    ["착수 시간 제한", "없음"],
+    ["접바둑", room.goHandicap ? `${room.goHandicap}점` : "없음"],
+    ["덤", room.goKomi === 0 ? "없음" : `${room.goKomi ?? 6.5}집`],
+    ["한 수 제한 시간", room.goTurnSeconds ? `${room.goTurnSeconds}초` : "무제한"],
   ] : [
     ["대국 인원", "2명"],
     ["착수 시간 제한", "없음"],

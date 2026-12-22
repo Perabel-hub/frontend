@@ -24,6 +24,14 @@ export interface BoardView {
   captures: [number, number];
   score?: [number, number];
   komi?: number;
+  handicap?: number;
+  turnSeconds?: number;
+  endsAt?: number;
+  serverNow?: number;
+  pausedAt?: number | null;
+  pausedDurationMs?: number;
+  canUndo?: boolean;
+  undoRequest?: { playerId: string; moveNumber: number } | null;
   deadStones?: number[];
   scoringApproved?: string[];
 }
@@ -43,6 +51,10 @@ export function isBoardView(value: unknown): value is BoardView {
     (g.winnerId === null || g.players.includes(g.winnerId)) && typeof g.result === 'string' && Number.isFinite(g.startedAt) &&
     (g.finishedAt === null || Number.isFinite(g.finishedAt)) && Number.isInteger(g.passes) && g.passes >= 0 &&
     Array.isArray(g.captures) && g.captures.length === 2 && g.captures.every(n => Number.isInteger(n) && n >= 0) &&
+    (g.undoRequest == null || (g.type === 'go' && g.phase === 'playing' && g.players.includes(g.undoRequest.playerId) && g.undoRequest.moveNumber === g.moves.length)) &&
+    (g.canUndo === undefined || typeof g.canUndo === 'boolean') &&
+    (g.turnSeconds === undefined || (Number.isInteger(g.turnSeconds) && (g.turnSeconds === 0 || (g.turnSeconds >= 15 && g.turnSeconds <= 180)))) &&
+    (g.endsAt === undefined || Number.isFinite(g.endsAt)) &&
     (g.score === undefined || (Array.isArray(g.score) && g.score.length === 2 && g.score.every(Number.isFinite))) &&
     (g.deadStones === undefined || (Array.isArray(g.deadStones) && g.deadStones.every(i => Number.isInteger(i) && i >= 0 && i < g.board.length))) &&
     (g.scoringApproved === undefined || (Array.isArray(g.scoringApproved) && g.scoringApproved.every(id => g.players.includes(id))));
@@ -207,6 +219,9 @@ export interface GameRoom {
   gomokuTurnSeconds?: number;
   gomokuAllowUndo?: boolean;
   boardSize?: number;
+  goHandicap?: number;
+  goKomi?: number;
+  goTurnSeconds?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
   gomoku?: GomokuView | null;
@@ -228,6 +243,9 @@ export type RoomSettingsInput = {
   maxPlayers: number;
   password?: string;
   boardSize?: number;
+  goHandicap?: number;
+  goKomi?: number;
+  goTurnSeconds?: number;
   gomokuTurnSeconds?: number;
   gomokuAllowUndo?: boolean;
 };
@@ -260,6 +278,9 @@ export function isGameRoom(value: unknown): value is GameRoom {
     (room.gomokuForbidDoubleThree === undefined || typeof room.gomokuForbidDoubleThree === "boolean") &&
     (room.gomokuAllowUndo === undefined ||
       typeof room.gomokuAllowUndo === "boolean") &&
+    (room.goHandicap === undefined || [0,2,3,4,5,6,7,8,9].includes(room.goHandicap)) &&
+    (room.goKomi === undefined || (Number.isInteger(room.goKomi * 2) && room.goKomi >= 0 && room.goKomi <= 15)) &&
+    (room.goTurnSeconds === undefined || (Number.isInteger(room.goTurnSeconds) && (room.goTurnSeconds === 0 || (room.goTurnSeconds >= 15 && room.goTurnSeconds <= 180)))) &&
     (room.gomokuTurnSeconds === undefined ||
       (Number.isInteger(room.gomokuTurnSeconds) &&
         (room.gomokuTurnSeconds === 0 ||
@@ -381,7 +402,13 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     throw new Error("무르기 허용 여부를 확인해 주세요.");
   if (input.gomokuForbidDoubleThree !== undefined && typeof input.gomokuForbidDoubleThree !== "boolean")
     throw new Error("3·3 금수 설정을 확인해 주세요.");
+  if (input.goHandicap !== undefined && ![0,2,3,4,5,6,7,8,9].includes(input.goHandicap)) throw new Error("접바둑 설정을 확인해 주세요.");
+  if (input.goKomi !== undefined && (!Number.isInteger(input.goKomi * 2) || input.goKomi < 0 || input.goKomi > 15)) throw new Error("덤은 0~15집, 0.5집 단위로 설정해 주세요.");
+  if (input.goTurnSeconds !== undefined && (!Number.isInteger(input.goTurnSeconds) || (input.goTurnSeconds !== 0 && (input.goTurnSeconds < 15 || input.goTurnSeconds > 180)))) throw new Error("착수 시간을 확인해 주세요.");
   return {
+    ...(input.goHandicap !== undefined ? {goHandicap: input.goHandicap} : {}),
+    ...(input.goKomi !== undefined ? {goKomi: input.goKomi} : {}),
+    ...(input.goTurnSeconds !== undefined ? {goTurnSeconds: input.goTurnSeconds} : {}),
     ...(input.gomokuForbidDoubleThree !== undefined ? { gomokuForbidDoubleThree: input.gomokuForbidDoubleThree } : {}),
     ...(input.gomokuAllowUndo !== undefined
       ? { gomokuAllowUndo: input.gomokuAllowUndo }

@@ -27,6 +27,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
     '@/features/perabel/shared/game-spectators': { GameSpectators: 'spectators' },
     '@/features/perabel/shared/in-game-room-settings': { InGameSettingsDialog: 'settings' },
     '@/features/perabel/shared/match-room-shell.css': {},
+    '@/features/perabel/games/go/go-match-overview': { GoMatchOverview: 'go-overview' },
   };
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/match-room-shell.tsx', import.meta.url), 'utf8'), {

@@ -361,7 +361,7 @@ try {
       if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
-      if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
+      if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
       assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
       await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");
@@ -376,6 +376,11 @@ try {
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
+      if (type === 'go') {
+        assert.equal(await evaluate("document.querySelectorAll('.board-legal-dot, .board-rules, .board-turn-caption, .board-match-heading, .match-ad-slot').length"), 0);
+        assert.equal(await evaluate("!!document.querySelector('.gm-player[data-active=true]')"), true);
+        await screenshot(`go-own-turn-${width}`);
+      }
       if (type === "chess") {
         await click('.chess .board-cell[aria-label^="E2 "]');
         await waitFor("document.querySelectorAll('.chess .board-legal-dot').length === 2");
@@ -538,6 +543,11 @@ try {
   await waitFor("!!document.querySelector('.lounge-banner-board[data-game=go]') && !document.querySelector('.lounge-banner-board[data-game=gomoku]')");
   assert.ok(await evaluate("document.querySelector('.lounge-rule-game').textContent.includes('바둑') && document.querySelector('.lounge-rule-list').textContent.includes('바둑판 크기')"));
   await screenshot("lounge-go");
+  await evaluate("fixture.openRules()");
+  await waitFor("!!document.querySelector('dialog [name=goHandicap]')");
+  assert.equal(await evaluate("document.querySelectorAll('dialog [name=boardSize], dialog [name=goHandicap], dialog [name=goKomi], dialog [name=goTurnSeconds]').length"),4);
+  await screenshot("go-settings");
+  await evaluate("fixture.closeModal()");
   await click(".lounge-select");
   await waitFor("!!document.querySelector('.lounge-game-list .gomoku')");
   await click(".lounge-game-list button:has(.gomoku)");

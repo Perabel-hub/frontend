@@ -11,6 +11,7 @@ export function useBoardMatch({ room, game: g }: BoardGameProps) {
   const canMove =
     player &&
     g.phase === "playing" &&
+    !g.undoRequest &&
     g.turnId === viewerId &&
     !pending &&
     status === "connected" &&

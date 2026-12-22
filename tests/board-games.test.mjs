@@ -99,3 +99,16 @@ test('chess discards the promotion prompt when the server advances the move', ()
   assert.equal(h.all(n => n.type === 'dialog').length, 0);
   assert.equal(h.calls.length, 0);
 });
+
+test('go hides legal location hints but sends valid placement and pass', async () => {
+  const g = state('go');
+  g.legalMoves = [{to:19},{pass:true}];
+  const h = harness(g);
+  assert.equal(h.cell(19).props['data-legal'],false);
+  assert.equal(h.all(n=>n.props?.className==='board-legal-dot').length,0);
+  assert.equal(h.all(n=>n.props?.className==='board-rules').length,0);
+  h.cell(19).props.onClick();
+  await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
+  assert.equal(types.isBoardView({...g,turnSeconds:60,endsAt:1000,canUndo:true}),true);
+});

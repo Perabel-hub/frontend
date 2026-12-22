@@ -14,11 +14,7 @@ export function GoGame(props: BoardGameProps) {
   const { game: g, scoring, viewerId, move } = match;
   const moves = stoneMoves(match);
   const starInset = g.width === 9 ? 2 : 3;
-  const starPoints = [
-    starInset,
-    Math.floor(g.width / 2),
-    g.width - starInset - 1,
-  ];
+  const starPoints = [starInset, Math.floor(g.width / 2), g.width - starInset - 1];
   function click(i: number) {
     if (scoring && g.board[i]) {
       void move({ action: "dead", to: i });
@@ -36,11 +32,11 @@ export function GoGame(props: BoardGameProps) {
       passLabel="패스"
       scoreSuffix=" (덤 포함)"
       actions={
-        scoring && (
+        g.phase === "scoring" && match.player && (
           <>
             <button
               className="primary-button"
-              disabled={g.scoringApproved?.includes(viewerId)}
+              disabled={!scoring || g.scoringApproved?.includes(viewerId)}
               onClick={() => void move({ action: "approve" })}
             >
               <Check size={16} />
@@ -50,6 +46,7 @@ export function GoGame(props: BoardGameProps) {
             </button>
             <button
               className="secondary-button"
+              disabled={!scoring}
               onClick={() => void move({ action: "resume" })}
             >
               대국 계속

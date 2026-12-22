@@ -50,6 +50,9 @@ export function RoomOptions({
                         name: room.name,
                         maxPlayers: room.maxPlayer,
                         boardSize: Number(data.get('boardSize')),
+                        goHandicap: Number(data.get('goHandicap')),
+                        goKomi: Number(data.get('goKomi')),
+                        goTurnSeconds: Number(data.get('goTurnSeconds')),
                       } : {
                         name: room.name,
                         maxPlayers: room.maxPlayer,
@@ -144,7 +147,10 @@ export function RoomOptions({
               ) : room.gameType === 'go' ? (
                 <><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
-                </select></label><p>{gameDetails('go').rules}</p><p>착수 시간 제한 없음</p></>
+                </select></label>
+                <label>접바둑<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n ? `${n}점` : '없음'}</option>)}</select></label>
+                <label>덤 (집)<input name="goKomi" type="number" min={0} max={15} step={0.5} defaultValue={room.goKomi ?? 6.5} required /></label>
+                <label>한 수 제한 시간<select name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0}>{[0,15,30,60,90,120,150,180].map(n => <option key={n} value={n}>{n ? `${n}초` : '무제한'}</option>)}</select></label></>
               ) : (
                 <div className="board-rule-note"><p>{gameDetails(room.gameType).rules}</p><p>대국 인원 2명 · 착수 시간 제한 없음</p></div>
               )}

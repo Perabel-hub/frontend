@@ -6,3 +6,15 @@
 .go .board-piece.black { background:radial-gradient(circle at 32% 24%,#58616e,#252b35 48%,#151a22 90%); box-shadow:1px 3px 4px #4738263b; }
 .go .board-piece.white { background:radial-gradient(circle at 32% 24%,#fff,#f9fafb 45%,#dce1e8 95%); box-shadow:1px 3px 4px #47382629,inset 0 0 0 1px #0000000c; }
 .go .board-piece::before { content:none; }
+
+/* Reuse the Gomoku three-column grid and chat dimensions. */
+.gm-room-page .go-match-stage { grid-area: board; min-width: 0; align-self: start; width: 100%; }
+.go-match-stage .board-match { display: block; width: min(100%, var(--gm-board-size)); margin: 0 auto; padding: 0; }
+.go-match-stage .board-coordinate-ranks { bottom: 12px; }
+.go-match-stage .board-cell[data-last=true]::after { inset: 34%; background: #e54b2c; border: 1px solid #fff9; box-shadow: none; }
+.go-match-stage .board-match-actions:empty { display: none; }
+@media (min-width: 1200px) { .gm-room-page .go-match-shell > .gm-sidebar .room-chat { max-height: calc(100svh - 128px); } }
+@media (max-width: 900px) {
+  .go-match-stage .board-match { width: 100%; }
+  .go-match-stage .board-coordinate-ranks { bottom: 10px; }
+}
