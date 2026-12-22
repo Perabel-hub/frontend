@@ -99,3 +99,18 @@ test('chess discards the promotion prompt when the server advances the move', ()
   assert.equal(h.all(n => n.type === 'dialog').length, 0);
   assert.equal(h.calls.length, 0);
 });
+
+
+test('go exposes pass in the match menu, keeps the exact legal move, and uses only native 2D cells', async () => {
+  const g = state('go');
+  g.legalMoves = [{pass:true}];
+  const h = harness(g);
+  const shell = h.all(n => n.type === 'match-room-shell')[0];
+  assert.equal(shell.props.menuActions.props.disabled, false);
+  shell.props.menuActions.props.onClick();
+  await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['game',0,{pass:true}]]);
+  assert.equal(h.all(n => n.props?.className === 'board-rules').length, 0);
+  const spectator = harness(g, 'watcher');
+  assert.equal(spectator.all(n => n.type === 'match-room-shell')[0].props.menuActions.props.disabled, true);
+});

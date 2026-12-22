@@ -73,3 +73,92 @@
   .match-room-shell[data-game="poker"] .match-players li { flex: 0 0 145px; }
 }
 @media (max-width: 760px) { .match-room-page .mobile-chat-button { top: 64px; } }
+
+
+/* Duel games follow Gomoku's balanced wings and compact mobile overview. */
+.match-room-shell[data-board-match="true"] {
+  width: min(1280px, 100%); padding: 40px 32px 36px;
+  grid-template-columns: 248px minmax(0, 1fr) 248px;
+  align-items: stretch; min-height: calc(100svh - 64px);
+}
+.match-room-shell[data-board-match="true"] .match-controls { box-shadow: 0 8px 32px #40452e06; }
+.match-room-shell[data-board-match="true"] .match-controls-heading h2 { margin: 0; font-size: clamp(22px, 1.8vw, 26px); }
+.match-room-shell[data-board-match="true"] .match-players li {
+  display: grid; grid-template-columns: 42px minmax(0,1fr) auto; gap: 7px 9px;
+  padding: 14px 12px; border-color: transparent; border-radius: 16px;
+}
+.match-room-shell[data-board-match="true"] .match-players li[data-active="true"] {
+  border-color: #bccdb4; box-shadow: inset 3px 0 var(--action);
+}
+.match-side-piece {
+  display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #0002;
+  border-radius: 50%; background: radial-gradient(circle at 30% 22%,#67655d,#252622 48%,#10110f 85%);
+  color: #fffefa; font-size: 24px; box-shadow: 0 3px 7px #0003;
+}
+.match-side-piece[data-side="백"] { background: radial-gradient(circle at 30% 22%,#fffdf4,#e5dfcd 50%,#c9c1ad 95%); color: #4b4c40; }
+.match-side-piece[data-side="초"], .match-side-piece[data-side="한"] {
+  border-radius: 28%; background: radial-gradient(circle at 30% 22%,#fffdf0,#f0ddb1 75%,#d9b97a);
+  color: #286343; font-weight: 800; font-family: serif;
+}
+.match-side-piece[data-side="한"] { color: #a33d30; }
+.match-host-crown { display: inline-block; margin-right: 4px; vertical-align: -.12em; color: #9b742f; fill: #f3d38a; }
+.match-room-shell[data-board-match="true"] .match-players .match-player-identity strong { font-size: 14px; }
+.match-room-shell .match-player-clock { text-align: right; min-width: 0; }
+.match-room-shell .match-player-clock strong { font-size: 26px; line-height: 1; margin-top: 4px; color: var(--action); }
+.match-turn-status { font-size: 11px; color: var(--text-muted); }
+.match-room-shell[data-board-match="true"] .match-turn-status { grid-column: 1 / -1; }
+.match-turn-status::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.match-players li[data-active="true"] .match-turn-status { color: var(--action); font-weight: 650; }
+.match-room-shell[data-board-match="true"] .match-summary {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr);
+  gap: 14px 8px; align-items: center; padding: 16px 8px; border: 1px solid var(--line);
+  background: var(--surface-subtle); border-radius: 15px; text-align: center;
+}
+.match-move-count > span, .match-last-move > span { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 10px; }
+.match-summary .match-move-count strong { display: block; font-size: 30px; color: var(--action); margin-top: 6px; line-height: 1.1; }
+.match-move-count strong small { font-size: 12px; font-weight: 500; margin-left: 4px; }
+.match-last-move strong { display: block; margin-top: 7px; font-size: 12px; overflow-wrap: anywhere; }
+.match-elapsed { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 10px; }
+.match-elapsed time { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.match-board-actions { display: grid; gap: 8px; margin-top: 10px; }
+.match-board-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.match-room-shell[data-board-match="true"] .match-stage { align-self: center; width: 100%; min-width: 0; }
+.match-room-shell[data-board-match="true"] .board-match { width: min(100%, 660px, max(280px, calc(100svh - 220px))); margin: auto; }
+.match-room-shell[data-board-match="true"] .board-match[data-game="janggi"] { width: min(100%, 590px, max(260px, calc((100svh - 220px) * .9))); }
+@media (min-width: 1200px) {
+  .match-room-shell[data-board-match="true"] .match-sidebar { max-height: calc(100svh - 128px); }
+  .match-room-shell[data-board-match="true"] .match-sidebar .room-chat { max-height: none; }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+  .match-room-shell[data-board-match="true"] { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "controls stage" "chat chat"; }
+}
+@media (max-width: 900px) {
+  .match-room-shell[data-board-match="true"] { grid-template-columns: minmax(0,1fr); padding: 6px 12px 18px; min-height: 0; }
+  .match-room-shell[data-board-match="true"] .match-players li { grid-template-columns: 24px minmax(0,1fr) auto; gap: 4px 6px; padding: 7px; }
+  .match-side-piece { width: 24px; height: 24px; font-size: 17px; }
+  .match-room-shell[data-board-match="true"] .match-players .match-player-identity strong { font-size: 12px; }
+  .match-room-shell[data-board-match="true"] .match-player-clock > span { display: none; }
+  .match-room-shell[data-board-match="true"] .match-player-clock strong { font-size: 20px; }
+  .match-room-shell[data-board-match="true"] .match-summary { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr); gap: 5px; padding: 6px; }
+  .match-summary .match-move-count strong { font-size: 20px; margin-top: 3px; }
+  .match-elapsed { grid-column: auto; flex-direction: column; gap: 4px; padding: 0; border: 0; }
+  .match-elapsed time { font-size: 16px; color: var(--action); font-weight: 650; }
+  .match-room-shell[data-board-match="true"] .board-match,
+  .match-room-shell[data-board-match="true"] .board-match[data-game="janggi"] { width: 100%; }
+}
+
+@media (min-width: 901px) {
+  body.perabel-wood .match-room-shell[data-board-match="true"] {
+    width: min(var(--perabel-content-width,1440px),100%);
+    padding-inline: var(--perabel-page-gutter,32px);
+  }
+  body.perabel-wood .match-room-shell[data-board-match="true"] .board-match { padding: 0; width: 100%; }
+  body.perabel-wood .match-room-shell[data-board-match="true"] .board-table { width: min(100%,660px,max(280px,calc(100svh - 220px))); }
+  body.perabel-wood .match-room-shell[data-board-match="true"] .board-match[data-game="janggi"] .board-table { width: min(100%,590px,max(260px,calc((100svh - 220px)*.9))); }
+}
+@media (min-width: 1200px) {
+  body.perabel-wood .match-room-shell[data-board-match="true"] { grid-template-columns: clamp(248px,20vw,290px) minmax(0,1fr) clamp(248px,20vw,290px); }
+}
+@media (max-width: 900px) {
+  body.perabel-wood .match-room-shell[data-board-match="true"] .board-match { padding: 0; }
+}

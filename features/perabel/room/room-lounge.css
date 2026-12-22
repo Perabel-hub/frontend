@@ -1419,3 +1419,34 @@ body .lounge-dialog .gomoku-setting-switch input[role=switch]:focus-visible { ou
   body .lounge-dialog .gomoku-setting-switch input[role=switch],
   body .lounge-dialog .gomoku-setting-switch input[role=switch]::before { transition: none; }
 }
+
+
+/* Side ownership travels with the seat, not with the player or avatar number. */
+.room-lounge .lounge-host-crown {
+  display: inline-block; vertical-align: -.14em; margin-right: 5px;
+  color: #9c7126; fill: #f5d383; stroke-width: 1.8; flex: none;
+}
+.room-lounge .arena-member-name strong:has(.lounge-host-crown)::before { display: none; }
+.room-lounge .arena-member[data-offline="true"] .lounge-host-crown { color: #a07631; }
+.room-lounge :is(.lounge-side-badge, .lounge-vacant-side i) {
+  display: grid; place-items: center; width: 27px; height: 27px;
+  border-radius: 50%; border: 2px solid #fffefa; font: 750 12px/1 system-ui, sans-serif;
+  box-shadow: 0 2px 4px #332b2633; background: #27312d; color: #fffefa;
+}
+.room-lounge .lounge-side-badge { position: absolute; bottom: -3px; right: -5px; z-index: 1; }
+.room-lounge :is(.lounge-side-badge[data-side="white"], .lounge-vacant-side[data-side="white"] i) {
+  color: #49483e; background: #fffefa; border-color: #b7b4a6;
+}
+.room-lounge :is(.lounge-side-badge[data-side="cho"], .lounge-vacant-side[data-side="cho"] i) {
+  background: #e8f0db; color: #286343; border-color: #6c9570;
+}
+.room-lounge :is(.lounge-side-badge[data-side="han"], .lounge-vacant-side[data-side="han"] i) {
+  background: #f6e4da; color: #9b3d30; border-color: #ba8070;
+}
+.room-lounge .arena-empty-seat > .lounge-vacant-side {
+  display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: #445346;
+}
+.arena-room .room-lounge .role-zone-players .arena-member[data-side="black"] .lounge-avatar { box-shadow: 0 0 0 3px #37453e, 0 4px 12px #50361230; }
+.arena-room .room-lounge .role-zone-players .arena-member[data-side="white"] .lounge-avatar { box-shadow: 0 0 0 3px #fffefa, 0 0 0 4px #c2b9a7, 0 4px 12px #50361230; }
+.arena-room .room-lounge .role-zone-players .arena-member[data-side="cho"] .lounge-avatar { box-shadow: 0 0 0 3px #68906e, 0 4px 12px #50361230; }
+.arena-room .room-lounge .role-zone-players .arena-member[data-side="han"] .lounge-avatar { box-shadow: 0 0 0 3px #ae6657, 0 4px 12px #50361230; }

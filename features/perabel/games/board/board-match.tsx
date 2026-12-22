@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
-import { SkipForward } from "lucide-react";
+import { SkipForward, Target } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
-import { memberName } from "@/features/perabel/shared/types";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
@@ -56,15 +55,28 @@ type Props = {
   destinations: Set<number | undefined>;
   click: (i: number) => void;
   children: ReactNode;
-  overhead?: boolean;
-  camera?: ReactNode;
   actions?: ReactNode;
   info?: ReactNode;
-  ruleNote?: string;
   dialog?: ReactNode;
   scoreSuffix?: string;
   passLabel?: string;
 };
+
+// These engines currently have no server-enforced turn limit. Display elapsed
+// wall-clock time from the authoritative start/end rather than a fake countdown.
+function BoardElapsed({ startedAt, finishedAt }: Pick<BoardView, "startedAt" | "finishedAt">) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (finishedAt !== null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [finishedAt]);
+  const seconds = Math.max(0, Math.floor(((finishedAt ?? now) - startedAt) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const tail = String(seconds % 60).padStart(2, "0");
+  const time = minutes < 60 ? `${String(minutes).padStart(2, "0")}:${tail}` : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}:${tail}`;
+  return <div className="match-elapsed"><span>대국 경과 시간</span><time role="timer" dateTime={`PT${seconds}S`}>{time}</time></div>;
+}
 
 export function BoardMatch({
   match,
@@ -75,11 +87,8 @@ export function BoardMatch({
   destinations,
   click,
   children,
-  overhead = false,
-  camera,
   actions,
   info,
-  ruleNote,
   dialog,
   scoreSuffix,
   passLabel = "한 수 쉼",
@@ -98,23 +107,31 @@ export function BoardMatch({
     move,
   } = match;
   const detail = gameDetails(g.type);
+  const files = g.type === "go" ? columns : "ABCDEFGHI";
   const cells = Array.from({ length: g.board.length }, (_, i) =>
     flipped ? g.board.length - 1 - i : i,
   );
   const coordinate = (i: number) =>
-    `${columns[i % g.width]}${g.height - Math.floor(i / g.width)}`;
+    `${files[i % g.width]}${g.height - Math.floor(i / g.width)}`;
   const turnState =
     g.phase === "finished"
       ? "finished"
-      : g.phase === "scoring"
-        ? "scoring"
-        : paused || status !== "connected"
+      : paused || status !== "connected"
           ? "paused"
+          : g.phase === "scoring" ? "scoring"
           : !player
             ? "spectating"
             : g.turnId === viewerId
               ? "mine"
               : "opponent";
+  const last = g.moves.at(-1);
+  const lastMove = !last ? "아직 없음" : last.pass ? "패스" : coordinate(last.to!);
+  const pass = g.phase === "playing" && (g.type === "go" || g.legalMoves.some(m => m.pass)) && (
+    <button type="button" disabled={!canMove || !g.legalMoves.some(m => m.pass)} onClick={() => { if (canMove && g.legalMoves.some(m => m.pass)) void move({ pass: true }); }}>
+      <SkipForward size={21} aria-hidden="true" /><span>{passLabel}</span>
+    </button>
+  );
+  const scoringActions = g.phase !== "finished" && actions;
   return (
     <MatchRoomShell
       room={room}
@@ -124,18 +141,13 @@ export function BoardMatch({
       finished={g.phase === "finished"}
       summary={
         <>
-          <strong>{g.moves.length}수</strong>
-          <span>
-            {g.check
-              ? "체크 / 장군"
-              : g.phase === "scoring"
-                ? "사석 확인 · 계가"
-                : g.phase === "finished"
-                  ? "대국 종료"
-                  : "대국 진행 중"}
-          </span>
+          <div className="match-move-count"><span>진행 수</span><strong aria-live="polite">{g.moves.length}<small>수</small></strong></div>
+          <div className="match-last-move"><span><Target size={13} aria-hidden="true" /> 마지막 착수</span><strong>{lastMove}</strong></div>
+          <BoardElapsed key={g.id} startedAt={g.startedAt} finishedAt={g.finishedAt} />
         </>
       }
+      menuActions={pass}
+      boardActions={scoringActions}
       canResign={
         player &&
         g.phase !== "finished" &&
@@ -163,30 +175,9 @@ export function BoardMatch({
       <section
         className="board-match"
         data-game={g.type}
-        data-overhead={overhead}
         data-turn={turnState}
       >
         <div className="board-match-main">
-          <div className="board-match-heading">
-            <div>
-              <span className="board-eyebrow">PERABEL · {detail.label}</span>
-              <h1>
-                {g.phase === "finished"
-                  ? g.result
-                  : g.phase === "scoring"
-                    ? "사석 확인 및 계가"
-                    : paused
-                      ? "재접속을 기다리는 중"
-                      : g.turnId === viewerId
-                        ? "내 차례입니다"
-                        : `${memberName(room, g.turnId)} 차례`}
-              </h1>
-            </div>
-            <span>
-              {g.moves.length}수 {g.check ? "· 체크 / 장군" : ""}
-            </span>
-          </div>
-          {camera}
           <div className="board-table">
             <div
               className="board-coordinate-files"
@@ -194,7 +185,7 @@ export function BoardMatch({
               style={{ gridTemplateColumns: `repeat(${g.width},1fr)` }}
             >
               {cells.slice(0, g.width).map((i) => (
-                <span key={i}>{columns[i % g.width]}</span>
+                <span key={i}>{files[i % g.width]}</span>
               ))}
             </div>
             <div
@@ -261,7 +252,7 @@ export function BoardMatch({
                     )}
                     {(flipped ? y === 0 : y === g.height - 1) && (
                       <small className="board-file">
-                        {columns[x]}
+                        {files[x]}
                       </small>
                     )}
                   </button>
@@ -284,33 +275,12 @@ export function BoardMatch({
                       ? "관전 중"
                       : g.turnId === viewerId
                         ? "내 차례 · 착수해 주세요"
-                        : "상대 차례 · 판을 살펴보세요"}
+                        : "상대 차례"}
+              {g.check && g.phase === "playing" && <b className="board-check">{g.type === "janggi" ? "장군" : "체크"}</b>}
             </div>
           </div>
-          <div className="board-match-actions">
-            {g.phase !== "finished" && (
-              <>
-                {g.legalMoves.some((m) => m.pass) && (
-                  <button
-                    className="secondary-button"
-                    disabled={!canMove}
-                    onClick={() => void move({ pass: true })}
-                  >
-                    <SkipForward size={16} />
-                    {passLabel}
-                  </button>
-                )}
-                {actions}
-              </>
-            )}
-            {!player && <span className="board-spectator-label">관전 중</span>}
-          </div>
+          {(pass || scoringActions) && <div className="board-mobile-actions">{pass}{scoringActions}</div>}
           {info}
-          <details className="board-rules">
-            <summary>게임 규칙</summary>
-            <p>{detail.rules}</p>
-            <p>착수 시간 제한 없음{ruleNote}</p>
-          </details>
         </div>
         {dialog}
         <GameResultDialog
@@ -336,3 +306,4 @@ export function BoardMatch({
     </MatchRoomShell>
   );
 }
+

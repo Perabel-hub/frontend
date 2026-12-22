@@ -26,3 +26,8 @@
 .othello .piece-scene[data-ready] ~ .board-cell .board-piece {
   visibility: hidden;
 }
+
+
+@media (min-width: 901px) {
+  .board-match[data-game="othello"] .board-table { transform: perspective(2400px) rotateX(19deg) scale(.965); }
+}

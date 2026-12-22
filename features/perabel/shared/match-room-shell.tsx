@@ -24,11 +24,13 @@ type Props = {
   children: ReactNode;
   history?: ReactNode;
   actions?: ReactNode;
+  menuActions?: ReactNode;
+  boardActions?: ReactNode;
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
 };
 
-export function MatchRoomShell({ room, players, playerLabels, turnId, finished, summary, children, history, actions, onResign, canResign = false }: Props) {
+export function MatchRoomShell({ room, players, playerLabels, turnId, finished, summary, children, history, actions, menuActions, boardActions, onResign, canResign = false }: Props) {
   const { client, viewerId, pending, status } = useGameClient();
   const { profile } = useRoomProfile();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -36,6 +38,7 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
   const [panel, setPanel] = useState<"history" | "return" | "resign" | null>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const host = room.hostId === viewerId;
+  const board = !!playerLabels;
   const connected = status === "connected";
   const paused = Object.keys(room.disconnected ?? {}).length > 0 || !connected;
   const canReturn = !pending && connected && (finished || host);
@@ -58,9 +61,11 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
       <GameSpectators room={room} />
       {history && <button type="button" onClick={() => openPanel("history")}><Clock3 size={21} aria-hidden="true" /><span>착수 기록</span></button>}
       <button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
-      <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button>
+      {room.gameType !== "go" && <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button>}
+      {menuActions}
       {onResign && <button type="button" className="match-resign" disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
     </nav>
+    {boardActions && <div className="match-board-actions">{boardActions}</div>}
     {(finished || host) && <div className="match-return-area">
       <button type="button" className="match-return" disabled={!canReturn}
         title={!finished && !host ? "대국 중에는 방장만 대기실로 돌아갈 수 있어요." : "대기실로 돌아가기"}
@@ -70,29 +75,37 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
     </div>}
   </section>;
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
-    <section className="match-room-shell" data-game={room.gameType}>
+    <section className="match-room-shell" data-game={room.gameType} data-board-match={board}>
       <header className="match-mobile-header">
         <h2 title={room.name}>{room.name}</h2>
         <button type="button" aria-label="더보기" aria-haspopup="dialog" aria-expanded={menuOpen}
           aria-controls={menuOpen ? "match-menu-drawer" : undefined} onClick={() => setMenuOpen(!menuOpen)}><Ellipsis size={21} aria-hidden="true" /></button>
       </header>
       <aside className="match-controls" aria-label="대국 정보와 메뉴">
-        <header className="match-controls-heading"><span>{gameDetails(room.gameType).label} · {room.hasPassword ? "PRIVATE ROOM" : "GAME ROOM"}</span><h2>{room.name}</h2></header>
+        <header className="match-controls-heading">{!board && <span>{gameDetails(room.gameType).label} · {room.hasPassword ? "PRIVATE ROOM" : "GAME ROOM"}</span>}<h2>{room.name}</h2></header>
         <div className="match-overview">
           <ul className="match-players" aria-label="대국 참가자">
             {players.map((id, index) => <li key={id} data-active={!finished && !paused && turnId === id} data-offline={!!room.disconnected?.[id]}>
-              <RoomAvatar id={id} number={index + 1} />
-              <div><strong title={name(id)}>{name(id)}{id === viewerId && <small>나</small>}</strong>
-                <span>{playerLabels?.[index] && `${playerLabels[index]} · `}{room.disconnected?.[id] ? "재접속 대기" : finished ? "대국 종료" : paused ? "연결 복구 대기" : turnId === id ? "진행 중" : "대기 중"}</span></div>
-              {id === room.hostId && <Crown size={14} aria-label="방장" />}
+              {board ? <>
+                <span className="match-side-piece" data-side={playerLabels[index]} aria-hidden="true">{room.gameType === "janggi" ? (index === 0 ? "楚" : "漢") : room.gameType === "chess" ? "♟︎" : ""}</span>
+                <div className="match-player-identity"><strong title={name(id)}>{id === room.hostId && <Crown className="match-host-crown" size={13} aria-label="방장" />}{name(id)}{id === viewerId && <small>나</small>}</strong>
+                  <span>{playerLabels[index]}</span></div>
+                {!finished && <div className="match-player-clock"><span>착수 제한</span><strong aria-label="착수 시간 무제한">∞</strong></div>}
+                <span className="match-turn-status">{room.disconnected?.[id] ? "재접속 대기" : finished ? "대국 종료" : paused ? "연결 복구 대기" : turnId === id ? id === viewerId ? "내 차례" : "상대 차례" : "대기 중"}</span>
+              </> : <>
+                <RoomAvatar id={id} number={index + 1} />
+                <div><strong title={name(id)}>{name(id)}{id === viewerId && <small>나</small>}</strong>
+                  <span>{room.disconnected?.[id] ? "재접속 대기" : finished ? "대국 종료" : paused ? "연결 복구 대기" : turnId === id ? "진행 중" : "대기 중"}</span></div>
+                {id === room.hostId && <Crown size={14} aria-label="방장" />}
+              </>}
             </li>)}
           </ul>
-          <div className="match-summary" role="status" aria-live="polite">{summary}</div>
+          <div className="match-summary">{summary}</div>
         </div>
         <div className="match-desktop-menu">{menu}</div>
       </aside>
       <div className="match-stage">{children}{actions && <div className="match-game-actions">{actions}</div>}</div>
-      <aside className="match-sidebar"><section className="match-ad-slot" aria-label="광고 준비 영역" data-ad-placeholder><span>광고</span></section><RoomChat room={room} /></aside>
+      <aside className="match-sidebar">{!board && <section className="match-ad-slot" aria-label="광고 준비 영역" data-ad-placeholder><span>광고</span></section>}<RoomChat room={room} /></aside>
       {menuOpen && <RoomDrawer id="match-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
         <div className="match-drawer-menu"><h2>{room.name}</h2>{menu}</div>
       </RoomDrawer>}
@@ -110,3 +123,4 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
     </section>
   </RoomIdentity>;
 }
+

@@ -27,7 +27,7 @@ import "@/features/perabel/room/room-arena.css";
 import "@/features/perabel/styles/game-theme.css";
 import "@/features/perabel/styles/table-theme.css";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
-import type { BoardView, GameRoom, GameType, GomokuView } from "@/features/perabel/shared/types";
+import { duelSeatKey, duelSeats, isDuelGame, type BoardView, type GameRoom, type GameType, type GomokuView } from "@/features/perabel/shared/types";
 
 const now = Date.now();
 const game: GomokuView = {
@@ -76,10 +76,10 @@ const client = {
   async create(options: unknown) { createdRoom = options; return null; },
   async changeSeat(seat: number, id: string) {
     const current = snapshot.room!;
-    const seats = [...(current.gomokuSeats ?? current.players)];
+    const seats = [...duelSeats(current)];
     const from = seats.indexOf(id);
     [seats[from], seats[seat - 1]] = [seats[seat - 1], seats[from]];
-    update({ room: { ...current, players: seats.filter((x): x is string => !!x), gomokuSeats: seats as [string | null, string | null] } });
+    update({ room: { ...current, players: seats.filter((x): x is string => !!x), [duelSeatKey(current)]: seats as [string | null, string | null] } });
   },
   async changeRole(role: string, id: string, seat?: number) {
     const current = snapshot.room!;
@@ -87,12 +87,12 @@ const client = {
     const spectatorIds = current.spectatorIds!.filter(player => player !== id);
     if (role === "player") players.splice((seat ?? 2) - 1, 0, id);
     else spectatorIds.push(id);
-    const seats = (current.gomokuSeats ?? current.players).map(x => x === id ? null : x) as [string | null, string | null];
+    const seats = duelSeats(current).map(x => x === id ? null : x) as [string | null, string | null];
     if (role === "player") seats[seat ? seat - 1 : seats.indexOf(null)] = id;
-    update({ room: { ...current, players, spectatorIds, gomokuSeats: seats } });
+    update({ room: { ...current, players: isDuelGame(current.gameType) ? seats.filter((x): x is string => !!x) : players, spectatorIds, ...(isDuelGame(current.gameType) ? { [duelSeatKey(current)]: seats } : {}) } });
   },
   async transferHost(id: string) { update({ room: { ...snapshot.room!, hostId: id } }); },
-  async selectGame(gameType: GameType) { update({ room: { ...snapshot.room!, gameType } }); },
+  async selectGame(gameType: GameType) { update({ room: { ...snapshot.room!, gameType, gomokuSeats: undefined, boardSeats: undefined } }); },
   async configureRoom(settings: Parameters<GameClient["configureRoom"]>[0]) {
     const { maxPlayers, password, ...rest } = settings;
     const current = snapshot.room!;
@@ -165,9 +165,9 @@ const fixture = {
     update({ viewerId, status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: viewerId === "a" ? "b" : "a", moveNumber: 0 } : null } } });
   },
   google() { mode = "google"; update({ room: null }); },
-  lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
+  lounge(viewerId = "a", spectatorIds = ["c", "d"], gameType: GameType = "gomoku") {
     mode = "game";
-    update({ viewerId, guest:false, room: { ...room, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+    update({ viewerId, guest:false, room: { ...room, gameType, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
   },
   returningLounge(returnedIds = ["a"], finished = false) {
     mode = "game";
@@ -206,7 +206,7 @@ const fixture = {
       for (const i of [27,29,31,33,35]) { board[i] = 'p'; board[89 - i] = 'P'; }
     } else if (type === 'othello') { board[27] = 'w'; board[28] = 'b'; board[35] = 'b'; board[36] = 'w'; }
     else { for (const [i, p] of [[180,'b'],[181,'w'],[162,'b'],[200,'w'],[163,'w']] as const) board[i] = p; }
-    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
+    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: [], legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : type === 'go' ? [{pass:true},{to:0}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
     update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : room.name, gameType: type, gomoku: undefined, boardGame: g } });
   },
   playBoardMove() {
@@ -222,7 +222,7 @@ const fixture = {
     }
     update({ room: { ...snapshot.room!, boardGame: { ...game, board, moves: [move] } } });
   },
-  finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
+  finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', finishedAt: Date.now(), turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
   setPoker() { update({ viewerId: 'a', status: 'connected', room: { ...room, gameType: 'poker', gomoku: undefined, boardGame: undefined, poker: { id: 'poker-final', round: 10, phase: 'finished', players: ['a','b'], gold: { a: 1700, b: 300 }, hands: { a: [0,1], b: [2,3] }, community: [4,5,6,7,8], folded: [], contributed: { a: 100, b: 100 }, bets: { a: 0, b: 0 }, turnId: '', street: 3, currentBet: 0, raises: 0, endsAt: 0, result: '최종 골드 정산', winners: ['a'] } } }); },
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },
   createdRoom() { return createdRoom; },
@@ -275,3 +275,4 @@ const fixture = {
 Object.assign(window, { fixture });
 document.body.classList.add("perabel-wood");
 createRoot(document.getElementById("root")!).render(<GameContext value={client}><GameConnection><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameConnection></GameContext>);
+

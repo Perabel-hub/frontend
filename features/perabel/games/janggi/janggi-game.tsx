@@ -2,7 +2,6 @@
 import { BoardMatch, BoardLines } from "@/features/perabel/games/board/board-match";
 import { useBoardMatch, type BoardGameProps } from "@/features/perabel/games/board/use-board-match";
 import { usePieceMoves } from "@/features/perabel/games/board/use-piece-moves";
-import { PieceScene } from "@/features/perabel/games/board/piece-scene";
 
 import "@/features/perabel/games/janggi/janggi.css";
 const janggiPieces: Record<string, string> = {
@@ -44,7 +43,6 @@ export function JanggiGame(props: BoardGameProps) {
       selected={selected}
       destinations={destinations}
       click={click}
-      ruleNote=" · 초기 배치는 고정이며 포진 선택은 지원하지 않습니다."
     >
       <BoardLines game={g} />
       <svg
@@ -55,7 +53,7 @@ export function JanggiGame(props: BoardGameProps) {
       >
         <path d="M3.5 .5L5.5 2.5M5.5 .5L3.5 2.5M3.5 7.5L5.5 9.5M5.5 7.5L3.5 9.5" />
       </svg>
-      <PieceScene key={g.id} game={g} flipped={flipped} />
     </BoardMatch>
   );
 }
+

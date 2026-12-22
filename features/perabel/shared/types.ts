@@ -319,6 +319,7 @@ export interface GameRoom {
   boardGame?: BoardView | null;
   gomokuForbidDoubleThree?: boolean;
   memberProfiles?: Record<string, MemberProfile>;
+  boardSeats?: [string | null, string | null];
   gomokuSeats?: [string | null, string | null];
   returnedIds?: string[];
   gomokuTurnSeconds?: number;
@@ -437,6 +438,11 @@ export function isGameRoom(value: unknown): value is GameRoom {
         ) &&
         JSON.stringify(room.gomokuSeats.filter((id) => id !== null)) ===
           JSON.stringify(room.players))) &&
+    (room.boardSeats === undefined ||
+      (isDuelGame(room.gameType) && room.gameType !== "gomoku" &&
+        Array.isArray(room.boardSeats) && room.boardSeats.length === 2 &&
+        room.boardSeats.every(id => id === null || typeof id === "string") &&
+        JSON.stringify(room.boardSeats.filter(id => id !== null)) === JSON.stringify(room.players))) &&
     (room.spectatorIds === undefined ||
       (Array.isArray(room.spectatorIds) &&
         room.spectatorIds.every(
@@ -531,4 +537,24 @@ export function roomMembers(room: GameRoom) {
 
 export function gomokuSeats(room: GameRoom): [string | null, string | null] {
   return room.gomokuSeats ?? [room.players[0] ?? null, room.players[1] ?? null];
+}
+
+export function isDuelGame(type: GameRoom["gameType"]) {
+  return type !== undefined && type !== "poker";
+}
+
+export function duelSeatKey(room: GameRoom) {
+  return room.gameType === "gomoku" ? "gomokuSeats" : "boardSeats";
+}
+
+export function duelSeats(room: GameRoom): [string | null, string | null] {
+  return room[duelSeatKey(room)] ?? [room.players[0] ?? null, room.players[1] ?? null];
+}
+
+/** The seat order is the actual engine side order (white first in chess, Cho first in janggi). */
+export function duelSide(type: GameRoom["gameType"], index: number) {
+  if (type === "janggi")
+    return index === 0 ? { label: "초", tone: "cho", symbol: "楚" } : { label: "한", tone: "han", symbol: "漢" };
+  const white = type === "chess" ? index === 0 : index === 1;
+  return { label: white ? "백" : "흑", tone: white ? "white" : "black", symbol: "" };
 }

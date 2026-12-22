@@ -118,3 +118,8 @@
 .board-match[data-game="chess"] .piece-scene[data-ready] {
   filter: drop-shadow(5px 14px 10px #30160655);
 }
+
+
+@media (min-width: 901px) {
+  .board-match[data-game="chess"] .board-table { transform: perspective(1150px) rotateX(15deg) scale3d(.94,.94,.94); }
+}
