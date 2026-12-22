@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
-import { SkipForward, Undo2 } from "lucide-react";
+import { SkipForward, Undo2, Handshake } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
-import { memberName } from "@/features/perabel/shared/types";
+
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -61,7 +61,7 @@ type Props = {
   camera?: ReactNode;
   actions?: ReactNode;
   info?: ReactNode;
-  ruleNote?: string;
+
   dialog?: ReactNode;
   scoreSuffix?: string;
   passLabel?: string;
@@ -80,7 +80,7 @@ export function BoardMatch({
   camera,
   actions,
   info,
-  ruleNote,
+
   dialog,
   scoreSuffix,
   passLabel = "한 수 쉼",
@@ -101,6 +101,8 @@ export function BoardMatch({
   const detail = gameDetails(g.type);
   const go = g.type === 'go';
   const undo = g.undoRequest;
+  const draw = g.drawRequest;
+  const agreement = undo ?? draw;
   const canAct = player && !pending && !paused && status === 'connected' && g.phase === 'playing';
   const cells = Array.from({ length: g.board.length }, (_, i) =>
     flipped ? g.board.length - 1 - i : i,
@@ -110,7 +112,7 @@ export function BoardMatch({
   const turnState =
     g.phase === "finished"
       ? "finished"
-      : g.phase === "scoring"
+      : g.phase === "setup" ? "setup" : g.phase === "scoring"
         ? "scoring"
         : paused || status !== "connected"
           ? "paused"
@@ -148,11 +150,12 @@ export function BoardMatch({
         !paused
       }
       onResign={() => client.boardResign(g.id)}
-      goGame={go ? g : undefined}
-      goMenu={go ? <>
-        <button type="button" disabled={!canMove} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{passLabel}</span></button>
-        <button type="button" disabled={!canAct || !g.canUndo || !!undo} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기"}</span></button>
-      </> : undefined}
+      goGame={g}
+      goMenu={<>
+        {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{passLabel}</span></button>}
+        <button type="button" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기"}</span></button>
+        {!go && <button type="button" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? "응답 대기" : "무승부 요청"}</span></button>}
+      </>}
       history={go ? undefined :
         <div className="board-move-history">
           <ol>
@@ -175,27 +178,14 @@ export function BoardMatch({
         data-overhead={overhead}
         data-turn={turnState}
       >
-        {go && undo && player && undo.playerId !== viewerId && <GameDialog title="무르기 요청" onClose={() => { if (canAct) void move({action:'undoReject'}); }}><p>상대방이 마지막 착수의 무르기를 요청했어요.</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:'undoReject'})}>거절</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:'undoAccept'})}>수락</button></div></GameDialog>}
-
+        {agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? "무르기 요청" : "무승부 요청"} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? "상대방이 마지막 착수의 무르기를 요청했어요." : "상대방이 무승부를 요청했어요."}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>거절</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>수락</button></div></GameDialog>}
         <div className="board-match-main">
-          {!go && <div className="board-match-heading">
-            <div>
-              <span className="board-eyebrow">PERABEL · {detail.label}</span>
-              <h1>
-                {g.phase === "finished"
-                  ? g.result
-                  : g.phase === "scoring"
-                    ? "사석 확인 및 계가"
-                    : paused
-                      ? "재접속을 기다리는 중"
-                      : g.turnId === viewerId
-                        ? "내 차례입니다"
-                        : `${memberName(room, g.turnId)} 차례`}
-              </h1>
-            </div>
-            <span>
-              {g.moves.length}수 {g.check ? "· 체크 / 장군" : ""}
-            </span>
+          {g.phase === "setup" && <div className="board-setup" role="status">
+            {player && !g.setupReady?.includes(viewerId) ? <>
+              <strong>장기 포진 선택</strong>
+              <div className="board-formations">{["상마 마상", "마상 마상", "상마 상마", "마상 상마"].map((label, formation) => <button key={formation} type="button" className="secondary-button" disabled={pending || paused || status !== "connected"} onClick={() => void move({action:"setup", formation})}>{label}</button>)}</div>
+            </> : <strong>{player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중"}</strong>}
+            <span>{g.setupReady?.length ?? 0}/2 준비 완료</span>
           </div>}
           {camera}
           <div className="board-table">
@@ -287,7 +277,7 @@ export function BoardMatch({
               <i aria-hidden="true" />
               {g.phase === "finished"
                 ? "대국 종료"
-                : g.phase === "scoring"
+                : g.phase === "setup" ? "포진 선택 중" : g.phase === "scoring"
                   ? "사석 확인 · 계가 중"
                   : paused || status !== "connected"
                     ? "연결 복구 대기"
@@ -301,27 +291,12 @@ export function BoardMatch({
           <div className="board-match-actions">
             {g.phase !== "finished" && (
               <>
-                {!go && g.legalMoves.some((m) => m.pass) && (
-                  <button
-                    className="secondary-button"
-                    disabled={!canMove}
-                    onClick={() => void move({ pass: true })}
-                  >
-                    <SkipForward size={16} />
-                    {passLabel}
-                  </button>
-                )}
                 {actions}
               </>
             )}
             {!player && <span className="board-spectator-label">관전 중</span>}
           </div>
           {info}
-          {!go && <details className="board-rules">
-            <summary>게임 규칙</summary>
-            <p>{detail.rules}</p>
-            <p>착수 시간 제한 없음{ruleNote}</p>
-          </details>}
         </div>
         {dialog}
         <GameResultDialog

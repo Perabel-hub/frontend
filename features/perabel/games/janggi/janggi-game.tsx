@@ -44,7 +44,7 @@ export function JanggiGame(props: BoardGameProps) {
       selected={selected}
       destinations={destinations}
       click={click}
-      ruleNote=" · 초기 배치는 고정이며 포진 선택은 지원하지 않습니다."
+
     >
       <BoardLines game={g} />
       <svg

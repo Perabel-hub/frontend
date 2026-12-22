@@ -373,9 +373,15 @@ try {
         assert.equal(await tilt(".board-table"), 0);
         assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
       }
+      if (width === 1440) assert.ok(await evaluate("Math.abs(document.querySelector('.gm-controls').getBoundingClientRect().height - document.querySelector('.gm-sidebar .room-chat').getBoundingClientRect().height) <= 1"), type + " equal panel heights");
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
+      if (type !== 'go') {
+        assert.equal(await evaluate("document.querySelectorAll('.board-rules,.board-match-heading,.match-ad-slot').length"), 0);
+        await waitFor("getComputedStyle(document.querySelector('.board-table'),'::after').opacity === '0.85'");
+        await screenshot(`${type}-own-turn-${width}`);
+      }
       if (type === 'go') {
         assert.equal(await evaluate("document.querySelectorAll('.board-legal-dot, .board-rules, .board-turn-caption, .board-match-heading, .match-ad-slot').length"), 0);
         assert.equal(await evaluate("!!document.querySelector('.gm-player[data-active=true]')"), true);
@@ -407,6 +413,13 @@ try {
     }
     console.log(`PASS ${type}: desktop/mobile board detail, full opacity on opponent turns, DOM preservation on reconnect, result dialog and review`);
   }
+  await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
+  await waitFor("!!document.querySelector('.board-formations')");
+  assert.ok(await evaluate("document.querySelector('.board-setup').getBoundingClientRect().top >= document.querySelector('.gm-match-overview').getBoundingClientRect().bottom - 1"));
+  await screenshot('janggi-setup');
+  await evaluate('fixture.setupJanggi(["a"])');
+  await waitFor("document.querySelector('.board-setup')?.textContent.includes('상대방의 포진 선택')");
+  await screenshot('janggi-setup-wait');
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
   assert.equal(await evaluate("document.querySelector('.pb-lobby-enter').getAttribute('href')"), '/login?next=%2Frooms%2FTEST01');

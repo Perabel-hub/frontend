@@ -7,7 +7,7 @@ export interface BoardMove { from?: number; to?: number; pass?: boolean; promoti
 export interface BoardView {
   id: string;
   type: 'chess' | 'janggi' | 'go' | 'othello';
-  phase: 'playing' | 'scoring' | 'finished';
+  phase: 'setup' | 'playing' | 'scoring' | 'finished';
   players: string[];
   width: number;
   height: number;
@@ -31,7 +31,9 @@ export interface BoardView {
   pausedAt?: number | null;
   pausedDurationMs?: number;
   canUndo?: boolean;
-  undoRequest?: { playerId: string; moveNumber: number } | null;
+  undoRequest?: { playerId: string; moveNumber: number; requestId?: string } | null;
+  setupReady?: string[];
+  drawRequest?: { playerId: string; moveNumber: number; requestId: string } | null;
   deadStones?: number[];
   scoringApproved?: string[];
 }
@@ -44,14 +46,16 @@ export function isBoardView(value: unknown): value is BoardView {
   if (!dimensions || !Array.isArray(g.board) || !Array.isArray(g.players) || g.players.length !== 2 || new Set(g.players).size !== 2 || !g.players.every(id => typeof id === 'string' && id.length > 0)) return false;
   const validMove = (m: BoardMove) => !!m && typeof m === 'object' && (m.pass === true || (Number.isInteger(m.to) && m.to! >= 0 && m.to! < g.board.length)) && (m.from === undefined || (Number.isInteger(m.from) && m.from >= 0 && m.from < g.board.length)) && (m.promotion === undefined || ['q','r','b','n'].includes(m.promotion));
   const symbols = g.type === 'chess' ? /^[KQRBNPkqrbnp]?$/ : g.type === 'janggi' ? /^[KARENPCkarenpc]?$/ : /^[bw]?$/;
-  return typeof g.id === 'string' && !!g.id && ['playing','scoring','finished'].includes(g.phase) && (g.phase !== 'scoring' || g.type === 'go') &&
+  return typeof g.id === 'string' && !!g.id && ['setup','playing','scoring','finished'].includes(g.phase) && (g.phase !== 'setup' || g.type === 'janggi') && (g.phase !== 'scoring' || g.type === 'go') &&
     g.board.length === g.width*g.height && g.board.every(p => typeof p === 'string' && symbols.test(p)) &&
     Array.isArray(g.moves) && g.moves.every(validMove) && Array.isArray(g.legalMoves) && g.legalMoves.every(validMove) &&
     typeof g.turnId === 'string' && (g.phase === 'finished' ? g.turnId === '' : g.players.includes(g.turnId)) &&
     (g.winnerId === null || g.players.includes(g.winnerId)) && typeof g.result === 'string' && Number.isFinite(g.startedAt) &&
     (g.finishedAt === null || Number.isFinite(g.finishedAt)) && Number.isInteger(g.passes) && g.passes >= 0 &&
     Array.isArray(g.captures) && g.captures.length === 2 && g.captures.every(n => Number.isInteger(n) && n >= 0) &&
-    (g.undoRequest == null || (g.type === 'go' && g.phase === 'playing' && g.players.includes(g.undoRequest.playerId) && g.undoRequest.moveNumber === g.moves.length)) &&
+    (g.undoRequest == null || (g.phase === 'playing' && g.players.includes(g.undoRequest.playerId) && g.undoRequest.moveNumber === g.moves.length)) &&
+    (g.setupReady === undefined || (g.type === 'janggi' && Array.isArray(g.setupReady) && new Set(g.setupReady).size === g.setupReady.length && g.setupReady.every(id => g.players.includes(id)))) &&
+    (g.drawRequest == null || (g.type !== 'go' && g.phase === 'playing' && g.players.includes(g.drawRequest.playerId) && g.drawRequest.moveNumber === g.moves.length && typeof g.drawRequest.requestId === 'string')) &&
     (g.canUndo === undefined || typeof g.canUndo === 'boolean') &&
     (g.turnSeconds === undefined || (Number.isInteger(g.turnSeconds) && (g.turnSeconds === 0 || (g.turnSeconds >= 15 && g.turnSeconds <= 180)))) &&
     (g.endsAt === undefined || Number.isFinite(g.endsAt)) &&
@@ -125,8 +129,8 @@ export interface GomokuView {
   /** Server timestamp at which the turn clock was paused. */
   pausedAt?: number | null;
   allowUndo?: boolean;
-  undoRequest?: { playerId: string; moveNumber: number } | null;
-  drawRequest?: { id: string; playerId: string; moveNumber: number } | null;
+  undoRequest?: { playerId: string; moveNumber: number; requestId?: string } | null;
+  drawRequest?: { id: string; playerId: string; moveNumber: number; requestId?: string } | null;
   turnSeconds?: number;
   endsAt?: number;
   size?: number;
@@ -222,6 +226,7 @@ export interface GameRoom {
   goHandicap?: number;
   goKomi?: number;
   goTurnSeconds?: number;
+  boardTurnSeconds?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
   gomoku?: GomokuView | null;
@@ -246,6 +251,7 @@ export type RoomSettingsInput = {
   goHandicap?: number;
   goKomi?: number;
   goTurnSeconds?: number;
+  boardTurnSeconds?: number;
   gomokuTurnSeconds?: number;
   gomokuAllowUndo?: boolean;
 };
@@ -280,6 +286,7 @@ export function isGameRoom(value: unknown): value is GameRoom {
       typeof room.gomokuAllowUndo === "boolean") &&
     (room.goHandicap === undefined || [0,2,3,4,5,6,7,8,9].includes(room.goHandicap)) &&
     (room.goKomi === undefined || (Number.isInteger(room.goKomi * 2) && room.goKomi >= 0 && room.goKomi <= 15)) &&
+    (room.boardTurnSeconds === undefined || (Number.isInteger(room.boardTurnSeconds) && (room.boardTurnSeconds === 0 || (room.boardTurnSeconds >= 15 && room.boardTurnSeconds <= 180)))) &&
     (room.goTurnSeconds === undefined || (Number.isInteger(room.goTurnSeconds) && (room.goTurnSeconds === 0 || (room.goTurnSeconds >= 15 && room.goTurnSeconds <= 180)))) &&
     (room.gomokuTurnSeconds === undefined ||
       (Number.isInteger(room.gomokuTurnSeconds) &&
@@ -404,10 +411,12 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     throw new Error("3·3 금수 설정을 확인해 주세요.");
   if (input.goHandicap !== undefined && ![0,2,3,4,5,6,7,8,9].includes(input.goHandicap)) throw new Error("접바둑 설정을 확인해 주세요.");
   if (input.goKomi !== undefined && (!Number.isInteger(input.goKomi * 2) || input.goKomi < 0 || input.goKomi > 15)) throw new Error("덤은 0~15집, 0.5집 단위로 설정해 주세요.");
+  if (input.boardTurnSeconds !== undefined && (!Number.isInteger(input.boardTurnSeconds) || (input.boardTurnSeconds !== 0 && (input.boardTurnSeconds < 15 || input.boardTurnSeconds > 180)))) throw new Error("제한시간을 확인해 주세요.");
   if (input.goTurnSeconds !== undefined && (!Number.isInteger(input.goTurnSeconds) || (input.goTurnSeconds !== 0 && (input.goTurnSeconds < 15 || input.goTurnSeconds > 180)))) throw new Error("착수 시간을 확인해 주세요.");
   return {
     ...(input.goHandicap !== undefined ? {goHandicap: input.goHandicap} : {}),
     ...(input.goKomi !== undefined ? {goKomi: input.goKomi} : {}),
+    ...(input.boardTurnSeconds !== undefined ? {boardTurnSeconds: input.boardTurnSeconds} : {}),
     ...(input.goTurnSeconds !== undefined ? {goTurnSeconds: input.goTurnSeconds} : {}),
     ...(input.gomokuForbidDoubleThree !== undefined ? { gomokuForbidDoubleThree: input.gomokuForbidDoubleThree } : {}),
     ...(input.gomokuAllowUndo !== undefined

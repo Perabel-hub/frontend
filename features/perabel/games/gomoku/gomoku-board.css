@@ -589,3 +589,12 @@
 @keyframes gm-win-line { to { stroke-dashoffset:0; } }
 @keyframes gm-win-halo { 0% { opacity:0; transform:scale(.7); } 42% { opacity:1; transform:scale(1.16); box-shadow:0 0 15px #ffd36b; } 100% { opacity:1; transform:scale(1); } }
 @media (prefers-reduced-motion:reduce) { .gm-winning-line line,.gm-winning-halo { animation:none !important; stroke-dashoffset:0; } }
+
+.gm-room-page .gm-game[data-turn="mine"] .gm-board-frame::after {
+  border: 2px solid #78a389; opacity: .85;
+  box-shadow: 0 0 0 3px #78a38922, 0 0 20px #78a38955;
+  animation: gm-own-turn-glow 2.8s ease-in-out infinite;
+}
+.gm-room-page .gm-game:not([data-turn="mine"]) .gm-board-frame::after { opacity: 0; animation: none; }
+@keyframes gm-own-turn-glow { 50% { box-shadow: 0 0 0 3px #78a38933, 0 0 26px #78a38966; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game[data-turn="mine"] .gm-board-frame::after { animation: none; } }

@@ -53,7 +53,7 @@ export function RoomOptions({
                         goHandicap: Number(data.get('goHandicap')),
                         goKomi: Number(data.get('goKomi')),
                         goTurnSeconds: Number(data.get('goTurnSeconds')),
-                      } : {
+                      } : gomoku ? {
                         name: room.name,
                         maxPlayers: room.maxPlayer,
                         gomokuTurnSeconds: Number(
@@ -62,7 +62,7 @@ export function RoomOptions({
                         gomokuAllowUndo: data.get("gomokuAllowUndo") === "on",
                         gomokuForbidDoubleThree: data.get("gomokuForbidDoubleThree") === "on",
                         boardSize: Number(data.get("boardSize")),
-                      },
+                      } : {name: room.name, maxPlayers: room.maxPlayer, boardTurnSeconds: Number(data.get("boardTurnSeconds"))},
                 );
                 if (inline) {
                   const password = form.elements.namedItem("password") as HTMLInputElement | null;
@@ -145,16 +145,16 @@ export function RoomOptions({
                   </div>
                 </div>
               ) : room.gameType === 'go' ? (
-                <><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
+                <><div className="gomoku-time-card"><TurnTimeSlider name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0} /></div><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
                 </select></label>
                 <label>접바둑<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n ? `${n}점` : '없음'}</option>)}</select></label>
                 <label>덤 (집)<input name="goKomi" type="number" min={0} max={15} step={0.5} defaultValue={room.goKomi ?? 6.5} required /></label>
-                <label>한 수 제한 시간<select name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0}>{[0,15,30,60,90,120,150,180].map(n => <option key={n} value={n}>{n ? `${n}초` : '무제한'}</option>)}</select></label></>
+</>
               ) : (
-                <div className="board-rule-note"><p>{gameDetails(room.gameType).rules}</p><p>대국 인원 2명 · 착수 시간 제한 없음</p></div>
+                <div className="gomoku-time-card"><TurnTimeSlider name="boardTurnSeconds" defaultValue={room.boardTurnSeconds ?? 60} /></div>
               )}
-              {host && (mode === "room" || gomoku || room.gameType === 'go') && (
+              {host && (
                 <button type="submit" className="primary-button">
                   저장
                 </button>

@@ -112,3 +112,23 @@ test('go hides legal location hints but sends valid placement and pass', async (
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
   assert.equal(types.isBoardView({...g,turnSeconds:60,endsAt:1000,canUndo:true}),true);
 });
+
+test('janggi setup disables moves and submits the selected formation', async () => {
+  const g=state('janggi');g.phase='setup';g.setupReady=[];g.legalMoves=[];
+  const h=harness(g);
+  assert.equal(types.isBoardView(g),true);
+  assert.equal(h.cell(0).props.disabled,true);
+  const option=h.all(n=>n.type==='button'&&n.props.children==='마상 상마')[0];
+  option.props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'setup',formation:3}]]);
+  g.setupReady=['a'];h.render();
+  assert.equal(h.all(n=>n.props?.className==='board-formations').length,0);
+});
+test('draw agreement blocks board moves and can be accepted by its recipient',async()=>{
+  const g=state('othello');g.drawRequest={playerId:'b',moveNumber:0,requestId:'request'};
+  const h=harness(g);
+  assert.equal(h.cell(19).props.disabled,true);
+  const button=h.all(n=>n.type==='button'&&n.props.children==='수락')[0];
+  button.props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'drawAccept',requestId:'request'}]]);
+});

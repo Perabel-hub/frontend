@@ -144,7 +144,7 @@ function Fixture() {
   </main>;
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
   if (!room) return <div data-lobby><PerabelLobby /></div>;
-  return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page${['gomoku','go'].includes(room.gameType ?? '') ? ' gm-room-page' : ' match-room-page'}`}>
+  return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page gm-room-page`}>
     <PerabelHeader roomCode={room.roomCode} />
     {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
   </main></>;
@@ -204,8 +204,12 @@ const fixture = {
       for (const i of [27,29,31,33,35]) { board[i] = 'p'; board[89 - i] = 'P'; }
     } else if (type === 'othello') { board[27] = 'w'; board[28] = 'b'; board[35] = 'b'; board[36] = 'w'; }
     else { for (const [i, p] of [[180,'b'],[181,'w'],[162,'b'],[200,'w'],[163,'b']] as const) board[i] = p; }
-    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: type === 'go' ? [180,181,162,200,163].map(to => ({to})) : [], ...(type === 'go' ? {turnSeconds:60, endsAt:Date.now()+45000, canUndo:true, komi:6.5} : {}), legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
-    update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : room.name, gameType: type, gomoku: undefined, boardGame: g } });
+    const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: type === 'go' ? [180,181,162,200,163].map(to => ({to})) : [], turnSeconds:60, endsAt:Date.now()+45000, ...(type === 'go' ? {canUndo:true, komi:6.5} : {}), legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}] : [], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
+    update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : type === 'janggi' ? '장기 한 판' : '오셀로 한 판', gameType: type, gomoku: undefined, boardGame: g } });
+  },
+  setupJanggi(ready: string[] = []) {
+    const g = snapshot.room!.boardGame!;
+    update({ room: { ...snapshot.room!, boardGame: { ...g, phase: 'setup', setupReady: ready, legalMoves: [], endsAt: undefined } } });
   },
   playBoardMove() {
     const game = snapshot.room!.boardGame!;

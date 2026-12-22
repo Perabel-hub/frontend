@@ -13,9 +13,11 @@ function label(seconds: number) {
 export function TurnTimeSlider({
   defaultValue = 60,
   disabled = false,
+  name = "gomokuTurnSeconds",
 }: {
   defaultValue?: number;
   disabled?: boolean;
+  name?: string;
 }) {
   const id = useId();
   const [index, setIndex] = useState(() => {
@@ -34,10 +36,10 @@ export function TurnTimeSlider({
   return (
     <div className="turn-time-slider">
       <div className="turn-time-heading">
-        <label htmlFor={id}>한 수 제한 시간</label>
+        <label htmlFor={id}>제한시간</label>
         <output htmlFor={id}>{label(seconds)}</output>
       </div>
-      <input type="hidden" name="gomokuTurnSeconds" value={seconds} />
+      <input type="hidden" name={name} value={seconds} />
       <input
         id={id}
         type="range"

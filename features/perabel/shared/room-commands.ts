@@ -5,7 +5,7 @@ export function createRoomCommands(
   request: (event: string, payload?: unknown) => Promise<unknown>,
 ) {
   return {
-    boardMove: (id: string, moveNumber: number, move: {from?:number;to?:number;pass?:boolean;promotion?:string;action?:string}) =>
+    boardMove: (id: string, moveNumber: number, move: {from?:number;to?:number;pass?:boolean;promotion?:string;action?:string; formation?:number; requestId?:string}) =>
       gameAction("board:move", { id, moveNumber, ...move }),
     boardResign: (id: string) => gameAction("board:resign", { id }),
     selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),

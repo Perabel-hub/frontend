@@ -75,7 +75,7 @@ export function PerabelRoom({
   }
   return (
     <main
-      className={`pb-page pb-room-page ${playing ? `pb-game-page${(room?.gameType === "gomoku" || room?.gameType === "go") ? " gm-room-page" : " match-room-page"}` : "arena-room"}`}
+      className={`pb-page pb-room-page ${playing ? `pb-game-page gm-room-page` : "arena-room"}`}
     >
       {playing && (
         <PerabelHeader

@@ -36,7 +36,7 @@ const bannerPieces = {
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const seconds = room.gomokuTurnSeconds ?? 60;
   const rows = gameType === "gomoku" ? [
-    ["한 수 제한 시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
+    ["제한시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
     ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
     ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
     ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
@@ -44,10 +44,10 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
     ["접바둑", room.goHandicap ? `${room.goHandicap}점` : "없음"],
     ["덤", room.goKomi === 0 ? "없음" : `${room.goKomi ?? 6.5}집`],
-    ["한 수 제한 시간", room.goTurnSeconds ? `${room.goTurnSeconds}초` : "무제한"],
+    ["제한시간", room.goTurnSeconds ? `${room.goTurnSeconds}초` : "무제한"],
   ] : [
+    ["제한시간", (room.boardTurnSeconds ?? 60) ? `${room.boardTurnSeconds ?? 60}초` : "무제한"],
     ["대국 인원", "2명"],
-    ["착수 시간 제한", "없음"],
   ];
   return (
     <>

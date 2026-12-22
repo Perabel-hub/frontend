@@ -71,3 +71,42 @@
   .match-stage .pk-away-seat { width: clamp(88px, 24vw, 145px); left: clamp(55px, var(--seat-x), calc(100% - 55px)); }
 }
 @media (max-width: 760px) { .match-room-page .mobile-chat-button { top: 64px; } }
+
+/* All classic boards share the Gomoku wing layout, including the full-height chat. */
+.gm-room-page .go-match-shell .go-match-stage { grid-area: board; min-width: 0; width: 100%; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.gm-room-page .go-match-stage .board-match { display: block; width: min(100%, var(--gm-board-size)); margin: 0 auto; padding: 0; }
+.gm-room-page .go-match-stage .board-match[data-game="janggi"] { width: min(100%, calc(var(--gm-board-size) * .9)); }
+.gm-room-page .go-match-shell .gm-controls, .gm-room-page .go-match-shell .gm-sidebar .room-chat { max-height: none; min-height: 0; }
+.gm-room-page .go-match-shell .gm-sidebar .room-chat { flex: 1 1 0; }
+.gm-room-page .go-match-stage .board-match-actions:empty { display: none; }
+.board-setup { display: grid; gap: 10px; margin-bottom: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; text-align: center; }
+.board-setup > span { font-size: 12px; color: var(--text-muted); }
+.board-formations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.board-formations button { font-size: 13px; }
+@media (max-width: 900px) {
+  .gm-room-page .go-match-stage .board-match, .gm-room-page .go-match-stage .board-match[data-game="janggi"] { width: 100%; }
+}
+
+@media (min-width: 1200px) {
+  .gm-room-page .gm-game.go-match-shell {
+    --gm-board-size: min(720px, max(280px, calc(100svh - 180px)));
+    grid-template-rows: max(500px, calc(100svh - 140px));
+    padding-top: 32px;
+  }
+  .gm-room-page .go-match-shell > .gm-controls,
+  .gm-room-page .go-match-shell > .gm-sidebar,
+  .gm-room-page .go-match-shell > .go-match-stage { min-height: 0; height: 100%; }
+  .gm-room-page .go-match-shell > .gm-sidebar .room-chat { height: 100%; max-height: none; min-height: 0; }
+  .gm-room-page .go-match-shell .gm-actions > button { min-height: 56px; padding: 7px 5px; gap: 4px; }
+}
+
+@media (min-width: 1200px) {
+  .gm-room-page .go-match-shell > .gm-controls { gap: 12px; padding: 14px 18px; }
+  .gm-room-page .go-match-shell .gm-match-overview { gap: 10px; }
+  .gm-room-page .go-match-shell .gm-player { padding-block: 10px; }
+  .gm-room-page .go-match-shell .gm-desktop-actions { padding-top: 0; }
+  .gm-room-page .go-match-shell .gm-return-area { margin-top: 10px; padding-top: 10px; }
+}
+@media (max-width: 900px) {
+  .gm-room-page .go-match-shell .go-match-stage { align-items: flex-start; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 5px; }
+}

@@ -67,3 +67,7 @@
 .board-table .piece-scene[data-ready] ~ .board-cell[data-legal=true]:has(.board-piece) {
   box-shadow: inset 0 0 0 3px #b34e37;
 }
+
+/* Own-turn-only glow: never obscure the stones or the playable surface. */
+.board-match[data-turn="mine"] .board-table::after { border: 2px solid #78a389; opacity: .85; box-shadow: 0 0 0 3px #78a38922, 0 0 20px #78a38955; }
+.board-match:not([data-turn="mine"]) .board-table::after { opacity: 0; animation: none; }

@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { ArrowLeft, Clock3, Crown, Ellipsis, Flag, Settings2, SlidersHorizontal } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import { gameDetails } from "@/features/perabel/shared/game-catalog";
+
 import { memberName, type GameRoom, type BoardView } from "@/features/perabel/shared/types";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
@@ -13,6 +13,7 @@ import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import { InGameSettingsDialog } from "@/features/perabel/shared/in-game-room-settings";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
+import "@/features/perabel/games/gomoku/gomoku.css";
 import "@/features/perabel/shared/match-room-shell.css";
 
 type Props = {
@@ -60,7 +61,7 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
     <nav className={goGame ? "gm-actions" : "match-actions"} aria-label="대국 기능">
       <GameSpectators room={room} />
       {history && <button type="button" onClick={() => openPanel("history")}><Clock3 size={21} aria-hidden="true" /><span>착수 기록</span></button>}
-      {!goGame && <><button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
+      {<><button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
       <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button></>}
       {goMenu}
       {onResign && <button type="button" className={goGame ? "gm-surrender" : "match-resign"} disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
@@ -81,9 +82,9 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
           aria-controls={menuOpen ? "match-menu-drawer" : undefined} onClick={() => setMenuOpen(!menuOpen)}><Ellipsis size={21} aria-hidden="true" /></button></div>
       </header>
       <aside className={goGame ? "gm-controls" : "match-controls"} aria-label="대국 정보와 메뉴">
-        <header className={goGame ? "gm-controls-heading" : "match-controls-heading"}>{!goGame && <span>{gameDetails(room.gameType).label} · {room.hasPassword ? "PRIVATE ROOM" : "GAME ROOM"}</span>}<h2>{room.name}</h2></header>
+        <header className={goGame ? "gm-controls-heading" : "match-controls-heading"}><h2>{room.name}</h2></header>
         <div className={goGame ? "gm-match-overview" : "match-overview"}>
-          {goGame ? <GoMatchOverview game={goGame} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} /> : <><ul className="match-players" aria-label="대국 참가자">
+          {goGame ? <GoMatchOverview game={goGame} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} labels={playerLabels} /> : <><ul className="match-players" aria-label="대국 참가자">
             {players.map((id, index) => <li key={id} data-active={!finished && !paused && turnId === id} data-offline={!!room.disconnected?.[id]}>
               <RoomAvatar id={id} number={index + 1} />
               <div><strong title={name(id)}>{name(id)}{id === viewerId && <small>나</small>}</strong>
@@ -96,7 +97,7 @@ export function MatchRoomShell({ room, players, playerLabels, turnId, finished, 
         <div className={goGame ? "gm-desktop-actions" : "match-desktop-menu"}>{menu}</div>
       </aside>
       <div className={goGame ? "go-match-stage" : "match-stage"}>{children}{actions && <div className="match-game-actions">{actions}</div>}</div>
-      <aside className={goGame ? "gm-sidebar" : "match-sidebar"}>{!goGame && <section className="match-ad-slot" aria-label="광고 준비 영역" data-ad-placeholder><span>광고</span></section>}<RoomChat room={room} /></aside>
+      <aside className={goGame ? "gm-sidebar" : "match-sidebar"}><RoomChat room={room} /></aside>
       {menuOpen && <RoomDrawer id="match-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
         <div className="match-drawer-menu"><h2>{room.name}</h2>{menu}</div>
       </RoomDrawer>}
