@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import Link from "next/link";
 import { Brand } from "@/components/brand/brand";
 import { useRouter } from "next/navigation";
@@ -27,6 +28,7 @@ export function PerabelHeader({
   onCopy?: () => Promise<void>;
   copyStatus?: string;
 }) {
+  const t = useTranslation();
   const { viewerId, room, client, status } = useGameClient();
   const { authenticated } = useAuthSession();
   const router = useRouter();
@@ -85,7 +87,7 @@ export function PerabelHeader({
         {!compact && (
           <Brand
             className="lounge-brand"
-            aria-label="PERABEL 방 선택"
+            aria-label={t("PERABEL 방 선택")}
             onClick={(event) => void openLobby(event)}
             aria-disabled={
               room ? goingToLobby || status !== "connected" : undefined
@@ -98,7 +100,7 @@ export function PerabelHeader({
               aria-label={`방 코드 ${roomCode}, 방 링크 복사`}
               onClick={() => void copy()}
             >
-              <span>방 코드</span>
+              <span>{t("방 코드")}</span>
               <strong>{roomCode}</strong>
               <Copy size={21} />
             </button>
@@ -109,8 +111,7 @@ export function PerabelHeader({
           <RoomProfileMenu profile={profile} save={save} viewerId={viewerId} />
         ) : (
           <Link href="/login?next=%2F" className="perabel-login">
-            <UserRound size={18} aria-hidden="true" />
-            유저 로그인
+            <UserRound size={18} aria-hidden="true" />{t("유저 로그인")}
           </Link>
         )}
       </header>

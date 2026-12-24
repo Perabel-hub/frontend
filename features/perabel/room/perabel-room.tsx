@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
 import dynamic from "next/dynamic";
@@ -9,7 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 function GameLoading() {
-  return <p role="status" aria-live="polite">게임 화면을 불러오는 중이에요.</p>;
+  const t = useTranslation();
+  return <p role="status" aria-live="polite">{t("게임 화면을 불러오는 중이에요.")}</p>;
 }
 
 const GomokuGame = dynamic(
@@ -41,6 +43,7 @@ export function PerabelRoom({
   roomCode: string;
   game?: boolean;
 }) {
+  const t = useTranslation();
   const {
     room: currentRoom,
     viewerId,
@@ -87,9 +90,9 @@ export function PerabelRoom({
               await navigator.clipboard.writeText(
                 new URL(roomPath, window.location.origin).href,
               );
-              showCopyStatus("방 링크 복사됨");
+              showCopyStatus(t("방 링크 복사됨"));
             } catch {
-              showCopyStatus("복사 실패");
+              showCopyStatus(t("복사 실패"));
             }
           }}
         />
@@ -98,12 +101,12 @@ export function PerabelRoom({
         <div className="pb-reconnect-notice" role="status" aria-live="polite">
           <span className="pb-reconnect-dot" aria-hidden="true" />
           <span>{status === "closed" ? "연결이 끊겼어요. 판은 그대로 보관 중이에요." : "연결을 복구하고 있어요. 잠시만 기다려 주세요."}</span>
-          {status === "closed" && <button className="secondary-button" onClick={client.reconnect}>다시 연결</button>}
+          {status === "closed" && <button className="secondary-button" onClick={client.reconnect}>{t("다시 연결")}</button>}
         </div>
       )}
       {!room ? (
         <section className="arena-missing">
-          <h1>{error ? "방에 입장하지 못했어요" : "입장 중"}</h1>
+          <h1>{error ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
           {connected && error && (
             <form
               className="room-password-entry"
@@ -112,8 +115,7 @@ export function PerabelRoom({
                 void client.join(roomCode, joinPassword).catch(() => {});
               }}
             >
-              <label>
-                방 비밀번호
+              <label>{t("방 비밀번호")}
                 <input
                   type="password"
                   autoComplete="current-password"
@@ -122,12 +124,11 @@ export function PerabelRoom({
                   maxLength={32}
                 />
               </label>
-              <button className="primary-button" disabled={pending}>
-                입장하기
+              <button className="primary-button" disabled={pending}>{t("입장하기")}
               </button>
             </form>
           )}
-          <Link href="/">방 찾기로</Link>
+          <Link href="/">{t("방 찾기로")}</Link>
         </section>
       ) : playing ? (
         <>
@@ -147,9 +148,9 @@ export function PerabelRoom({
               await navigator.clipboard.writeText(
                 new URL(roomPath, window.location.origin).href,
               );
-              showCopyStatus("방 링크 복사됨");
+              showCopyStatus(t("방 링크 복사됨"));
             } catch {
-              showCopyStatus("복사 실패");
+              showCopyStatus(t("복사 실패"));
             }
           }}
         />

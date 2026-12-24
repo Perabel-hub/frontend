@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useId, useState } from "react";
 import "@/features/perabel/room/turn-time-slider.css";
 
@@ -19,6 +20,7 @@ export function TurnTimeSlider({
   disabled?: boolean;
   name?: string;
 }) {
+  const t = useTranslation();
   const id = useId();
   const [index, setIndex] = useState(() => {
     if (defaultValue === 0) return steps.length - 1;
@@ -36,7 +38,7 @@ export function TurnTimeSlider({
   return (
     <div className="turn-time-slider">
       <div className="turn-time-heading">
-        <label htmlFor={id}>제한시간</label>
+        <label htmlFor={id}>{t("제한시간")}</label>
         <output htmlFor={id}>{label(seconds)}</output>
       </div>
       <input type="hidden" name={name} value={seconds} />

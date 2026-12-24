@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
@@ -18,6 +19,7 @@ export function GameDialog({
   dismissible?: boolean;
   showCloseButton?: boolean;
 }) {
+  const t = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
   function isBackdrop(e: React.MouseEvent<HTMLDialogElement>) {
@@ -58,7 +60,7 @@ export function GameDialog({
       >
         <div className="game-dialog-heading" data-dismissible={dismissible && showCloseButton}>
           <h2>{title}</h2>
-          {dismissible && showCloseButton && <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}>
+          {dismissible && showCloseButton && <button type="button" className="icon-button" aria-label={t("닫기")} onClick={onClose}>
             <X size={18} />
           </button>}
         </div>
@@ -69,6 +71,7 @@ export function GameDialog({
 }
 
 export function WarningDialog({ message, onClose }: { message: string; onClose?: () => void }) {
+  const t = useTranslation();
   const [dismissed, setDismissed] = useState(false);
   if (!message || dismissed) return null;
   function close() {
@@ -76,10 +79,10 @@ export function WarningDialog({ message, onClose }: { message: string; onClose?:
     onClose?.();
   }
   return (
-    <GameDialog title="알림" onClose={close} showCloseButton={false} className="warning-dialog">
+    <GameDialog title={t("알림")} onClose={close} showCloseButton={false} className="warning-dialog">
       <p role="alert">{message}</p>
       <div className="dialog-actions">
-        <button type="button" className="warning-confirm" onClick={close}>확인</button>
+        <button type="button" className="warning-confirm" onClick={close}>{t("확인")}</button>
       </div>
     </GameDialog>
   );

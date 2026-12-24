@@ -7,7 +7,7 @@ function compile(file, dependencies) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => dependencies[name] });
+  }).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name] });
   return exports;
 }
 const destinations = compile("../features/perabel/shared/room-destination.ts", {});

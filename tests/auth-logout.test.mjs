@@ -16,7 +16,7 @@ function harness(request) {
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/logout-button.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, AbortSignal, fetch: request, require: name => dependencies[name] });
+  }).outputText, { exports, AbortSignal, fetch: request, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name] });
   const button = exports.LogoutButton().props.children[0];
   return { click: button.props.onClick, states, updates, destinations };
 }

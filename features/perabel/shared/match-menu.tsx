@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
@@ -13,20 +14,21 @@ type Props = {
 };
 
 export function MatchMenu({ room, children, options, showReturn, canReturn, onReturn }: Props) {
+  const t = useTranslation();
   return (
-    <section className="gm-menu-controls" aria-label="대국 메뉴">
+    <section className="gm-menu-controls" aria-label={t("대국 메뉴")}>
       <div className="gm-menu-heading">
-        <span>대국 메뉴</span>
+        <span>{t("대국 메뉴")}</span>
         <GameSpectators room={room} />
       </div>
       {options}
-      <nav className="gm-actions" aria-label="대국 조작">{children}</nav>
+      <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>
       {showReturn && (
         <div className="gm-return-area">
           <button type="button" className="gm-return-button" disabled={!canReturn}
             onClick={() => { if (canReturn) onReturn(); }}>
             <ArrowLeft size={17} aria-hidden="true" />
-            <span>대기실로 돌아가기</span>
+            <span>{t("대기실로 돌아가기")}</span>
           </button>
         </div>
       )}

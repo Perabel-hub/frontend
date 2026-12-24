@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { useState } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -24,6 +25,7 @@ export function RoomOptions({
   hideTrigger?: boolean;
   inline?: boolean;
 }) {
+  const t = useTranslation();
   const { client, viewerId, pending, status } = useGameClient();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen,
@@ -33,7 +35,7 @@ export function RoomOptions({
   const fields = <>
           {room.status !== "watting" && <p role="status">게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.</p>}
           <form
-            aria-label={mode === "room" ? "방 설정" : "게임 설정"}
+            aria-label={mode === "room" ? t("방 설정") : t("게임 설정")}
             onSubmit={async (e) => {
               e.preventDefault();
               const form = e.currentTarget;
@@ -82,8 +84,7 @@ export function RoomOptions({
             >
               {mode === "room" ? (
                 <>
-                  <label>
-                    방 이름
+                  <label>{t("방 이름")}
                     <input
                       name="name"
                       defaultValue={room.name}
@@ -91,8 +92,7 @@ export function RoomOptions({
                       required
                     />
                   </label>
-                  <label>
-                    방 정원
+                  <label>{t("방 정원")}
                     <input
                       name="maxPlayers"
                       type="number"
@@ -102,19 +102,18 @@ export function RoomOptions({
                       required
                     />
                   </label>
-                  <label>
-                    비밀번호{" "}
+                  <label>{t("비밀번호")}{" "}
                     <small>
                       {room.hasPassword
-                        ? "비밀번호가 있는 방"
-                        : "잠금이 없는 방"}
+                        ? t("비밀번호가 있는 방")
+                        : t("잠금이 없는 방")}
                     </small>
                     <input
                       name="password"
                       type="password"
                       autoComplete="new-password"
                       maxLength={32}
-                      placeholder="비워 두면 잠금이 없는 방"
+                      placeholder={t("비워 두면 잠금이 없는 방")}
                     />
                   </label>
                   <p>
@@ -127,36 +126,34 @@ export function RoomOptions({
                   <div className="gomoku-time-card">
                     <TurnTimeSlider defaultValue={room.gomokuTurnSeconds ?? 60} />
                   </div>
-                  <label className="gomoku-setting-size">
-                    오목판 크기
+                  <label className="gomoku-setting-size">{t("오목판 크기")}
                     <select name="boardSize" defaultValue={room.boardSize ?? 15}>
                       {[9, 13, 15, 19].map((size) => <option key={size} value={size}>{size} × {size}</option>)}
                     </select>
                   </label>
                   <div className="gomoku-switch-group">
                     <label className="gomoku-setting-switch">
-                      <span>3·3 금수</span>
+                      <span>{t("3·3 금수")}</span>
                       <input type="checkbox" role="switch" name="gomokuForbidDoubleThree" defaultChecked={room.gomokuForbidDoubleThree ?? true} />
                     </label>
                     <label className="gomoku-setting-switch">
-                      <span>무르기 허용</span>
+                      <span>{t("무르기 허용")}</span>
                       <input type="checkbox" role="switch" name="gomokuAllowUndo" defaultChecked={room.gomokuAllowUndo ?? false} />
                     </label>
                   </div>
                 </div>
               ) : room.gameType === 'go' ? (
-                <><div className="gomoku-time-card"><TurnTimeSlider name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0} /></div><label>바둑판 크기<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
+                <><div className="gomoku-time-card"><TurnTimeSlider name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0} /></div><label>{t("바둑판 크기")}<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
                 </select></label>
-                <label>접바둑<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n ? `${n}점` : '없음'}</option>)}</select></label>
-                <label>덤 (집)<input name="goKomi" type="number" min={0} max={15} step={0.5} defaultValue={room.goKomi ?? 6.5} required /></label>
+                <label>{t("접바둑")}<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n ? `${n}점` : t("없음")}</option>)}</select></label>
+                <label>{t("덤 (집)")}<input name="goKomi" type="number" min={0} max={15} step={0.5} defaultValue={room.goKomi ?? 6.5} required /></label>
 </>
               ) : (
                 <div className="gomoku-time-card"><TurnTimeSlider name="boardTurnSeconds" defaultValue={room.boardTurnSeconds ?? 60} /></div>
               )}
               {host && (
-                <button type="submit" className="primary-button">
-                  저장
+                <button type="submit" className="primary-button">{t("저장")}
                 </button>
               )}
             </fieldset>
@@ -165,8 +162,8 @@ export function RoomOptions({
   return (
     <div className={`room-options${inline ? " lounge-inline-options" : ""}`}>
       {inline ? fields : <>
-        {!hideTrigger && <button type="button" className="secondary-button" onClick={() => setOpen(!open)}><Settings2 size={20} />{label}</button>}
-        {open && <GameDialog title={mode === "room" ? "방 설정" : `${gameDetails(room.gameType).label} 설정`} onClose={() => setOpen(false)} className="lounge-dialog">{fields}</GameDialog>}
+        {!hideTrigger && <button type="button" className="secondary-button" onClick={() => setOpen(!open)}><Settings2 size={20} />{t(label)}</button>}
+        {open && <GameDialog title={mode === "room" ? t("방 설정") : `${t(gameDetails(room.gameType).label)} ${t("설정")}`} onClose={() => setOpen(false)} className="lounge-dialog">{fields}</GameDialog>}
       </>}
     </div>
   );

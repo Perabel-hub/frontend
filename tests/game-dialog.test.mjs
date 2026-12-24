@@ -15,7 +15,7 @@ const dependencies = {
 };
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/game-dialog.tsx", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports, require: name => dependencies[name] });
+}).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name] });
 
 test("blocking reconnect dialogs prevent Escape and backdrop dismissal and omit the close button", () => {
   let closed = 0, prevented = false;

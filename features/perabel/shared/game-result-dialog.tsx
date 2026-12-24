@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type ReactNode } from "react";
 import { Check, Eye, Flag, Trophy } from "lucide-react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -21,11 +22,12 @@ export function GameResultDialog({
   onReturn: () => Promise<unknown>;
   children?: ReactNode;
 }) {
+  const t = useTranslation();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   if (!finished) return null;
   if (dismissedId === gameId) return (
     <button type="button" className="secondary-button game-result-reopen" onClick={() => setDismissedId(null)}>
-      <Trophy size={16} aria-hidden="true" /> 결과 다시 보기
+      <Trophy size={16} aria-hidden="true" /> {t("결과 다시 보기")}
     </button>
   );
 
@@ -39,16 +41,16 @@ export function GameResultDialog({
   const Icon = draw ? Check : spectator ? Eye : won ? Trophy : Flag;
 
   return (
-    <GameDialog title="게임 결과" className={`game-result is-${outcome}`} onClose={() => setDismissedId(gameId)}>
+    <GameDialog title={t("게임 결과")} className={`game-result is-${outcome}`} onClose={() => setDismissedId(gameId)}>
       <div className="game-result-content">
-        <span className="game-result-eyebrow">MATCH COMPLETE</span>
+
         <div className="game-result-medal" aria-hidden="true"><Icon size={36} strokeWidth={1.5} /></div>
-        <h3>{title}</h3>
-        <p>{result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요.")}</p>
+        <h3>{t(title)}</h3>
+        <p>{t(result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요."))}</p>
         {children}
         <div className="dialog-actions">
-          <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>판 살펴보기</button>
-          <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>대기실로</button>
+          <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 살펴보기")}</button>
+          <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로")}</button>
         </div>
       </div>
     </GameDialog>

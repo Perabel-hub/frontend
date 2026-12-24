@@ -7,7 +7,7 @@ function load(file, dependencies = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, Error, setTimeout, clearTimeout, ...globals, require: name => dependencies[name] });
+  }).outputText, { exports, Error, setTimeout, clearTimeout, ...globals, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name] });
   return exports;
 }
 const types = load("../features/perabel/shared/types.ts");

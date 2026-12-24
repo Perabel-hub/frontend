@@ -8,7 +8,7 @@ function load(path, dependencies = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require: name => dependencies[name], ...globals });
+  }).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name], ...globals });
   return exports;
 }
 const trackerModule = load("../features/perabel/room/room-chat-unread.ts");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
@@ -53,6 +54,7 @@ function RoomProfileSync() {
 }
 
 export function GameConnection({ children }: { children: ReactNode }) {
+  const t = useTranslation();
   const { replaced, client, room, viewerId, status, guest } = useGameClient();
   const pathname = usePathname();
   const router = useRouter();
@@ -84,10 +86,9 @@ export function GameConnection({ children }: { children: ReactNode }) {
     return (
       <main className="pb-page">
         <div className="pb-panel pb-empty" role="status">
-          <p>{status === "closed" ? "서버 연결이 끊어졌어요." : "참여 중인 방을 확인하고 있어요."}</p>
+          <p>{status === "closed" ? t("서버 연결이 끊어졌어요.") : t("참여 중인 방을 확인하고 있어요.")}</p>
           {status === "closed" && (
-            <button className="primary-button" onClick={client.reconnect}>
-              다시 연결
+            <button className="primary-button" onClick={client.reconnect}>{t("다시 연결")}
             </button>
           )}
         </div>

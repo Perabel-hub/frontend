@@ -11,6 +11,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
   const room = { name: 'Room', gameType: 'chess', hostId: host ? 'a' : 'b', memberProfiles: {}, players: ['a', 'b'] };
   const props = { room, game: { players: room.players, phase: finished ? 'finished' : 'playing' }, playerLabels: ['백', '흑'], children: 'board' };
   const dependencies = {
+    '@/features/i18n/language-provider': {useTranslation:()=>key=>key},
     react: { useCallback: callback => callback, useState(initial) { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; } },
     'react/jsx-runtime': jsx,
     'lucide-react': new Proxy({}, { get: () => 'icon' }),
@@ -32,7 +33,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
   const menu = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/match-menu.tsx', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports: menu, require: name => dependencies[name] });
+  }).outputText, { exports: menu, require: name => name==="@/features/i18n/language-provider"?{useTranslation:()=>key=>key}:dependencies[name] });
   dependencies['@/features/perabel/shared/match-menu'] = menu;
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/match-room-shell.tsx', import.meta.url), 'utf8'), {

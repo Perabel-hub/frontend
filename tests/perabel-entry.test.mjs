@@ -39,7 +39,7 @@ function entryHarness(initial) {
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-provider.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => {
+  }).outputText, { exports, require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key};
     if (name in dependencies) return dependencies[name];
     throw new Error(`Unexpected dependency: ${name}`);
   } });

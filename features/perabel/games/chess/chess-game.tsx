@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { BoardMatch } from "@/features/perabel/games/board/board-match";
 import { useBoardMatch, type BoardGameProps } from "@/features/perabel/games/board/use-board-match";
 import { usePieceMoves } from "@/features/perabel/games/board/use-piece-moves";
@@ -16,6 +17,7 @@ const chessNames: Record<string, string> = {
   p: "폰",
 };
 export function ChessGame(props: BoardGameProps) {
+  const t = useTranslation();
   const match = useBoardMatch(props);
   const { game: g } = match;
 
@@ -56,7 +58,7 @@ export function ChessGame(props: BoardGameProps) {
         promotion.move === g.moves.length &&
         canMove && (
           <GameDialog
-            title="승격할 기물 선택"
+            title={t("승격할 기물 선택")}
             onClose={() => setPromotion(null)}
           >
             <div className="board-promotion">
@@ -64,13 +66,13 @@ export function ChessGame(props: BoardGameProps) {
                 <button
                   className="secondary-button"
                   key={p}
-                  aria-label={chessNames[p] + "으로 승격"}
-                  title={chessNames[p]}
+                  aria-label={t(chessNames[p]) + t("으로 승격")}
+                  title={t(chessNames[p])}
                   disabled={pending}
                   onClick={() => void promote(p)}
                 >
                   <ChessPiece kind={p} dark={ownSide === 1} />
-                  <span>{chessNames[p]}</span>
+                  <span>{t(chessNames[p])}</span>
                 </button>
               ))}
             </div>

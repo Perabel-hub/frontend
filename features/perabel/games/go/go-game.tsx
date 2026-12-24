@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { BoardMatch, BoardLines } from "@/features/perabel/games/board/board-match";
 import {
   useBoardMatch,
@@ -12,6 +13,7 @@ import { Check } from "lucide-react";
 import "@/features/perabel/games/go/go.css";
 
 export function GoGame(props: BoardGameProps) {
+  const t = useTranslation();
   const match = useBoardMatch(props);
   const { game: g, scoring, viewerId, move } = match;
   const moves = stoneMoves(match);
@@ -54,7 +56,7 @@ export function GoGame(props: BoardGameProps) {
       selected={selected}
       placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
       overhead
-      passLabel="패스"
+      passLabel={t("패스")}
       scoreSuffix=" (덤 포함)"
       actions={
         confirm ? (
@@ -63,7 +65,7 @@ export function GoGame(props: BoardGameProps) {
               if (selected !== null && await move({ to: selected })) setCandidate(null);
             }}>
             <Check size={18} />
-            {selected === null ? "착수" : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} 착수`}
+            {selected === null ? t("착수") : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} 착수`}
           </button>
         ) : g.phase === "scoring" && match.player && (
           <>
@@ -75,14 +77,13 @@ export function GoGame(props: BoardGameProps) {
               <Check size={16} />
               {g.scoringApproved?.includes(viewerId)
                 ? "상대 동의 대기"
-                : "계가 동의"}
+                : t("계가 동의")}
             </button>
             <button
               className="secondary-button"
               disabled={!scoring}
               onClick={() => void move({ action: "resume" })}
-            >
-              대국 계속
+            >{t("대국 계속")}
             </button>
           </>
         )
@@ -96,8 +97,7 @@ export function GoGame(props: BoardGameProps) {
             </p>
           )}
           {g.phase === "scoring" && (
-            <p className="board-rule-note">
-              사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.
+            <p className="board-rule-note">{t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
             </p>
           )}
         </>

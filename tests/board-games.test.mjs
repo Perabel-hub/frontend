@@ -7,7 +7,7 @@ import * as jsx from 'react/jsx-runtime';
 import {catalog} from './helpers/game-catalog.mjs';
 
 function load(file,deps={}) {
-  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>{if(name in deps)return deps[name];throw new Error(name);}});return exports;
+  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>{if(name==="@/features/i18n/language-provider")return {useTranslation:()=>key=>key};if(name in deps)return deps[name];throw new Error(name);}});return exports;
 }
 const types=load('../features/perabel/shared/types.ts');
 function state(type='othello') {

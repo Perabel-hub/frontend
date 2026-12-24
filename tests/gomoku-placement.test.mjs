@@ -90,6 +90,7 @@ function harness(touch = true) {
       {
         exports,
         require: (name) => {
+          if(name==="@/features/i18n/language-provider")return {useTranslation:()=>key=>key};
           if (name in dependencies) return dependencies[name];
           if (name.startsWith("@/features/perabel/games/gomoku/")) {
             const basename = name.split("/").at(-1);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { memo, useState } from "react";
 import { useGameActions } from "@/features/perabel/shared/room-provider";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
@@ -11,6 +12,7 @@ import type { GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/room/mobile-room-chat.css";
 
 export const MobileRoomChat = memo(function MobileRoomChat({ room, onOpen }: { room: GameRoom; onOpen?: () => void }) {
+  const t = useTranslation();
   const client = useGameActions();
   const [open, setOpen] = useState(false);
   const [atBottom, setAtBottom] = useState(false);
@@ -19,7 +21,7 @@ export const MobileRoomChat = memo(function MobileRoomChat({ room, onOpen }: { r
 
   return <>
     <MobileChatButton unread={unread} open={open} onOpen={() => { setAtBottom(false); setOpen(true); onOpen?.(); }} />
-    {open && <RoomDrawer id="mobile-room-chat" title={room.status === "playing" ? "대국 채팅" : "대기방 채팅"} bodyClassName="mobile-room-chat-body" onClose={() => { setOpen(false); setAtBottom(false); }}>
+    {open && <RoomDrawer id="mobile-room-chat" title={room.status === "playing" ? t("대국 채팅") : t("대기방 채팅")} bodyClassName="mobile-room-chat-body" onClose={() => { setOpen(false); setAtBottom(false); }}>
       <RoomChat room={room} scrollPosition={position} unreadCount={unread} onAtBottomChange={setAtBottom} />
     </RoomDrawer>}
   </>;

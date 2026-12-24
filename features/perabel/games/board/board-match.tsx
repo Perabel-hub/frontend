@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import type { PointerEvent, ReactNode } from "react";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { SkipForward, Undo2, Handshake } from "lucide-react";
@@ -85,6 +86,7 @@ export function BoardMatch({
   scoreSuffix,
   passLabel = "한 수 쉼",
 }: Props) {
+  const t = useTranslation();
   const {
     room,
     game: g,
@@ -135,9 +137,9 @@ export function BoardMatch({
       }
       onResign={() => client.boardResign(g.id)}
       menuActions={<>
-        {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{passLabel}</span></button>}
-        <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기 요청"}</span></button>
-        {!go && <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? "응답 대기" : "무승부 요청"}</span></button>}
+        {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{t(passLabel)}</span></button>}
+        <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? t("응답 대기") : t("무르기 요청")}</span></button>
+        {!go && <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? t("응답 대기") : t("무승부 요청")}</span></button>}
       </>}
     >
       <section
@@ -147,7 +149,7 @@ export function BoardMatch({
         data-overhead={overhead}
         data-turn={turnState}
       >
-        {agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? "무르기 요청" : "무승부 요청"} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? "상대방이 마지막 착수의 무르기를 요청했어요." : "상대방이 무승부를 요청했어요."}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>거절</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>수락</button></div></GameDialog>}
+        {agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
           <div className="board-table">
@@ -182,7 +184,7 @@ export function BoardMatch({
                 aspectRatio: `${g.width}/${g.height}`,
               }}
               role="group"
-              aria-label={`${detail.label} 게임판`}
+              aria-label={`${t(detail.label)} ${t("게임판")}`}
             >
               {children}
               {cells.map((i) => {
@@ -193,15 +195,15 @@ export function BoardMatch({
                   dead = g.deadStones?.includes(i);
                 const label = p && pieces?.symbol(p);
                 const checked = g.type === "janggi" && g.phase === "playing" && g.check && p === (g.turnId === g.players[0] ? "K" : "k");
-                const hint = checked ? "장군"
-                  : canMove && !go && destinations.has(i) ? (p ? "잡을 수 있는 기물" : "이동 가능")
-                  : last ? "마지막 착수" : "";
+                const hint = checked ? t("장군")
+                  : canMove && !go && destinations.has(i) ? (p ? t("잡을 수 있는 기물") : t("이동 가능"))
+                  : last ? t("마지막 착수") : "";
                 const pieceName = pieces
-                  ? pieces.names[p.toLowerCase()]
+                  ? t(pieces.names[p.toLowerCase()] ?? "")
                   : p === "b"
-                    ? "흑돌"
-                    : "백돌";
-                const sideName = labels[p === p.toUpperCase() ? 0 : 1];
+                    ? t("흑돌")
+                    : t("백돌");
+                const sideName = t(labels[p === p.toUpperCase() ? 0 : 1]);
                 return (
                   <button
                     key={i}
@@ -219,7 +221,7 @@ export function BoardMatch({
                       if (placement && event?.detail && (event.nativeEvent as globalThis.PointerEvent).pointerType !== "mouse") return;
                       click(i);
                     }}
-                    aria-label={`${coordinate(i)} ${p ? (pieces ? `${sideName} ${pieceName}` : pieceName) : "빈 칸"}${hint ? `, ${hint}` : ""}`}
+                    aria-label={`${coordinate(i)} ${p ? (pieces ? `${sideName} ${pieceName}` : pieceName) : t("빈 칸")}${hint ? `, ${hint}` : ""}`}
                     aria-pressed={selected === i}
                   >
                     {go && selected === i && <span className={`board-piece board-preview ${match.ownSide === 1 ? "white" : "black"}`} aria-hidden="true" />}
@@ -257,9 +259,9 @@ export function BoardMatch({
         >
           {g.score && (
             <div className="game-result-summary">
-              흑 {g.score[0]} · 백 {g.score[1]}
+              {t("흑")} {g.score[0]} · {t("백")} {g.score[1]}
               {scoreSuffix}
-              <br />총 {g.moves.length}수
+              <br />{t("총")} {g.moves.length}{t("수")}
             </div>
           )}
         </GameResultDialog>

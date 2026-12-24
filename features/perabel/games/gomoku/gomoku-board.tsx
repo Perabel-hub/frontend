@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
@@ -29,6 +30,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   showPlacement,
   onMove,
 }: GomokuBoardProps) {
+  const t = useTranslation();
   const size = game.size ?? 15;
   const reduced = useReducedMotion();
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
@@ -203,8 +205,8 @@ export const GomokuBoard = memo(function GomokuBoard({
                       aria-pressed={selected === index}
                       aria-disabled={!canPlay || !!stone || forbidden.has(index)}
                       data-forbidden={forbidden.has(index)}
-                      title={forbidden.has(index) ? "3·3 금수 · 착수 불가" : undefined}
-                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? "흑" : "백"}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`}
+                      title={forbidden.has(index) ? t("3·3 금수 · 착수 불가") : undefined}
+                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`}
                       onClick={(event) => {
                         if (event?.detail === 0) return;
                         if (
@@ -277,7 +279,7 @@ export const GomokuBoard = memo(function GomokuBoard({
         </div>
       </div>
       {confirmPlacement && showPlacement && (
-        <div className="gm-placement" aria-label="착수 확인">
+        <div className="gm-placement" aria-label={t("착수 확인")}>
           <button
             type="button"
             className="gm-place-button"
@@ -292,7 +294,7 @@ export const GomokuBoard = memo(function GomokuBoard({
           >
             <Check size={18} />
             {selected === null
-              ? "착수"
+              ? t("착수")
               : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import type { CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, Trophy, X } from "lucide-react";
@@ -38,6 +39,7 @@ export function GomokuDialogs({
   returnToRoom,
   undo, draw
 }: Props) {
+  const t = useTranslation();
   const reduced = useReducedMotion();
   const { finished, paused, spectator, canReturn: canReturnToRoom } = permissions;
   const won = game.winnerId === viewerId;
@@ -45,11 +47,10 @@ export function GomokuDialogs({
   return (
     <>
       {panel === "resign" && !finished && !game.drawRequest && (
-        <GameDialog title="대국을 포기할까요?" onClose={() => setPanel(null)}>
+        <GameDialog title={t("대국을 포기할까요?")} onClose={() => setPanel(null)}>
           <p>상대의 승리로 대국이 끝납니다. 방에는 그대로 남아 결과를 확인할 수 있어요.</p>
           <div className="dialog-actions">
-            <button className="secondary-button" onClick={() => setPanel(null)}>
-              계속 두기
+            <button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}
             </button>
             <button
               className="primary-button"
@@ -60,58 +61,53 @@ export function GomokuDialogs({
                   .then(() => setPanel(null))
                   .catch(() => { })
               }
-            >
-              포기하기
+            >{t("포기하기")}
             </button>
           </div>
         </GameDialog>
       )}
       {!finished && !spectator && game.undoRequest && game.undoRequest.playerId !== viewerId && (
-        <GameDialog title="상대가 무르기를 요청했어요" onClose={() => void undo("reject")}>
+        <GameDialog title={t("상대가 무르기를 요청했어요")} onClose={() => void undo("reject")}>
           <p>수락하면 상대의 마지막 수까지 되돌립니다. 요청 중에도 착수 시간은 흐릅니다.</p>
           <div className="dialog-actions">
             <button
               className="secondary-button"
               disabled={pending || paused || status !== "connected"}
               onClick={() => void undo("reject")}
-            >
-              거절
+            >{t("거절")}
             </button>
             <button
               className="primary-button"
               disabled={pending || paused || status !== "connected"}
               onClick={() => void undo("accept")}
-            >
-              수락
+            >{t("수락")}
             </button>
           </div>
         </GameDialog>
       )}
       {!finished && !spectator && game.drawRequest && game.drawRequest.playerId !== viewerId && (
-        <GameDialog title="상대가 무승부를 요청했어요" dismissible={false} onClose={() => {}}>
+        <GameDialog title={t("상대가 무승부를 요청했어요")} dismissible={false} onClose={() => {}}>
           <p>수락하면 양쪽 모두 무승부로 대국이 종료됩니다. 요청 중에도 제한 시간은 흐릅니다.</p>
           <div className="dialog-actions">
-            <button className="secondary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("reject")}>거절</button>
-            <button className="primary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("accept")}>수락</button>
+            <button className="secondary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("reject")}>{t("거절")}</button>
+            <button className="primary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("accept")}>{t("수락")}</button>
           </div>
         </GameDialog>
       )}
       {panel === "return" && !game.drawRequest && (
-        <GameDialog title="대국을 중단할까요?" onClose={() => setPanel(null)}>
-          <p>진행 중인 판을 마치고 모두 대기방으로 돌아갑니다.</p>
+        <GameDialog title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
+          <p>{t("진행 중인 판을 마치고 모두 대기방으로 돌아갑니다.")}</p>
           <div className="dialog-actions">
-            <button className="secondary-button" onClick={() => setPanel(null)}>
-              계속 두기
+            <button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}
             </button>
-            <button className="primary-button" disabled={!canReturnToRoom} onClick={() => void returnToRoom()}>
-              대기방으로
+            <button className="primary-button" disabled={!canReturnToRoom} onClick={() => void returnToRoom()}>{t("대기방으로")}
             </button>
           </div>
         </GameDialog>
       )}
       {finished && !resultDismissed && (
         <GameDialog
-          title="대국 결과"
+          title={t("대국 결과")}
           className={`gm-result ${won ? "is-win" : ""}`}
           onClose={() => setResultDismissed(true)}
         >
@@ -151,18 +147,16 @@ export function GomokuDialogs({
             >
               {!game.winnerId ? <Check size={36} /> : won || spectator ? <Trophy size={36} /> : <X size={36} />}
             </motion.div>
-            <h3>{resultTitle}</h3>
-            <p>{game.result}</p>
+            <h3>{t(resultTitle)}</h3>
+            <p>{t(game.result)}</p>
             <div className="dialog-actions">
-              <button className="secondary-button" onClick={() => setResultDismissed(true)}>
-                판 살펴보기
+              <button className="secondary-button" onClick={() => setResultDismissed(true)}>{t("판 살펴보기")}
               </button>
               <button
                 className="primary-button"
                 disabled={pending || status !== "connected"}
                 onClick={() => void returnToRoom()}
-              >
-                대기실로
+              >{t("대기실로")}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, LogOut } from "lucide-react";
@@ -7,6 +8,7 @@ import { useAuthSession } from "@/features/auth/use-auth-session";
 import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export function LogoutButton() {
+  const t = useTranslation();
   const { update } = useAuthSession();
   const router = useRouter();
   const busy = useRef(false);
@@ -41,7 +43,7 @@ export function LogoutButton() {
     <div className="pb-account-action">
       <button type="button" className="text-button pb-logout" disabled={pending} onClick={() => void logout()}>
         {pending ? <LoaderCircle size={16} className="loading-icon" aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
-        {pending ? "로그아웃 중" : "로그아웃"}
+        {pending ? t("로그아웃 중") : t("로그아웃")}
       </button>
       {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
     </div>

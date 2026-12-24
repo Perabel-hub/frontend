@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import Image from "next/image";
 import { safeDestination } from "@/features/auth/redirect";
 import styles from "@/features/auth/google-login-button.module.css";
@@ -19,6 +20,7 @@ export function GoogleLoginButton({
   pending = false,
   onStart,
 }: GoogleLoginButtonProps) {
+  const t = useTranslation();
   const unavailable = disabled || pending;
 
   return (
@@ -51,7 +53,7 @@ export function GoogleLoginButton({
           unoptimized
           aria-hidden="true"
         />
-        <span className={styles.label}>Google 계정으로 로그인</span>
+        <span className={styles.label}>{t("Google 계정으로 로그인")}</span>
       </span>
     </a>
   );

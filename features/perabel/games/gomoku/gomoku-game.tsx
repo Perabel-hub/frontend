@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Ellipsis } from "lucide-react";
@@ -29,6 +30,7 @@ const prefersReducedMotion = () => window.matchMedia(reducedMotionQuery).matches
 const serverMotionPreference = () => true;
 
 export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView }) {
+  const t = useTranslation();
   const client = useGameActions();
   const viewerId = useGameSelector((state) => state.viewerId);
   const pending = useGameSelector((state) => state.pending);
@@ -104,10 +106,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
       >
         <header className="gm-mobile-header">
           <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
-          <nav className="gm-mobile-toolbar" aria-label="오목 도구">
+          <nav className="gm-mobile-toolbar" aria-label={t("오목 도구")}>
             <button
               type="button"
-              aria-label="더보기"
+              aria-label={t("더보기")}
               aria-haspopup="dialog"
               aria-expanded={drawer === "menu"}
               aria-controls={drawer === "menu" ? "gm-menu-drawer" : undefined}
@@ -117,11 +119,11 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
             </button>
           </nav>
         </header>
-        <aside className="gm-controls" aria-label="대국 정보와 메뉴">
+        <aside className="gm-controls" aria-label={t("대국 정보와 메뉴")}>
           <header className="gm-controls-heading">
             <h2>{room.name}</h2>
           </header>
-          <div className="gm-match-overview" role="group" aria-label="대국 현황">
+          <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>
             <GomokuPlayerPanel room={room} game={game} viewerId={viewerId} ownName={profile.name} status={status} />
             <GomokuSummary game={game} />
           </div>
@@ -139,10 +141,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         <aside className="gm-sidebar">
           <RoomChat room={room} />
         </aside>
-        {drawer && (!permissions.finished || resultDismissed) && <RoomDrawer id="gm-menu-drawer" title="더보기" showHeading={false} onClose={closeMenu}>
+        {drawer && (!permissions.finished || resultDismissed) && <RoomDrawer id="gm-menu-drawer" title={t("더보기")} showHeading={false} onClose={closeMenu}>
           <div className="gm-drawer-menu">
             <div className="gm-drawer-room"><strong>{room.name}</strong></div>
-            <ul className="gm-drawer-players" aria-label="대국 플레이어">
+            <ul className="gm-drawer-players" aria-label={t("대국 플레이어")}>
               {game.players.map((id, index) => <li key={id} data-player-id={id}><RoomAvatar id={id} number={index + 1} /><strong title={name(id)}>{name(id)}</strong></li>)}
             </ul>
             {actions}

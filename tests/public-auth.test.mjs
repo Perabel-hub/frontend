@@ -11,7 +11,7 @@ function harness(pathname, authenticated) {
     '@/features/auth/use-auth-session': { useAuthSession: () => ({ ready: true, authenticated }) },
     '@/features/auth/auth-loading': {}, '@/features/auth/redirect': { safeDestination: value => value },
   };
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/auth/auth-guard.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require: name => deps[name] });
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/auth/auth-guard.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : deps[name] });
   return { routes, result: exports.AuthGuard({ children: 'content' }) };
 }
 test('anonymous visitors can browse room finders while room and admin routes require login', () => {

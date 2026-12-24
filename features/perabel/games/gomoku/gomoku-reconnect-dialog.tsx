@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import { Clock3, Unplug } from "lucide-react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameActions } from "@/features/perabel/shared/room-provider";
@@ -11,21 +12,22 @@ export function GomokuReconnectDialog({ room, game, status, name }: {
   status: ConnectionStatus;
   name: (id: string) => string
 }) {
+  const t = useTranslation();
   const client = useGameActions();
   const deadline = gomokuReconnectDeadline(room.disconnected);
   const now = useGomokuNow(deadline !== null);
-  return (<GameDialog title="재접속 대기" className="gm-reconnect-dialog" dismissible={false} onClose={() => { }}>
+  return (<GameDialog title={t("재접속 대기")} className="gm-reconnect-dialog" dismissible={false} onClose={() => { }}>
     <div className="gm-reconnect-icon"><Unplug size={28} aria-hidden="true" /></div>
     <p className="gm-reconnect-description">
       {status !== "connected"
-        ? status === "closed" ? "연결이 끊어졌어요. 다시 연결해 주세요." : "서버에 다시 연결하고 있어요."
-        : `${game.players.filter((id) => room.disconnected?.[id]).map(name).join(", ") || "참가자"}님의 재접속을 기다리고 있어요.`}
+        ? status === "closed" ? t("연결이 끊어졌어요. 다시 연결해 주세요.") : t("서버에 다시 연결하고 있어요.")
+        : `${game.players.filter((id) => room.disconnected?.[id]).map(name).join(", ") || t("참가자")}님의 재접속을 기다리고 있어요.`}
     </p>
-    <p>게임이 일시 정지되었습니다. 연결이 복구되면 자동으로 이어집니다.</p>
+    <p>{t("게임이 일시 정지되었습니다. 연결이 복구되면 자동으로 이어집니다.")}</p>
     {deadline !== null && <div className="gm-reconnect-countdown" role="timer" aria-label="재접속 남은 시간">
       <Clock3 size={18} aria-hidden="true" />
-      <strong>{Math.max(0, Math.ceil((deadline - now) / 1000))}</strong><span>초</span>
+      <strong>{Math.max(0, Math.ceil((deadline - now) / 1000))}</strong><span>{t("초 단위")}</span>
     </div>}
-    {status === "closed" && <div className="dialog-actions"><button className="primary-button" onClick={client.reconnect}>다시 연결</button></div>}
+    {status === "closed" && <div className="dialog-actions"><button className="primary-button" onClick={client.reconnect}>{t("다시 연결")}</button></div>}
   </GameDialog>);
 }

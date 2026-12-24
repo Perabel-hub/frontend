@@ -35,7 +35,7 @@ function harness(filename, component, props, extra = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${filename}`, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); },
+  }).outputText, { exports, require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key}; if (name in dependencies) return dependencies[name]; throw new Error(name); },
     FormData: class { constructor(values) { this.values = values; } get(key) { return this.values[key] ?? null; } },
     Error, setTimeout, clearTimeout, ...extra,
   });

@@ -33,7 +33,7 @@ function harness(fail = false) {
   }).outputText, { exports, URL, window: { location: { origin: "https://example.test" } },
     navigator: { clipboard: { writeText: async value => { if (fail) throw new Error(); copied.push(value); } } },
     setTimeout: (callback, delay) => { timers.set(++timerId, { callback, delay }); return timerId; }, clearTimeout: id => timers.delete(id),
-    require: name => { if (name in dependencies) return dependencies[name]; throw new Error(name); },
+    require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key}; if (name in dependencies) return dependencies[name]; throw new Error(name); },
   });
   const tree = exports.PerabelRoom({ roomCode: "ABC123", game: true });
   function find(node) {

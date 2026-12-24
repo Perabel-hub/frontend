@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, type PointerEvent } from "react";
 import { MessageCircle } from "lucide-react";
 import { clampChatButton, isChatButtonDrag, type ChatButtonPoint } from "@/features/perabel/room/chat-button-position";
@@ -7,6 +8,7 @@ import { clampChatButton, isChatButtonDrag, type ChatButtonPoint } from "@/featu
 const positionKey = "perabel:chat-button-position:v2";
 
 export function MobileChatButton({ unread, open, onOpen }: { unread: number; open: boolean; onOpen: () => void }) {
+  const t = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement | null>(null);
   const gesture = useRef<{ id: number; start: ChatButtonPoint; origin: ChatButtonPoint; moved: boolean } | null>(null);
@@ -77,7 +79,7 @@ export function MobileChatButton({ unread, open, onOpen }: { unread: number; ope
     ref={button}
     type="button"
     className="mobile-chat-button"
-    aria-label="채팅"
+    aria-label={t("채팅")}
     title="터치하여 채팅 열기, 드래그하여 위치 이동"
     aria-describedby={unread > 0 ? "mobile-chat-unread" : undefined}
     aria-haspopup="dialog"

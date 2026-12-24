@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { memberName, type BoardView, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { formatGomokuClock } from "@/features/perabel/games/gomoku/gomoku-format";
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function MatchPlayers({ game, room, viewerId, ownName, connected, labels, seconds, remaining }: Props) {
+  const t = useTranslation();
   const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
   const playing = game.phase === "playing";
   const spectator = !game.players.includes(viewerId);
@@ -36,8 +38,8 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
       const time = game.turnId === id ? remaining : seconds;
       const urgent = active && seconds > 0 && time <= 10;
       const name = memberName(room, id, viewerId, ownName);
-      const tally = "type" in game && game.type === "go" ? `잡은 돌 ${game.captures[i]}`
-        : "type" in game && game.type === "othello" ? `${game.board.filter(p => p === (i ? "w" : "b")).length}개` : "";
+      const tally = "type" in game && game.type === "go" ? `${t("잡은 돌")} ${game.captures[i]}`
+        : "type" in game && game.type === "othello" ? `${game.board.filter(p => p === (i ? "w" : "b")).length}${t("개")}` : "";
       return <div key={id} className="gm-player" data-active={active} data-urgent={urgent}>
         <span className="gm-player-piece"><RoomAvatar id={id} number={i + 1} /></span>
         <div className="gm-player-identity">
@@ -47,13 +49,13 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
           </span>
         </div>
         {playing && <div className="gm-player-time">
-          <span className="gm-clock-caption">남은 시간</span>
+          <span className="gm-clock-caption">{t("남은 시간")}</span>
           <span className="gm-player-clock" data-active={active} data-urgent={urgent} role="timer"
-            aria-label={`${name} 남은 착수 시간 ${seconds ? time + "초" : "무제한"}`}>
+            aria-label={`${name} ${t("남은 착수 시간")} ${seconds ? time + t("초 단위") : t("무제한")}`}>
             {seconds ? formatGomokuClock(time) : "∞"}
           </span>
         </div>}
-        <small className="gm-turn-status" aria-live="polite">{status(id)}</small>
+        <small className="gm-turn-status" aria-live="polite">{t(status(id))}</small>
         {playing && seconds > 0 && <span className="gm-time-track" data-active={active} data-urgent={urgent}>
           <span style={{ width: `${(time / seconds) * 100}%` }} />
         </span>}

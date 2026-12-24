@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import Image from "next/image";
 import { useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -34,6 +35,7 @@ const bannerPieces = {
 } satisfies Record<GameType, string[]>;
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
+  const t = useTranslation();
   const seconds = room.gomokuTurnSeconds ?? 60;
   const rows = gameType === "gomoku" ? [
     ["제한시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
@@ -53,11 +55,11 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
     <>
       <div className="lounge-rule-game">
         <GameChoiceIcon type={gameType} size={24} />
-        <strong>{gameDetails(gameType).label}</strong>
+        <strong>{t(gameDetails(gameType).label)}</strong>
       </div>
       <dl className="lounge-rule-list">
         {rows.map(([label, value]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          <div key={label}><dt>{t(label)}</dt><dd>{typeof value === "string" ? t(value) : value}</dd></div>
         ))}
       </dl>
     </>
@@ -75,6 +77,7 @@ export function RoomLounge({
   onCopy: () => Promise<void>;
   copyStatus: string;
 }) {
+  const t = useTranslation();
   const { viewerId, client, status, pending } = useGameClient();
   const { profile } = useRoomProfile();
   const [selecting, setSelecting] = useState(false),
@@ -120,17 +123,16 @@ export function RoomLounge({
             </span>
             <span className="lounge-heading-icon"><Image src={`/textures/game-previews/${gameType}.webp`} alt="" width={64} height={64} unoptimized /></span>
             <div>
-              <div className="lounge-kicker">{gameDetails(room.gameType).label} · 대기실</div>
+              <div className="lounge-kicker">{t(gameDetails(room.gameType).label)} · {t("대기실")}</div>
               <div className="lounge-title">
                 <h1>{room.name}</h1>
                 {room.hasPassword && (
-                  <LockKeyhole size={18} aria-label="비밀번호가 설정된 방" />
+                  <LockKeyhole size={18} aria-label={t("비밀번호가 설정된 방")} />
                 )}
               </div>
               <div className="lounge-counts">
                 <span>
-                  <Gamepad2 size={19} />
-                  참가 인원{" "}
+                  <Gamepad2 size={19} />{t("참가 인원")}{" "}
                   <strong>
                     {room.players.length}/{capacity}
                   </strong>
@@ -146,7 +148,7 @@ export function RoomLounge({
               disabled={pending || status !== "connected"}
               onClick={() => void leave()}
             >
-              <LogOut size={21} />방 나가기
+              <LogOut size={21} />{t("방 나가기")}
             </button>
           </section>
           <div className="lounge-layout">
@@ -156,10 +158,10 @@ export function RoomLounge({
                 actions={host && (
                   <div className="lounge-actions">
                     <button className="lounge-room-edit" disabled={disabled} onClick={() => setRoomSettings(true)}>
-                      <Settings2 size={17} aria-hidden="true" />방 설정
+                      <Settings2 size={17} aria-hidden="true" />{t("방 설정")}
                     </button>
                     <button className="lounge-select" disabled={disabled} onClick={() => setSelecting(true)}>
-                      <Gamepad2 size={17} aria-hidden="true" />게임 선택
+                      <Gamepad2 size={17} aria-hidden="true" />{t("게임 선택")}
                     </button>
                   </div>
                 )}
@@ -176,16 +178,16 @@ export function RoomLounge({
                     onClick={() => void client.startGame().catch(() => {})}
                   >
                     <Play size={21} fill="currentColor" aria-hidden="true" />
-                    {host ? "게임 시작" : "방장 시작 대기"}
+                    {host ? t("게임 시작") : t("방장 시작 대기")}
                   </button>
                 }
               />
             </section>
             <aside className="lounge-settings-panel">
               <header className="lounge-rule-heading">
-                <h2>게임 설정</h2>
+                <h2>{t("게임 설정")}</h2>
                 {host && (gameType === "gomoku" || gameType === "go") && (
-                  <button className="lounge-rule-edit" aria-label="게임 설정 수정" title="게임 설정 수정" disabled={disabled} onClick={() => setSettings(true)}>
+                  <button className="lounge-rule-edit" aria-label={t("게임 설정 수정")} title={t("게임 설정 수정")} disabled={disabled} onClick={() => setSettings(true)}>
                     <Settings size={20} aria-hidden="true" />
                   </button>
                 )}
@@ -198,14 +200,14 @@ export function RoomLounge({
         {host && settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
         {host && selecting && (
           <GameDialog
-            title="게임 선택"
+            title={t("게임 선택")}
             onClose={() => setSelecting(false)}
             className="lounge-dialog"
           >
             <div className="lounge-game-list">
               {GAME_CATEGORIES.map(category => (
                 <section className="lounge-game-category" key={category.id}>
-                  <h3>{category.label}</h3>
+                  <h3>{t(category.label)}</h3>
                   <div className="lounge-game-grid">
               {category.games.map((type) => (
                 <button

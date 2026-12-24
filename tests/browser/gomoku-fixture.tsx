@@ -1,3 +1,6 @@
+import { LanguageProvider } from "@/features/i18n/language-provider";
+import { SiteFooter } from "@/features/legal/site-footer";
+import { PolicyPage } from "@/features/legal/policy-page";
 import { memo, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { GameConnection, GameContext, useGameClient, useGameSelector } from "@/features/perabel/shared/room-provider";
@@ -138,6 +141,8 @@ const boardGames = { chess: ChessGame, janggi: JanggiGame, go: GoGame, othello: 
 function Fixture() {
   const { room } = useGameClient();
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
+  if (mode === 'privacy' || mode === 'terms') return <><PolicyPage kind={mode} /><SiteFooter /></>;
+  if (mode === 'locale') return <><div data-lobby><PerabelLobby /></div><SiteFooter /></>;
   if (mode === 'google') return <LoginProbe />;
   if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
@@ -162,6 +167,7 @@ const fixture = {
     mode = "game";
     update({ viewerId, status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: viewerId === "a" ? "b" : "a", moveNumber: 0 } : null } } });
   },
+  localePage(page: "locale" | "privacy" | "terms") { mode = page; update({room:null}); },
   google() { mode = "google"; update({ room: null }); },
   lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
     mode = "game";
@@ -287,4 +293,4 @@ const fixture = {
 };
 Object.assign(window, { fixture });
 document.body.classList.add("perabel-wood");
-createRoot(document.getElementById("root")!).render(<GameContext value={client}><GameConnection><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameConnection></GameContext>);
+createRoot(document.getElementById("root")!).render(<LanguageProvider initialLocale="ko"><GameContext value={client}><GameConnection><div className="main-shell"><div className="activity-shell"><Fixture /></div></div></GameConnection></GameContext></LanguageProvider>);

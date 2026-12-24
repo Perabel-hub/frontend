@@ -29,7 +29,7 @@ function harness(reduced = false) {
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-drawer.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require: name => dependencies[name] });
+  }).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : dependencies[name] });
   function render(options = {}) {
     cursor = 0;
     const dialog = exports.RoomDrawer({ title: "menu", id: "menu", onClose: () => closed++, children: "content", ...options });

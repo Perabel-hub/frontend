@@ -96,11 +96,39 @@ try {
   const screenshot = async name => {
     const { data } = await command("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(work, name + ".png"), Buffer.from(data, "base64"));
+    if (process.argv.includes("--locale-only")) {
+      const jpeg = await command("Page.captureScreenshot", { format: "jpeg", quality: 72 });
+      writeFileSync(path.join(work, name + ".jpg"), Buffer.from(jpeg.data, "base64"));
+    }
   };
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  for (const [width, height] of [[1440, 1000], [1024, 1000], [768, 1024], [412, 915], [390, 844], [360, 640], [320, 568], [844, 390], [568, 320]]) {
+  if (process.argv.includes("--locale-only")) {
+    for (const [width,height] of [[1440,900],[390,844]]) {
+      await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
+      await command("Page.navigate",{url:pathToFileURL(path.join(work,"index.html")).href});
+      await waitFor("!!window.fixture");
+      await evaluate("window.fixture.localePage('locale')");
+      await waitFor("!!document.querySelector('.site-language select')");
+      for (const locale of ["en","ja"]) {
+        await evaluate(`(() => {const select=document.querySelector('.site-language select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await waitFor(`document.documentElement.lang === '${locale}'`);
+        assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);
+        await evaluate("document.querySelector('.site-footer').scrollIntoView({block:'end'})");
+        await screenshot(`locale-${locale}-${width}`);
+      }
+      await evaluate("window.fixture.localePage('privacy')");
+      await waitFor("!!document.querySelector('.legal-page h1')");
+      assert.equal(await evaluate("document.querySelector('.legal-page h1').textContent"),"プライバシーポリシー");
+      await evaluate("window.scrollTo(0,0)");
+      await screenshot(`privacy-ja-${width}`);
+      await evaluate("window.fixture.localePage('terms')");
+      await waitFor("document.querySelector('.legal-page h1')?.textContent === '利用規約'");
+      await screenshot(`terms-ja-${width}`);
+    }
+    console.log("Language/footer and policy browser checks passed:", work);
+  } else { for (const [width, height] of [[1440, 1000], [1024, 1000], [768, 1024], [412, 915], [390, 844], [360, 640], [320, 568], [844, 390], [568, 320]]) {
     const mobile = width <= 900;
     await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
     await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
@@ -730,6 +758,7 @@ try {
   assert.deepEqual(exceptions, [], "browser runtime errors");
   console.log("PASS pause/resume and final play time; no browser runtime errors");
   console.log(`Screenshots: ${work}`);
+  }
 } finally {
   chrome.kill();
 }

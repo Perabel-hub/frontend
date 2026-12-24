@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
@@ -13,6 +14,7 @@ export function CreateRoomForm({
   onClose: () => void;
   onCreated: (room: GameRoom) => void;
 }) {
+  const t = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const { client, pending, status } = useGameClient();
   const [gameType, setGameType] = useState<GameType>("gomoku");
@@ -58,8 +60,8 @@ export function CreateRoomForm({
       }}
     >
       <form onSubmit={submit} className="pb-create-form">
-        <h2 id="pb-create-title" tabIndex={-1}>새 게임방 만들기</h2>
-        <label htmlFor="pb-room-name">제목</label>
+        <h2 id="pb-create-title" tabIndex={-1}>{t("새 게임방 만들기")}</h2>
+        <label htmlFor="pb-room-name">{t("제목")}</label>
         <input
           id="pb-room-name"
           name="name"
@@ -73,10 +75,10 @@ export function CreateRoomForm({
           onChange={(event) => { defaultName.current = false; setName(event.target.value); }}
           required
           maxLength={20}
-          placeholder="함께 즐겨요"
+          placeholder={t("함께 즐겨요")}
           disabled={pending}
         />
-        <label htmlFor="pb-room-password">비밀번호</label>
+        <label htmlFor="pb-room-password">{t("비밀번호")}</label>
         <input
           id="pb-room-password"
           name="password"
@@ -85,14 +87,14 @@ export function CreateRoomForm({
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           maxLength={32}
-          placeholder="비워 두면 공개방"
+          placeholder={t("비워 두면 공개방")}
           disabled={pending}
         />
         <fieldset className="pb-game-select" disabled={pending}>
-          <legend>게임 선택</legend>
+          <legend>{t("게임 선택")}</legend>
           {GAME_CATEGORIES.map(category => (
-            <section className="pb-game-category" key={category.id} aria-label={category.label}>
-              <h3>{category.label}</h3>
+            <section className="pb-game-category" key={category.id} aria-label={t(category.label)}>
+              <h3>{t(category.label)}</h3>
               <div className="pb-game-grid">
                 {category.games.map(type => (
                   <label key={type} data-selected={gameType === type}>
@@ -111,15 +113,14 @@ export function CreateRoomForm({
             className="secondary-button"
             disabled={pending}
             onClick={onClose}
-          >
-            취소
+          >{t("취소")}
           </button>
           <button
             type="submit"
             className="primary-button"
             disabled={pending || status !== "connected" || !name.trim()}
           >
-            {pending ? "만드는 중…" : "방 만들기"}
+            {pending ? t("만드는 중…") : t("방 만들기")}
           </button>
         </div>
       </form>

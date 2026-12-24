@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 
 import { RoomOptions } from "@/features/perabel/room/room-options";
@@ -18,6 +19,7 @@ import { getLobbyRoom, LobbyRoomList } from "@/features/perabel/lobby/lobby-room
 import "@/features/perabel/lobby/lobby.css";
 
 export function PerabelLobby() {
+  const t = useTranslation();
   const {
     rooms,
     room: currentRoom,
@@ -92,7 +94,7 @@ export function PerabelLobby() {
         {currentRoom && (
           <motion.div layout={!reduced} className="pb-lobby-current">
             <div>
-              <p>참여 중인 방</p>
+              <p>{t("참여 중인 방")}</p>
               <strong>{currentRoom.name}</strong>
             </div>
             <div className="pb-lobby-current-actions">
@@ -103,14 +105,12 @@ export function PerabelLobby() {
                 className="text-button"
                 disabled={pending || !connected}
                 onClick={() => void client.leave().catch(() => {})}
-              >
-                방 나가기
+              >{t("방 나가기")}
               </button>
               <Link
                 className="text-button"
                 href={`/rooms/${encodeURIComponent(currentRoom.roomCode)}`}
-              >
-                돌아가기 <ArrowRight size={16} aria-hidden="true" />
+              >{t("돌아가기")} <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </motion.div>
@@ -125,27 +125,27 @@ export function PerabelLobby() {
         >
           <div className="pb-lobby-list-heading">
             <div className="pb-lobby-list-title">
-              <h2 id="pb-lobby-title">방 목록</h2>
+              <h2 id="pb-lobby-title">{t("방 목록")}</h2>
               <span className="pb-lobby-count">{visibleRooms.length}</span>
             </div>
             <Button className="primary-button pb-lobby-create" disabled={!canCreate} onClick={openCreate}>
-              <Plus size={18} aria-hidden="true" /> 방 만들기
+              <Plus size={18} aria-hidden="true" /> {t("방 만들기")}
             </Button>
           </div>
           <div className="pb-lobby-toolbar">
             <div className="pb-lobby-search" role="search">
               <Search size={18} aria-hidden="true" />
-              <label className="sr-only" htmlFor="pb-room-search">방 이름 또는 코드 검색</label>
+              <label className="sr-only" htmlFor="pb-room-search">{t("방 이름 또는 코드 검색")}</label>
               <input
                 id="pb-room-search"
                 type="search"
-                placeholder="방 이름 · 코드"
+                placeholder={t("방 이름 · 코드")}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 autoComplete="off"
               />
               {search && (
-                <button type="button" aria-label="검색어 지우기" onClick={() => setSearch("")}>
+                <button type="button" aria-label={t("검색어 지우기")} onClick={() => setSearch("")}>
                   <X size={16} aria-hidden="true" />
                 </button>
               )}
@@ -159,7 +159,7 @@ export function PerabelLobby() {
               onClick={() => setChoosingGame(true)}
             >
               <SlidersHorizontal size={16} aria-hidden="true" />
-              <span>게임 선택{filter !== "all" && <small>{gameDetails(filter).label}</small>}</span>
+              <span>{t("게임 선택")}{filter !== "all" && <small>{t(gameDetails(filter).label)}</small>}</span>
               <ChevronDown size={15} aria-hidden="true" />
             </button>
             <label className="pb-lobby-filter">
@@ -167,8 +167,7 @@ export function PerabelLobby() {
                 type="checkbox"
                 checked={availableOnly}
                 onChange={(event) => setAvailableOnly(event.target.checked)}
-              />
-              입장 가능한 방만 보기
+              />{t("입장 가능한 방만 보기")}
             </label>
           </div>
           <div aria-live="polite" aria-busy={loading}>
@@ -191,19 +190,19 @@ export function PerabelLobby() {
                     <span>
                       <RefreshCw size={22} aria-hidden="true" />
                     </span>
-                    <h3>방을 불러오고 있어요</h3>
-                    <p>함께할 수 있는 방을 확인하고 있어요.</p>
+                    <h3>{t("방을 불러오고 있어요")}</h3>
+                    <p>{t("함께할 수 있는 방을 확인하고 있어요.")}</p>
                   </div>
                 ) : visibleRooms.length === 0 ? (
                   <div className="pb-lobby-message pb-lobby-empty">
                     <span>{query || filter !== "all" || availableOnly ? <Search size={28} aria-hidden="true" /> : <DoorOpen size={28} aria-hidden="true" />}</span>
-                    <h3>{query || filter !== "all" || availableOnly ? "조건에 맞는 방이 없어요" : "아직 열린 방이 없어요"}</h3>
+                    <h3>{query || filter !== "all" || availableOnly ? t("조건에 맞는 방이 없어요") : t("아직 열린 방이 없어요")}</h3>
                     {(query || filter !== "all" || availableOnly) && (
                       <button className="text-button" onClick={() => {
                         setSearch("");
                         setFilter("all");
                         setAvailableOnly(false);
-                      }}>검색 조건 초기화</button>
+                      }}>{t("검색 조건 초기화")}</button>
                     )}
                   </div>
                 ) : (

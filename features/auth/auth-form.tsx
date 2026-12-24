@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -18,6 +19,7 @@ import "@/features/auth/auth.css";
 import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export function AuthForm() {
+  const t = useTranslation();
   const reduced = useReducedMotion();
   const router = useRouter();
   const params = useSearchParams();
@@ -65,7 +67,7 @@ export function AuthForm() {
               transition={{ duration: 0.45, delay: reduced ? 0 : 0.2 }}
             >
               <div className="auth-form-wrap">
-                <h1 id="auth-title">로그인</h1>
+                <h1 id="auth-title">{t("로그인")}</h1>
                 <GoogleLoginButton
                   next={next}
                   disabled={!ready || authenticated}
@@ -95,7 +97,7 @@ export function AuthForm() {
                 size={28}
                 aria-hidden="true"
               />
-              <strong>{authenticated ? "이동 중" : "Google 연결 중"}</strong>
+              <strong>{authenticated ? t("이동 중") : t("Google 연결 중")}</strong>
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { useAuthSession } from "@/features/auth/use-auth-session";
@@ -21,6 +22,7 @@ function NicknameForm({
   userId: string;
   onSaved: (id: string, name: string) => boolean;
 }) {
+  const t = useTranslation();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -46,7 +48,7 @@ function NicknameForm({
   }
   return (
     <GameDialog
-      title="닉네임을 정해주세요"
+      title={t("닉네임을 정해주세요")}
       dismissible={false}
       onClose={() => {}}
       className="nickname-setup"
@@ -54,15 +56,15 @@ function NicknameForm({
       <div className="nickname-setup-icon">
         <UserRound size={28} />
       </div>
-      <p>함께 플레이할 사람들에게 보여줄 이름이에요.</p>
+      <p>{t("함께 플레이할 사람들에게 보여줄 이름이에요.")}</p>
       <form onSubmit={(event) => void save(event)}>
-        <label htmlFor="first-nickname">닉네임</label>
+        <label htmlFor="first-nickname">{t("닉네임")}</label>
         <input
           id="first-nickname"
           name="nickname"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="1~16자로 입력해 주세요"
+          placeholder={t("1~16자로 입력해 주세요")}
           minLength={1}
           maxLength={16}
           autoComplete="nickname"
@@ -80,7 +82,7 @@ function NicknameForm({
             className="primary-button"
             disabled={pending || !value.trim()}
           >
-            {pending ? "저장 중…" : "확인"}
+            {pending ? t("저장 중…") : t("확인")}
           </button>
         </div>
       </form>

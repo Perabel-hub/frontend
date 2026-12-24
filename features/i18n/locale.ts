@@ -1,0 +1,14 @@
+export const locales = ["ko", "en", "ja"] as const;
+export type Locale = typeof locales[number];
+export const isLocale = (value: unknown): value is Locale => typeof value === "string" && locales.some(l => l === value);
+export const localeCookie = "perabel_locale";
+
+export function resolveLocale(saved: unknown, acceptLanguage = ""): Locale {
+  if (isLocale(saved)) return saved;
+  const ranked = acceptLanguage.split(",").map(part => {
+    const [tag, quality] = part.trim().toLowerCase().split(";");
+    const q = quality?.trim().match(/^q=(\d+(?:\.\d+)?)$/);
+    return { tag: tag.split("-")[0], quality: quality === undefined ? 1 : q ? Number(q[1]) : 0 };
+  }).filter(x => x.quality > 0 && x.quality <= 1).sort((a,b) => b.quality-a.quality);
+  return (ranked.find(x => isLocale(x.tag))?.tag as Locale | undefined) ?? (ranked.some(x => x.tag && x.tag !== "*") ? "en" : "ko");
+}

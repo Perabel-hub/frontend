@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
 import { type ReactNode, type PointerEvent, useRef, useEffect, useContext, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -36,6 +37,7 @@ function MemberCard({
   blocked: boolean;
   number: number;
 }) {
+  const t = useTranslation();
   const { viewerId, client, pending, status } = useGameClient();
   const { profile } = useContext(RoomIdentity);
   const [confirmation, setConfirmation] = useState<"transfer" | "kick" | null>(null);
@@ -142,12 +144,11 @@ function MemberCard({
           <span className="lounge-return-status" role="status">복귀 대기</span>
         )}
         {room.disconnected?.[id] && (
-          <span className="lounge-reconnecting">재접속 대기</span>
+          <span className="lounge-reconnecting">{t("재접속 대기")}</span>
         )}
         {id === room.hostId && (
           <span className="arena-host">
-            <Crown size={12} />
-            방장
+            <Crown size={12} />{t("방장")}
           </span>
         )}
       </div>
@@ -178,22 +179,22 @@ function MemberCard({
                   onRoleChange(id, spectator ? "player" : "spectator");
                 }}>
                   {spectator ? <UsersRound size={16} /> : <Eye size={16} />}
-                  {spectator ? "빈자리로 이동" : "관전으로 이동"}
+                  {spectator ? t("빈자리로 이동") : t("관전으로 이동")}
                 </button>
               )}
               {manage && <>
                 <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
-                  <Crown size={16} />방장 넘기기
+                  <Crown size={16} />{t("방장 넘기기")}
                 </button>
                 <button className="member-kick" disabled={disabled} onClick={() => setConfirmation("kick")}>
-                  <UserMinus size={16} />강퇴
+                  <UserMinus size={16} />{t("강퇴")}
                 </button>
               </>}
             </>
           ) : manage && (
             <>
               <p>{name}님{confirmation === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보내고 재입장을 제한할까요?"}</p>
-              <button onClick={() => setConfirmation(null)}>취소</button>
+              <button onClick={() => setConfirmation(null)}>{t("취소")}</button>
               <button className={confirmation === "kick" ? "member-kick" : "member-confirm"}
                 disabled={disabled || (confirmation === "transfer" && !!room.disconnected?.[id])}
                 onClick={async () => {
@@ -205,7 +206,7 @@ function MemberCard({
                   } finally {
                     menu.current?.hidePopover();
                   }
-                }}>{confirmation === "transfer" ? "방장 넘기기" : "강퇴"}</button>
+                }}>{confirmation === "transfer" ? t("방장 넘기기") : t("강퇴")}</button>
             </>
           )}
         </div>
@@ -219,6 +220,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
   playerFooter?: ReactNode;
   playerChat?: ReactNode;
 }) {
+  const t = useTranslation();
   const { viewerId, client, pending, status } = useGameClient();
   const guard = useClickGuard();
   const [moves] = useState(() => createRoleMoveController());
@@ -273,15 +275,14 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
         <section className="arena-role-section lounge-players">
           <header className="lounge-player-toolbar">
             <h3 className="arena-zone-heading">
-              <UsersRound size={22} aria-hidden="true" />
-              플레이어
+              <UsersRound size={22} aria-hidden="true" />{t("플레이어")}
               <span>{displayedRoom.players.length} / {capacity}</span>
             </h3>
             {actions}
           </header>
           <div
             className="role-zone role-zone-players"
-            aria-label="참가자 영역"
+            aria-label={t("참가자 영역")}
           >
             <ul className="arena-members">
               {(
@@ -312,8 +313,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
                 disabled={blocked || status !== "connected"}
                 onClick={() => changeRole(viewerId, "spectator")}
               >
-                <Eye size={17} aria-hidden="true" />
-                관전으로 이동
+                <Eye size={17} aria-hidden="true" />{t("관전으로 이동")}
               </button>
             )}
             {playerFooter}
@@ -321,12 +321,11 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
         </section>
         <section className="arena-role-section lounge-viewers">
           <h3 className="arena-zone-heading">
-            <Eye size={16} aria-hidden="true" />
-            관전<span>{displayedRoom.spectatorIds?.length ?? 0}</span>
+            <Eye size={16} aria-hidden="true" />{t("관전")}<span>{displayedRoom.spectatorIds?.length ?? 0}</span>
           </h3>
           <div
             className="role-zone role-zone-spectators"
-            aria-label="관전자 영역"
+            aria-label={t("관전자 영역")}
           >
             <ul className="arena-members arena-spectators">
               {displayedRoom.spectatorIds?.map(member)}
@@ -334,7 +333,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
             {!displayedRoom.spectatorIds?.length && (
               <div className="arena-spectators-empty">
                 <Eye size={24} aria-hidden="true" />
-                <span>관전자 없음</span>
+                <span>{t("관전자 없음")}</span>
               </div>
             )}
           </div>

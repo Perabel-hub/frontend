@@ -25,7 +25,7 @@ function harness(overrides = {}) {
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/game-result-dialog.tsx', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => deps[name] });
+  }).outputText, { exports, require: name => name==='@/features/i18n/language-provider' ? {useTranslation:()=>key=>key} : deps[name] });
   const all = (node, predicate) => !node || typeof node !== 'object' ? [] : [
     ...(predicate(node) ? [node] : []),
     ...[node.props?.children].flat(Infinity).flatMap(child => all(child, predicate)),

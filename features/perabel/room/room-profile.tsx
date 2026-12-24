@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useContext, useState, useRef } from "react";
 import { Camera, ChevronDown, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -136,6 +137,7 @@ export function RoomProfileMenu({
   save: (value: RoomProfile) => Promise<void>;
   viewerId: string;
 }) {
+  const t = useTranslation();
   const { isAdmin, userId } = useAuthSession();
   const [draft, setDraft] = useState<RoomProfile | null>(null);
   const [error, setError] = useState("");
@@ -193,23 +195,21 @@ export function RoomProfileMenu({
               reset(profile);
             }}
           >
-            <UserRound size={19} />
-            내정보
+            <UserRound size={19} />{t("내정보")}
           </button>
           <LogoutButton />
           {isAdmin && (
-            <Link href="/admin" className="lounge-admin-link">
-              관리자 페이지
+            <Link href="/admin" className="lounge-admin-link">{t("관리자 페이지")}
             </Link>
           )}
           {userId && (
-            <small className="lounge-account-id">회원 ID · {userId}</small>
+            <small className="lounge-account-id">{t("회원 ID ·")} {userId}</small>
           )}
         </div>
       </details>
       {draft && (
         <GameDialog
-          title="내정보"
+          title={t("내정보")}
           onClose={() => {
             if (!saving && !reading) reset(null);
           }}
@@ -252,7 +252,7 @@ export function RoomProfileMenu({
               <button
                 type="button"
                 className="profile-editor-avatar"
-                aria-label="프로필 사진 변경"
+                aria-label={t("프로필 사진 변경")}
                 aria-busy={reading}
                 disabled={reading || saving}
                 onClick={() => fileInput.current?.click()}
@@ -279,14 +279,12 @@ export function RoomProfileMenu({
                   className="profile-editor-remove"
                   disabled={reading || saving}
                   onClick={() => reset({ ...draft, photo: "" })}
-                >
-                  기본 사진
+                >{t("기본 사진")}
                 </button>
               )}
             </div>
             <div className="profile-editor-fields">
-              <label>
-                닉네임
+              <label>{t("닉네임")}
                 <input
                   name="name"
                   value={draft.name}
@@ -296,12 +294,11 @@ export function RoomProfileMenu({
                   onChange={(e) => reset({ ...draft, name: e.target.value })}
                 />
               </label>
-              <label>
-                한 줄 소개
+              <label>{t("한 줄 소개")}
                 <input
                   name="bio"
                   value={draft.bio ?? ""}
-                  placeholder="한 줄 소개를 입력하세요"
+                  placeholder={t("한 줄 소개를 입력하세요")}
                   maxLength={60}
                   disabled={reading || saving}
                   onChange={(e) => reset({ ...draft, bio: e.target.value })}
@@ -314,14 +311,13 @@ export function RoomProfileMenu({
                   type="button"
                   disabled={!dirty || reading || saving}
                   onClick={() => reset(profile)}
-                >
-                  취소
+                >{t("취소")}
                 </button>
                 <button
                   type="submit"
                   disabled={!dirty || reading || saving || !draft.name.trim()}
                 >
-                  {saving ? "저장 중…" : "저장"}
+                  {saving ? t("저장 중…") : t("저장")}
                 </button>
               </div>
           </form>
