@@ -87,7 +87,7 @@ export function PerabelHeader({
         {!compact && (
           <Brand
             className="lounge-brand"
-            aria-label={t("PERABEL 방 선택")}
+            aria-label={t("PERABEL 방목록")}
             onClick={(event) => void openLobby(event)}
             aria-disabled={
               room ? goingToLobby || status !== "connected" : undefined

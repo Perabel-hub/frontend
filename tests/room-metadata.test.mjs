@@ -10,5 +10,5 @@ test("room tab titles use the normalized room code for both waiting and game rou
   vm.runInNewContext(code, { exports, require: () => ({}) });
   assert.equal((await exports.generateMetadata({ params: Promise.resolve({ roomCode: "abc123" }) })).title, "Perabel | ABC123");
   assert.equal((await exports.generateMetadata({ params: Promise.resolve({ roomCode: "253000000000000001" }) })).title, "Perabel | 253000000000000001");
-  assert.equal((await exports.generateMetadata({ params: Promise.resolve({ roomCode: "invalid" }) })).title, "Perabel | 방선택");
+  assert.equal((await exports.generateMetadata({ params: Promise.resolve({ roomCode: "invalid" }) })).title, "Perabel | 방목록");
 });

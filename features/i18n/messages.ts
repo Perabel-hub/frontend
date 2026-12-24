@@ -36,7 +36,7 @@ const messages: Record<string, readonly [string,string]> = {
 "방 코드":["Room code","ルームコード"],
 "방 링크 복사됨":["Room link copied","ルームリンクをコピーしました"],
 "복사 실패":["Copy failed","コピーに失敗しました"],
-"PERABEL 방 선택":["PERABEL rooms","PERABEL ルーム一覧"],
+"PERABEL 방목록":["PERABEL rooms","PERABEL ルーム一覧"],
 "돌아가기":["Return","戻る"],
 "관전하기":["Watch","観戦する"],
 "참가하기":["Join","参加する"],

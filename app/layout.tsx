@@ -14,7 +14,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Perabel | 방선택",
+  title: "Perabel | 방목록",
   description: "Perabel",
 };
 

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: /^(?:[1-9]\d{0,18}|[A-Z0-9]{6})$/.test(code)
       ? `Perabel | ${code}`
-      : "Perabel | 방선택",
+      : "Perabel | 방목록",
   };
 }
 
