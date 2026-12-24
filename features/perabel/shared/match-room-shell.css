@@ -19,26 +19,10 @@
 .board-match[data-game="janggi"] { --board-ratio: .9; }
 .board-match:has(.gm-place-button) { --reserved: 66px; }
 .board-match[data-phase="scoring"] { --reserved: 132px; }
-.board-match[data-phase="setup"] { --reserved: 84px; }
-.board-match[data-phase="setup"]:has(.board-formations) { --reserved: 146px; }
 .board-stage .board-table {
   width: min(100%, calc((100cqh - var(--reserved)) * var(--board-ratio)));
   margin-inline: auto;
 }
-.board-setup {
-  display: grid;
-  gap: 8px;
-  margin: 0 auto 14px;
-  padding: 11px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  text-align: center;
-  font-size: 14px;
-}
-.board-setup > span { font-size: 12px; color: var(--text-muted); }
-.board-formations { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.board-formations button { min-height: 44px; padding: 6px 2px; font-size: 13px; word-spacing: 5px; }
 .board-match-actions {
   display: flex;
   justify-content: center;
@@ -57,27 +41,22 @@
 .board-rule-note, .board-score { margin: 6px 0 0; font-size: 12px; text-align: center; color: var(--text-secondary); word-break: keep-all; }
 @media (max-width: 900px) {
   .gm-room-page .board-stage { align-items: start; padding: 8px 6px; }
-  .board-formations button { font-size: 12px; word-spacing: 1px; }
-  .board-setup { padding: 8px 4px; gap: 6px; }
   .board-match-actions button { padding-inline: 10px; font-size: 13px; }
 }
 @media (max-width: 900px) and (max-height: 520px) {
-  .board-match:is([data-phase="scoring"], [data-phase="setup"]) .board-match-main {
+  .board-match[data-phase="scoring"] .board-match-main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 125px;
     grid-template-rows: auto auto auto;
     align-items: center;
     gap: 5px 10px;
   }
-  .board-match:is([data-phase="scoring"], [data-phase="setup"]) .board-table {
+  .board-match[data-phase="scoring"] .board-table {
     grid-column: 1;
     grid-row: 1 / 4;
     width: min(100%, calc(100cqh * var(--board-ratio)));
   }
-  .board-match :is(.board-setup, .board-match-actions, .board-score, .board-rule-note) { margin: 0; }
-  .board-match .board-setup { grid-column: 2; font-size: 12px; }
-  .board-formations { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
-  .board-formations button { padding-inline: 0; font-size: 11px; }
+  .board-match :is(.board-match-actions, .board-score, .board-rule-note) { margin: 0; }
   .board-match-actions { flex-direction: column; align-items: center; }
   .board-match-actions:has(.gm-place-button) { margin-top: 14px; }
 }

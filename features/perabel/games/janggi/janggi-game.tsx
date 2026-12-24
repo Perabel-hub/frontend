@@ -2,6 +2,7 @@
 import { BoardMatch, BoardLines } from "@/features/perabel/games/board/board-match";
 import { useBoardMatch, type BoardGameProps } from "@/features/perabel/games/board/use-board-match";
 import { usePieceMoves } from "@/features/perabel/games/board/use-piece-moves";
+import { JanggiSetup } from "@/features/perabel/games/janggi/janggi-setup";
 import { PieceScene } from "@/features/perabel/games/board/piece-scene";
 
 import "@/features/perabel/games/janggi/janggi.css";
@@ -44,7 +45,7 @@ export function JanggiGame(props: BoardGameProps) {
       selected={selected}
       destinations={destinations}
       click={click}
-
+      dialog={g.phase === "setup" && <JanggiSetup key={g.id} match={match} />}
     >
       <BoardLines game={g} />
       <svg

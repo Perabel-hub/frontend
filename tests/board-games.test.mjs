@@ -26,10 +26,13 @@ function harness(g=state(),viewerId='a') {
   deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
   deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
   deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
+  deps['@/features/perabel/games/chess/chess-piece']={ChessPiece:'chess-piece'};
+  deps['@/features/perabel/games/janggi/janggi-setup.css']={};
+  const {JanggiSetup}=deps['@/features/perabel/games/janggi/janggi-setup']=load(base+'janggi/janggi-setup.tsx',deps);
   const games=load(base+g.type+'/'+g.type+'-game.tsx',deps);
   const Game=games[g.type[0].toUpperCase()+g.type.slice(1)+'Game'];
   function all(node,predicate) { if(!node||typeof node!=='object')return [];return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>all(child,predicate))]; }
-  const render=()=>{cursor=0;const match=Game({room,game:g});tree=match.type(match.props);};render();
+  const render=()=>{cursor=0;const match=Game({room,game:g});tree=match.type(match.props); if(match.props.dialog?.type===JanggiSetup) tree=match.type({...match.props,dialog:JanggiSetup(match.props.dialog.props)});};render();
   return {calls,room,g,connection,render,all:p=>all(tree,p),cell:to=>all(tree,n=>n.type==='button'&&n.props.className?.startsWith('board-cell'))[to]};
 }
 test('every new game validates at the room boundary and remains limited to two players',()=>{
@@ -59,7 +62,7 @@ test('chess asks for promotion and sends the selected underpromotion',async()=>{
   const g=state('chess');g.board[8]='P';g.legalMoves=['q','r','b','n'].map(promotion=>({from:8,to:0,promotion}));
   const h=harness(g);h.cell(8).props.onClick();h.render();h.cell(0).props.onClick();h.render();assert.equal(h.calls.length,0);
   const dialog=h.all(n=>n.type==='dialog')[0];assert.equal(dialog.props.title,'승격할 기물 선택');
-  const buttons=h.all(n=>n.type==='button'&&n.props.children==='♘');buttons[0].props.onClick();await new Promise(setImmediate);
+  const buttons=h.all(n=>n.type==='button'&&n.props.title==='나이트');buttons[0].props.onClick();await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:8,to:0,promotion:'n'}]]);
 });
 test('go scoring lets either participant mark dead stones and agree without a turn restriction',async()=>{
@@ -118,11 +121,24 @@ test('janggi setup disables moves and submits the selected formation', async () 
   const h=harness(g);
   assert.equal(types.isBoardView(g),true);
   assert.equal(h.cell(0).props.disabled,true);
-  const option=h.all(n=>n.type==='button'&&n.props.children==='마상 상마')[0];
-  option.props.onClick();await new Promise(setImmediate);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'setup',formation:3}]]);
+  const button = label => h.all(n=>n.type==='button'&&[n.props.children].flat().includes(label))[0];
+  assert.equal(h.all(n=>n.type==='dialog')[0].props.title,'마·상 포진 선택');
+  const preview = () => h.all(n=>n.props?.className==='formation-preview')[0].props['aria-label'];
+  assert.equal(preview(),'초 포진 마상 상마');
+  button('왼쪽 교환').props.onClick(); h.render();
+  assert.equal(preview(),'초 포진 상마 상마');
+  button('오른쪽 교환').props.onClick(); h.render();
+  assert.equal(preview(),'초 포진 상마 마상');
+  assert.equal(h.calls.length,0);
+  button('포진 확정').props.onClick(); await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'setup',formation:0}]]);
   g.setupReady=['a'];h.render();
-  assert.equal(h.all(n=>n.props?.className==='board-formations').length,0);
+  assert.equal(h.all(n=>n.type==='dialog').length,0);
+  assert.equal(harness(g,'watcher').all(n=>n.type==='dialog').length,0);
+  const han=harness(g,'b');
+  assert.equal(han.all(n=>n.props?.className==='formation-preview')[0].props['data-side'],'한');
+  han.room.disconnected={a:1};han.render();
+  assert.ok(han.all(n=>n.props?.className==='primary-button formation-confirm')[0].props.disabled);
 });
 test('draw agreement blocks board moves and can be accepted by its recipient',async()=>{
   const g=state('othello');g.drawRequest={playerId:'b',moveNumber:0,requestId:'request'};
@@ -152,14 +168,14 @@ test('touch Go previews, repositions and confirms a single legal point, invalida
   assert.equal(confirm().props.disabled, true);
 });
 
-test('chess distinguishes origin, destination, check and a legal capture', () => {
+test('chess highlights only the destination and keeps capture hints without check', () => {
   const g = state('chess');
   g.board[60] = 'K'; g.board[52] = 'r'; g.check = true;
   g.moves = [{from: 4, to: 52}]; g.legalMoves = [{from: 60, to: 52}];
   const h = harness(g);
-  assert.equal(h.cell(4).props['data-origin'], true);
+  assert.equal(h.cell(4).props['data-origin'], undefined);
   assert.equal(h.cell(52).props['data-last'], true);
-  assert.equal(h.cell(60).props['data-check'], true);
+  assert.equal(h.cell(60).props['data-check'], false);
   h.cell(60).props.onClick(); h.render();
   assert.equal(h.cell(52).props['data-capture'], true);
   h.cell(60).props.onClick(); h.render();

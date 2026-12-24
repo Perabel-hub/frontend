@@ -12,13 +12,13 @@ export function GoMatchOverview({ game, room, viewerId, ownName, connected, labe
 function GoOverviewClock({ game: g, room, viewerId, ownName, connected, labels }: {game: BoardView; room: GameRoom; viewerId: string; ownName: string; connected: boolean; labels: string[]}) {
   const paused = Object.keys(room.disconnected ?? {}).length > 0;
   const [offset] = useState(() => g.serverNow === undefined ? 0 : g.serverNow - Date.now());
-  const now = useGomokuNow(connected && !paused && g.phase !== "finished") + offset;
+  const now = useGomokuNow(connected && !paused && g.phase !== "finished" && g.phase !== "setup") + offset;
   const seconds = g.turnSeconds ?? 0;
   const remaining = g.endsAt ? Math.min(seconds, Math.max(0, Math.ceil((g.endsAt - (g.pausedAt ?? now)) / 1000))) : seconds;
   const last = g.moves.at(-1);
   const coordinate = (i: number) => `${"ABCDEFGHJKLMNOPQRST"[i % g.width]}${g.height - Math.floor(i / g.width)}`;
   const lastText = !last ? "아직 없음" : last.pass ? "패스" : last.to === undefined ? "—"
-    : last.from !== undefined ? `${coordinate(last.from)} → ${coordinate(last.to)}`
+    : last.from !== undefined ? coordinate(last.to)
     : `${g.board[last.to] === "b" ? "흑" : "백"} ${coordinate(last.to)}`;
   const elapsed = Math.max(0, (g.finishedAt ?? g.pausedAt ?? now) - g.startedAt - (g.pausedDurationMs ?? 0));
   return <>

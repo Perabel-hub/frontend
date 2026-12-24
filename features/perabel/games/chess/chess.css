@@ -1,18 +1,36 @@
 .chess .board-cell { container-type: inline-size; }
 .chess .board-cell.light { background: linear-gradient(140deg, #f7f1e5f5, #e9ddc7ed); }
 .chess .board-cell.dark { background: linear-gradient(140deg, #748b72f5, #536f58f0); }
-.chess .chess-piece {
+.chess-piece {
+  --edge-tone: #e4d9bd;
+  --lit-tone: #fffef4;
+  --body-tone: #fff9e9;
+  --shade-tone: #c9bca1;
+  --detail: #524537;
   width: 100%;
   height: 100%;
+  stroke: #322e28;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 2px 1px #162a2145);
+  stroke-width: 2.1;
+  filter: drop-shadow(0 2px 1px #162a213b);
 }
-.chess .board-piece.first { fill: #fffdf3; stroke: #453e30; }
-.chess .board-piece.second { fill: #20342b; stroke: #0e1b17; }
-.chess .board-piece.second .chess-piece { filter: drop-shadow(0 1px 0 #f1f6db70) drop-shadow(0 2px 1px #13261b55); }
-.chess .board-piece.second .chess-piece path:last-child { fill: #30473b; }
+.chess-piece[data-dark=true] {
+  --edge-tone: #24303a;
+  --lit-tone: #4a5661;
+  --body-tone: #212b33;
+  --shade-tone: #101820;
+  --detail: #d2c6ac;
+  stroke: #10161c;
+  filter: drop-shadow(0 1px 0 #fff2c96b) drop-shadow(0 2px 1px #13261b44);
+}
+.chess-piece .engraving { stroke: none; fill: var(--detail); }
+.chess-piece .facet { stroke: none; fill: #1f140c24; }
+.chess-piece .glint { stroke: #ffffffaf; stroke-width: 1.8; fill: none; }
+.chess-piece[data-dark=true] .glint { stroke: #d6e3f05e; }
+.chess-piece .cut { stroke: var(--detail); fill: none; stroke-width: 2; }
+.chess-piece[data-dark=true] .cut { stroke-width: 1.55; }
 .chess .board-cell[data-selected=true] .chess-piece { transform: translateY(-4%); }
 .board-promotion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.board-promotion button { font-family: "Segoe UI Symbol", serif; font-size: 32px; padding: 6px; }
+.board-promotion button { display: grid; place-items: center; gap: 5px; font-size: 12px; padding: 8px 3px; }
+.board-promotion .chess-piece { width: min(100%, 58px); height: auto; }

@@ -1,0 +1,57 @@
+.game-dialog.janggi-setup {
+  width: min(478px, calc(100vw - 24px));
+  padding: clamp(14px, 4vw, 24px);
+  background: #fffcf6;
+  color: #273e32;
+  border: 1px solid #dfd7c5;
+}
+.janggi-setup .game-dialog-heading { margin-bottom: 4px; }
+.game-dialog.janggi-setup p { color: #60695c; margin: 0; line-height: 1.55; word-break: keep-all; }
+.formation-preview {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  container-type: inline-size;
+  margin: 20px 0 12px;
+  padding: 24px 8px;
+  border-radius: 12px;
+  background: linear-gradient(#57380c88, #57380c88) center / 90% 1px no-repeat,
+    url('/textures/gomoku-kaya.webp') center / cover, #e6bf81;
+  box-shadow: inset 0 0 0 1px #8b521b40, inset 0 3px 12px #693f1526;
+}
+.formation-preview span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 32%;
+  background: #fff1cc;
+  border: 1px solid #996a36;
+  color: #2e6450;
+  box-shadow: 0 2px #9e6a37, 0 4px 4px #56300f40;
+  font: 800 5cqw/1 "Malgun Gothic", sans-serif;
+}
+.formation-preview[data-side="한"] span { color: #a33d33; }
+.formation-preview span[data-pair=true] { border: 2px solid currentColor; background: #fffbeb; }
+.formation-preview span[data-pair=false] { transform: scale(.85); opacity: .76; }
+.formation-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.formation-controls button, .janggi-setup .formation-confirm, .janggi-wait button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.janggi-setup .formation-confirm { width: 100%; }
+.game-dialog.janggi-setup .formation-status { margin: 20px 0 10px; text-align: center; font-size: 12px; }
+.board-match:has(.janggi-wait) { --reserved: 54px; }
+.janggi-wait { display: grid; place-items: center; min-height: 44px; margin-bottom: 10px; font-size: 13px; }
+.janggi-wait button { padding-inline: 22px; }
+@media (max-height: 480px) {
+  .game-dialog.janggi-setup { padding-block: 8px; max-height: 96dvh; }
+  .formation-preview { margin: 6px 0; padding-block: 8px; }
+  .game-dialog.janggi-setup .formation-status { margin-block: 6px; }
+}

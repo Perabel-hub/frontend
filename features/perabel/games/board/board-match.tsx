@@ -139,21 +139,6 @@ export function BoardMatch({
         <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? "응답 대기" : "무르기 요청"}</span></button>
         {!go && <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? "응답 대기" : "무승부 요청"}</span></button>}
       </>}
-      history={
-        <div className="board-move-history">
-          <ol>
-            {g.moves.map((m, i) => (
-              <li key={i}>
-                {i + 1}.{" "}
-                {m.pass
-                  ? "패스"
-                  : `${m.from === undefined ? "" : `${coordinate(m.from)} → `}${coordinate(m.to!)}${m.promotion ? ` (${m.promotion.toUpperCase()})` : ""}`}
-              </li>
-            ))}
-          </ol>
-          {!g.moves.length && <p>아직 둔 수가 없어요.</p>}
-        </div>
-      }
     >
       <section
         className="board-match"
@@ -163,14 +148,8 @@ export function BoardMatch({
         data-turn={turnState}
       >
         {agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? "무르기 요청" : "무승부 요청"} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? "상대방이 마지막 착수의 무르기를 요청했어요." : "상대방이 무승부를 요청했어요."}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>거절</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>수락</button></div></GameDialog>}
+        {dialog}
         <div className="board-match-main">
-          {g.phase === "setup" && <div className="board-setup" role="status">
-            {player && !g.setupReady?.includes(viewerId) ? <>
-              <strong>장기 포진 선택</strong>
-              <div className="board-formations">{["상마 마상", "마상 마상", "상마 상마", "마상 상마"].map((label, formation) => <button key={formation} type="button" className="secondary-button" disabled={pending || paused || status !== "connected"} onClick={() => void move({action:"setup", formation})}>{label}</button>)}</div>
-            </> : <strong>{player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중"}</strong>}
-            <span>{g.setupReady?.length ?? 0}/2 준비 완료</span>
-          </div>}
           <div className="board-table">
             <div
               className="board-coordinate-files"
@@ -213,8 +192,8 @@ export function BoardMatch({
                   last = !!p && g.moves.at(-1)?.to === i,
                   dead = g.deadStones?.includes(i);
                 const label = p && pieces?.symbol(p);
-                const checked = g.phase === "playing" && g.check && p === (g.turnId === g.players[0] ? "K" : "k");
-                const hint = checked ? (g.type === "chess" ? "체크" : "장군")
+                const checked = g.type === "janggi" && g.phase === "playing" && g.check && p === (g.turnId === g.players[0] ? "K" : "k");
+                const hint = checked ? "장군"
                   : canMove && !go && destinations.has(i) ? (p ? "잡을 수 있는 기물" : "이동 가능")
                   : last ? "마지막 착수" : "";
                 const pieceName = pieces
@@ -231,7 +210,6 @@ export function BoardMatch({
                     data-selected={selected === i}
                     data-legal={!go && canMove && destinations.has(i)}
                     data-last={last}
-                    data-origin={g.moves.at(-1)?.from === i}
                     data-check={checked}
                     data-capture={!!p && canMove && destinations.has(i)}
                     disabled={!(canMove || scoring)}
@@ -266,7 +244,6 @@ export function BoardMatch({
           {actions && g.phase !== "finished" && <div className="board-match-actions">{actions}</div>}
           {info}
         </div>
-        {dialog}
         <GameResultDialog
           gameId={g.id}
           finished={g.phase === "finished" && status === "connected"}

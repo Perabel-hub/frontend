@@ -120,6 +120,7 @@ try {
       await screenshot(`gomoku-overview-${width}`);
     }
     assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
+    assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
@@ -361,6 +362,7 @@ try {
       if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
+      assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
       if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
       assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
       await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
@@ -420,6 +422,13 @@ try {
         await click('.chess .board-cell[aria-label^="E4 "]');
         await waitFor("!document.querySelector('.chess .board-cell[data-selected=true]')");
       }
+      if (type === "chess" && width === 1440) {
+        await evaluate("fixture.playBoardMove()");
+        await waitFor("!!document.querySelector('.chess [data-last=true]')");
+        assert.equal(await evaluate("document.querySelector('.gm-last-move-value').textContent"),"E4");
+        assert.equal(await evaluate("document.querySelectorAll('.board-cell[data-origin]').length"),0);
+        await screenshot("chess-move");
+      }
       if ((type === "janggi" || type === "othello") && width === 1440) {
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
         await evaluate("fixture.playBoardMove()");
@@ -442,11 +451,22 @@ try {
     console.log(`PASS ${type}: desktop/mobile board detail, full opacity on opponent turns, DOM preservation on reconnect, result dialog and review`);
   }
   await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
-  await waitFor("!!document.querySelector('.board-formations')");
-  assert.ok(await evaluate("document.querySelector('.board-setup').getBoundingClientRect().top >= document.querySelector('.gm-match-overview').getBoundingClientRect().bottom - 1"));
-  await screenshot('janggi-setup');
+  await waitFor("!!document.querySelector('.janggi-setup[open]')");
+  for (const [width,height] of [[1440,900],[390,844],[320,568],[568,320]]) {
+    await command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:width<900});
+    await sleep(150);
+    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"), 'formation dialog fits '+width);
+    await screenshot('janggi-setup-'+width);
+  }
+  await click('.formation-controls button');
+  await waitFor("document.querySelector('.formation-preview').getAttribute('aria-label')==='초 포진 상마 상마'");
+  await click('.janggi-setup .icon-button');
+  await waitFor("!!document.querySelector('.janggi-wait button')");
+  await click('.janggi-wait button');
+  await waitFor("!!document.querySelector('.janggi-setup[open]')");
+  await click('.formation-confirm');
   await evaluate('fixture.setupJanggi(["a"])');
-  await waitFor("document.querySelector('.board-setup')?.textContent.includes('상대방의 포진 선택')");
+  await waitFor("document.querySelector('.janggi-wait')?.textContent.includes('상대방의 포진 선택')");
   await screenshot('janggi-setup-wait');
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");

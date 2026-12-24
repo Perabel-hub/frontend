@@ -88,7 +88,7 @@
 .board-piece.black, .board-piece.white { border-radius: 50%; box-shadow: inset -1px -2px 3px #0003, 1px 3px 4px #35291960; }
 .board-piece.black { background: radial-gradient(ellipse at 32% 23%, #737975, #313531 23%, #121813 62%, #070d09); }
 .board-piece.white { background: radial-gradient(ellipse at 32% 23%, #fff, #fcf9ef 37%, #ded8c9 78%, #bdb5a0); }
-.board-cell[data-last=true]::after, .piece-board .board-cell[data-origin=true]::after {
+.board-cell[data-last=true]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -96,7 +96,6 @@
   box-shadow: inset 0 0 0 2px #edb744;
   pointer-events: none;
 }
-.piece-board .board-cell[data-origin=true]::after { opacity: .58; }
 .stone-board .board-cell[data-last=true]::after {
   inset: 39%;
   border-radius: 50%;

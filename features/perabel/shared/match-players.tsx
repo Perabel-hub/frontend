@@ -27,7 +27,7 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
     if (game.turnId !== id) return "대기 중";
     if (spectator) return "진행 중";
     if (game.drawRequest || game.undoRequest) return "응답 대기";
-    if ("check" in game && game.check) return type === "chess" ? "체크" : "장군";
+    if (type === "janggi" && "check" in game && game.check) return "장군";
     return id === viewerId ? "내 차례" : "상대 차례";
   }
   return <div className="gm-players">

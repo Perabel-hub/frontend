@@ -74,7 +74,6 @@ function harness(touch = true) {
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
-    "@/features/perabel/shared/in-game-room-settings": { InGameRoomSettings: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
@@ -107,6 +106,7 @@ function harness(touch = true) {
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
   dependencies["@/features/perabel/shared/match-players"] = loadModule("../../shared/match-players.tsx");
+  dependencies["@/features/perabel/shared/match-menu"] = loadModule("../../shared/match-menu.tsx");
   const exports = loadModule("gomoku-game.tsx");
   let tree, parent;
   function all(node, predicate) {
@@ -122,7 +122,7 @@ function harness(touch = true) {
     function expand(node, key = "root") {
       if (!node || typeof node !== "object") return node;
       if (Array.isArray(node)) return node.map((child, i) => expand(child, key + ":" + i));
-      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || node.type.name === "MatchPlayers")) {
+      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || ["MatchPlayers", "MatchMenu"].includes(node.type.name))) {
         const componentKey = key + ":" + node.type.name;
         if (!componentStates.has(componentKey)) componentStates.set(componentKey, []);
         activeStates = componentStates.get(componentKey); cursor = 0;

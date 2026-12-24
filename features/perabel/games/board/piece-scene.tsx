@@ -32,7 +32,7 @@ export function PieceScene({ game, flipped }: { game: BoardView; flipped: boolea
     }
     function resize() {
       if (!renderer || !element.clientWidth) return;
-      const ratio = Math.min(2,Math.max(type === "chess" ? 1.5 : 1,devicePixelRatio));
+      const ratio = Math.min(2,Math.max(1,devicePixelRatio));
       element.width = Math.round(element.clientWidth*ratio);
       element.height = Math.round(element.clientHeight*ratio);
       renderer.draw(pieces);
@@ -78,7 +78,7 @@ export function PieceScene({ game, flipped }: { game: BoardView; flipped: boolea
             if (from !== undefined) {
               x += (column(from)-x)*(1-ease);
               y += (row(from)-y)*(1-ease);
-              z = Math.sin(t*Math.PI)*(type === "chess" ? .21 : .055);
+              z = Math.sin(t*Math.PI)*.055;
             } else z = .5*Math.max(0,1-12*t*t);
           } else if (t < 1 && type === "othello" && before && before.cells[i] !== code && to !== undefined) {
             const delay = .16+.038*Math.hypot(x-column(to),y-row(to));
@@ -99,8 +99,6 @@ export function PieceScene({ game, flipped }: { game: BoardView; flipped: boolea
     };
     const observer = new ResizeObserver(resize);
     observer.observe(element);
-    const desktop = matchMedia("(min-width: 901px) and (pointer: fine)");
-    desktop.addEventListener("change", resize);
     element.addEventListener("webglcontextlost",lost);
     element.addEventListener("webglcontextrestored",restore);
     window.addEventListener("pointerdown",unlock,{ once:true });
@@ -108,7 +106,6 @@ export function PieceScene({ game, flipped }: { game: BoardView; flipped: boolea
       cancelAnimationFrame(frame);
       label?.cancel();
       observer.disconnect();
-      desktop.removeEventListener("change", resize);
       element.removeEventListener("webglcontextlost",lost);
       element.removeEventListener("webglcontextrestored",restore);
       window.removeEventListener("pointerdown",unlock);

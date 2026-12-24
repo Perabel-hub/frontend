@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { ArrowLeft, Clock3, Ellipsis, Flag, Settings2, SlidersHorizontal } from "lucide-react";
+import { Ellipsis, Flag } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 import { memberName, type GameRoom, type BoardView } from "@/features/perabel/shared/types";
@@ -10,8 +10,7 @@ import { RoomChat } from "@/features/perabel/room/room-chat";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { GameSpectators } from "@/features/perabel/shared/game-spectators";
-import { InGameSettingsDialog } from "@/features/perabel/shared/in-game-room-settings";
+import { MatchMenu } from "@/features/perabel/shared/match-menu";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
 import "@/features/perabel/games/gomoku/gomoku.css";
 import "@/features/perabel/shared/match-room-shell.css";
@@ -21,19 +20,17 @@ type Props = {
   game: BoardView;
   playerLabels: string[];
   children: ReactNode;
-  history?: ReactNode;
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
   menuActions: ReactNode;
 };
 
-export function MatchRoomShell({ room, game, playerLabels, children, history, onResign, canResign = false, menuActions }: Props) {
+export function MatchRoomShell({ room, game, playerLabels, children, onResign, canResign = false, menuActions }: Props) {
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
   const { profile } = useRoomProfile();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [settingsMode, setSettingsMode] = useState<"room" | "game" | null>(null);
-  const [panel, setPanel] = useState<"history" | "return" | "resign" | null>(null);
+  const [panel, setPanel] = useState<"return" | "resign" | null>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const host = room.hostId === viewerId;
   const connected = status === "connected";
@@ -52,26 +49,13 @@ export function MatchRoomShell({ room, game, playerLabels, children, history, on
       setPanel(null);
     } catch { /* The shared room alert displays command failures. */ }
   }
-  const menu = <section className="gm-menu-controls" aria-label="대국 메뉴">
-    <p className="gm-menu-caption">대국 메뉴</p>
-    <nav className="gm-actions gm-tools" aria-label="대국 기능">
-      <GameSpectators room={room} />
-      {history && <button type="button" onClick={() => openPanel("history")}><Clock3 size={21} aria-hidden="true" /><span>착수 기록</span></button>}
-      <button type="button" onClick={() => { setSettingsMode("room"); closeMenu(); }}><Settings2 size={21} aria-hidden="true" /><span>방 설정</span></button>
-      <button type="button" onClick={() => { setSettingsMode("game"); closeMenu(); }}><SlidersHorizontal size={21} aria-hidden="true" /><span>게임 설정</span></button>
-    </nav>
-    <nav className="gm-actions gm-play-actions" aria-label="대국 조작">
+  const menu = (
+    <MatchMenu room={room} showReturn={finished || host} canReturn={canReturn}
+      onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}>
       {menuActions}
       {onResign && <button type="button" className="gm-surrender" disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>기권</span></button>}
-    </nav>
-    {(finished || host) && <div className="gm-return-area">
-      <button type="button" className="gm-return-button" disabled={!canReturn}
-        title="대기실로 돌아가기"
-        onClick={() => { if (finished) void returnToRoom(); else openPanel("return"); }}>
-        <ArrowLeft size={17} aria-hidden="true" /><span>대기실로 돌아가기</span>
-      </button>
-    </div>}
-  </section>;
+    </MatchMenu>
+  );
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
     <section className="gm-game" data-game={room.gameType}>
       <header className="gm-mobile-header">
@@ -98,8 +82,6 @@ export function MatchRoomShell({ room, game, playerLabels, children, history, on
         </div>
       </RoomDrawer>}
       <MobileRoomChat room={room} onOpen={closeMenu} />
-      {settingsMode && <InGameSettingsDialog room={room} mode={settingsMode} onClose={() => setSettingsMode(null)} />}
-      {panel === "history" && <GameDialog title="착수 기록" onClose={() => setPanel(null)}>{history}</GameDialog>}
       {panel === "return" && !finished && <GameDialog title="대국을 중단할까요?" onClose={() => setPanel(null)}>
         <p>진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>계속 두기</button><button className="primary-button" disabled={!canReturn} onClick={() => void returnToRoom()}>대기실로 돌아가기</button></div>
