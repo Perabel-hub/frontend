@@ -1,3 +1,5 @@
+"use client";
+
 import { useTranslation } from "@/features/i18n/language-provider";
 import { Spade } from "lucide-react";
 

@@ -1,6 +1,4 @@
-import { headers, cookies } from "next/headers";
 import { LanguageProvider } from "@/features/i18n/language-provider";
-import { resolveLocale, localeCookie } from "@/features/i18n/locale";
 import { SiteFooter } from "@/features/legal/site-footer";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
@@ -20,13 +18,14 @@ export const metadata: Metadata = {
   description: "Perabel",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [requestHeaders, cookieStore] = await Promise.all([headers(), cookies()]);
-  const locale = resolveLocale(cookieStore.get(localeCookie)?.value, requestHeaders.get("accept-language") ?? "");
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang={locale} className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
       <body className="perabel-wood min-h-full flex flex-col">
-        <LanguageProvider initialLocale={locale}><SessionProvider>{children}</SessionProvider><SiteFooter /></LanguageProvider>
+        <LanguageProvider>
+          <SessionProvider>{children}</SessionProvider>
+          <SiteFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

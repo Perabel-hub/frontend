@@ -3,6 +3,12 @@ export type Locale = typeof locales[number];
 export const isLocale = (value: unknown): value is Locale => typeof value === "string" && locales.some(l => l === value);
 export const localeCookie = "perabel_locale";
 
+export function resolveBrowserLocale(cookie: string, languages: readonly string[]): Locale {
+  const saved = cookie.split(";").map(part => part.trim())
+    .find(part => part.startsWith(`${localeCookie}=`))?.slice(localeCookie.length + 1);
+  return resolveLocale(saved, languages.join(","));
+}
+
 export function resolveLocale(saved: unknown, acceptLanguage = ""): Locale {
   if (isLocale(saved)) return saved;
   const ranked = acceptLanguage.split(",").map(part => {
