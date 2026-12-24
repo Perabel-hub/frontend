@@ -104,7 +104,46 @@ try {
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  if (process.argv.includes("--locale-only")) {
+  if (process.argv.includes("--panel-layout-only")) {
+    for (const [width, height] of [[1440, 1000], [1366, 768], [1024, 768], [1024, 480], [390, 844]]) {
+      await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor:1, mobile:width<=900});
+      await command("Emulation.setTouchEmulationEnabled", {enabled:width<=900,maxTouchPoints:1});
+      await command("Page.navigate", {url:pathToFileURL(path.join(work,"index.html")).href});
+      await waitFor("!!window.fixture && !!document.querySelector('.gm-cell')");
+      for (const type of ["gomoku","janggi","chess","othello","go"]) {
+        if (type !== "gomoku") {
+          await evaluate("fixture.setBoard('" + type + "')");
+          await waitFor("!!document.querySelector('.board-match[data-game=\""+type+"\"]')");
+        }
+        if (type === "janggi" || type === "othello") await waitFor("!!document.querySelector('.piece-scene[data-ready]')");
+        const layout = await evaluate(`(() => {
+          const left = document.querySelector('.gm-controls'), chat = document.querySelector('.gm-sidebar .room-chat');
+          const board = document.querySelector('.gm-main, .board-stage');
+          const a = left.getBoundingClientRect(), b = chat.getBoundingClientRect(), c = board.getBoundingClientRect();
+          const menu = left.querySelector('.gm-desktop-actions').getBoundingClientRect();
+          const log = chat.querySelector('.room-chat-log');
+          return {left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
+            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-menu.bottom,
+            controlOverflow:left.scrollHeight-left.clientHeight, chatOverflow:log.scrollHeight-log.clientHeight,
+            pageWidth:document.documentElement.scrollWidth, pageHeight:document.documentElement.scrollHeight,
+            mobileChatHidden:getComputedStyle(chat.parentElement).display==='none'};
+        })()`);
+        console.log(type, width, height, JSON.stringify(layout));
+        assert.ok(layout.pageWidth <= width+1 && layout.pageHeight <= height+1 && layout.boardWidth > 145);
+        if (width > 900) {
+          assert.ok(layout.topDelta <= 1 && layout.bottomDelta <= 1, "aligned side panels");
+          assert.ok(layout.chatOverflow > 0, "chat history scrolls independently");
+          if (height >= 768) {
+            assert.ok(layout.controlOverflow <= 1 && layout.bottomSpace <= 20, "compact controls");
+            assert.ok(layout.left < layout.boardHeight, "controls do not stretch to board height");
+          }
+        } else assert.ok(layout.mobileChatHidden);
+        if (width === 1440 || width === 390) await screenshot("compact-"+type+"-"+width);
+      }
+    }
+    assert.deepEqual(exceptions, [], "browser runtime errors");
+    console.log("Panel layout browser checks passed:", work);
+  } else if (process.argv.includes("--locale-only")) {
     for (const [width,height] of [[1440,900],[390,844]]) {
       await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
       await command("Page.navigate",{url:pathToFileURL(path.join(work,"index.html")).href});
