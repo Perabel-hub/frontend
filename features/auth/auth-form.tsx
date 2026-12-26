@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthPolicyNotice } from "@/features/legal/auth-policy-notice";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -74,6 +75,7 @@ export function AuthForm() {
                   pending={pending}
                   onStart={() => setPending(true)}
                 />
+                <AuthPolicyNotice />
                 {error && (
                   <WarningDialog key={error} message={error === "unavailable"
                     ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."

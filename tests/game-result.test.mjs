@@ -47,7 +47,7 @@ test('results distinguish a win, loss, draw, shared victory and a spectator with
 test('dismissal survives room updates but a new game shows its result and return is an explicit action', async () => {
   const h = harness();
   h.render().props.onClose();
-  assert.equal(h.render().type, 'button');
+  assert.equal(h.all(h.render(), node => node.props?.className === 'gm-place-button')[0].props.children, '대기실로 돌아가기');
   assert.equal(h.returns(), 0);
   h.props.gameId = 'game-2';
   const tree = h.render();

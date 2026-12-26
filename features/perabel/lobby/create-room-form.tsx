@@ -18,12 +18,14 @@ export function CreateRoomForm({
   const dialog = useRef<HTMLDialogElement>(null);
   const { client, pending, status } = useGameClient();
   const [gameType, setGameType] = useState<GameType>("gomoku");
+  const [capacity, setCapacity] = useState(16);
   const [password, setPassword] = useState("");
-  const [name, setName] = useState(() => {
+  const [suggestion] = useState(() => {
     const names = ["느긋하게 한 판", "오늘도 즐거운 대국", "나무 그늘 아래", "차 한 잔과 보드게임", "함께 두는 한 수", "달빛 보드게임", "반가운 한 판", "여유로운 오후"];
     return names[Math.floor(Math.random() * names.length)];
   });
-  const defaultName = useRef(true);
+  const [customName, setCustomName] = useState<string>();
+  const name = customName ?? t(suggestion);
   const initialFocusDone = useRef(true);
   useEffect(() => {
     const element = dialog.current;
@@ -41,7 +43,7 @@ export function CreateRoomForm({
       const room = await client.create({
         name,
         // Room capacity includes spectators; game seats are limited by the server.
-        maxPlayers: 16,
+        maxPlayers: capacity,
         gameType,
         password,
       });
@@ -67,12 +69,11 @@ export function CreateRoomForm({
           name="name"
           value={name}
           onFocus={() => {
-            if (initialFocusDone.current && defaultName.current) {
-              defaultName.current = false;
-              setName("");
+            if (initialFocusDone.current && customName === undefined) {
+              setCustomName("");
             }
           }}
-          onChange={(event) => { defaultName.current = false; setName(event.target.value); }}
+          onChange={(event) => setCustomName(event.target.value)}
           required
           maxLength={20}
           placeholder={t("함께 즐겨요")}
@@ -82,14 +83,18 @@ export function CreateRoomForm({
         <input
           id="pb-room-password"
           name="password"
-          type="password"
-          autoComplete="new-password"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           maxLength={32}
           placeholder={t("비워 두면 공개방")}
           disabled={pending}
         />
+        <label htmlFor="pb-room-capacity">{t("방 정원")} <output htmlFor="pb-room-capacity">{capacity}</output></label>
+        <input id="pb-room-capacity" type="range" min={2} max={16} step={1} value={capacity}
+          disabled={pending} onChange={(e) => setCapacity(Number(e.target.value))} />
         <fieldset className="pb-game-select" disabled={pending}>
           <legend>{t("게임 선택")}</legend>
           {GAME_CATEGORIES.map(category => (

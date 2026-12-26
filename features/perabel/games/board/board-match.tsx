@@ -139,7 +139,7 @@ export function BoardMatch({
       menuActions={<>
         {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{t(passLabel)}</span></button>}
         <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? t("응답 대기") : t("무르기 요청")}</span></button>
-        {!go && <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? t("응답 대기") : t("무승부 요청")}</span></button>}
+        <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? t("응답 대기") : t("무승부 요청")}</span></button>
       </>}
     >
       <section
@@ -149,7 +149,7 @@ export function BoardMatch({
         data-overhead={overhead}
         data-turn={turnState}
       >
-        {agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
+        {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
           <div className="board-table">

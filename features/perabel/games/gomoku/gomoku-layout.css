@@ -137,9 +137,9 @@
     display: flex;
     flex: none;
     align-self: flex-start;
-    padding-left: 68px;
+    gap: 6px;
   }
-  .gm-room-page .gm-mobile-toolbar button {
+  .gm-room-page .gm-mobile-toolbar > button {
     display: grid;
     place-items: center;
     width: 44px;
@@ -154,15 +154,9 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  .gm-room-page .gm-mobile-toolbar button[aria-expanded="true"] {
+  .gm-room-page .gm-mobile-toolbar > button[aria-expanded="true"] {
     border-color: var(--wood-gold);
   }
-  .gm-room-page .mobile-chat-button {
-    top: calc(var(--gm-nav-height) + 12px);
-    width: 44px;
-    height: 44px;
-  }
-  .gm-room-page .mobile-chat-button > svg { width: 22px; height: 22px; }
 }
 @media (min-width: 601px) and (max-width: 900px) {
   .gm-room-page .gm-game {
@@ -184,10 +178,6 @@
   .gm-room-page .gm-mobile-header { display: block; }
   .gm-room-page .gm-mobile-toolbar { justify-content: flex-end; margin-top: 6px; padding-left: 0; }
   .gm-room-page .gm-match-overview { align-self: start; }
-  .gm-room-page .mobile-chat-button {
-    top: calc(var(--gm-nav-height) + 44px);
-    right: calc(100vw - var(--gm-landscape-panel) + 40px);
-  }
 }
 
 /* The board spans the full play area; both side panels share a content-sized center row. */
@@ -263,8 +253,4 @@
 }
 @media (max-width: 900px) {
   .gm-room-page .gm-game { row-gap: 6px; }
-  .gm-room-page .gm-game .mobile-chat-button { top: calc(var(--gm-nav-height) + 6px); }
-}
-@media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
-  .gm-room-page .gm-game .mobile-chat-button { top: calc(var(--gm-nav-height) + 41px); }
 }

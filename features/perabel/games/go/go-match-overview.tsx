@@ -16,7 +16,7 @@ function GoOverviewClock({ game: g, room, viewerId, ownName, connected, labels }
   const [offset] = useState(() => g.serverNow === undefined ? 0 : g.serverNow - Date.now());
   const now = useGomokuNow(connected && !paused && g.phase !== "finished" && g.phase !== "setup") + offset;
   const seconds = g.turnSeconds ?? 0;
-  const remaining = g.endsAt ? Math.min(seconds, Math.max(0, Math.ceil((g.endsAt - (g.pausedAt ?? now)) / 1000))) : seconds;
+  const remaining = g.drawClock && seconds ? Math.min(seconds, Math.ceil(g.drawClock.remainingMs / 1000)) : g.endsAt ? Math.min(seconds, Math.max(0, Math.ceil((g.endsAt - (g.pausedAt ?? now)) / 1000))) : seconds;
   const last = g.moves.at(-1);
   const coordinate = (i: number) => `${"ABCDEFGHJKLMNOPQRST"[i % g.width]}${g.height - Math.floor(i / g.width)}`;
   const lastText = !last ? t("아직 없음") : last.pass ? t("패스") : last.to === undefined ? "—"

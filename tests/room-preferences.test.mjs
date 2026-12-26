@@ -13,7 +13,7 @@ function harness(filename, component, props, extra = {}) {
   const connection = { viewerId: "a", pending: false, status: "connected", room: { roomCode: "ROOM01", status: "watting", players: ["a", "b"] } };
   const client = { create: async input => { calls.push(input); return { roomCode: "NEW001" }; }, leave: async () => { calls.push("leave"); if (failure) throw new Error("offline"); } };
   const dependencies = { "@/features/perabel/shared/game-catalog": catalog,
-    react: {
+    react: { useId: () => "capacity", useRef: current => ({ current }),
       useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial; return [states[index], value => { states[index] = value; }]; },
       useRef(initial) { const index = cursor++; return states[index] ??= { current: initial }; },
       useEffect: stub, useMemo: factory => factory(), createContext: () => ({}), useSyncExternalStore: () => "",

@@ -1152,7 +1152,6 @@
   .arena-room .room-lounge .lounge-title { gap:4px; }
   .arena-room .room-lounge .lounge-counts { gap:10px; }
   .arena-room .room-lounge .lounge-counts > span { font-size:11px; gap:4px; }
-  .arena-room .room-lounge .mobile-chat-button { left:28px; right:auto; top:118px; width:44px; height:44px; }
   .arena-room .room-lounge .lounge-people { padding:14px 12px; }
   .arena-room .room-lounge .arena-role-board { gap:15px; }
   .arena-room .room-lounge .arena-zone-heading { margin-bottom:7px; }
@@ -1169,7 +1168,6 @@
 @media(max-height:730px) and (max-width:900px) {
   .arena-room .room-lounge .lounge-content { padding-block: 4px; }
   .arena-room .room-lounge .lounge-heading { padding-block: 10px; margin-bottom:8px; }
-  .arena-room .room-lounge .mobile-chat-button { top:98px; }
   .arena-room .room-lounge .lounge-people { padding-block: 9px; }
   .arena-room .room-lounge .arena-role-board { gap:7px; }
   .arena-room .room-lounge .role-zone-players .lounge-avatar { width:41px; height:41px; }
@@ -1424,3 +1422,21 @@ body .lounge-dialog .gomoku-setting-switch input[role=switch]:focus-visible { ou
 .lounge-heading-icon img { width:100%; height:100%; object-fit:cover; }
 .lounge-seat-label i[data-stone="cho"] { background:#46755d; }
 .lounge-seat-label i[data-stone="han"] { background:#ad5347; }
+
+.arena-host-crown { display: inline-block; vertical-align: -.14em; margin-inline-end: 5px; color: #97621d; }
+.room-lounge .lounge-actions .lounge-game-settings { display: none; }
+@media (max-width: 900px) {
+  .room-lounge .lounge-layout { grid-template-columns: minmax(0, 1fr); }
+  .room-lounge .lounge-settings-panel { display: none; }
+  .room-lounge .lounge-actions { flex-wrap: wrap; }
+  .room-lounge .lounge-actions .lounge-game-settings { display: inline-flex; }
+  .room-lounge .arena-role-board > .room-chat { display: none; }
+  .room-lounge .lounge-heading { padding-right: 0; }
+}
+
+.room-password-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.lounge-dialog fieldset[data-readonly="true"]:disabled { opacity: 1; }
+.lounge-dialog fieldset[data-readonly="true"] :is(input, select, .gomoku-setting-switch) { cursor: default; }
+body .lounge-dialog fieldset[data-readonly="true"] .gomoku-setting-switch input[role=switch]:disabled { opacity: 1; }
+.lounge-dialog fieldset[data-readonly="true"] select:disabled { opacity: 1; color: var(--text, #293d35); }

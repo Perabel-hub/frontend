@@ -62,7 +62,9 @@ export function MatchRoomShell({ room, game, playerLabels, children, onResign, c
     <section className="gm-game" data-game={room.gameType}>
       <header className="gm-mobile-header">
         <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
-        <div className="gm-mobile-toolbar"><button type="button" aria-label={t("더보기")} aria-haspopup="dialog" aria-expanded={menuOpen}
+        <div className="gm-mobile-toolbar">
+          <MobileRoomChat room={room} onOpen={closeMenu} />
+<button type="button" aria-label={t("더보기")} aria-haspopup="dialog" aria-expanded={menuOpen}
           aria-controls={menuOpen ? "match-menu-drawer" : undefined} onClick={() => setMenuOpen(!menuOpen)}><Ellipsis size={21} aria-hidden="true" /></button></div>
       </header>
       <aside className="gm-controls" aria-label={t("대국 정보와 메뉴")}>
@@ -83,7 +85,6 @@ export function MatchRoomShell({ room, game, playerLabels, children, onResign, c
           {menu}
         </div>
       </RoomDrawer>}
-      <MobileRoomChat room={room} onOpen={closeMenu} />
       {panel === "return" && !finished && <GameDialog title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
         <p>{t("진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.")}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canReturn} onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button></div>

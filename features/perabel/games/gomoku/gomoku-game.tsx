@@ -107,6 +107,8 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         <header className="gm-mobile-header">
           <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
           <nav className="gm-mobile-toolbar" aria-label={t("오목 도구")}>
+          <MobileRoomChat room={room} onOpen={closeMenu} />
+
             <button
               type="button"
               aria-label={t("더보기")}
@@ -136,6 +138,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           celebrating={celebrating}
           confirmPlacement={confirmPlacement}
           showPlacement={!permissions.spectator && !permissions.finished}
+          reviewAction={permissions.finished && resultDismissed && (
+            <button type="button" className="gm-place-button" disabled={!permissions.canReturn}
+              onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button>
+          )}
           onMove={placeStone}
         />
         <aside className="gm-sidebar">
@@ -150,7 +156,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
             {actions}
           </div>
         </RoomDrawer>}
-        <MobileRoomChat room={room} onOpen={closeMenu} />
         <GomokuDialogs
           game={game}
           viewerId={viewerId}

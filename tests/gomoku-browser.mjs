@@ -85,7 +85,7 @@ try {
     throw new Error(`Timed out: ${expression}; exceptions: ${JSON.stringify(exceptions)}`);
   };
   const click = async selector => {
-    const point = await evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+    const point = await evaluate(`(() => { const target = document.querySelector(${JSON.stringify(selector)}); target.scrollIntoView({block:"nearest",inline:"nearest"}); const r = target.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
     await command("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
     await command("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
   };
@@ -104,7 +104,57 @@ try {
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  if (process.argv.includes("--panel-layout-only")) {
+  if (process.argv.includes("--mobile-lobby-only")) {
+    await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await command("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
+    await waitFor("!!window.fixture && !!document.querySelector('.gm-cell')");
+    assert.ok(await evaluate("document.querySelector('.mobile-chat-button').getBoundingClientRect().right <= document.querySelector('.gm-mobile-toolbar > button:not(.mobile-chat-button)').getBoundingClientRect().left"));
+    const drawer = async (button, id, name) => {
+      const scroll = await evaluate("window.scrollY");
+      await click(button);
+      await waitFor(`document.querySelector('#${id}')?.open === true`);
+      await sleep(230);
+      assert.equal(await evaluate("window.scrollY"), scroll);
+      await screenshot(name);
+      await click(`#${id} .room-drawer-heading button`);
+      await waitFor(`!document.querySelector('#${id}')`);
+    };
+    await drawer(".gm-mobile-toolbar > button:not(.mobile-chat-button)", "gm-menu-drawer", "mobile-match-menu");
+    await drawer(".mobile-chat-button", "mobile-room-chat", "mobile-match-chat");
+    await evaluate('fixture.lounge("a")');
+    await waitFor("!!document.querySelector('.lounge-game-settings')");
+    await sleep(350);
+    const checkSettings = async (viewer, disabled) => {
+      await evaluate(`fixture.lounge("${viewer}")`);
+      await waitFor(`!!document.querySelector('.lounge-select') === ${!disabled}`);
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.lounge-settings-panel')).display"), "none");
+      await screenshot(`mobile-lounge-${viewer}`);
+      await click(".lounge-game-settings");
+      await waitFor("!!document.querySelector('.lounge-dialog[open]')");
+      assert.equal(await evaluate("document.querySelector('.lounge-dialog fieldset').disabled"), disabled);
+      await sleep(250);
+      await screenshot(`mobile-settings-${viewer}`);
+      await click(".lounge-dialog .icon-button");
+    };
+    await checkSettings("a", false);
+    await drawer(".mobile-chat-button", "mobile-room-chat", "mobile-lounge-chat");
+    await checkSettings("b", true);
+    await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
+    await command("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
+    await waitFor("document.querySelectorAll('.formation-controls button').length === 4");
+    await sleep(250);
+    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"));
+    await screenshot("janggi-formation-landscape");
+    await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await screenshot("janggi-formation-mobile");
+    await evaluate('fixture.setupJanggi(["a"])');
+    await waitFor("document.querySelector('.janggi-setup h2')?.textContent.includes('포진 선택을 기다리는 중')");
+    await screenshot("janggi-wait-mobile");
+    assert.deepEqual(exceptions, [], "browser runtime errors");
+    console.log("Mobile menu, chat, lounge permissions and formation checks passed:", work);
+  } else if (process.argv.includes("--panel-layout-only")) {
     for (const [width, height] of [[1440, 1000], [1366, 768], [1024, 768], [1024, 480], [390, 844]]) {
       await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor:1, mobile:width<=900});
       await command("Emulation.setTouchEmulationEnabled", {enabled:width<=900,maxTouchPoints:1});
@@ -149,9 +199,13 @@ try {
       await command("Page.navigate",{url:pathToFileURL(path.join(work,"index.html")).href});
       await waitFor("!!window.fixture");
       await evaluate("window.fixture.localePage('locale')");
-      await waitFor("!!document.querySelector('.site-language select')");
+      await waitFor("!!document.querySelector('.lounge-profile summary')");
+      await click(".lounge-profile summary");
       for (const locale of ["en","ja"]) {
-        await evaluate(`(() => {const select=document.querySelector('.site-language select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await evaluate("document.querySelector('.profile-language > button').click()");
+        await waitFor("!!document.querySelector('.profile-language-options')");
+        await screenshot(`profile-language-${locale}-${width}`);
+        await evaluate(`document.querySelector('.profile-language-options button[lang=${locale}]').click()`);
         await waitFor(`document.documentElement.lang === '${locale}'`);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);
         await evaluate("document.querySelector('.site-footer').scrollIntoView({block:'end'})");
@@ -221,7 +275,7 @@ try {
     if (mobile) {
       await click("dialog.room-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('dialog.room-drawer')");
-      await click(".gm-mobile-toolbar button");
+      await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
       assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-sequence-toggle')"));
       await click("#gm-menu-drawer .room-drawer-heading button");
@@ -390,7 +444,8 @@ try {
   for (const [width, height] of [[1440, 1000], [390, 844], [320, 568]]) {
     await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
     await waitFor("document.querySelectorAll('.pb-lobby-row').length===2");
-    assert.equal(await evaluate("document.querySelector('.pb-lobby-wordmark h1').textContent"), "PERABEL");
+    assert.equal(await evaluate("!!document.querySelector('.pb-lobby-hero')"), false);
+    assert.ok(await evaluate("document.querySelector('.site-footer').getBoundingClientRect().top >= document.querySelector('.pb-lobby-browser').getBoundingClientRect().bottom"));
     assert.equal(await evaluate("!!document.querySelector('.pb-lobby-overview [data-connected]')"), false);
     assert.equal(await evaluate("!!document.querySelector('.pb-lobby-overview, .pb-lobby-footnote, .pb-lobby-hero .pb-lobby-create')"), false);
     assert.equal(await evaluate("document.querySelector('.pb-lobby-list-heading').getBoundingClientRect().bottom <= document.querySelector('.pb-lobby-toolbar').getBoundingClientRect().top + 1"), true, 'room title and create button precede search filters');
@@ -526,14 +581,12 @@ try {
     await screenshot('janggi-setup-'+width);
   }
   await click('.formation-controls button');
-  await waitFor("document.querySelector('.formation-preview').getAttribute('aria-label')==='초 포진 상마 상마'");
-  await click('.janggi-setup .icon-button');
-  await waitFor("!!document.querySelector('.janggi-wait button')");
-  await click('.janggi-wait button');
-  await waitFor("!!document.querySelector('.janggi-setup[open]')");
+  await waitFor("document.querySelector('.formation-preview').getAttribute('aria-label')==='초 포진 상마 마상'");
+  await evaluate("document.querySelector('.janggi-setup').dispatchEvent(new Event('cancel',{cancelable:true}))");
+  assert.ok(await evaluate("document.querySelector('.janggi-setup').open && !document.querySelector('.janggi-setup .icon-button')"));
   await click('.formation-confirm');
   await evaluate('fixture.setupJanggi(["a"])');
-  await waitFor("document.querySelector('.janggi-wait')?.textContent.includes('상대방의 포진 선택')");
+  await waitFor("document.querySelector('.janggi-setup[open] h2')?.textContent.includes('상대방의 포진 선택')");
   await screenshot('janggi-setup-wait');
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
@@ -542,7 +595,7 @@ try {
   for (const [width, height] of [[1440,1000], [390,844], [320,568]]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true);
-    const edges = await evaluate("(() => { const a=document.querySelector('.lounge-brand').getBoundingClientRect(); const b=document.querySelector('.pb-lobby-hero').getBoundingClientRect(); const c=document.querySelector('.perabel-login').getBoundingClientRect(); return [Math.abs(a.left-b.left), Math.abs(c.right-b.right)]; })()");
+    const edges = await evaluate("(() => { const a=document.querySelector('.lounge-brand').getBoundingClientRect(); const b=document.querySelector('.pb-lobby-browser').getBoundingClientRect(); const c=document.querySelector('.perabel-login').getBoundingClientRect(); return [Math.abs(a.left-b.left), Math.abs(c.right-b.right)]; })()");
     assert.ok(edges.every(delta=>delta<2), `navigation/content alignment at ${width}: ${edges}`);
     await screenshot(`guest-lobby-${width}`);
   }
@@ -582,7 +635,6 @@ try {
   await waitFor("!!document.querySelector('.admin-denied')");
   assert.equal(await evaluate("!!document.querySelector('.admin-metrics')"), false);
   console.log('PASS guest browsing/login links, aligned navigation, mandatory nickname setup and admin dashboard/403 states');
-  await evaluate("sessionStorage.removeItem('perabel:chat-button-position:v2')");
   for (const mode of ["roomsPreview","lounge"]) {
     await evaluate("fixture."+mode+"()");
     await waitFor(mode==="lounge" ? "!!document.querySelector('.lounge-start')" : "document.querySelectorAll('.pb-lobby-row').length===5");
@@ -627,20 +679,22 @@ try {
     for (const [width, height] of [[1440,960],[920,768],[390,960],[320,660]]) {
       await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
       await sleep(240);
-      assert.equal(await evaluate("!!document.querySelector('.lounge-actions')"), viewer === "a");
+      assert.equal(await evaluate("!!document.querySelector('.lounge-select')"), viewer === "a");
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "lounge overflow " + width);
       if (width > 900) {
         assert.ok(await evaluate("document.querySelector('.lounge-viewers').getBoundingClientRect().right <= document.querySelector('.lounge-players').getBoundingClientRect().left"));
       }
       assert.ok(await evaluate("document.querySelector('.lounge-players .lounge-start').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
       await screenshot("lounge-" + viewer + "-" + width);
-      if (viewer === "a" && width === 390) {
-        await evaluate("document.querySelector('.lounge-settings-panel').scrollIntoView({ block: 'end' })");
-        await sleep(150);
-        await screenshot("lounge-rules-390");
-        await evaluate("window.scrollTo(0, 0)");
+      if (width === 390) {
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.lounge-settings-panel')).display"), "none");
+        await click(".lounge-game-settings");
+        await waitFor("!!document.querySelector('.lounge-dialog[open] form')");
+        assert.equal(await evaluate("document.querySelector('.lounge-dialog fieldset').disabled"), viewer !== "a");
+        await screenshot("lounge-rules-" + viewer + "-390");
+        await click(".lounge-dialog .icon-button");
       }
-      assert.ok(await evaluate("document.querySelector('.arena-role-board > .room-chat').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
+      if (width > 900) assert.ok(await evaluate("document.querySelector('.arena-role-board > .room-chat').getBoundingClientRect().top >= document.querySelector('.role-zone-players').getBoundingClientRect().bottom"));
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-room-edit')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-select')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-rule-edit')"), viewer === "a");
@@ -694,7 +748,7 @@ try {
   await click('[data-player-id="b"] .member-settings');
   await click(".member-menu:popover-open > button:nth-of-type(2)");
   await click(".member-menu:popover-open .member-confirm");
-  await waitFor("!document.querySelector('.lounge-actions') && !!document.querySelector('.arena-spectators .arena-host')");
+  await waitFor("!document.querySelector('.lounge-select') && !!document.querySelector('.arena-spectators .arena-host-crown')");
   await click(".lounge-spectate");
   await waitFor("document.querySelectorAll('.seat-join').length === 2");
   await screenshot("join-seat");

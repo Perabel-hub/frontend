@@ -1,4 +1,5 @@
 "use client";
+import { AuthPolicyNotice } from "@/features/legal/auth-policy-notice";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useRef, useState } from "react";
 import { UserRound } from "lucide-react";
@@ -75,6 +76,7 @@ function NicknameForm({
         {error && (
           <WarningDialog key={error} message={error} onClose={() => setError("")} />
         )}
+        <AuthPolicyNotice />
         <div className="nickname-setup-actions">
           <LogoutButton />
           <button

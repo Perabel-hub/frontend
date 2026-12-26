@@ -35,7 +35,7 @@
 .formation-preview span[data-pair=true] { border: 2px solid currentColor; background: #fffbeb; }
 .formation-preview span[data-pair=false] { transform: scale(.85); opacity: .76; }
 .formation-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.formation-controls button, .janggi-setup .formation-confirm, .janggi-wait button {
+.formation-controls button, .janggi-setup .formation-confirm {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,11 +47,16 @@
 }
 .janggi-setup .formation-confirm { width: 100%; }
 .game-dialog.janggi-setup .formation-status { margin: 20px 0 10px; text-align: center; font-size: 12px; }
-.board-match:has(.janggi-wait) { --reserved: 54px; }
-.janggi-wait { display: grid; place-items: center; min-height: 44px; margin-bottom: 10px; font-size: 13px; }
-.janggi-wait button { padding-inline: 22px; }
 @media (max-height: 480px) {
   .game-dialog.janggi-setup { padding-block: 8px; max-height: 96dvh; }
   .formation-preview { margin: 6px 0; padding-block: 8px; }
+  .janggi-setup .formation-controls { gap: 4px; }
+  .janggi-setup .formation-controls button, .janggi-setup .formation-confirm { min-height: 38px; padding-block: 4px; }
   .game-dialog.janggi-setup .formation-status { margin-block: 6px; }
+}
+
+.formation-controls button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+
+@media (min-width: 480px) and (max-height: 480px) {
+  .janggi-setup .formation-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

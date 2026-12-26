@@ -15,3 +15,5 @@
 .game-result-ranking strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .game-result-ranking li[data-mine=true] { color: #315c49; }
 @media (max-height: 550px) { .game-result-medal { width: 52px; height: 52px; margin: 12px auto; } .game-result-content h3 { font-size: 27px; } }
+
+.game-result-review { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }

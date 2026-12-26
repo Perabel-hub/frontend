@@ -749,3 +749,7 @@ body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon { overflow:hidd
 body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon::before,
 body .pb-lobby-shell .pb-lobby .pb-lobby-row .pb-lobby-game-icon::after { content:none; }
 .pb-lobby-game-icon img { width:100%; height:100%; object-fit:cover; display:block; }
+
+.pb-lobby .site-footer { border: 0; background: transparent; padding-inline: 0; }
+
+.pb-create-form input[type="range"] { padding: 0; accent-color: var(--action); }

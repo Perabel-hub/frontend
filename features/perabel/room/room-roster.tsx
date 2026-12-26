@@ -139,17 +139,12 @@ function MemberCard({
         {awaitingReturn && <span className="lounge-return-spinner" aria-hidden="true" />}
       </span>
       <div className="arena-member-name">
-        <strong title={name}>{name}</strong>
+        <strong title={name}>{id === room.hostId && <Crown className="arena-host-crown" size={15} role="img" aria-label={t("방장")} />}{name}</strong>
         {awaitingReturn && !room.disconnected?.[id] && (
           <span className="lounge-return-status" role="status">복귀 대기</span>
         )}
         {room.disconnected?.[id] && (
           <span className="lounge-reconnecting">{t("재접속 대기")}</span>
-        )}
-        {id === room.hostId && (
-          <span className="arena-host">
-            <Crown size={12} />{t("방장")}
-          </span>
         )}
       </div>
       {moving && (
@@ -236,7 +231,6 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
   const displayedRoom = projectRoleMove(room, optimisticMove);
   const blocked = pending || !!optimisticMove;
   const host = room.hostId === viewerId;
-  const capacity = Math.min(2, room.maxPlayer);
   function changeRole(id: string, role: Role, seat?: 1 | 2) {
     if (
       (!host && id !== viewerId) ||
@@ -276,7 +270,6 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
           <header className="lounge-player-toolbar">
             <h3 className="arena-zone-heading">
               <UsersRound size={22} aria-hidden="true" />{t("플레이어")}
-              <span>{displayedRoom.players.length} / {capacity}</span>
             </h3>
             {actions}
           </header>

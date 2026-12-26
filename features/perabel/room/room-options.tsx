@@ -1,7 +1,7 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { Settings2 } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
@@ -28,8 +28,35 @@ export function RoomOptions({
   const t = useTranslation();
   const { client, viewerId, pending, status } = useGameClient();
   const [localOpen, setLocalOpen] = useState(false);
+  const [password, setPassword] = useState<string>();
+  const [revealing, setRevealing] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [capacity, setCapacity] = useState<number>();
+  const capacityId = useId();
+  const revealVersion = useRef(0);
   const open = controlledOpen ?? localOpen,
-    setOpen = onOpenChange ?? setLocalOpen;
+    setDialogOpen = onOpenChange ?? setLocalOpen;
+  function setOpen(value: boolean) {
+    revealVersion.current += 1;
+    setRevealing(false);
+    setPassword(undefined);
+    setPasswordError("");
+    setCapacity(undefined);
+    setDialogOpen(value);
+  }
+  async function revealPassword() {
+    const version = ++revealVersion.current;
+    setRevealing(true);
+    setPasswordError("");
+    try {
+      const saved = await client.revealRoomPassword();
+      if (version === revealVersion.current) setPassword(saved);
+    } catch {
+      if (version === revealVersion.current) setPasswordError(t("방 비밀번호를 확인하지 못했어요."));
+    } finally {
+      if (version === revealVersion.current) setRevealing(false);
+    }
+  }
   const host = viewerId === room.hostId,
     gomoku = room.gameType === "gomoku";
   const fields = <>
@@ -38,15 +65,15 @@ export function RoomOptions({
             aria-label={mode === "room" ? t("방 설정") : t("게임 설정")}
             onSubmit={async (e) => {
               e.preventDefault();
-              const form = e.currentTarget;
-              const data = new FormData(form);
+              if (!host || pending || revealing || status !== "connected" || room.status !== "watting") return;
+              const data = new FormData(e.currentTarget);
               try {
                 await client.configureRoom(
                   mode === "room"
                     ? {
                         name: String(data.get("name")).trim(),
                         maxPlayers: Number(data.get("maxPlayers")),
-                        password: String(data.get("password") ?? ""),
+                        ...(!room.hasPassword || password !== undefined ? { password: String(data.get("password") ?? "") } : {}),
                       }
                     : room.gameType === 'go' ? {
                         name: room.name,
@@ -66,15 +93,12 @@ export function RoomOptions({
                         boardSize: Number(data.get("boardSize")),
                       } : {name: room.name, maxPlayers: room.maxPlayer, boardTurnSeconds: Number(data.get("boardTurnSeconds"))},
                 );
-                if (inline) {
-                  const password = form.elements.namedItem("password") as HTMLInputElement | null;
-                  if (password) password.value = "";
-                }
                 setOpen(false);
               } catch { /* GameProvider displays command errors. */ }
             }}
           >
             <fieldset
+              data-readonly={!host}
               disabled={
                 !host ||
                 pending ||
@@ -92,15 +116,9 @@ export function RoomOptions({
                       required
                     />
                   </label>
-                  <label>{t("방 정원")}
-                    <input
-                      name="maxPlayers"
-                      type="number"
-                      min={2}
-                      max={16}
-                      defaultValue={room.maxPlayer}
-                      required
-                    />
+                  <label htmlFor={capacityId}>{t("방 정원")} <output htmlFor={capacityId}>{capacity ?? room.maxPlayer}</output>
+                    <input id={capacityId} name="maxPlayers" type="range" min={2} max={16} step={1}
+                      value={capacity ?? room.maxPlayer} onChange={(e) => setCapacity(Number(e.target.value))} />
                   </label>
                   <label>{t("비밀번호")}{" "}
                     <small>
@@ -110,16 +128,23 @@ export function RoomOptions({
                     </small>
                     <input
                       name="password"
-                      type="password"
-                      autoComplete="new-password"
+                      type="text"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={password ?? ""}
+                      onChange={(e) => setPassword(e.target.value)}
                       maxLength={32}
                       placeholder={t("비워 두면 잠금이 없는 방")}
                     />
                   </label>
-                  <p>
-                    입력하면 비밀번호가 있는 방으로 저장됩니다. 비워 두고
-                    저장하면 기존 잠금도 해제됩니다.
-                  </p>
+                  {host && room.hasPassword && (
+                    <div className="room-password-actions">
+                      <button type="button" className="secondary-button" disabled={revealing} onClick={() => void revealPassword()}>{t("저장된 비밀번호 보기")}</button>
+                      <button type="button" className="secondary-button" disabled={revealing} onClick={() => setPassword("")}>{t("잠금 해제")}</button>
+                    </div>
+                  )}
+                  {passwordError && <p role="alert">{passwordError}</p>}
+                  {room.hasPassword && password === "" && <p>{t("저장하면 방 잠금이 해제됩니다.")}</p>}
                 </>
               ) : gomoku ? (
                 <div className="gomoku-settings-fields">
@@ -153,7 +178,7 @@ export function RoomOptions({
                 <div className="gomoku-time-card"><TurnTimeSlider name="boardTurnSeconds" defaultValue={room.boardTurnSeconds ?? 60} /></div>
               )}
               {host && (
-                <button type="submit" className="primary-button">{t("저장")}
+                <button type="submit" className="primary-button" disabled={revealing}>{t("저장")}
                 </button>
               )}
             </fieldset>

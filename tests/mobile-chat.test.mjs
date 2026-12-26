@@ -13,71 +13,18 @@ function load(path, dependencies = {}, globals = {}) {
   }).outputText, { exports, require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key}; if (!(name in dependencies)) throw new Error(name); return dependencies[name]; }, ...globals });
   return exports;
 }
-const positioning = load("../features/perabel/room/chat-button-position.ts");
-
-function buttonHarness(storage = new Map()) {
-  let opened = 0, cursor = 0, effect;
-  const states = [], listeners = new Map(), captures = new Set();
-  const navigation = { bottom: 56, getBoundingClientRect() { return { bottom: this.bottom }; } };
-  const window = { innerWidth: 400, innerHeight: 800, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
-  const target = { offsetWidth: 56, style: {}, closest: () => ({ querySelector: () => navigation }), setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id), releasePointerCapture: id => captures.delete(id), getBoundingClientRect() { return { left: parseFloat(this.style.left ?? "324"), top: parseFloat(this.style.top ?? "72") }; } };
+test("the mobile chat button opens from its toolbar and displays the unread count", () => {
+  let opened = 0;
   const { MobileChatButton } = load("../features/perabel/room/mobile-chat-button.tsx", {
-    react: { useRef(initial) { return states[cursor++] ??= { current: initial }; }, useEffect: fn => { effect = fn; } },
-    "react/jsx-runtime": jsx,
-    "lucide-react": { MessageCircle: "chat-icon" },
-    "@/features/perabel/room/chat-button-position": positioning,
-  }, { window, sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } });
-  function render(unread = 0) { cursor = 0; return MobileChatButton({ unread, open: false, onOpen: () => opened++ }); }
-  const button = render(); button.props.ref.current = target;
-  const cleanup = effect();
-  const event = (x, y, change = {}) => ({ clientX: x, clientY: y, currentTarget: target, pointerId: 1, button: 0, isPrimary: true, ...change });
-  return { button, target, navigation, render, event, storage, window, listeners, cleanup, opened: () => opened };
-}
-
-test("one tap opens chat and small touch movement does not count as a drag", () => {
-  const h = buttonHarness(), p = h.button.props;
-  p.onPointerDown(h.event(340, 660)); p.onPointerUp(h.event(343, 663)); p.onClick({ detail: 1 });
-  assert.equal(h.opened(), 1);
-  assert.equal(h.storage.size, 0);
-});
-
-test("dragging relocates the button without opening chat, clamps it inside the screen, and remembers its position", () => {
-  const h = buttonHarness(), p = h.button.props;
-  p.onPointerDown(h.event(340, 660)); p.onPointerMove(h.event(-200, -200)); p.onPointerUp(h.event(-200, -200)); p.onClick({ detail: 1 });
-  assert.equal(h.opened(), 0);
-  assert.equal(h.target.style.left, "12px"); assert.equal(h.target.style.top, "68px");
-  p.onPointerDown(h.event(25, 25)); p.onPointerMove(h.event(999, 999)); p.onPointerUp(h.event(999, 999)); p.onClick({ detail: 1 });
-  assert.equal(h.target.style.left, "332px"); assert.equal(h.target.style.top, "732px");
-  const next = buttonHarness(h.storage);
-  assert.equal(next.target.style.left, "332px"); assert.equal(next.target.style.top, "732px");
-  next.window.innerWidth = 200; next.window.innerHeight = 300; next.listeners.get("resize")();
-  assert.ok(parseFloat(next.target.style.left) <= 132);
-  assert.ok(parseFloat(next.target.style.top) <= 232);
-  next.cleanup(); assert.equal(next.listeners.size, 0);
-});
-
-test("dragged and restored chat buttons stay below navigation as it reappears", () => {
-  const h = buttonHarness(), p = h.button.props;
-  p.onPointerDown(h.event(340, 90)); p.onPointerMove(h.event(200, -500)); p.onPointerUp(h.event(200, -500));
-  assert.equal(h.target.style.top, "68px");
-  h.navigation.bottom = 100; h.listeners.get("scroll")();
-  assert.equal(h.target.style.top, "112px");
-  h.navigation.bottom = -20;
-  p.onPointerDown(h.event(200, 120)); p.onPointerMove(h.event(200, -100)); p.onPointerUp(h.event(200, -100));
-  assert.equal(h.target.style.top, "12px");
-  const restored = buttonHarness(h.storage);
-  assert.equal(restored.target.style.top, "68px");
-});
-
-test("cancelled gestures never open chat, while a later tap and keyboard activation still work", () => {
-  const h = buttonHarness(), p = h.button.props;
-  p.onPointerDown(h.event(340, 660)); p.onPointerCancel(h.event(300, 600)); p.onClick({ detail: 1 });
-  assert.equal(h.opened(), 0);
-  p.onPointerDown(h.event(340, 660)); p.onPointerUp(h.event(340, 660)); p.onClick({ detail: 1 });
-  p.onClick({ detail: 0 });
-  assert.equal(h.opened(), 2);
-  const badge = h.render(150).props.children[1];
-  assert.equal(badge.props.children, 99);
+    "react/jsx-runtime": jsx, "lucide-react": { MessageCircle: "chat-icon" },
+  });
+  const button = MobileChatButton({ unread: 150, open: false, onOpen: () => opened++ });
+  assert.equal(button.props.onPointerDown, undefined);
+  assert.equal(button.props.children[1].props.children, 99);
+  button.props.onClick();
+  assert.equal(opened, 1);
+  const expanded = MobileChatButton({ unread: 0, open: true, onOpen: () => {} });
+  assert.equal(expanded.props["aria-controls"], "mobile-room-chat");
 });
 
 test("shared mobile chat opens and closes, preserves reading position, and marks read only at the bottom", () => {
@@ -107,7 +54,7 @@ test("shared mobile chat opens and closes, preserves reading position, and marks
   assert.equal(reading, false);
 });
 
-test("the waiting-room lounge places inline chat below the players on all devices", () => {
+test("the waiting-room lounge offers desktop chat and a mobile toolbar trigger", () => {
   const stub = () => null;
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
     "next/image": { default: "img" },
@@ -134,5 +81,5 @@ test("the waiting-room lounge places inline chat below the players on all device
   const roster = all(tree, "room-roster")[0];
   assert.equal(roster.props.playerChat.props.room, room);
   assert.equal(roster.props.playerChat.type, "room-chat");
-  assert.equal(all(tree, "mobile-room-chat").length, 0);
+  assert.equal(all(roster.props.actions, "mobile-room-chat").length, 1);
 });

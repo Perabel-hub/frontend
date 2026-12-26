@@ -150,7 +150,7 @@ export function GomokuDialogs({
             <h3>{t(resultTitle)}</h3>
             <p>{t(game.result)}</p>
             <div className="dialog-actions">
-              <button className="secondary-button" onClick={() => setResultDismissed(true)}>{t("판 살펴보기")}
+              <button className="secondary-button" onClick={() => setResultDismissed(true)}>{t("판 보기")}
               </button>
               <button
                 className="primary-button"

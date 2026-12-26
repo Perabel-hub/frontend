@@ -26,9 +26,12 @@ export function GameResultDialog({
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   if (!finished) return null;
   if (dismissedId === gameId) return (
-    <button type="button" className="secondary-button game-result-reopen" onClick={() => setDismissedId(null)}>
+    <div className="game-result-review">
+      <button type="button" className="gm-place-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로 돌아가기")}</button>
+      <button type="button" className="secondary-button game-result-reopen" onClick={() => setDismissedId(null)}>
       <Trophy size={16} aria-hidden="true" /> {t("결과 다시 보기")}
-    </button>
+      </button>
+    </div>
   );
 
   const spectator = !players.includes(viewerId);
@@ -49,7 +52,7 @@ export function GameResultDialog({
         <p>{t(result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요."))}</p>
         {children}
         <div className="dialog-actions">
-          <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 살펴보기")}</button>
+          <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 보기")}</button>
           <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로")}</button>
         </div>
       </div>

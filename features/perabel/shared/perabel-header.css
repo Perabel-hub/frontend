@@ -255,7 +255,6 @@ body.perabel-wood .perabel-header.lounge-header {
 .perabel-header .perabel-login { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--action); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .perabel-header .perabel-login:hover { background: var(--action-soft); }
 .lounge-admin-link { display: block; padding: 12px; color: var(--action); font-size: 13px; text-decoration: none; }
-.lounge-account-id { display: block; padding: 10px 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; color: var(--text-muted); font-size: 10px; }
 @media (min-width: 901px) {
   body.perabel-wood .gm-room-page .gm-game { width: min(var(--perabel-content-width), 100%); --gm-outer-padding: var(--perabel-page-gutter); --gm-wing-width: clamp(248px, 20vw, 290px); }
 
@@ -263,3 +262,22 @@ body.perabel-wood .perabel-header.lounge-header {
   body.perabel-wood .room-lounge .lounge-content { width: min(var(--perabel-content-width), 100%); max-width: none; margin-inline: auto; padding-inline: var(--perabel-page-gutter); }
 }
 @media (max-width: 600px) { .perabel-header .perabel-login { gap: 5px; padding-inline: 9px; font-size: 12px; } }
+
+.profile-language { position: relative; }
+.profile-language-options {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  z-index: 1;
+  min-width: 110px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--floating-shadow);
+}
+.perabel-header .profile-language-options button { justify-content: flex-start; }
+.profile-language-options button[aria-pressed="true"] { background: var(--action-soft); }
+@media (max-width: 350px) {
+  .profile-language-options { position: static; }
+}

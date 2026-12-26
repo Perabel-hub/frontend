@@ -66,8 +66,7 @@
   border-color: var(--line);
   box-shadow: 0 16px 48px #2b3d3020;
 }
-:is(.gm-room-page, .match-room-page) .room-drawer-heading > button,
-:is(.gm-room-page, .match-room-page) .mobile-chat-button {
+:is(.gm-room-page, .match-room-page) .room-drawer-heading > button {
   color: var(--action);
   border: 1px solid var(--line);
   background: var(--surface);

@@ -1,4 +1,5 @@
 "use client";
+import { SiteFooter } from "@/features/legal/site-footer";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 
@@ -65,20 +66,6 @@ export function PerabelLobby() {
     <div className="pb-lobby-shell">
       <PerabelHeader />
       <main className="pb-page pb-lobby">
-        <motion.header
-          className="pb-lobby-header pb-lobby-hero"
-          initial={reduced ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-        >
-          <div className="pb-lobby-intro">
-            <div className="pb-lobby-wordmark">
-              <div><h1>PERABEL</h1></div>
-            </div>
-          </div>
-
-        </motion.header>
-
         {choosingGame && <LobbyGameFilterDialog value={filter} onChange={setFilter} onClose={closeGamePicker} />}
 
         {creating && (
@@ -217,6 +204,7 @@ export function PerabelLobby() {
             </AnimatePresence>
           </div>
         </motion.section>
+        <SiteFooter />
       </main>
     </div>
   );

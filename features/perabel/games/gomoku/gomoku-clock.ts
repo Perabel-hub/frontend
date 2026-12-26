@@ -1,6 +1,7 @@
 import type { GomokuView } from "@/features/perabel/shared/types";
 
 export function gomokuRemainingSeconds(game: GomokuView, turnSeconds: number, now: number) {
+  if (game.drawClock && turnSeconds) return Math.min(turnSeconds, Math.ceil(game.drawClock.remainingMs / 1000));
   if (!game.endsAt || turnSeconds === 0) return turnSeconds;
   // pausedAt comes from the server; reconnect grace duration is independent of the clock.
   const effectiveNow = game.pausedAt ?? now;

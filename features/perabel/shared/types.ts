@@ -29,6 +29,7 @@ export interface BoardView {
   endsAt?: number;
   serverNow?: number;
   pausedAt?: number | null;
+  drawClock?: { remainingMs: number; expiresAt: number };
   pausedDurationMs?: number;
   canUndo?: boolean;
   undoRequest?: { playerId: string; moveNumber: number; requestId?: string } | null;
@@ -128,6 +129,7 @@ export interface GomokuView {
   pausedDurationMs?: number;
   /** Server timestamp at which the turn clock was paused. */
   pausedAt?: number | null;
+  drawClock?: { remainingMs: number; expiresAt: number };
   allowUndo?: boolean;
   undoRequest?: { playerId: string; moveNumber: number; requestId?: string } | null;
   drawRequest?: { id: string; playerId: string; moveNumber: number; requestId?: string } | null;

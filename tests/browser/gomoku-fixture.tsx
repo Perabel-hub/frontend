@@ -142,7 +142,7 @@ function Fixture() {
   const { room } = useGameClient();
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   if (mode === 'privacy' || mode === 'terms') return <><PolicyPage kind={mode} /><SiteFooter /></>;
-  if (mode === 'locale') return <><div data-lobby><PerabelLobby /></div><SiteFooter /></>;
+  if (mode === 'locale') return <div data-lobby><PerabelLobby /></div>;
   if (mode === 'google') return <LoginProbe />;
   if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />

@@ -19,6 +19,12 @@ export function createRoomCommands(
     ) => gameAction("gomoku:undo", { id, moveNumber, action }),
     gomokuDraw: (id: string, moveNumber: number, action: "request" | "accept" | "reject", requestId?: string) =>
       gameAction("gomoku:draw", { id, moveNumber, action, requestId }),
+    revealRoomPassword: async () => {
+      const response = await request("room:password");
+      if (response && typeof response === "object" && "password" in response && typeof response.password === "string")
+        return response.password;
+      throw new Error("방 비밀번호를 확인하지 못했어요.");
+    },
     configureRoom: (settings: RoomSettingsInput) =>
       gameAction("room:settings", { settings }),
     updateProfile: (profile: MemberProfile) =>

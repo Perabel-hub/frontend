@@ -1,12 +1,10 @@
-.site-footer{width:100%; margin-top:auto; border-top:1px solid #e5e8e5; background:#fbfcfa; color:#54635a; padding:14px 24px; font-size:13px;}
+.site-footer{width:100%; margin-top:16px; border-top:1px solid #e5e8e5; background:#fbfcfa; color:#54635a; padding:14px 16px max(14px, env(safe-area-inset-bottom)); font-size:13px;}
 .site-footer-inner{display:flex; align-items:center; justify-content:space-between; gap:16px; max-width:1320px; margin:auto;}
 .site-footer nav{display:flex; gap:18px; flex-wrap:wrap;}
 .site-footer a{color:#516258;text-decoration:none;}
 .site-footer a:first-child{font-weight:650;}
 .site-footer a:hover{text-decoration:underline;}
-.site-language{display:flex; align-items:center; gap:6px; border:1px solid #dce3dc; padding:5px 8px; border-radius:8px; background:white;}
-.site-language select{font:inherit;color:#374b40;background:transparent;border:0;min-width:88px;}
-@media(max-width:560px){.site-footer{padding:14px 16px}.site-footer-inner{flex-wrap:wrap;gap:12px}.site-footer nav{order:3;width:100%;gap:16px}}
+@media(max-width:560px){.site-footer-inner{flex-direction:column;gap:8px}.site-footer nav{justify-content:center;gap:16px}}
 .legal-page{max-width:860px;width:100%;margin:auto;padding:clamp(24px,5vw,64px);color:#23342b;line-height:1.8;flex:1;}
 .legal-page h1{font-size:clamp(27px,4vw,38px);font-weight:750;line-height:1.25;margin:24px 0 14px;}
 .legal-page h2{font-size:20px;font-weight:700;margin:30px 0 8px;}
@@ -14,6 +12,6 @@
 .legal-page a{color:#32664f;text-decoration:underline;}
 .legal-note{padding:14px 17px;border:1px solid #dbc99e;border-radius:10px;background:#fff9ea;color:#775a24;font-size:14px;}
 
-/* Matches use a full-height board; keep language controls in the lobby and public pages. */
-body:has(.gm-game) > .site-footer{display:none;}
-body:has(> .site-footer):not(:has(.gm-game)) .main-shell{min-height:0;}
+
+.auth-policy-notice { color: var(--text-muted, #54635a); font-size: .8125rem; line-height: 1.6; }
+.auth-policy-notice a { text-decoration: underline; text-underline-offset: 2px; }

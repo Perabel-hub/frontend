@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useDragControls, useReducedMotion } from "motion/react";
+import { useTranslation } from "@/features/i18n/language-provider";
 import { ChevronRight, X } from "lucide-react";
 import "@/features/perabel/shared/room-drawer.css";
 
@@ -20,17 +20,15 @@ export function RoomDrawer({
   showHeading?: boolean;
   bodyClassName?: string;
 }) {
+  const t = useTranslation();
+  const swipe = useRef<{x: number; y: number; at: number} | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   const [closing, setClosing] = useState(false);
-  const reduced = useReducedMotion();
-  const drag = useDragControls();
 
   useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     const element = dialog.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     element?.showModal();
     const desktop = window.matchMedia("(min-width: 901px)");
     const onResize = () => { if (desktop.matches) close.current(); };
@@ -39,12 +37,11 @@ export function RoomDrawer({
     return () => {
       desktop.removeEventListener("change", onResize);
       element?.close();
-      document.body.style.overflow = overflow;
     };
   }, []);
 
   function dismiss() {
-    if (reduced) onClose();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) onClose();
     else setClosing(true);
   }
 
@@ -56,41 +53,36 @@ export function RoomDrawer({
       aria-labelledby={`${id}-title`}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
-      onPointerDownCapture={(event) => {
-        if (event.button !== 0 || !event.isPrimary || closing) return;
-        if ((event.target as Element).closest("dialog") !== event.currentTarget) return;
-        drag.start(event);
+      onTouchStart={(event) => {
+        const touch = event.touches[0];
+        swipe.current = event.touches.length === 1 && !(event.target as Element).closest("input, textarea")
+          ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp } : null;
+      }}
+      onTouchCancel={() => { swipe.current = null; }}
+      onTouchEnd={(event) => {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || event.touches.length) return;
+        const touch = event.changedTouches[0];
+        const distance = touch.clientX - start.x;
+        const flick = distance > 23 && distance > (event.timeStamp - start.at) * .45;
+        if ((distance > 64 || flick) && distance > Math.abs(touch.clientY - start.y)) dismiss();
       }}
     >
-      <motion.div
-        className="room-drawer-surface"
-        initial={reduced ? false : { x: "100%" }}
-        animate={{ x: closing ? "100%" : 0 }}
-        transition={{ duration: reduced ? 0 : 0.24, ease: "easeOut" }}
-        onAnimationComplete={() => { if (closing) onClose(); }}
-        drag="x"
-        dragControls={drag}
-        dragListener={false}
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={{ left: 0, right: 0.65 }}
-        dragSnapToOrigin
-        onDragEnd={(_, info) => {
-          if (Math.abs(info.offset.x) <= Math.abs(info.offset.y)) return;
-          if (info.offset.x > 70 || (info.offset.x > 20 && info.velocity.x > 450)) dismiss();
-        }}
-      >
+      <div className="room-drawer-surface" data-closing={closing}
+        onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClose(); }}>
         <header className="room-drawer-heading" data-compact={!showHeading}>
           {showHeading ? <div className="room-drawer-drag">
             <ChevronRight size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>화면 어디서든 오른쪽으로 밀어 닫기</span>
+              <span>{t("오른쪽으로 밀어 닫기")}</span>
             </div>
           </div> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
-          <button type="button" aria-label={`${title} 닫기`} onClick={dismiss}><X size={20} /></button>
+          <button type="button" aria-label={`${title} · ${t("닫기")}`} autoFocus onClick={dismiss}><X size={20} /></button>
         </header>
         <div className={`room-drawer-body ${bodyClassName}`}>{children}</div>
-      </motion.div>
+      </div>
     </dialog>
   );
 }

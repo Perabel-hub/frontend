@@ -1,8 +1,18 @@
-import type { Locale } from "./locale";
+import type { Locale } from "@/features/i18n/locale";
 
 // Korean source labels are stable message IDs. Never translate names, chat,
 // room codes, or other user-provided content.
 const messages: Record<string, readonly [string,string]> = {
+"판 보기":["View board", "盤面を見る"],
+"참가":["Players", "対局"],
+"언어 설정":["Language settings", "言語設定"],
+"오른쪽으로 밀어 닫기":["Swipe right to close", "右にスワイプして閉じる"],
+"마와 상의 배치를 선택해 주세요.":["Choose a horse and elephant formation.", "馬と象の配置を選んでください。"],
+"저장된 비밀번호 보기":["Show saved password", "保存済みパスワードを表示"],
+"잠금 해제":["Remove password", "ロックを解除"],
+"저장하면 방 잠금이 해제됩니다.":["Saving will remove the room password.", "保存するとルームのロックが解除されます。"],
+"방 비밀번호를 확인하지 못했어요.":["Could not retrieve the room password.", "ルームのパスワードを取得できませんでした。"],
+"로그인하거나 가입하기 전에 아래 문서를 확인해 주세요.":["Review these documents before signing in or creating an account.", "ログインまたは登録の前に、以下の文書をご確認ください。"],
 "초 단위":["s","秒"],
 "게임판":["Board","盤面"],
 "승격":["promotion","昇格"],

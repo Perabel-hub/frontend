@@ -1,5 +1,4 @@
 import { LanguageProvider } from "@/features/i18n/language-provider";
-import { SiteFooter } from "@/features/legal/site-footer";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { SessionProvider } from "@/features/auth/session-provider";
@@ -24,7 +23,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="perabel-wood min-h-full flex flex-col">
         <LanguageProvider>
           <SessionProvider>{children}</SessionProvider>
-          <SiteFooter />
         </LanguageProvider>
       </body>
     </html>

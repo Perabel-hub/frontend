@@ -15,6 +15,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { RoomRoster } from "@/features/perabel/room/room-roster";
+import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomChat } from "@/features/perabel/room/room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
@@ -123,7 +124,6 @@ export function RoomLounge({
             </span>
             <span className="lounge-heading-icon"><Image src={`/textures/game-previews/${gameType}.webp`} alt="" width={64} height={64} unoptimized /></span>
             <div>
-              <div className="lounge-kicker">{t(gameDetails(room.gameType).label)} · {t("대기실")}</div>
               <div className="lounge-title">
                 <h1>{room.name}</h1>
                 {room.hasPassword && (
@@ -132,14 +132,14 @@ export function RoomLounge({
               </div>
               <div className="lounge-counts">
                 <span>
-                  <Gamepad2 size={19} />{t("참가 인원")}{" "}
+                  <Gamepad2 size={19} />{t("참가")}{" "}
                   <strong>
                     {room.players.length}/{capacity}
                   </strong>
                 </span>
                 <span>
                   <Eye size={19} />
-                  관전 인원 <strong>{room.spectatorIds?.length ?? 0}</strong>
+                  {t("관전")} <strong>{room.spectatorIds?.length ?? 0}</strong>
                 </span>
               </div>
             </div>
@@ -155,13 +155,19 @@ export function RoomLounge({
             <section className="lounge-people" aria-label="참가자와 관전자">
               <RoomRoster
                 room={room}
-                actions={host && (
+                actions={(
                   <div className="lounge-actions">
+                    <MobileRoomChat room={room} />
+                    {host && <>
                     <button className="lounge-room-edit" disabled={disabled} onClick={() => setRoomSettings(true)}>
                       <Settings2 size={17} aria-hidden="true" />{t("방 설정")}
                     </button>
                     <button className="lounge-select" disabled={disabled} onClick={() => setSelecting(true)}>
                       <Gamepad2 size={17} aria-hidden="true" />{t("게임 선택")}
+                    </button>
+                    </>}
+                    <button className="lounge-game-settings" onClick={() => setSettings(true)}>
+                      <Settings size={17} aria-hidden="true" />{t("게임 설정")}
                     </button>
                   </div>
                 )}
@@ -186,7 +192,7 @@ export function RoomLounge({
             <aside className="lounge-settings-panel">
               <header className="lounge-rule-heading">
                 <h2>{t("게임 설정")}</h2>
-                {host && (gameType === "gomoku" || gameType === "go") && (
+                {host && (
                   <button className="lounge-rule-edit" aria-label={t("게임 설정 수정")} title={t("게임 설정 수정")} disabled={disabled} onClick={() => setSettings(true)}>
                     <Settings size={20} aria-hidden="true" />
                   </button>
@@ -197,7 +203,7 @@ export function RoomLounge({
           </div>
         </motion.div>
         {host && roomSettings && <RoomOptions room={room} mode="room" open hideTrigger onOpenChange={setRoomSettings} />}
-        {host && settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
+        {settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
         {host && selecting && (
           <GameDialog
             title={t("게임 선택")}

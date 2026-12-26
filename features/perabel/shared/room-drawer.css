@@ -6,7 +6,7 @@
   inset: 0;
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: 100%;
   max-height: none;
   margin: 0;
   padding: 0;
@@ -16,7 +16,7 @@
   overflow: hidden;
   touch-action: pan-y;
 }
-.room-drawer::backdrop { background: #100905aa; backdrop-filter: blur(3px); }
+.room-drawer::backdrop { background: #100905aa; }
 .room-drawer-surface {
   display: flex;
   flex-direction: column;
@@ -37,3 +37,12 @@
 .room-drawer-heading > button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--wood-line); border-radius: 12px; background: #ffffff08; color: var(--wood-ink); cursor: pointer; }
 .room-drawer-heading[data-compact="true"] { justify-content: flex-end; padding-bottom: 0; border-bottom: 0; }
 .room-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }
+
+html:has(.room-drawer[open]) { overscroll-behavior: none; }
+.room-drawer-surface { animation: room-drawer-in 200ms ease-out both; }
+.room-drawer-surface[data-closing="true"] { animation: room-drawer-out 160ms ease-in both; }
+@keyframes room-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes room-drawer-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .room-drawer-surface { animation: none; }
+}
