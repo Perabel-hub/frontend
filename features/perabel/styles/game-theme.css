@@ -544,112 +544,6 @@
 .room-options label {
   font-size: 12px;
 }
-.poker-game {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.poker-game > header,
-.poker-game > header > div {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.poker-game > header > span:first-of-type {
-  margin-left: auto;
-}
-.poker-game h1 {
-  font-size: 24px;
-}
-.poker-pot {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
-  padding: 24px;
-  background: var(--surface-subtle);
-  border-radius: 10px;
-  color: var(--text-muted);
-}
-.poker-pot strong {
-  font-size: 32px;
-}
-.poker-pot > span {
-  font-size: 11px;
-}
-.poker-seats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-  gap: 16px;
-}
-.poker-seat {
-  padding: 20px;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.poker-seat.is-turn {
-  border-color: var(--text-muted);
-  box-shadow: none;
-}
-.poker-seat.is-folded {
-  opacity: 0.55;
-}
-.poker-seat header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-.poker-seat header span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-}
-.poker-cards {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 12px;
-}
-.poker-card {
-  width: 44px;
-  height: 65px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--text);
-  box-shadow: none;
-}
-.poker-card.card-red {
-  color: var(--danger);
-}
-.poker-card.card-back {
-  background: var(--surface-muted);
-  color: var(--surface);
-}
-.poker-game footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  padding: 20px;
-  background: var(--surface);
-  border-radius: 10px;
-}
-.poker-rule {
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-muted);
-}
 
 /* State is communicated with a small accent rather than a colored surface everywhere. */
 .pb-page :is(.primary-button, .arena-start-button):hover:not(:disabled) {
@@ -687,9 +581,5 @@
 }
 .pb-page .pb-score-drawer .pb-rank {
   background: var(--player-color);
-  color: #fff;
-}
-.poker-card.card-back {
-  background: var(--action);
   color: #fff;
 }

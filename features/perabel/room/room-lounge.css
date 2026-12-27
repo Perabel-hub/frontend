@@ -1098,7 +1098,7 @@
   background-image: conic-gradient(#e9bd703a 25%, transparent 0 50%, #e9bd703a 0 75%, transparent 0);
   background-size: 48px 48px;
 }
-.lounge-banner-board:is([data-game="chess"], [data-game="janggi"], [data-game="poker"]) {
+.lounge-banner-board:is([data-game="chess"], [data-game="janggi"]) {
   grid-template-columns: repeat(3, 52px);
   grid-auto-rows: auto;
   font-size: 36px;
@@ -1111,13 +1111,6 @@
   font-size: 24px;
 }
 .lounge-banner-board[data-game="othello"] { grid-template-columns: repeat(2, var(--grid-size)); }
-.lounge-banner-board[data-game="poker"] { background: none; border: 0; }
-.lounge-banner-board[data-game="poker"] > span {
-  padding: 12px 0;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  transform: rotate(8deg);
-}
 .arena-room .room-lounge .lounge-heading .lounge-heading-icon {
   width: 66px; height: 66px; flex: none; color:#f6d59c; background:#ffffff0c; border:1px solid #e1ca903d; border-radius: 17px;
 }
