@@ -52,7 +52,7 @@ export function GomokuActions({
         <Undo2 size={21} />
         <span>{game.undoRequest?.playerId === viewerId ? t("요청 중") : t("무르기 요청")}</span>
       </button>
-      <button className="gm-draw" aria-label={t("무승부 요청")} disabled={!permissions.canDraw} onClick={() => void draw("request")}>
+      <button className="gm-draw" title={game.drawLocked?.includes(viewerId) ? t("한 수를 더 둔 뒤 다시 요청할 수 있어요.") : undefined} aria-label={t("무승부 요청")} disabled={!permissions.canDraw} onClick={() => void draw("request")}>
         <Handshake size={21} />
         <span>{game.drawRequest?.playerId === viewerId ? t("요청 중") : t("무승부 요청")}</span>
       </button>

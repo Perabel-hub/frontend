@@ -139,7 +139,7 @@ export function BoardMatch({
       menuActions={<>
         {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{t(passLabel)}</span></button>}
         <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? t("응답 대기") : t("무르기 요청")}</span></button>
-        <button type="button" className="gm-draw" disabled={!canAct || !!agreement} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? t("응답 대기") : t("무승부 요청")}</span></button>
+        <button type="button" className="gm-draw" title={g.drawLocked?.includes(viewerId) ? t("한 수를 더 둔 뒤 다시 요청할 수 있어요.") : undefined} disabled={!canAct || !!agreement || !!g.drawLocked?.includes(viewerId)} onClick={() => void move({action:"drawRequest"})}><Handshake size={21} /><span>{draw?.playerId === viewerId ? t("응답 대기") : t("무승부 요청")}</span></button>
       </>}
     >
       <section

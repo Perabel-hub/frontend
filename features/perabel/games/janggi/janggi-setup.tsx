@@ -2,7 +2,20 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useState } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
+import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import "@/features/perabel/games/janggi/janggi-setup.css";
+
+function SetupCountdown({ game, paused }: { game: BoardMatchState["game"]; paused: boolean }) {
+  const t = useTranslation();
+  const [offset] = useState(() => (game.serverNow ?? Date.now()) - Date.now());
+  const now = useGomokuNow(!paused) + offset;
+  if (!game.endsAt) return null;
+  const seconds = Math.max(0, Math.ceil((game.endsAt - (game.pausedAt ?? now)) / 1000));
+  return <>
+    <p className="formation-countdown" role="timer">{t("남은 시간")} <strong>{seconds}{t("초 단위")}</strong></p>
+    <p>{t("시간이 지나면 고르지 않은 쪽은 기본 포진(마상 · 상마)으로 시작돼요.")}</p>
+  </>;
+}
 
 export function JanggiSetup({ match }: { match: BoardMatchState }) {
   const t = useTranslation();
@@ -14,16 +27,19 @@ export function JanggiSetup({ match }: { match: BoardMatchState }) {
   const offline = paused || status !== "connected";
   const left = formation & 1 ? "마상" : "상마";
   const right = formation & 2 ? "상마" : "마상";
+  const countdown = <SetupCountdown key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} game={game} paused={offline} />;
   const side = ownSide === 0 ? "초" : "한";
   if (!choosing) {
     const title = player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중";
     return <GameDialog className="janggi-setup" title={t(title)} dismissible={false} onClose={() => {}}>
       <p role="status">{offline ? t("재접속을 기다리고 있어요.") : `${ready.length}/2`}</p>
+      {countdown}
     </GameDialog>;
   }
   return (
     <GameDialog className="janggi-setup" title={t("마·상 포진 선택")} dismissible={false} onClose={() => {}}>
       <p>{t("마와 상의 배치를 선택해 주세요.")}</p>
+      {countdown}
       <div className="formation-preview" data-side={side} role="img" aria-label={t(side) + " " + t("포진") + " " + left + " " + right}>
         {["車", ...left, "士", "", "士", ...right, "車"].map((piece, i) =>
           piece ? <span key={i} data-pair={piece === "마" || piece === "상"}>{piece}</span> : <i key={i} />

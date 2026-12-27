@@ -18,7 +18,7 @@ function harness(g=state(),viewerId='a') {
   let cursor=0,tree;const states=[],calls=[],stub=()=>null;
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
-  const deps={'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/stones/stone-scene':{StoneScene:stub},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const deps={'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
@@ -116,6 +116,29 @@ test('go hides legal location hints but sends valid placement and pass', async (
   assert.equal(types.isBoardView({...g,turnSeconds:60,endsAt:1000,canUndo:true}),true);
 });
 
+test('formation selection counts down and stops while a player is disconnected', () => {
+  const g=state('janggi');Object.assign(g,{phase:'setup',setupReady:[],legalMoves:[],serverNow:Date.now(),endsAt:Date.now()+42_500});
+  assert.equal(types.isBoardView(g),true);
+  const seconds = () => {
+    const node=harness(g).all(n=>n.type?.name==='SetupCountdown')[0];
+    const text=[node.type(node.props).props.children].flat()[0].props.children;
+    return text.find(child=>child?.type==='strong').props.children[0];
+  };
+  assert.ok([42,43].includes(seconds()));
+  g.pausedAt=g.endsAt-30_000;
+  assert.equal(seconds(),30);
+});
+test('a rejected or unanswered draw offer stays locked for its player until another turn', () => {
+  for (const type of ['chess','go']) {
+    const g=state(type);g.drawLocked=['a'];
+    assert.equal(types.isBoardView(g),true);
+    assert.equal(types.isBoardView({...g,drawLocked:['stranger']}),false);
+    assert.equal(types.isBoardView({...g,drawRequest:{playerId:'a',moveNumber:0,requestId:'r'}}),true);
+    const button = viewer => harness(g,viewer).all(n=>n.type==='match-room-shell')[0].props.menuActions.props.children.find(n=>n?.props?.className==='gm-draw');
+    assert.equal(button('a').props.disabled,true);
+    assert.equal(button('b').props.disabled,false);
+  }
+});
 test('janggi setup disables moves and submits the selected formation', async () => {
   const g=state('janggi');g.phase='setup';g.setupReady=[];g.legalMoves=[];
   const h=harness(g);

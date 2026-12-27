@@ -17,7 +17,7 @@ function harness({ status = 200, authenticated = true } = {}) {
     disconnect() { this.connected = false; for (const cb of events.get("disconnect") || []) cb(); },
   };
   const exports = loadRoomClient({
-    AbortSignal, Event,
+    AbortSignal, Event, Error,
     window: { dispatchEvent: event => dispatched.push(event.type) },
     setTimeout: (callback, delay) => { timers.set(++timerId, { callback, delay }); return timerId; },
     clearTimeout: id => timers.delete(id),
@@ -27,7 +27,7 @@ function harness({ status = 200, authenticated = true } = {}) {
   });
   const client = exports.createGameClient(undefined, authenticated);
   return { client, socket, timers, dispatched, requests, get config() { return config; },
-    push: name => { for (const cb of events.get(name) || []) cb(); } };
+    push: (name, value) => { for (const cb of events.get(name) || []) cb(value); } };
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -94,4 +94,81 @@ test("a replaced connection clears membership and waits for an explicit reconnec
   assert.equal(h.socket.connected, true);
   assert.equal(h.client.getSnapshot().replaced, false);
   assert.equal(h.client.getSnapshot().status, "connected");
+});
+
+const seated = { id: "room", roomCode: "ABC123", name: "Room", hostId: "viewer", players: ["viewer"], maxPlayer: 2, status: "watting" };
+/** Enter a room, then hand control of replies and timers to the test. */
+async function playing() {
+  const h = harness();
+  h.recover = () => ({ success: true, room: seated });
+  const emit = h.socket.emitWithAck;
+  h.socket.emitWithAck = async (name, body) => name === "room:recover" ? h.recover() : emit(name, body);
+  h.fire = delay => {
+    const entry = [...h.timers].find(([, timer]) => timer.delay === delay);
+    assert.ok(entry, `No timer after ${delay}ms`);
+    h.timers.delete(entry[0]);
+    entry[1].callback();
+    return tick();
+  };
+  h.client.start(); await tick();
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  return h;
+}
+
+test("an auth outage during the handshake waits for a token instead of signing out", async () => {
+  const h = harness({ status: 503 });
+  h.socket.active = true;
+  let auth;
+  h.config.auth(value => { auth = value; });
+  await tick();
+  assert.equal(auth, undefined);
+  const [retry] = h.timers.values();
+  assert.equal(retry.delay, 1000);
+  assert.deepEqual(h.dispatched, []);
+  // A newer attempt takes over, so the abandoned one must not answer as well.
+  let latest;
+  h.config.auth(value => { latest = value; });
+  await tick();
+  retry.callback(); await tick();
+  assert.equal(auth, undefined);
+  assert.equal(latest, undefined);
+  assert.equal(h.config.reconnectionAttempts, undefined);
+});
+
+test("a match stays on screen while the server closes the connection and refuses it", async () => {
+  const h = await playing();
+  h.socket.connected = false;
+  h.push("disconnect", "io server disconnect");
+  assert.equal(h.client.getSnapshot().status, "reconnecting");
+  h.push("connect_error", new Error("AUTH_UNAVAILABLE"));
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  assert.equal(h.client.getSnapshot().error, "");
+  assert.deepEqual(h.dispatched, []);
+  await h.fire(2000);
+  assert.equal(h.socket.connected, true);
+  assert.equal(h.client.getSnapshot().status, "connected");
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+});
+
+test("recovery repeats temporary failures but accepts a definite loss of the room", async () => {
+  const h = await playing();
+  h.recover = () => ({ success: false, retryable: true, message: "잠시 후 다시 시도해 주세요." });
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  await h.fire(2000);
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  assert.equal(h.client.getSnapshot().status, "reconnecting");
+  h.recover = () => { throw new Error("operation has timed out"); };
+  await h.fire(2000);
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  h.recover = () => ({ success: true, room: seated });
+  await h.fire(2000);
+  assert.equal(h.client.getSnapshot().status, "connected");
+});
+
+test("only a rejected login stops reconnecting", async () => {
+  const h = await playing();
+  h.socket.connected = false;
+  h.push("connect_error", new Error("UNAUTHORIZED"));
+  assert.equal(h.client.getSnapshot().status, "closed");
+  assert.ok(h.dispatched.includes("perabel:unauthorized"));
 });

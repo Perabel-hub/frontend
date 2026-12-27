@@ -24,7 +24,8 @@ export function gomokuPermissions(
       game.moves.some((move) => move.stone === game.players.indexOf(viewerId) + 1),
     canResign: playing,
     canAnswerUndo: playing,
-    canDraw: playing && !turnExpired && !game.drawRequest && !game.undoRequest,
+    canDraw: playing && !turnExpired && !game.drawRequest && !game.undoRequest &&
+      !game.drawLocked?.includes(viewerId),
     canAnswerDraw: playing && !turnExpired && !!game.drawRequest && game.drawRequest.playerId !== viewerId,
     canReturn: status === "connected" && !pending &&
       (finished || (room.hostId === viewerId && !paused)),

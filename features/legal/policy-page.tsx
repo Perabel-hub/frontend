@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand/brand";
 import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
-import { policies } from "./policies";
-import "./site-footer.css";
+import { policies } from "@/features/legal/policies";
+import "@/features/legal/site-footer.css";
 
 export function PolicyPage({kind}:{kind:"privacy"|"terms"}) {
   const {locale}=useLanguage();
