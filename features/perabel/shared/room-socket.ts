@@ -31,6 +31,13 @@ export type GameSnapshot = {
 };
 type Snapshot = GameSnapshot;
 
+class RequestRejected extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+  }
+}
+const RETRY_DELAY = 2_000;
+
 export function createGameClient(providedSocket?: Socket, initiallyAuthenticated = true) {
   let authenticated = initiallyAuthenticated;
   const socket = providedSocket ?? createAuthenticatedSocket(() => authenticated);
@@ -55,6 +62,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   let connectionVersion = 0;
   let desiredRoomCode: string | null = null;
   let leaveRequest: Promise<void> | null = null;
+  let connectionErrorShown = false;
 
   function waitForPendingCommand() {
     if (!snapshot.pending) return Promise.resolve();
@@ -104,10 +112,11 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         "success" in response &&
         response.success === false
       ) {
-        throw new Error(
+        throw new RequestRejected(
           "message" in response && typeof response.message === "string"
             ? response.message
             : "요청이 거절되었습니다.",
+          "retryable" in response && response.retryable === true,
         );
       }
 
@@ -118,8 +127,10 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       }
 
       if (cause instanceof Error && cause.message.includes("timed out")) {
-        throw new Error(
+        throw new RequestRejected(
           "서버 응답이 지연되고 있습니다. 중복 요청 전에 방 목록에서 처리 결과를 확인해 주세요.",
+          // A room on screen is kept until the server answers.
+          !!snapshot.room,
         );
       }
 
@@ -127,6 +138,28 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         ? cause
         : new Error("서버 응답을 확인할 수 없습니다.");
     }
+  }
+
+  /** Repeat a request the server could not process yet, for as long as this connection lasts. */
+  async function requestWhenAvailable(event: string, payload?: unknown): Promise<unknown> {
+    const version = connectionVersion;
+    for (;;) {
+      try {
+        return await request(event, payload);
+      } catch (cause) {
+        if (!(cause instanceof RequestRejected) || !cause.retryable) throw cause;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
+        if (!active || version !== connectionVersion) throw cause;
+      }
+    }
+  }
+
+  /** Socket.IO does not retry by itself after the server closes or refuses a connection. */
+  function scheduleReconnect() {
+    const version = connectionVersion;
+    setTimeout(() => {
+      if (active && version === connectionVersion && !socket.connected) socket.connect();
+    }, RETRY_DELAY);
   }
 
   function readRoom(response: unknown): GameRoom {
@@ -244,6 +277,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
 
   socket.on("connect", () => {
     connectionVersion++;
+    connectionErrorShown = false;
     const version = connectionVersion;
     if (!authenticated) {
       update({ status: 'connected', room: null, viewerId: '', pending: false, error: '' });
@@ -261,7 +295,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       let recovered: GameRoom | null = null;
       let recoveryError = "";
       try {
-        const response = await request("room:recover");
+        const response = await requestWhenAvailable("room:recover");
         if (
           response &&
           typeof response === "object" &&
@@ -276,7 +310,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       if (!recovered && desiredRoomCode) {
         const code = desiredRoomCode;
         try {
-          recovered = readRoom(await request("room:join", { roomCode: code }));
+          recovered = readRoom(await requestWhenAvailable("room:join", { roomCode: code }));
           if (recovered.roomCode !== code) throw new Error("입장한 방 정보를 확인해 주세요.");
         } catch (cause) {
           recovered = null;
@@ -307,27 +341,29 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     });
   });
 
-  socket.on("disconnect", () => {
+  socket.on("disconnect", (reason?: string) => {
     connectionVersion++;
+    const closedByServer = reason === "io server disconnect";
     update({
       pending: false,
-      status: socket.active ? "reconnecting" : "closed",
+      status: socket.active || closedByServer ? "reconnecting" : "closed",
       loading: false,
     });
+    if (closedByServer) scheduleReconnect();
   });
 
-  socket.on("connect_error", () =>
+  socket.on("connect_error", (cause?: Error) => {
+    const rejected = cause?.message === "UNAUTHORIZED";
+    // Report an outage once. A preserved room already shows its own reconnecting state.
+    const report = !rejected && !snapshot.room && !connectionErrorShown;
+    if (report) connectionErrorShown = true;
     update({
-      status: socket.active ? "reconnecting" : "closed",
+      status: rejected ? "closed" : "reconnecting",
       loading: false,
-      error:
-        "게임 서버에 연결할 수 없습니다. 서버 주소와 CORS 설정을 확인해 주세요.",
-    }),
-  );
-
-  socket.io.on("reconnect_failed", () =>
-    update({ status: "closed", loading: false }),
-  );
+      ...(report ? { error: "게임 서버에 연결하지 못했어요. 연결될 때까지 자동으로 다시 시도할게요." } : {}),
+    });
+    if (!socket.active && !rejected) scheduleReconnect();
+  });
 
   socket.on("room:list", (rooms: unknown) => {
     if (!isRoomList(rooms)) {

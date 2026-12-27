@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import * as crypto from "node:crypto";
+import * as net from "node:net";
 import ts from "typescript";
 import nextServer from "next/server.js";
 
@@ -14,6 +15,40 @@ const source = ts.transpileModule(
 
 const redirectExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/redirect.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: redirectExports });
+
+function loadLoginLimit() {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/auth/login-limit.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports, require: name => { if (name === "node:net") return net; throw new Error(name); },
+  });
+  return exports;
+}
+const visitor = (peer, cf) => new Headers({ "x-forwarded-for": `198.51.100.1, ${peer}`, ...(cf ? { "cf-connecting-ip": cf } : {}) });
+
+test("login attempts are limited per visitor, not per proxy, and recover after a minute", () => {
+  const { allowLogin } = loadLoginLimit();
+  const attempts = (headers, now) => Array.from({ length: 25 }, () => allowLogin(headers, now)).filter(Boolean).length;
+  assert.equal(attempts(visitor("203.0.113.1"), 0), 20);
+  assert.equal(attempts(visitor("203.0.113.2"), 0), 20);
+  assert.equal(attempts(visitor("::ffff:203.0.113.1"), 59_999), 0);
+  assert.equal(attempts(visitor("203.0.113.1"), 60_000), 20);
+  // Visitors behind the same Cloudflare edge are counted separately.
+  assert.equal(attempts(visitor("172.68.1.1", "203.0.113.3"), 0), 20);
+  assert.equal(attempts(visitor("172.68.1.1", "203.0.113.4"), 0), 20);
+  // Outside Cloudflare that header is only a claim by the browser.
+  assert.equal(attempts(visitor("203.0.113.5", "203.0.113.6"), 0), 20);
+  assert.equal(attempts(visitor("203.0.113.5", "203.0.113.7"), 0), 0);
+  // An address shared by every user is never used as the key.
+  for (const headers of [new Headers(), visitor("172.18.0.1"), visitor("172.68.1.1")]) assert.equal(attempts(headers, 0), 25);
+});
+
+test("a limited login returns to the login page without calling the backend", async () => {
+  const h = setup({ requestHeaders: { "x-forwarded-for": "203.0.113.9" }, networkError: true });
+  for (let i = 0; i < 20; i++) await h.get("google");
+  const limited = await h.get("google", "?next=%2Frooms%2FABC123");
+  assert.equal(h.requests.length, 20);
+  assert.equal(limited.headers.get("location"), "/login?error=limited&next=%2Frooms%2FABC123");
+});
 
 test('login return paths preserve Snowflake room IDs and reject unsafe URLs', () => {
   for (const path of ['/rooms/253000000000000001', '/rooms/253000000000000001/game', '/perabel/253000000000000001']) {
@@ -33,12 +68,13 @@ function setup({ status = 200, body = {}, initialCookies = {}, networkError = fa
     set: (name, value, options) => { values.set(name, value); writes.push({ name, value, options }); },
     delete: (name) => values.delete(name),
   };
-  const exports = {};
+  const exports = {}, loginLimit = loadLoginLimit();
   vm.runInNewContext(source, {
     exports,
     require: (name) => {
       if (name === "node:crypto") return crypto;
       if (name === "@/features/auth/redirect") return redirectExports;
+      if (name === "@/features/auth/login-limit") return loginLimit;
       if (name === "next/headers") return { cookies: async () => jar };
       if (name === "next/server") return nextServer;
       throw new Error(`Unexpected route dependency: ${name}`);

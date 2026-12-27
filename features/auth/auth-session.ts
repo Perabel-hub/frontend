@@ -32,17 +32,23 @@ export function createSessionStore() {
 
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
+/** Failed first reads before the page stops showing its loading screen. Retries continue. */
+const INITIAL_ATTEMPTS = 4;
+
 export function createSessionSync(
   store: SessionStore,
   request: typeof fetch = fetch,
 ) {
   let active = true;
   let pending: Promise<void> | null = null;
+  let failures = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   const controller = new AbortController();
 
   function refresh(): Promise<void> {
     if (!active) return Promise.resolve();
     if (pending) return pending;
+    clearTimeout(retry);
     const previous = store.getState();
     pending = (async () => {
       try {
@@ -55,11 +61,17 @@ export function createSessionSync(
         });
         if (!response.ok) throw new Error("Session unavailable");
         const session: Session = await response.json();
+        failures = 0;
         // Discard stale responses after a newer login/logout has updated state.
         if (active && store.getState() === previous) previous.update(session);
       } catch {
-        if (active && store.getState() === previous)
+        // An outage says nothing about the login: keep the current state and ask again.
+        // Only a server reply signs the user out, so an ongoing match is not interrupted.
+        if (!active) return;
+        failures++;
+        if (!previous.ready && failures >= INITIAL_ATTEMPTS && store.getState() === previous)
           previous.update({ authenticated: false, userId: null });
+        retry = setTimeout(() => void refresh(), Math.min(1_000 * 2 ** (failures - 1), 15_000));
       }
     })().finally(() => {
       pending = null;
@@ -71,6 +83,7 @@ export function createSessionSync(
     refresh,
     dispose() {
       active = false;
+      clearTimeout(retry);
       controller.abort();
     },
   };

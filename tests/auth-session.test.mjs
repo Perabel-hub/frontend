@@ -5,12 +5,14 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as zustand from "zustand/vanilla";
 
-const exports = {};
+const exports = {}, retries = [];
 vm.runInNewContext(ts.transpileModule(
   readFileSync(new URL("../features/auth/auth-session.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText, {
   exports, AbortController, AbortSignal,
+  setTimeout: (callback, delay) => { retries.push({ callback, delay }); return retries.length; },
+  clearTimeout: id => { if (id) retries[id - 1].cleared = true; },
   require: name => {
     if (name === "zustand/vanilla") return zustand;
     throw new Error(`Unexpected dependency: ${name}`);
@@ -87,29 +89,40 @@ test("late reads cannot overwrite a newer login or logout", async () => {
   }
 });
 
-test("failed validation clears the current session and permits retry", async () => {
+test("an outage keeps the signed-in session and retries until the server answers", async () => {
   const store = createSessionStore();
   store.getState().update(signedIn);
   let calls = 0;
   const sync = createSessionSync(store, async () => {
-    if (++calls === 1) throw new Error("Offline");
+    if (++calls <= 6) return new Response(null, { status: 503 });
     return response(signedOut);
   });
+  retries.length = 0;
   await sync.refresh();
-  assert.equal(store.getState().userId, null);
-  assert.equal(store.getState().ready, true);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(store.getState().userId, "member");
+    retries.at(-1).callback();
+    await sync.refresh();
+  }
+  assert.deepEqual(retries.map(retry => retry.delay), [1000, 2000, 4000, 8000, 15000, 15000]);
+  assert.equal(store.getState().userId, "member");
   await sync.refresh();
   assert.equal(store.getState().authenticated, false);
+  assert.equal(retries.length, 6);
   sync.dispose();
 });
 
-test("a failed initial read releases the loading state", async () => {
+test("a failed initial read is retried before the page treats the visitor as signed out", async () => {
   const store = createSessionStore();
-  const sync = createSessionSync(store, async () => new Response(null, { status: 503 }));
+  const sync = createSessionSync(store, async () => { throw new Error("Offline"); });
+  retries.length = 0;
+  for (let i = 0; i < 3; i++) await sync.refresh();
+  assert.equal(store.getState().ready, false);
   await sync.refresh();
   assert.equal(store.getState().ready, true);
   assert.equal(store.getState().authenticated, false);
   sync.dispose();
+  assert.equal(retries.at(-1).cleared, true);
 });
 
 test("disposing cancels requests and prevents updates from the old provider", async () => {

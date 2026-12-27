@@ -7,6 +7,7 @@
 }
 .janggi-setup .game-dialog-heading { margin-bottom: 4px; }
 .game-dialog.janggi-setup p { color: #60695c; margin: 0; line-height: 1.55; word-break: keep-all; }
+.game-dialog.janggi-setup .formation-countdown { margin-top: 8px; color: #273e32; font-variant-numeric: tabular-nums; }
 .formation-preview {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));

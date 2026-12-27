@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { safeDestination } from "@/features/auth/redirect";
+import { allowLogin } from "@/features/auth/login-limit";
 
 const refreshCookie = "perabel-session";
 const flowCookie = "perabel-oauth";
@@ -41,6 +42,7 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
   const url = new URL(request.url);
   if (action === "google") {
     const next = safeDestination(url.searchParams.get("next"));
+    if (!allowLogin(request.headers)) return redirect(request, `/login?error=limited&next=${encodeURIComponent(next)}`);
     try {
       const redirectUri = localRedirectUri(request);
       const response = await backend("google/start", redirectUri ? { redirectUri } : {});
@@ -73,6 +75,7 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
     if (!flow.state || !flow.verifier || !state || Buffer.byteLength(state) !== Buffer.byteLength(flow.state) ||
         !timingSafeEqual(Buffer.from(state), Buffer.from(flow.state)) || url.searchParams.has("error") || !url.searchParams.get("code")) return fail();
     if (flow.redirectUri !== localRedirectUri(request)) return fail();
+    if (!allowLogin(request.headers)) return redirect(request, `/login?error=limited&next=${encodeURIComponent(next)}`);
     try {
       const response = await backend("google", { code: url.searchParams.get("code"), verifier: flow.verifier, ...(flow.redirectUri ? { redirectUri: flow.redirectUri } : {}) });
       if (!response.ok) return fail();

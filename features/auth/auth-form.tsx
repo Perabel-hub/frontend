@@ -77,9 +77,10 @@ export function AuthForm() {
                 />
                 <AuthPolicyNotice />
                 {error && (
-                  <WarningDialog key={error} message={error === "unavailable"
+                  <WarningDialog key={error} message={t(error === "unavailable"
                     ? "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
-                    : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요."} />
+                    : error === "limited" ? "로그인을 너무 많이 시도했습니다. 1분 뒤 다시 시도해 주세요."
+                    : "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.")} />
                 )}
               </div>
             </motion.section>
