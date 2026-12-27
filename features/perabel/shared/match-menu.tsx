@@ -18,7 +18,6 @@ export function MatchMenu({ room, children, options, showReturn, canReturn, onRe
   return (
     <section className="gm-menu-controls" aria-label={t("대국 메뉴")}>
       <div className="gm-menu-heading">
-        <span>{t("대국 메뉴")}</span>
         <GameSpectators room={room} />
       </div>
       {options}

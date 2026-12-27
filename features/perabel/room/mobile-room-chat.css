@@ -1,4 +1,4 @@
-.mobile-chat-button { display: none; }
+:is(.gm-mobile-toolbar, .lounge-actions) .mobile-chat-button { display: none; }
 @media (max-width: 900px) {
   :is(.gm-mobile-toolbar, .lounge-actions) .mobile-chat-button {
     position: relative;

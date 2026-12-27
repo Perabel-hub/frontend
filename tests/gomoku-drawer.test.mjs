@@ -12,6 +12,7 @@ function harness(reduced = false) {
   const dependencies = {
     react: {
       useEffect: stub,
+      useLayoutEffect: stub,
       useRef: initial => {
         const index = cursor++;
         return states[index] ??= { current: initial };

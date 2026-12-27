@@ -529,6 +529,7 @@
   letter-spacing: .22em;
 }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby-browser {
+  min-height: calc(100svh - 9rem);
   border-color: #e0dccf;
   border-radius: 22px;
   background: #fffefa;

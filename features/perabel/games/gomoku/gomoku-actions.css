@@ -5,7 +5,7 @@
 .gm-room-page .gm-menu-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 8px;
   color: var(--wood-muted);
   font-size: 12px;

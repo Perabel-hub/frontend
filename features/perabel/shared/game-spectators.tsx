@@ -1,7 +1,7 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useState } from "react";
-import { Eye, Crown } from "lucide-react";
+import { Crown } from "lucide-react";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
@@ -21,7 +21,6 @@ export function GameSpectators({ room }: { room: GameRoom }) {
         aria-label={`관전자 목록 ${ids.length}명`}
         onClick={() => setOpen(true)}
       >
-        <Eye size={17} aria-hidden="true" />
         <span className="game-spectators-label">{t("관전")}</span>
         <b>{ids.length}</b>
       </button>

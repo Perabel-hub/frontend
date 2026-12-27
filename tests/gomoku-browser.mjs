@@ -113,9 +113,23 @@ try {
     assert.ok(await evaluate("document.querySelector('.mobile-chat-button').getBoundingClientRect().right <= document.querySelector('.gm-mobile-toolbar > button:not(.mobile-chat-button)').getBoundingClientRect().left"));
     const drawer = async (button, id, name) => {
       const scroll = await evaluate("window.scrollY");
+      await evaluate(`void (window.drawerFrames = new Promise(resolve => {
+        const positions = [];
+        document.addEventListener("click", () => requestAnimationFrame(start => {
+          function frame(now) {
+            const drawer = document.querySelector('#${id}.room-drawer[open]');
+            if (drawer) positions.push(drawer.querySelector('.room-drawer-surface').getBoundingClientRect().left);
+            if (now - start < 260) requestAnimationFrame(frame);
+            else resolve(positions);
+          }
+          frame(start);
+        }), { once: true, capture: true });
+      }))`);
       await click(button);
       await waitFor(`document.querySelector('#${id}')?.open === true`);
-      await sleep(230);
+      const frames = await evaluate("window.drawerFrames");
+      assert.ok(frames.length > 1 && frames.every((left, index) => !index || left <= frames[index - 1] + 1), "drawer slides inward without reversing");
+      assert.equal(await evaluate(`document.querySelector('#${id}').scrollLeft`), 0);
       assert.equal(await evaluate("window.scrollY"), scroll);
       await screenshot(name);
       await click(`#${id} .room-drawer-heading button`);
@@ -141,6 +155,9 @@ try {
     await checkSettings("a", false);
     await drawer(".mobile-chat-button", "mobile-room-chat", "mobile-lounge-chat");
     await checkSettings("b", true);
+    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.lounge-actions .mobile-chat-button')).display"), "none");
+    await screenshot("desktop-lounge-chat");
     await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
     await command("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
     await waitFor("document.querySelectorAll('.formation-controls button').length === 4");
@@ -152,6 +169,13 @@ try {
     await evaluate('fixture.setupJanggi(["a"])');
     await waitFor("document.querySelector('.janggi-setup h2')?.textContent.includes('포진 선택을 기다리는 중')");
     await screenshot("janggi-wait-mobile");
+    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate("fixture.localePage('locale')");
+    await waitFor("!!document.querySelector('.pb-lobby-browser')");
+    await click(".lounge-profile summary");
+    assert.equal(await evaluate("document.querySelector('.profile-language > button').textContent.trim()"), "언어");
+    assert.ok(await evaluate("document.querySelector('.pb-lobby-browser').getBoundingClientRect().height >= innerHeight - 150"));
+    await screenshot("desktop-profile-lobby");
     assert.deepEqual(exceptions, [], "browser runtime errors");
     console.log("Mobile menu, chat, lounge permissions and formation checks passed:", work);
   } else if (process.argv.includes("--panel-layout-only")) {

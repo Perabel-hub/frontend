@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useContext, useState, useRef } from "react";
-import { Camera, ChevronDown, ChevronLeft, Globe2, UserRound } from "lucide-react";
+import { Camera, ChevronDown, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
@@ -337,7 +337,7 @@ export function LanguageMenu() {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); } }}>
       <button type="button" ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Globe2 size={19} aria-hidden="true" />{t("언어 설정")}<ChevronLeft size={15} aria-hidden="true" />
+        {t("언어")}
       </button>
       {open && (
         <div className="profile-language-options" aria-label={t("언어 설정")}>

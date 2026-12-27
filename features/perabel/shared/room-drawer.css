@@ -13,7 +13,7 @@
   border: 0;
   background: transparent;
   color: var(--wood-ink);
-  overflow: hidden;
+  overflow: clip;
   touch-action: pan-y;
 }
 .room-drawer::backdrop { background: #100905aa; }
@@ -39,9 +39,9 @@
 .room-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }
 
 html:has(.room-drawer[open]) { overscroll-behavior: none; }
-.room-drawer-surface { animation: room-drawer-in 200ms ease-out both; }
+.room-drawer-surface { animation: room-drawer-in 220ms cubic-bezier(.2,.8,.2,1) both; }
 .room-drawer-surface[data-closing="true"] { animation: room-drawer-out 160ms ease-in both; }
-@keyframes room-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes room-drawer-in { from { transform: translate3d(100%,0,0); } to { transform: translateX(0); } }
 @keyframes room-drawer-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .room-drawer-surface { animation: none; }

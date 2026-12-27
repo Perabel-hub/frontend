@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { ChevronRight, X } from "lucide-react";
 import "@/features/perabel/shared/room-drawer.css";
@@ -27,7 +27,7 @@ export function RoomDrawer({
   const [closing, setClosing] = useState(false);
 
   useEffect(() => { close.current = onClose; }, [onClose]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
     const desktop = window.matchMedia("(min-width: 901px)");
