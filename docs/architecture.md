@@ -18,7 +18,7 @@
 - `/`: 실시간 방 목록과 방 생성·입장.
 - `/rooms/[roomCode]`: 대기방. layout의 `RoomEntry`가 연결 완료 후 자동 입장을 처리합니다.
 - `/rooms/[roomCode]/game`: 게임 화면.
-- `/login`: Google 로그인 화면. `/signup`은 `/login`으로 이동합니다.
+- `/login`: Google 로그인 화면.
 - `/perabel`, `/perabel/lobby`, `/perabel/robby`와 이전 방 URL은 현재 경로로 리디렉션합니다. 기존 초대 링크와 복귀 경로를 위해 유지합니다.
 
 괄호 폴더는 URL에 포함되지 않습니다. 각 화면은 자신의 `<main>`을 제공합니다.
