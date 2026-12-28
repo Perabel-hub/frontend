@@ -172,3 +172,27 @@ test("only a rejected login stops reconnecting", async () => {
   assert.equal(h.client.getSnapshot().status, "closed");
   assert.ok(h.dispatched.includes("perabel:unauthorized"));
 });
+
+test('maintenance preserves existing membership during drain and clears only on closure', async () => {
+  const h = await playing();
+  h.push('server:maintenance', { mode: 'draining' });
+  assert.equal(h.client.getSnapshot().maintenanceMode, 'draining');
+  assert.equal(h.client.getSnapshot().room.roomCode, 'ABC123');
+  h.push('room:maintenance-closed', { roomCode: 'ABC123' });
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().maintenanceRedirect, true);
+  h.push('server:maintenance', { mode: 'maintenance' });
+  assert.equal(h.client.getSnapshot().maintenanceMode, 'maintenance');
+  assert.equal(h.client.getSnapshot().room, null);
+  h.push('server:maintenance', { mode: 'normal' });
+  assert.equal(h.client.getSnapshot().maintenanceRedirect, false);
+});
+
+test('maintenance mode is visible to guest visitors without authenticating', async () => {
+  const h = harness({ authenticated: false });
+  h.client.start(); await tick();
+  h.push('server:maintenance', { mode: 'maintenance' });
+  assert.equal(h.client.getSnapshot().maintenanceMode, 'maintenance');
+  assert.equal(h.client.getSnapshot().guest, true);
+  assert.equal(h.client.getSnapshot().status, 'connected');
+});

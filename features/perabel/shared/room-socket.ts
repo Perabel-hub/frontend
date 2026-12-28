@@ -16,7 +16,10 @@ import type { OutgoingRoomMessage } from "@/features/perabel/room/room-chat-mess
 
 export { gameServerUrl } from "@/features/perabel/shared/room-socket-auth";
 
+export type MaintenanceMode = 'unknown' | 'normal' | 'draining' | 'maintenance';
 export type GameSnapshot = {
+  maintenanceMode: MaintenanceMode;
+  maintenanceRedirect: boolean;
   rooms: GameRoom[];
   room: GameRoom | null;
   viewerId: string;
@@ -42,6 +45,8 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   let authenticated = initiallyAuthenticated;
   const socket = providedSocket ?? createAuthenticatedSocket(() => authenticated);
   let snapshot: Snapshot = {
+    maintenanceMode: 'unknown',
+    maintenanceRedirect: false,
     rooms: [],
     room: null,
     viewerId: "",
@@ -63,6 +68,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   let desiredRoomCode: string | null = null;
   let leaveRequest: Promise<void> | null = null;
   let connectionErrorShown = false;
+  const closedRooms = new Set<string>();
 
   function waitForPendingCommand() {
     if (!snapshot.pending) return Promise.resolve();
@@ -170,6 +176,8 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       response.success !== true ||
       !("room" in response) ||
       !isGameRoom(response.room) ||
+      snapshot.maintenanceMode === 'maintenance' ||
+      closedRooms.has(response.room.roomCode) ||
       !roomMembers(response.room).includes(socket.id ?? "")
     ) {
       throw new Error("게임방 응답 형식을 확인해 주세요.");
@@ -318,6 +326,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         }
       }
       if (!active || version !== connectionVersion) return;
+      if (recovered && (closedRooms.has(recovered.roomCode) || snapshot.maintenanceMode === 'maintenance')) recovered = null;
       desiredRoomCode = recovered?.roomCode ?? null;
       update({ status: "connected", room: recovered, viewerId: socket.id ?? "" });
       void refresh();
@@ -372,6 +381,23 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     }
     listVersion++;
     update({ rooms, loading: false });
+  });
+
+  socket.on('server:maintenance', (state: { mode?: unknown }) => {
+    const mode = state?.mode;
+    if (mode !== 'normal' && mode !== 'draining' && mode !== 'maintenance') return;
+    if (mode === 'normal') closedRooms.clear();
+    if (mode === 'maintenance') {
+      desiredRoomCode = null;
+      update({ maintenanceMode: mode, maintenanceRedirect: true, room: null, error: '' });
+    } else update({ maintenanceMode: mode, ...(mode === 'normal' ? { maintenanceRedirect: false } : {}) });
+  });
+
+  socket.on('room:maintenance-closed', (data: { roomCode?: string }) => {
+    if (typeof data?.roomCode !== 'string') return;
+    closedRooms.add(data.roomCode);
+    desiredRoomCode = null;
+    update({ room: null, maintenanceRedirect: true, error: '' });
   });
 
   socket.on("room:kicked", (data: { roomCode?: string }) => {
