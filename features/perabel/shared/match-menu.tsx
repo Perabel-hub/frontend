@@ -19,8 +19,11 @@ export function MatchMenu({ room, children, options, showReturn, canReturn, onRe
     <section className="gm-menu-controls" aria-label={t("대국 메뉴")}>
       <div className="gm-menu-heading">
         <GameSpectators room={room} />
-        <button type="button" className="gm-3d-button" disabled>3D</button>
       </div>
+      <label className="gm-display-toggle">
+        <span>3D</span>
+        <input type="checkbox" role="switch" disabled />
+      </label>
       {options}
       <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>
       {showReturn && (
