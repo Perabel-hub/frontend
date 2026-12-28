@@ -13,5 +13,5 @@
 .legal-note{padding:14px 17px;border:1px solid #dbc99e;border-radius:10px;background:#fff9ea;color:#775a24;font-size:14px;}
 
 
-.auth-policy-notice { color: var(--text-muted, #54635a); font-size: .8125rem; line-height: 1.6; }
+.auth-policy-notice { text-align: center; width: 100%; color: var(--text-muted, #54635a); font-size: .8125rem; line-height: 1.6; }
 .auth-policy-notice a { text-decoration: underline; text-underline-offset: 2px; }

@@ -104,6 +104,31 @@ try {
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  if (process.argv.includes("--maintenance-only")) {
+    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
+    await waitFor("!!window.fixture");
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500});
+      await evaluate("fixture.maintenanceAdmin('draining')");
+      await waitFor("document.querySelector('.admin-maintenance')?.textContent.includes('게임 종료 대기')");
+      assert.ok(await evaluate("document.querySelector('.admin-maintenance').textContent.includes('서버 잠금 해제')"));
+      await screenshot("maintenance-admin-" + width);
+      await evaluate("fixture.maintenanceLobby('draining')");
+      await waitFor("document.querySelector('.pb-lobby-create')?.disabled === true");
+      assert.ok(await evaluate("document.querySelector('.pb-lobby-current').textContent.includes('서버 점검 준비 중입니다.')"));
+      await screenshot("maintenance-lobby-draining-" + width);
+      await evaluate("fixture.maintenanceLobby('maintenance')");
+      await waitFor("document.querySelector('.pb-lobby-current')?.textContent.includes('서버 점검 중입니다.')");
+      assert.ok(await evaluate("document.querySelector('.pb-lobby-create').disabled"));
+      await screenshot("maintenance-lobby-" + width);
+    }
+    await evaluate("fixture.maintenanceLobby('normal')");
+    await waitFor("document.querySelector('.pb-lobby-create')?.disabled === false");
+    assert.deepEqual(exceptions, [], "browser runtime errors");
+    console.log("Maintenance admin and lobby render at desktop and mobile sizes:", work);
+    chrome.kill();
+    process.exit(0);
+  }
   if (process.argv.includes("--mobile-lobby-only")) {
     await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await command("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
@@ -264,7 +289,7 @@ try {
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
-    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
+    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
     assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
@@ -301,7 +326,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-sequence-toggle')"));
+      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
       const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");
@@ -418,7 +443,7 @@ try {
   console.log("PASS in-game logo exits the room and reaches room selection");
   for (const width of [1440, 390, 320]) {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
-    await evaluate("document.querySelector('.lounge-profile').open = true; document.querySelector('.lounge-profile-menu button').click()");
+    await click(".profile-shortcut");
     await waitFor("!!document.querySelector('.profile-editor[open]')");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')"), false);
     assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
@@ -461,7 +486,6 @@ try {
     await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor .icon-button')"), false);
     await evaluate("document.querySelector('.profile-editor').dispatchEvent(new Event('cancel', {cancelable:true,bubbles:true}))");
-    await evaluate("document.querySelector('.lounge-profile').open = false");
   }
   console.log("PASS account profile layout, edit and cancel");
   // The game picker filters rooms while preserving the independent name search.

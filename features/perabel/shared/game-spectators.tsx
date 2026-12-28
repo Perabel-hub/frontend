@@ -10,14 +10,26 @@ import "@/features/perabel/shared/game-spectators.css";
 
 export function GameSpectators({ room }: { room: GameRoom }) {
   const t = useTranslation();
-  const { viewerId } = useGameClient();
+  const { client, status, pending, viewerId } = useGameClient();
   const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const ids = room.spectatorIds ?? [];
   const members = roomMembers(room);
+
+  async function kick(id: string) {
+    if (pending || status !== "connected" || viewerId !== room.hostId || id === viewerId || !ids.includes(id)) return;
+    try {
+      await client.kick(id);
+      setSelected(null);
+    } catch {
+      // The room client displays the server's error and leaves the action available for retry.
+    }
+  }
   return (
     <>
       <button
         className="game-spectators-button"
+        type="button"
         aria-label={`관전자 목록 ${ids.length}명`}
         onClick={() => setOpen(true)}
       >
@@ -28,7 +40,7 @@ export function GameSpectators({ room }: { room: GameRoom }) {
         <GameDialog
           title={`관전자 ${ids.length}명`}
           className="game-spectators-dialog"
-          onClose={() => setOpen(false)}
+          onClose={() => { setOpen(false); setSelected(null); }}
         >
           {ids.length ? (
             <ul className="game-spectators-list">
@@ -54,6 +66,19 @@ export function GameSpectators({ room }: { room: GameRoom }) {
                     <small>
                       <Crown size={12} aria-hidden="true" />{t("방장")}
                     </small>
+                  )}
+                  {viewerId === room.hostId && id !== viewerId && (
+                    selected === id ? (
+                      <div className="spectator-kick-confirm">
+                        <p>{t("이 방에서 내보내고 재입장을 제한할까요?")}</p>
+                        <button type="button" disabled={pending} onClick={() => setSelected(null)}>{t("취소")}</button>
+                        <button type="button" className="spectator-kick" disabled={pending || status !== "connected" || !!room.disconnected?.[id]}
+                          onClick={() => void kick(id)}>{t("강퇴")}</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="spectator-kick" disabled={pending || status !== "connected" || !!room.disconnected?.[id]}
+                        onClick={() => setSelected(id)}>{t("강퇴")}</button>
+                    )
                   )}
                 </li>
               ))}

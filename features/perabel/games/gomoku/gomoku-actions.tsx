@@ -35,7 +35,7 @@ export function GomokuActions({
     <MatchMenu room={room} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
       options={
-        <label className="gm-sequence-toggle">
+        <label className="gm-display-toggle">
           <span>{t("착수 순서 표시")}</span>
           <input type="checkbox" role="switch" aria-label={t("수순 표시")} checked={numbers}
             onChange={(event) => onNumbersChange(event.target.checked)} />

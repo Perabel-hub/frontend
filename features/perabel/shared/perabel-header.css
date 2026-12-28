@@ -263,6 +263,10 @@ body.perabel-wood .perabel-header.lounge-header {
 }
 @media (max-width: 600px) { .perabel-header .perabel-login { gap: 5px; padding-inline: 9px; font-size: 12px; } }
 
+.perabel-header .lounge-profile { display: flex; align-items: center; gap: 4px; }
+.perabel-header .profile-shortcut { display: grid; place-items: center; padding: 0; min-width: 44px; background: transparent; border: 0; border-radius: 50%; }
+.perabel-header .lounge-profile summary { justify-content: center; min-width: 32px; }
+
 .profile-language { position: relative; }
 .profile-language-options {
   position: absolute;

@@ -3,21 +3,24 @@
   min-width: 0;
 }
 .gm-room-page .gm-menu-heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-bottom: 8px;
   color: var(--wood-muted);
   font-size: 12px;
   font-weight: 650;
 }
-.gm-menu-heading .game-spectators-button {
+.gm-menu-heading > button {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   padding: 6px 12px;
   background: var(--surface-subtle);
   color: var(--wood-ink);
   border-color: var(--line);
 }
-.gm-room-page .gm-sequence-toggle {
+.gm-room-page .gm-display-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -29,7 +32,7 @@
   color: var(--wood-ink);
   font-size: 12px;
 }
-.gm-room-page .gm-sequence-toggle input {
+.gm-room-page .gm-display-toggle input {
   appearance: none;
   position: relative;
   flex: none;
@@ -43,7 +46,7 @@
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease;
 }
-.gm-room-page .gm-sequence-toggle input::before {
+.gm-room-page .gm-display-toggle input::before {
   content: "";
   position: absolute;
   left: 3px;
@@ -55,15 +58,19 @@
   box-shadow: 0 1px 3px #293d3520;
   transition: transform 160ms ease;
 }
-.gm-room-page .gm-sequence-toggle input:checked {
+.gm-room-page .gm-display-toggle input:checked {
   background: var(--action);
   border-color: var(--action);
 }
-.gm-room-page .gm-sequence-toggle input:checked::before {
+.gm-room-page .gm-display-toggle input:checked::before {
   transform: translateX(18px);
   background: #fffefa;
 }
-.gm-room-page .gm-sequence-toggle input:focus-visible {
+.gm-room-page .gm-display-toggle input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.gm-room-page .gm-display-toggle input:focus-visible {
   outline: 2px solid var(--wood-gold);
   outline-offset: 3px;
 }
@@ -194,7 +201,7 @@
   color: var(--wood-ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  .gm-room-page .gm-menu-controls button, .gm-room-page .gm-sequence-toggle input, .gm-room-page .gm-sequence-toggle input::before {
+  .gm-room-page .gm-menu-controls button, .gm-room-page .gm-display-toggle input, .gm-room-page .gm-display-toggle input::before {
     transition: none;
   }
 }
