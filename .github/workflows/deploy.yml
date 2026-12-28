@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - develop
   pull_request:
   workflow_dispatch:
 
@@ -33,11 +34,11 @@ jobs:
     name: Deploy to GCP
     # A failed or skipped check never reaches the server.
     needs: verify
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: production-deploy
+      group: frontend-${{ github.ref_name }}
       cancel-in-progress: false
 
     steps:
@@ -57,15 +58,22 @@ jobs:
         env:
           GCP_HOST: ${{ secrets.GCP_HOST }}
           GCP_USER: ${{ secrets.GCP_USER }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
           DEPLOY_SHA: ${{ github.sha }}
         run: |
           ssh -i ~/.ssh/id_ed25519 \
               -o IdentitiesOnly=yes \
               -o BatchMode=yes \
               -o StrictHostKeyChecking=accept-new \
-              "$GCP_USER@$GCP_HOST" "bash -se -- $DEPLOY_SHA" <<'EOF'
+              "$GCP_USER@$GCP_HOST" "bash -se -- $DEPLOY_SHA $DEPLOY_BRANCH" <<'EOF'
             set -euo pipefail
             commit="$1"
+            branch="$2"
+            case "$branch" in
+              master) export APP_ORIGIN=https://perabel.net FRONTEND_PORT=3000 ;;
+              develop) export APP_ORIGIN=https://develop.perabel.net FRONTEND_PORT=127.0.0.1:3002 ;;
+              *) exit 1 ;;
+            esac
 
             # Serialize deployments and cleanup on the shared VM.
             exec 9>"$HOME/.perabel-deploy.lock"
@@ -74,12 +82,23 @@ jobs:
             cd ~/frontend
 
             # Deploy exactly the commit that passed the checks, never an untested newer one.
-            git fetch origin master
+            git fetch origin "$branch"
             if [[ "$(git rev-parse FETCH_HEAD)" != "$commit" ]]; then
-              echo "Skipping an outdated deployment: master has advanced beyond $commit."
+              echo "Skipping an outdated deployment: $branch has advanced beyond $commit."
               exit 0
             fi
-            git reset --hard "$commit"
+            if [[ "$branch" == develop ]]; then
+              target="$HOME/frontend-develop"
+              if [[ ! -e "$target" ]]; then
+                git worktree add --detach "$target" "$commit"
+              fi
+              [[ "$(git -C "$target" rev-parse --show-toplevel)" == "$target" ]]
+              cd "$target"
+              git checkout --detach --force "$commit"
+              export COMPOSE_PROJECT_NAME=frontend-develop
+            else
+              git reset --hard "$commit"
+            fi
 
             docker compose up -d --build --remove-orphans --wait --wait-timeout 120
 
