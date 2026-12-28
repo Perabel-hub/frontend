@@ -150,11 +150,11 @@ access·refresh 토큰의 해시와 만료 시각은 중앙 `backend`의 MongoDB
 운영 frontend 환경:
 
 ```dotenv
-APP_ORIGIN=https://front.perabel.net
+APP_ORIGIN=https://perabel.net
 AUTH_API_URL=https://api.perabel.net
 ```
 
-운영 backend에는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`과 `GOOGLE_REDIRECT_URI=https://front.perabel.net/api/auth/callback`을 설정하고 Google Console의 웹 OAuth 클라이언트에도 정확히 같은 승인된 리디렉션 URI를 등록합니다. OAuth 동의 화면이 테스트 상태라면 사용할 계정을 테스트 사용자로 추가합니다. 비밀키는 backend에만 보관합니다.
+운영 backend에는 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`과 `GOOGLE_REDIRECT_URI=https://perabel.net/api/auth/callback`을 설정하고 Google Console의 웹 OAuth 클라이언트에도 정확히 같은 승인된 리디렉션 URI를 등록합니다. OAuth 동의 화면이 테스트 상태라면 사용할 계정을 테스트 사용자로 추가합니다. 비밀키는 backend에만 보관합니다.
 
 `APP_ORIGIN`은 프록시 뒤에서 토큰 발급·로그아웃 요청의 실제 출처를 검사하는 공개 frontend 주소입니다. 내부 페이지 이동은 상대 경로로 응답하여 `HOSTNAME=0.0.0.0` 같은 서버 바인드 주소가 브라우저 주소에 노출되지 않도록 합니다. 환경변수 변경은 컨테이너 재생성이 필요합니다.
 
