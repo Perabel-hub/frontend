@@ -289,7 +289,7 @@ try {
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
-    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-sequence-toggle')"));
+    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
     assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
@@ -326,7 +326,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-sequence-toggle')"));
+      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
       const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");
@@ -443,7 +443,7 @@ try {
   console.log("PASS in-game logo exits the room and reaches room selection");
   for (const width of [1440, 390, 320]) {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
-    await evaluate("document.querySelector('.lounge-profile').open = true; document.querySelector('.lounge-profile-menu button').click()");
+    await click(".profile-shortcut");
     await waitFor("!!document.querySelector('.profile-editor[open]')");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')"), false);
     assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
@@ -486,7 +486,6 @@ try {
     await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor .icon-button')"), false);
     await evaluate("document.querySelector('.profile-editor').dispatchEvent(new Event('cancel', {cancelable:true,bubbles:true}))");
-    await evaluate("document.querySelector('.lounge-profile').open = false");
   }
   console.log("PASS account profile layout, edit and cancel");
   // The game picker filters rooms while preserving the independent name search.

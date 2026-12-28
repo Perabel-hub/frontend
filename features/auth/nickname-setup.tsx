@@ -2,7 +2,7 @@
 import { AuthPolicyNotice } from "@/features/legal/auth-policy-notice";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useRef, useState } from "react";
-import { UserRound } from "lucide-react";
+import { ProfilePhotoPicker } from "@/features/perabel/room/room-profile";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { saveAccountNickname } from "@/features/auth/account-profile";
 import { LogoutButton } from "@/features/auth/logout-button";
@@ -10,33 +10,37 @@ import { GameDialog, WarningDialog } from "@/features/perabel/shared/game-dialog
 import "@/features/auth/nickname-setup.css";
 
 export function NicknameSetup() {
-  const { ready, authenticated, userId, nickname, setNickname } =
+  const { ready, authenticated, userId, nickname, photo, setNickname } =
     useAuthSession();
   if (!ready || !authenticated || !userId || nickname?.trim()) return null;
-  return <NicknameForm key={userId} userId={userId} onSaved={setNickname} />;
+  return <NicknameForm key={userId} userId={userId} initialPhoto={photo || ""} onSaved={setNickname} />;
 }
 
 function NicknameForm({
   userId,
+  initialPhoto,
   onSaved,
 }: {
   userId: string;
-  onSaved: (id: string, name: string) => boolean;
+  initialPhoto: string;
+  onSaved: (id: string, name: string, photo?: string) => boolean;
 }) {
   const t = useTranslation();
   const [value, setValue] = useState("");
+  const [photo, setPhoto] = useState(initialPhoto);
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || !value.trim()) return;
+    if (busy.current || reading || !value.trim()) return;
     busy.current = true;
     setPending(true);
     setError("");
     try {
-      const result = await saveAccountNickname(value.trim());
-      if (result.userId !== userId || !onSaved(result.userId, result.nickname))
+      const result = await saveAccountNickname(value.trim(), photo !== initialPhoto ? photo : undefined);
+      if (result.userId !== userId || !onSaved(result.userId, result.nickname, result.photo))
         throw new Error("계정이 변경됐어요. 다시 로그인해 주세요.");
     } catch (cause) {
       setError(
@@ -54,10 +58,15 @@ function NicknameForm({
       onClose={() => {}}
       className="nickname-setup"
     >
-      <div className="nickname-setup-icon">
-        <UserRound size={28} />
-      </div>
-      <p>{t("함께 플레이할 사람들에게 보여줄 이름이에요.")}</p>
+      <ProfilePhotoPicker
+        viewerId={userId}
+        profile={{ name: value, photo }}
+        disabled={pending || reading}
+        reading={reading}
+        setReading={setReading}
+        setError={setError}
+        onChange={setPhoto}
+      />
       <form onSubmit={(event) => void save(event)}>
         <label htmlFor="first-nickname">{t("닉네임")}</label>
         <input
@@ -82,7 +91,7 @@ function NicknameForm({
           <button
             type="submit"
             className="primary-button"
-            disabled={pending || !value.trim()}
+            disabled={pending || reading || !value.trim()}
           >
             {pending ? t("저장 중…") : t("확인")}
           </button>

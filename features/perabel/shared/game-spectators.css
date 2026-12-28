@@ -107,3 +107,20 @@
   color: var(--text-muted);
   font-size: 11px;
 }
+.spectator-kick-confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.spectator-kick-confirm p { flex-basis: 100%; margin: 0; }
+.game-spectators-list button {
+  min-height: 40px;
+  padding-inline: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  cursor: pointer;
+}
+.game-spectators-list .spectator-kick { color: var(--danger); }
