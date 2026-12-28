@@ -443,7 +443,7 @@ try {
   console.log("PASS in-game logo exits the room and reaches room selection");
   for (const width of [1440, 390, 320]) {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
-    await evaluate("document.querySelector('.lounge-profile').open = true; document.querySelector('.lounge-profile-menu button').click()");
+    await click(".profile-shortcut");
     await waitFor("!!document.querySelector('.profile-editor[open]')");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')"), false);
     assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
@@ -486,7 +486,6 @@ try {
     await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor .icon-button')"), false);
     await evaluate("document.querySelector('.profile-editor').dispatchEvent(new Event('cancel', {cancelable:true,bubbles:true}))");
-    await evaluate("document.querySelector('.lounge-profile').open = false");
   }
   console.log("PASS account profile layout, edit and cancel");
   // The game picker filters rooms while preserving the independent name search.

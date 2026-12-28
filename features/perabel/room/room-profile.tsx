@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useContext, useState, useRef } from "react";
-import { Camera, ChevronDown, UserRound } from "lucide-react";
+import { Camera, ChevronDown, Globe, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { LogoutButton } from "@/features/auth/logout-button";
@@ -128,6 +128,81 @@ export function RoomAvatar({
     </span>
   );
 }
+export function ProfilePhotoPicker({
+  viewerId, profile, disabled, reading, setReading, setError, onChange,
+}: {
+  viewerId: string;
+  profile: RoomProfile;
+  disabled: boolean;
+  reading: boolean;
+  setReading: (value: boolean) => void;
+  setError: (message: string) => void;
+  onChange: (photo: string) => void;
+}) {
+  const t = useTranslation();
+  const fileInput = useRef<HTMLInputElement>(null);
+  async function selectPhoto(file?: File) {
+    if (!file) return;
+    if (
+      file.size > 5 * 1024 * 1024 ||
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+    ) {
+      setError("5MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
+      return;
+    }
+    setReading(true);
+    const url = URL.createObjectURL(file);
+    try {
+      const photo = await compactProfilePhoto(url);
+      onChange(photo);
+      setError("");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "사진을 열지 못했어요.",
+      );
+    } finally {
+      URL.revokeObjectURL(url);
+      setReading(false);
+    }
+  }
+  return (
+    <div className="profile-editor-photo">
+      <button
+        type="button"
+        className="profile-editor-avatar"
+        aria-label={t("프로필 사진 변경")}
+        aria-busy={reading}
+        disabled={disabled}
+        onClick={() => fileInput.current?.click()}
+      >
+        <RoomAvatar id={viewerId} person={profile} />
+        <span>
+          <Camera size={16} aria-hidden="true" />
+        </span>
+      </button>
+      <input
+        hidden
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        disabled={disabled}
+        onChange={(e) => {
+          void selectPhoto(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {profile.photo && (
+        <button
+          type="button"
+          className="profile-editor-remove"
+          disabled={disabled}
+          onClick={() => onChange("")}
+        >{t("기본 사진")}
+        </button>
+      )}
+    </div>
+  );
+}
 export function RoomProfileMenu({
   profile,
   save,
@@ -144,7 +219,6 @@ export function RoomProfileMenu({
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
   const submitting = useRef(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const dirty =
     draft &&
     (draft.name.trim() !== profile.name ||
@@ -156,55 +230,36 @@ export function RoomProfileMenu({
     setError("");
   }
 
-  async function selectPhoto(file?: File) {
-    if (!file || !draft) return;
-    if (
-      file.size > 5 * 1024 * 1024 ||
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-    ) {
-      setError("5MB 이하의 PNG, JPG, WebP 사진을 선택해 주세요.");
-      return;
-    }
-    setReading(true);
-    const url = URL.createObjectURL(file);
-    try {
-      const photo = await compactProfilePhoto(url);
-      setDraft((current) => current && { ...current, photo });
-      setError("");
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "사진을 열지 못했어요.",
-      );
-    } finally {
-      URL.revokeObjectURL(url);
-      setReading(false);
-    }
-  }
   return (
     <>
-      <details className="lounge-profile">
-        <summary>
+      <div className="lounge-profile">
+        <button type="button" className="profile-shortcut" aria-label={t("내정보")}
+          onClick={() => reset(profile)}>
           <RoomAvatar id={viewerId} />
-          <strong>{profile.name}</strong>
-          <ChevronDown size={18} />
-        </summary>
-        <div className="lounge-profile-menu">
-          <button
-            onClick={(event) => {
-              event.currentTarget.closest("details")?.removeAttribute("open");
-              reset(profile);
-            }}
-          >
-            <UserRound size={19} />{t("내정보")}
-          </button>
-          <LanguageMenu />
-          <LogoutButton />
-          {isAdmin && (
-            <Link href="/admin" className="lounge-admin-link">{t("관리자 페이지")}
-            </Link>
-          )}
-        </div>
-      </details>
+        </button>
+        <details>
+          <summary aria-label={t("프로필 메뉴")}>
+            <strong>{profile.name}</strong>
+            <ChevronDown size={18} />
+          </summary>
+          <div className="lounge-profile-menu">
+            <button
+              onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                reset(profile);
+              }}
+            >
+              <UserRound size={19} />{t("내정보")}
+            </button>
+            <LanguageMenu />
+            <LogoutButton />
+            {isAdmin && (
+              <Link href="/admin" className="lounge-admin-link">{t("관리자 페이지")}
+              </Link>
+            )}
+          </div>
+        </details>
+      </div>
       {draft && (
         <GameDialog
           title={t("내정보")}
@@ -246,41 +301,15 @@ export function RoomProfileMenu({
               }
             }}
           >
-            <div className="profile-editor-photo">
-              <button
-                type="button"
-                className="profile-editor-avatar"
-                aria-label={t("프로필 사진 변경")}
-                aria-busy={reading}
-                disabled={reading || saving}
-                onClick={() => fileInput.current?.click()}
-              >
-                <RoomAvatar id={viewerId} person={draft} />
-                <span>
-                  <Camera size={16} aria-hidden="true" />
-                </span>
-              </button>
-              <input
-                hidden
-                ref={fileInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={reading || saving}
-                onChange={(e) => {
-                  void selectPhoto(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              {draft.photo && (
-                <button
-                  type="button"
-                  className="profile-editor-remove"
-                  disabled={reading || saving}
-                  onClick={() => reset({ ...draft, photo: "" })}
-                >{t("기본 사진")}
-                </button>
-              )}
-            </div>
+            <ProfilePhotoPicker
+              viewerId={viewerId}
+              profile={draft}
+              disabled={reading || saving}
+              reading={reading}
+              setReading={setReading}
+              setError={setError}
+              onChange={(photo) => setDraft((current) => current && { ...current, photo })}
+            />
             <div className="profile-editor-fields">
               <label>{t("닉네임")}
                 <input
@@ -337,7 +366,7 @@ export function LanguageMenu() {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); } }}>
       <button type="button" ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {t("언어")}
+        <Globe size={19} aria-hidden="true" />{t("언어")}
       </button>
       {open && (
         <div className="profile-language-options" aria-label={t("언어 설정")}>

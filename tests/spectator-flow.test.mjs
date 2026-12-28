@@ -54,4 +54,29 @@ test("the spectator list uses the configured name and photo, including one's own
   assert.equal(avatar.props.person.photo, value.memberProfiles.watcher.photo);
   assert.equal(all(tree, node => node.type === "strong")[0].props.children, "구경하는 고양이");
   assert.equal(all(tree, node => node.type === "dialog")[0].props.className, "game-spectators-dialog");
+  assert.equal(all(tree, node => node.props?.className === "spectator-kick").length, 0);
+});
+
+test("only the host can confirm removal of another spectator", async () => {
+  const kicked = [];
+  let viewerId = "a";
+  let selected = null;
+  const spectators = load("../features/perabel/shared/game-spectators.tsx", {
+    react: { useState: initial => initial === false ? [true, stub] : [selected, value => { selected = value; }] },
+    "react/jsx-runtime": jsx, "lucide-react": { Crown: stub },
+    "@/features/perabel/shared/types": types,
+    "@/features/perabel/shared/room-provider": { useGameClient: () => ({
+      viewerId, status: "connected", client: { kick: async id => { kicked.push(id); } },
+    }) },
+    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog" },
+    "@/features/perabel/room/room-profile": { RoomAvatar: "avatar" },
+    "@/features/perabel/shared/game-spectators.css": {},
+  });
+  const buttons = () => all(spectators.GameSpectators({ room }), n => n.props?.className === "spectator-kick");
+  buttons()[0].props.onClick();
+  assert.deepEqual(kicked, []);
+  buttons()[0].props.onClick();
+  await Promise.resolve();
+  assert.deepEqual(kicked, ["watcher"]);
+  for (viewerId of ["b", "watcher"]) assert.equal(buttons().length, 0);
 });
