@@ -8,7 +8,7 @@ services:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
       TZ: Asia/Seoul
-      APP_ORIGIN: ${APP_ORIGIN:-https://front.perabel.net}
+      APP_ORIGIN: ${APP_ORIGIN:-https://perabel.net}
       AUTH_API_URL: ${AUTH_API_URL:-https://api.perabel.net}
     extra_hosts:
       - "host.docker.internal:host-gateway"
