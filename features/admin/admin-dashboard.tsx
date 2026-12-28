@@ -19,6 +19,7 @@ import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 type Overview = {
   generatedAt: number;
+  maintenance?: { mode: 'normal' | 'draining' | 'maintenance'; updatedAt: number };
   metrics: {
     connections: number;
     authenticatedUsers: number;
@@ -37,6 +38,7 @@ type Overview = {
     gameType: GameType;
     status: string;
     phase: string | null;
+    startedAt?: number | null;
     players: number;
     spectators: number;
     capacity: number;
@@ -63,6 +65,7 @@ export function AdminDashboard() {
   const [forbidden, setForbidden] = useState(false);
   const [loading, setLoading] = useState(true);
   const [auto, setAuto] = useState(true);
+  const [maintenancePending, setMaintenancePending] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const inFlight = useRef(false);
@@ -117,6 +120,21 @@ export function AdminDashboard() {
     }, 10000);
     return () => clearInterval(timer);
   }, [auto, forbidden, refresh]);
+  async function toggleMaintenance() {
+    if (!data?.maintenance || maintenancePending) return;
+    const locked = data.maintenance.mode === 'normal';
+    if (!window.confirm(locked ? '새 방 생성과 게임 시작을 차단할까요? 진행 중인 게임은 계속됩니다.' : '점검을 종료하고 새 게임을 허용할까요?')) return;
+    setMaintenancePending(true);
+    try {
+      const response = await fetch('/api/admin/maintenance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ locked }), signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error('서버 잠금 상태를 변경하지 못했습니다. 다시 확인해 주세요.');
+      const maintenance = await response.json();
+      setData(previous => previous ? { ...previous, maintenance } : previous);
+      void refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '서버 상태 변경 실패'); }
+    finally { setMaintenancePending(false); }
+  }
+  const activeRooms = data?.rooms.filter(room => room.status === 'playing' && room.phase !== 'finished') ?? [];
   const rooms =
     data?.rooms.filter(
       (room) =>
@@ -201,6 +219,19 @@ export function AdminDashboard() {
             {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
             {data && (
               <>
+                <section className="admin-panel admin-maintenance">
+                  <div className="admin-section-heading">
+                    <div><h2>서버 잠금 관리</h2><p className="admin-note">신규 게임을 차단하고 진행 중인 게임이 모두 종료되면 자동으로 점검을 시작합니다.</p></div>
+                    <button className="secondary-button" type="button" disabled={!data.maintenance || maintenancePending} onClick={() => void toggleMaintenance()}>
+                      {maintenancePending ? '처리 중' : !data.maintenance ? '상태 확인 중' : data.maintenance.mode === 'normal' ? '서버 잠금' : '서버 잠금 해제'}
+                    </button>
+                  </div>
+                  <p role="status"><strong>{!data.maintenance ? '상태 확인 중' : data.maintenance.mode === 'normal' ? '정상 운영' : data.maintenance.mode === 'draining' ? '서버 잠금 · 게임 종료 대기' : '서버 점검 중'}</strong> · 진행 중인 게임 {data.metrics.playingRooms}개</p>
+                  <div className="admin-table-scroll"><table>
+                    <thead><tr><th>진행 중인 방</th><th>게임</th><th>상태</th><th>시작 시간</th></tr></thead>
+                    <tbody>{activeRooms.map(room => <tr key={room.roomCode}><td><strong>{room.name}</strong><small>{room.roomCode}</small></td><td>{gameDetails(room.gameType).label}</td><td>{room.phase === 'setup' ? '준비' : room.phase === 'scoring' ? '계가' : '진행 중'}</td><td>{room.startedAt ? new Date(room.startedAt).toLocaleTimeString('ko-KR') : '—'}</td></tr>)}</tbody>
+                  </table>{!activeRooms.length && <p className="admin-empty">진행 중인 게임이 없습니다.</p>}</div>
+                </section>
                 <div className="admin-metrics">
                   {metrics &&
                     metrics.map((item) => (

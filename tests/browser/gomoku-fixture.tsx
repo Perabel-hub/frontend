@@ -43,7 +43,7 @@ const room: GameRoom = {
   memberProfiles: { a: { name: "나", photo: "" }, b: { name: "상대", photo: "" } }, gomoku: game,
   chat: Array.from({ length: 30 }, (_, i) => ({ id: `history-${i}`, playerId: "b", text: `이전 대화 ${i + 1}`, sentAt: now - (30 - i) * 1000 })),
 };
-let snapshot: GameSnapshot = { room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
+let snapshot: GameSnapshot = { maintenanceMode: 'normal', maintenanceRedirect: false, room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
 const listeners = new Set<() => void>();
 let nextId = 0;
 let moves = 0;
@@ -53,12 +53,14 @@ let createdRoom: unknown = null;
 let mode = 'game';
 let adminKey = 0;
 let allowed = true;
+let fixtureMaintenance: GameSnapshot['maintenanceMode'] = 'normal';
 let nicknameSaves = 0;
 const originalFetch = window.fetch.bind(window);
 window.fetch = async (input, options) => {
   if (String(input) === '/api/auth/profile') { nicknameSaves++; return Response.json({ userId: 'a', nickname: JSON.parse(String(options?.body)).nickname }); }
+  if (String(input) === '/api/admin/maintenance') { fixtureMaintenance = JSON.parse(String(options?.body)).locked ? 'draining' : 'normal'; return Response.json({ mode: fixtureMaintenance, updatedAt: Date.now() }); }
   if (String(input) === '/api/admin/overview') return allowed ? Response.json({
-    generatedAt: Date.now(), metrics: { connections: 12, authenticatedUsers: 8, guestConnections: 4, registeredUsers: 120, rooms: 2, playingRooms: 1, players: 4, spectators: 2, disconnected: 0 },
+    generatedAt: Date.now(), maintenance: { mode: fixtureMaintenance, updatedAt: Date.now() }, metrics: { connections: 12, authenticatedUsers: 8, guestConnections: 4, registeredUsers: 120, rooms: 2, playingRooms: 1, players: 4, spectators: 2, disconnected: 0 },
     games: ['gomoku','go','chess','janggi','othello'].map(gameType => ({ gameType, rooms: gameType === 'gomoku' || gameType === 'chess' ? 1 : 0, players: gameType === 'gomoku' || gameType === 'chess' ? 2 : 0 })),
     rooms: [{ roomCode: 'TEST01', name: '달빛 오목', gameType: 'gomoku', status: 'playing', phase: 'playing', players: 2, spectators: 2, capacity: 16, locked: false, disconnected: 0 }, { roomCode: 'CHESS1', name: '체스 한 판', gameType: 'chess', status: 'watting', phase: null, players: 2, spectators: 0, capacity: 16, locked: true, disconnected: 0 }],
     users: [{ userId: 'a', nickname: '관리자', roomCode: null, connectedAt: Date.now() - 600000 }], system: { uptimeSeconds: 12500, natsConnected: true, memoryMb: 93, heapUsedMb: 36 },
@@ -192,6 +194,8 @@ const fixture = {
   },
   guestLobby() { mode = 'game'; setTestSession({ authenticated: false, userId: null, nickname: null }); update({ guest: true, room: null, rooms: [{ ...room, status: 'watting', maxPlayer: 16, gomoku: null }], status: 'connected' }); },
   nicknameSetup() { setTestSession({ authenticated: true, userId: 'a', nickname: null }); openModal(<NicknameSetup />); },
+  maintenanceLobby(value: GameSnapshot['maintenanceMode']) { mode = 'locale'; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자' }); update({ maintenanceMode: value, guest: false, room: null, rooms: value === 'draining' ? [room] : [], status: 'connected' }); },
+  maintenanceAdmin(value: GameSnapshot['maintenanceMode']) { fixtureMaintenance = value; mode = 'admin'; adminKey++; allowed = true; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자', isAdmin: true }); update({ guest: false, room: null, status: 'connected' }); },
   showAdmin(authorized = true) { mode = 'admin'; adminKey++; allowed = authorized; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자', isAdmin: authorized }); update({ guest: false, room: null, status: 'connected' }); },
   nicknameSaves: () => nicknameSaves,
   setTurn(id: string) { update({ room: { ...snapshot.room!, ...(snapshot.room!.gomoku ? { gomoku: { ...snapshot.room!.gomoku, turnId: id } } : {}), ...(snapshot.room!.boardGame ? { boardGame: { ...snapshot.room!.boardGame, turnId: id } } : {}) } }); },

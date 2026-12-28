@@ -104,6 +104,31 @@ try {
   await command("Runtime.enable");
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  if (process.argv.includes("--maintenance-only")) {
+    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
+    await waitFor("!!window.fixture");
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500});
+      await evaluate("fixture.maintenanceAdmin('draining')");
+      await waitFor("document.querySelector('.admin-maintenance')?.textContent.includes('게임 종료 대기')");
+      assert.ok(await evaluate("document.querySelector('.admin-maintenance').textContent.includes('서버 잠금 해제')"));
+      await screenshot("maintenance-admin-" + width);
+      await evaluate("fixture.maintenanceLobby('draining')");
+      await waitFor("document.querySelector('.pb-lobby-create')?.disabled === true");
+      assert.ok(await evaluate("document.querySelector('.pb-lobby-current').textContent.includes('서버 점검 준비 중입니다.')"));
+      await screenshot("maintenance-lobby-draining-" + width);
+      await evaluate("fixture.maintenanceLobby('maintenance')");
+      await waitFor("document.querySelector('.pb-lobby-current')?.textContent.includes('서버 점검 중입니다.')");
+      assert.ok(await evaluate("document.querySelector('.pb-lobby-create').disabled"));
+      await screenshot("maintenance-lobby-" + width);
+    }
+    await evaluate("fixture.maintenanceLobby('normal')");
+    await waitFor("document.querySelector('.pb-lobby-create')?.disabled === false");
+    assert.deepEqual(exceptions, [], "browser runtime errors");
+    console.log("Maintenance admin and lobby render at desktop and mobile sizes:", work);
+    chrome.kill();
+    process.exit(0);
+  }
   if (process.argv.includes("--mobile-lobby-only")) {
     await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await command("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });

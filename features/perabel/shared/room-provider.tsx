@@ -55,14 +55,17 @@ function RoomProfileSync() {
 
 export function GameConnection({ children }: { children: ReactNode }) {
   const t = useTranslation();
-  const { replaced, client, room, viewerId, status, guest } = useGameClient();
+  const { replaced, client, room, viewerId, status, guest, maintenanceMode, maintenanceRedirect } = useGameClient();
   const pathname = usePathname();
   const router = useRouter();
   const destination = room ? roomDestination(room, viewerId) : null;
   const adminPage = pathname === '/admin';
+  const roomPath = /^\/(?:perabel\/)?rooms\//.test(pathname) || /^\/perabel\/[A-Z0-9]{6}$/i.test(pathname);
+  const sendToLobby = roomPath && !room && (maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
   useEffect(() => {
-    if (!adminPage && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
-  }, [replaced, status, destination, pathname, router, adminPage]);
+    if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
+    else if (!adminPage && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
+  }, [replaced, status, destination, pathname, router, adminPage, sendToLobby]);
   if (adminPage || guest) return children;
   if (replaced) {
     return (
@@ -123,7 +126,7 @@ export function useGameClient() {
 }
 
 export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
-  const { client, status, viewerId, room, pending, guest } = useGameClient();
+  const { client, status, viewerId, room, pending, guest, maintenanceMode } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {
     // Activity preserves refs when a route is hidden, but restarts its effects
@@ -134,7 +137,7 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     const key = `${viewerId}:${roomCode}`;
     // Read the live pending flag too: Strict Mode can replay this effect with
     // the render snapshot captured before the first join started.
-    if (guest || status !== "connected" || pending || client.getSnapshot().pending) return;
+    if (guest || status !== "connected" || pending || client.getSnapshot().pending || maintenanceMode === "draining" || maintenanceMode === "maintenance") return;
     if (room?.roomCode && room.roomCode !== roomCode) return;
     if (room?.roomCode === roomCode) {
       attempted.current = key;
@@ -143,6 +146,6 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     if (attempted.current === key) return;
     attempted.current = key;
     void client.join(roomCode).catch(() => {});
-  }, [client, status, viewerId, roomCode, room?.roomCode, pending, guest]);
+  }, [client, status, viewerId, roomCode, room?.roomCode, pending, guest, maintenanceMode]);
   return children;
 }

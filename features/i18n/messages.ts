@@ -3,6 +3,10 @@ import type { Locale } from "@/features/i18n/locale";
 // Korean source labels are stable message IDs. Never translate names, chat,
 // room codes, or other user-provided content.
 const messages: Record<string, readonly [string,string]> = {
+"서버 점검 중입니다.":["Server maintenance is in progress.","サーバーをメンテナンス中です。"],
+"서버 점검 준비 중입니다.":["Preparing for server maintenance.","サーバーメンテナンスの準備中です。"],
+"점검이 완료되면 게임을 이용하실 수 있습니다.":["Games will be available when maintenance is complete.","メンテナンス完了後にゲームをご利用いただけます。"],
+"진행 중인 게임은 계속되며 새로운 방과 게임은 시작할 수 없습니다.":["Current games can continue. New rooms and games are temporarily unavailable.","対局中のゲームは継続できます。新しいルームやゲームは開始できません。"],
 "판 보기":["View board", "盤面を見る"],
 "참가":["Players", "対局"],
 "언어 설정":["Language settings", "言語設定"],
