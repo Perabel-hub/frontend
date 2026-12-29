@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { box, cup, finish, grain, group, lathe, matte, onWall, picture, planks, put, rod, seeded, shade, shine, slab, tube, type Setting } from "@/features/perabel/games/board/scene/places/kit";
+import { cup, onWall, shade, type Setting } from "@/features/perabel/games/table/stage/places/kit";
+import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
+import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 
 /** The open wooden hall of a traditional house, looking out on its garden in the morning. */
 export function hanok(): Setting {

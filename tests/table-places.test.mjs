@@ -5,14 +5,14 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const read = path => readFileSync(new URL(`../features/perabel/${path}`, import.meta.url), 'utf8');
-const css = read('games/board/places.css');
+const css = read('games/table/places.css');
 function load(path, dependencies = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
     { exports, require: name => dependencies[name], ...globals });
   return exports;
 }
-const placeList = load('games/board/places.ts');
+const placeList = load('games/table/places.ts');
 const registered = Object.fromEntries([...css.matchAll(/@property --([\w-]+) \{[^}]*initial-value: (#\w+)/g)].map(([, name, value]) => [name, value]));
 const palette = place => Object.fromEntries([...css.match(new RegExp(`\\[data-place="${place}"\\] \\{([^}]*)\\}`))[1].matchAll(/--([\w-]+): (#\w{6});/g)].map(([, name, value]) => [name, value]));
 function contrast(a, b) {
@@ -41,7 +41,7 @@ function store(saved = {}) {
   const listeners = [];
   const react = { useState: value => [value, () => {}], useSyncExternalStore: (_, get) => get() };
   const localStorage = { getItem: name => saved[name] ?? null, setItem: (name, value) => { saved[name] = value; } };
-  const { useView3D } = load('shared/use-view-3d.ts', { react, '@/features/perabel/games/board/places': placeList },
+  const { useView3D } = load('shared/use-view-3d.ts', { react, '@/features/perabel/games/table/places': placeList },
     { localStorage, Event: class {}, window: { dispatchEvent: event => listeners.push(event) } });
   return { useView3D, saved, listeners };
 }

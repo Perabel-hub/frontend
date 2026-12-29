@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { isPlace, places, type Place } from "@/features/perabel/games/board/places";
+import { isPlace, places, type Place } from "@/features/perabel/games/table/places";
 
 const key = "perabel:3d";
 const placeKey = "perabel:3d-place";

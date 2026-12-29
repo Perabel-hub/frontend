@@ -2,10 +2,10 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import type { ReactNode } from "react";
 import { ArrowLeft, BookOpen, Coffee, House, Wine } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
-import { placeNames, places } from "@/features/perabel/games/board/places";
+import { placeNames, places } from "@/features/perabel/games/table/places";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
-import "@/features/perabel/games/board/places.css";
+import "@/features/perabel/games/table/places.css";
 
 const placeIcons = { cafe: Coffee, tavern: Wine, hanok: House, study: BookOpen };
 
