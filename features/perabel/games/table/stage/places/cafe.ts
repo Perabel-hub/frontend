@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { box, chair, cup, finish, glowLight, grain, group, lathe, matte, onWall, picture, planks, plant, put, rod, roundTable, shade, shell, shine, tube, type Setting } from "@/features/perabel/games/board/scene/places/kit";
+import { chair, cup, glowLight, onWall, plant, roundTable, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
+import { box, finish, group, lathe, matte, put, rod, shine, tube } from "@/features/perabel/games/table/stage/shapes";
+import { grain, picture, planks } from "@/features/perabel/games/table/stage/textures";
 
 /** A bright corner café in the afternoon. */
 export function cafe(): Setting {

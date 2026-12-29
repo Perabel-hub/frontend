@@ -18,7 +18,30 @@
 - `board/use-board-match.ts`에서 참가 권한과 연결 상태를 확인하고 현재 대국 ID와 수순으로 요청을 보낸다. 이동할 수 있는 칸은 서버의 `legalMoves`를 사용한다.
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·오셀로는 `stoneMoves`로 착수할 칸을 선택한다.
 - `board/piece-scene.tsx`는 장기·오셀로 기물을 그린다. 체스는 판과 승격 창에서 동일한 SVG 기물을 사용한다.
-- 3D 보기는 `shared/use-view-3d.ts`의 개인 설정 하나로 다섯 게임에 적용된다. `board/board-view.tsx`가 판의 자리를 잡고 2D와 3D를 이어 준다. 2D 판은 3D 판 윗면과 비율과 여백(반 칸)이 같아야 하며, 3D는 바로 위에서 겹쳐 본 모습에서 시작해 기울어진다. `board/scene/`은 테이블을 화면 전체에 그리고, three.js는 3D를 켤 때만 내려받는다.
-- 3D 배경은 `board/places.ts`에 있는 카페·선술집·한옥·서재이며 개인 설정이다. 장면은 `board/scene/places/`, 화면 색은 `board/places.css`에 있다. 탁자 위 물건은 선명하게, 방은 흐리게 그린다. 배경을 추가하려면 세 곳과 `match-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
+- 3D 보기는 `shared/use-view-3d.ts`의 개인 설정 하나로 모든 3D 게임에 적용된다. 공통 부분은 `table/`, 다섯 보드게임의 판과 기물은 `board/scene/`에 있다.
+
+## 3D 테이블 (`table/`)
+
+보드·카드·주사위·타일 게임이 함께 쓴다. `table/`은 특정 게임의 코드를 가져오지 않는다(`tests/table-stage.test.mjs`에서 확인).
+
+| 파일 | 담당 기능 |
+| --- | --- |
+| `table-view.tsx`, `table.css` | 게임판 자리, 2D와 3D 전환, 배경에 맞춘 화면 색 |
+| `table-3d.tsx` | 캔버스, 소리, 화면 읽기 프로그램 안내, 시점 초기화 버튼 |
+| `places.ts`, `places.css` | 배경 목록과 배경별 화면 색 |
+| `stage/stage.ts` | 조명, 배경, 그리기 반복. 게임이 지킬 `TableScene`과 게임에 주는 `Stage` |
+| `stage/view.ts`, `stage/input.ts` | 카메라와 화면 맞춤, 터치·마우스·키보드 입력 |
+| `stage/motion.ts` | 이동, 포물선, 뒤집기, 구르기 |
+| `stage/models.ts`, `stage/marks.ts` | 같은 물건 여러 개, 반투명 복사본, 테이블 위 표시 |
+| `stage/shapes.ts`, `stage/textures.ts` | 기본 모양과 재질, 캔버스로 그리는 그림 |
+| `stage/places/`, `stage/surroundings.ts` | 카페·선술집·한옥·서재 장면과 흐린 배경 |
+
+새 게임을 3D로 만드는 순서는 다음과 같다. `board/`의 같은 이름 파일이 예시다.
+
+1. `build(stage)` 함수에서 물건을 만들고 `TableScene`을 돌려준다. 서버에서 받은 상태는 `update(state)`로 들어오며, 고를 수 있는 자리(칸, 카드, 주사위)에는 게임이 번호를 붙인다. `pick`은 가리킨 번호를, `walk`는 방향키로 옮겨 갈 번호를 돌려준다. 새 재질은 `stage.own`에 넘긴다.
+2. `<Table3D build state …>`를 감싼 컴포넌트를 만들고 `next/dynamic`으로 불러온다(`board-3d.tsx`, `lazy-board-3d.tsx`). `build`는 `useCallback`으로 유지한다. three.js는 3D를 켤 때만 내려받아야 한다.
+3. 2D 화면을 `<TableView across down Table scene>`으로 감싼다. `across`와 `down`은 `frame`의 가로·세로와 비율이 같아야 한다. 3D는 바로 위에서 2D와 겹쳐 본 모습에서 시작해 기울어진다.
+
+1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 3D에서 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `match-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
 
 게임 전용 스타일은 각 게임 폴더에 둔다. 여러 게임의 동작을 수정할 때는 `npm test`와 `npm run test:gomoku:browser`로 입력, 재접속, 종료 및 모바일 화면을 확인한다.

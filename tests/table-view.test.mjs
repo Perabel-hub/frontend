@@ -27,24 +27,32 @@ function harness(enabled) {
       },
     },
     'react/jsx-runtime': jsx,
+    '@/features/perabel/games/table/table.css': {},
     '@/features/perabel/games/board/lazy-board-3d': { Board3D: 'board-3d' },
     '@/features/perabel/games/board/board-game.css': {},
   };
-  const exports = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/games/board/board-view.tsx', import.meta.url), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => dependencies[name] });
-  function render() {
-    do { cursor = 0; again = false; tree = exports.BoardView({ view3d, scene: { game: 'go', width: 19, height: 19 }, children: 'flat' }); } while (again);
-    const [flat, scene] = tree.props.children;
-    return { flat: !!flat, scene: scene ? scene.props : null };
+  function load(path) {
+    const exports = {};
+    vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../features/perabel/games/${path}`, import.meta.url), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText, { exports, require: name => dependencies[name] });
+    return exports;
   }
-  return { view3d, style, attributes, page, render };
+  const { TableView } = load('table/table-view.tsx');
+  dependencies['@/features/perabel/games/table/table-view'] = { TableView };
+  const { BoardView } = load('board/board-view.tsx');
+  function render() {
+    do { cursor = 0; again = false; tree = TableView(BoardView({ view3d, scene: { game: 'go', width: 19, height: 19 }, children: 'flat' }).props); } while (again);
+    const [flat, scene] = tree.props.children;
+    return { flat: !!flat, scene: scene ? scene.props : null, box: tree.props };
+  }
+  const shown = () => { const { flat, scene } = render(); return { flat, scene }; };
+  return { view3d, style, attributes, page, render, shown };
 }
 
 test('both boards are on the page only while the board is standing up or lying down', () => {
   const h = harness(false);
-  assert.deepEqual(h.render(), { flat: true, scene: null });
+  assert.deepEqual(h.shown(), { flat: true, scene: null });
   h.view3d.enabled = true;
   let shown = h.render();
   assert.equal(shown.flat, true); assert.equal(shown.scene.open, true); assert.equal(shown.scene.raised, false);
@@ -57,7 +65,7 @@ test('both boards are on the page only while the board is standing up or lying d
   shown = h.render();
   assert.equal(shown.flat, true); assert.equal(shown.scene.open, false);
   shown.scene.onRise(0); shown.scene.onSettled(false);
-  assert.deepEqual(h.render(), { flat: true, scene: null });
+  assert.deepEqual(h.shown(), { flat: true, scene: null });
 });
 
 test('turning back halfway keeps the same scene, and a room opened in 3D starts there', () => {
@@ -73,7 +81,7 @@ test('without WebGL the flat board comes back', () => {
   const h = harness(false);
   h.render(); h.view3d.enabled = true;
   h.render().scene.onUnavailable();
-  assert.deepEqual(h.render(), { flat: true, scene: null });
+  assert.deepEqual(h.shown(), { flat: true, scene: null });
   assert.equal(h.style['--flat'], '1');
 });
 
@@ -84,4 +92,11 @@ test('the room page wears the colours of the chosen place only in 3D', () => {
   h.view3d.place = 'study';
   assert.equal(h.render().scene.place, 'study'); assert.equal(h.page.dataset.place, 'study');
   h.view3d.enabled = false; h.render(); assert.equal('place' in h.page.dataset, false);
+});
+
+test('a board hands its proportions and its scene to the shared table', () => {
+  const { box, scene } = harness(true).render();
+  assert.equal(box['data-game'], 'go');
+  assert.equal(box.style['--across'], 20); assert.equal(box.style['--down'], 20);
+  assert.equal(scene.width, 19);
 });

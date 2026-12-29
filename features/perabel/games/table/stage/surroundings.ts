@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import type { Place } from "@/features/perabel/games/board/places";
-import { cafe } from "@/features/perabel/games/board/scene/places/cafe";
-import { hanok } from "@/features/perabel/games/board/scene/places/hanok";
-import { study } from "@/features/perabel/games/board/scene/places/study";
-import { tavern } from "@/features/perabel/games/board/scene/places/tavern";
-import type { Setting } from "@/features/perabel/games/board/scene/places/kit";
+import type { Place } from "@/features/perabel/games/table/places";
+import { cafe } from "@/features/perabel/games/table/stage/places/cafe";
+import { hanok } from "@/features/perabel/games/table/stage/places/hanok";
+import { study } from "@/features/perabel/games/table/stage/places/study";
+import { tavern } from "@/features/perabel/games/table/stage/places/tavern";
+import type { Setting } from "@/features/perabel/games/table/stage/places/kit";
 
 const builders: Record<Place, () => Setting> = { cafe, tavern, hanok, study };
 /** The room is drawn at half size, because it is out of focus anyway. */
@@ -21,7 +21,7 @@ export function clear(root: THREE.Object3D) {
   });
 }
 
-/** Puts a place around the board: what lies on the table goes into the scene, and the room becomes its blurred background. */
+/** Puts a place around the game: what lies on the table goes into the scene, and the room becomes its blurred background. */
 export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tableTop: number) {
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   const sharp = target(), half = target(), soft = target();

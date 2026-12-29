@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { sheet, woodGrain } from "@/features/perabel/games/board/scene/scene-textures";
+import { type Place3, box, group, lathe, matte, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
+import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 
 /**
- * One unit is about 4.5 cm. The top of the table is at y = 0, the board lies in the middle of it,
+ * One unit is about 4.5 cm. The top of the table is at y = 0, the game lies in the middle 12 by 11 units,
  * and the nearest player sits at +z.
  */
 export type Setting = {
@@ -19,86 +20,6 @@ export type Setting = {
     mirror: number;
   };
 };
-
-type Place3 = [x: number, y: number, z: number];
-type Turn = { x?: number; y?: number; z?: number };
-
-export const matte = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
-export const finish = (color: number, roughness = 0.6, extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, ...extra });
-export const shine = (color: number, strength = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength) });
-
-export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-export const rod = (r: number, h: number, top = r, sides = 24) => new THREE.CylinderGeometry(top, r, h, sides);
-export const lathe = (points: [number, number][], sides = 48) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), sides);
-
-export function put(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, [x, y, z]: Place3 = [0, 0, 0], turn: Turn = {}) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.rotation.set(turn.x ?? 0, turn.y ?? 0, turn.z ?? 0);
-  mesh.castShadow = mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-export function group(parent: THREE.Object3D, [x, y, z]: Place3, turn = 0) {
-  const made = new THREE.Group();
-  made.position.set(x, y, z);
-  made.rotation.y = turn;
-  parent.add(made);
-  return made;
-}
-export function tube(points: Place3[], radius: number, closed = false) {
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), closed), 40, radius, 12, closed);
-}
-export const seeded = (seed: number) => () => (seed = seed * 16807 % 2147483647) / 2147483647;
-
-export function grain(base: string, dark: string, repeat: number, seed = 7, lines = 260) {
-  const texture = woodGrain(base, dark, seed, lines);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(repeat, repeat);
-  return texture;
-}
-/** Floor boards or tiles: `rows` across the picture, each cut in `cuts` pieces of slightly different colour. */
-export function planks(colors: string[], gap: string, rows: number, cuts: number, repeat: number, seed = 5) {
-  const size = 1024, { context: c, texture } = sheet(size), random = seeded(seed);
-  const high = size / rows, long = size / cuts;
-  c.fillStyle = gap;
-  c.fillRect(0, 0, size, size);
-  for (let row = 0; row < rows; row++) {
-    const shift = cuts > 1 ? random() * long : 0;
-    for (let k = -1; k <= cuts; k++) {
-      c.fillStyle = colors[Math.floor(random() * colors.length)];
-      c.fillRect(k * long + shift + 1.5, row * high + 1.5, long - 3, high - 3);
-    }
-  }
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(repeat, repeat);
-  texture.anisotropy = 8;
-  return texture;
-}
-/** A picture drawn once, for signs, rugs and views from a window. */
-export function picture(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const { context, texture } = sheet(width, height);
-  draw(context);
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/** A table top with softly rounded edges; its upper face is at y = 0. */
-export function slab(w: number, d: number, thick: number, corner: number, bevel = 0.18) {
-  const x = w / 2 - bevel, y = d / 2 - bevel, r = Math.max(0.01, corner - bevel), shape = new THREE.Shape();
-  shape.moveTo(-x + r, -y);
-  shape.lineTo(x - r, -y); shape.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
-  shape.lineTo(x, y - r); shape.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-  shape.lineTo(-x + r, y); shape.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
-  shape.lineTo(-x, -y + r); shape.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
-  const made = new THREE.ExtrudeGeometry(shape, { depth: thick - 2 * bevel, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 24 });
-  made.rotateX(-Math.PI / 2);
-  made.translate(0, bevel - thick, 0);
-  // The grain runs along the table whatever its size.
-  const at = made.getAttribute("position"), uv = made.getAttribute("uv");
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 24, (at.getZ(i) + at.getY(i)) / 24);
-  return made;
-}
 
 let blot: THREE.CanvasTexture | undefined;
 /** The soft dark patch under furniture. The room has no real shadows. */

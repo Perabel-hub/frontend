@@ -1,0 +1,60 @@
+/* The flat table and the 3D one fill this box; `--across` and `--down` are its proportions. */
+.table-view {
+  position: relative;
+  width: min(100%, calc((100cqh - var(--reserved, 0px)) * var(--across) / var(--down)));
+  aspect-ratio: var(--across) / var(--down);
+  margin-inline: auto;
+}
+.gm-board-scroll .table-view { width: 100%; }
+.table-flat { position: absolute; inset: 0; opacity: var(--flat, 1); }
+.table-view[data-raised] .table-flat { visibility: hidden; }
+
+/* The slot lies over the flat board; the table is drawn behind the whole page. */
+.table-slot { position: absolute; inset: 0; pointer-events: none; }
+.gm-room-page:has(> .table-scene) { isolation: isolate; }
+.table-scene { position: fixed; inset: 0; z-index: -1; background: var(--scene, #140e0a); opacity: 0; }
+.table-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.table-scene .table-scene-old { position: absolute; inset: 0; pointer-events: none; animation: table-scene-leave .9s ease-in-out both; }
+@keyframes table-scene-leave { to { opacity: 0; } }
+.table-scene canvas[data-can-place="true"][data-over="true"] { cursor: pointer; }
+.table-scene canvas[data-dragging="true"] { cursor: grabbing; }
+.table-scene canvas:focus { outline: none; }
+.table-scene canvas:focus-visible { outline: 3px solid #e6a94e; outline-offset: -3px; }
+
+/* Empty space between the panels belongs to the table. */
+.gm-room-page:has(> .table-scene[data-shown]) .gm-game { pointer-events: none; }
+.gm-room-page:has(> .table-scene[data-shown]) .gm-game :is(.gm-controls, .gm-match-overview, .gm-sidebar, button, dialog) { pointer-events: auto; }
+.gm-room-page:has(> .table-scene[data-shown]) :is(.gm-mobile-room-title, .board-score, .board-rule-note) {
+  color: #f8eeda;
+  text-shadow: 0 1px 3px #000c;
+}
+
+.gm-room-page :is(.gm-mobile-room-title, .board-score, .board-rule-note) { transition: color .3s; }
+.table-view:not([data-raised]) .table-reset { opacity: 0; visibility: hidden; }
+
+.gm-room-page .table-reset {
+  transition: opacity .3s;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e9c98f80;
+  border-radius: 50%;
+  background: #140e0ab3;
+  color: #f4ecdc;
+  cursor: pointer;
+}
+.gm-room-page .table-reset:hover { background: #3a2518; }
+.gm-room-page:has(> .table-scene[data-shown]) .gm-place-button:disabled { opacity: .7; }

@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { books, box, finish, glowLight, grain, group, lathe, matte, onWall, picture, planks, plant, put, rod, seeded, shade, shell, shine, slab, tube, type Setting } from "@/features/perabel/games/board/scene/places/kit";
+import { books, glowLight, onWall, plant, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
+import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
+import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 
 /** A quiet study at night: a reading lamp, walls of books and a fire. */
 export function study(): Setting {

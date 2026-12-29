@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { box, cup, finish, glowLight, grain, group, lathe, matte, onWall, picture, planks, put, rod, roundTable, seeded, shade, shell, shine, slab, tube, type Setting } from "@/features/perabel/games/board/scene/places/kit";
+import { cup, glowLight, onWall, roundTable, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
+import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
+import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 
 /** A small Korean pub at night, with rice wine in a brass-coloured kettle and paper lanterns. */
 export function tavern(): Setting {
