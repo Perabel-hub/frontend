@@ -72,7 +72,7 @@ function harness(touch = true) {
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
     "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
-    "@/features/perabel/games/board/lazy-board-3d": { Board3D: "board-3d" },
+    "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
@@ -147,7 +147,7 @@ function harness(touch = true) {
     gameNode: (predicate) => all(parent, predicate)[0],
     cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
     button: (name) => all(tree, (node) => node.props?.className === name)[0],
-    board: () => all(tree, (node) => node.props?.className === "gm-board")[0],
+    board: () => all(tree, (node) => node.props?.className === "board-surface gm-board")[0],
   };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {

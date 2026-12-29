@@ -49,14 +49,14 @@ void main() {
   float gloss = pow(max(0.,dot(n,normalize(l+v))),24.);
   float rim = pow(1.-clamp(dot(v,n),0.,1.),3.);
   float side = finish == 1. ? 1.-ivory : ivory;
-  vec3 base = mix(vec3(.025,.028,.037)+vec3(.16,.18,.2)*light*light,
+  vec3 base = mix(vec3(.034,.029,.026)+vec3(.19,.175,.165)*light*light,
                   vec3(1.,.96,.86)*(.34+.71*light),side);
   if (disc) {
     float r = length(position.xy);
     float bevel = smoothstep(.32,.405,r);
     float ring = 1.-smoothstep(.002,.013,abs(r-.322));
     base *= .93-.14*bevel-.12*ring;
-    base += vec3(.12,.13,.14)*max(0.,.27-position.x-position.y);
+    base += vec3(.14,.13,.12)*max(0.,.27-position.x-position.y);
     base += .09*smoothstep(.32,.33,r)*(1.-smoothstep(.33,.35,r));
     gloss *= .35;
   }

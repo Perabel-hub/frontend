@@ -119,3 +119,13 @@
   .board-piece[data-kind="p"] {
   font-size: 40cqw;
 }
+/* The last move and the piece in hand are ringed, as on the 3D board. */
+.janggi .board-cell[data-last=true]::after { inset: -11%; background: radial-gradient(closest-side, transparent 84%, #e8872e 87% 98%, transparent); }
+.janggi.piece-board .board-cell[data-selected=true] { box-shadow: none; }
+.janggi.piece-board .board-cell[data-selected=true]::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(closest-side, transparent 78%, #8a4b1a 80%, #fff8d6 83% 95%, #8a4b1a 97%, transparent);
+  pointer-events: none;
+}

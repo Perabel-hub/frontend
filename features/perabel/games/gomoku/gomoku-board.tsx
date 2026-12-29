@@ -8,7 +8,7 @@ import {
   gomokuCoordinate,
 } from "@/features/perabel/games/gomoku/gomoku-format";
 
-import { Board3D } from "@/features/perabel/games/board/lazy-board-3d";
+import { BoardView } from "@/features/perabel/games/board/board-view";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
@@ -128,13 +128,13 @@ export const GomokuBoard = memo(function GomokuBoard({
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
-        {view3d.enabled ? <Board3D
-          game="gomoku"
-          width={size}
-          height={size}
-          columns={GOMOKU_COLUMNS}
-          label={`${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`}
-          state={{
+        <BoardView view3d={view3d} scene={{
+          game: "gomoku",
+          width: size,
+          height: size,
+          columns: GOMOKU_COLUMNS,
+          label: `${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`,
+          state: {
             board: game.board.map((stone) => ["", "b", "w"][stone]),
             moves: game.moves.length,
             last: last && lastIndex,
@@ -144,17 +144,15 @@ export const GomokuBoard = memo(function GomokuBoard({
             forbidden: [...forbidden],
             numbers: numbers ? moveNumbers : undefined,
             winning: winLine?.ordered,
-          }}
-          describe={describe}
+          },
+          describe,
           // Gomoku stones are placed only by pointer, as on the flat board.
-          keyboard={false}
-          onPick={choose}
-          onUnavailable={view3d.markUnavailable}
-        /> : <div className="gm-board-surface" data-overhead={true}>
-          <div className="gm-slab">
-            <div className="gm-board-frame">
+          keyboard: false,
+          onPick: choose,
+        }}>
+            <div className="board-table">
               <div
-                className="gm-rows"
+                className="board-coordinate-ranks"
                 style={{ gridTemplateRows: `repeat(${size},1fr)` }}
                 aria-hidden="true"
               >
@@ -163,7 +161,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 ))}
               </div>
               <div
-                className="gm-board"
+                className="board-surface gm-board"
                 style={{
                   gridTemplateColumns: `repeat(${size},minmax(0,1fr))`,
                 }}
@@ -271,9 +269,6 @@ export const GomokuBoard = memo(function GomokuBoard({
                           ) : lastIndex === index ? (
                             <span className="gm-last-dot" />
                           ) : null}
-                          {lastIndex === index && (
-                            <span className="gm-last-ring" />
-                          )}
                         </motion.span>
                       ) : forbidden.has(index) ? (
                         <span className="gm-forbidden-mark" aria-hidden="true"><X strokeWidth={2.8} /></span>
@@ -298,7 +293,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 )}
               </div>
               <div
-                className="gm-columns"
+                className="board-coordinate-files"
                 style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
                 aria-hidden="true"
               >
@@ -307,8 +302,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 ))}
               </div>
             </div>
-          </div>
-        </div>}
+        </BoardView>
       </div>
       {reviewAction && <div className="gm-placement">{reviewAction}</div>}
       {confirmPlacement && showPlacement && (

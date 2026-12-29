@@ -19,7 +19,7 @@ function harness(g=state(),viewerId='a') {
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
   const view3d={enabled:false,unavailable:false,toggle:next=>{view3d.enabled=next;},markUnavailable:()=>{view3d.unavailable=true;}};
-  const deps={'@/features/perabel/games/board/lazy-board-3d':{Board3D:'board-3d'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const deps={'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
@@ -207,15 +207,13 @@ test('chess highlights only the destination and keeps capture hints without chec
   assert.equal(h.cell(60).props['aria-pressed'], false);
 });
 
-test('the 3D table replaces the flat board and plays through the same rules', async () => {
+test('the 3D table shares the switch and the rules of the flat board', async () => {
   const g=state('go');g.legalMoves=[{to:19}];
   const h=harness(g);
-  const table=()=>h.all(n=>n.type==='board-3d')[0];
-  const shell=()=>h.all(n=>n.type==='match-room-shell')[0].props;
-  assert.equal(table(),undefined);
-  shell().view3d.toggle(true);h.render();
-  assert.ok(table());
-  assert.equal(h.all(n=>n.props?.className==='board-table').length,0);
+  const view=()=>h.all(n=>n.type==='board-view')[0].props,table=()=>({props:view().scene});
+  assert.equal(view().view3d.enabled,false);
+  h.all(n=>n.type==='match-room-shell')[0].props.view3d.toggle(true);h.render();
+  assert.equal(view().view3d.enabled,true);
   table().props.onPick(0);assert.equal(h.calls.length,0);
   table().props.onPick(19);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
@@ -224,7 +222,7 @@ test('the 3D table replaces the flat board and plays through the same rules', as
 test('every board game offers the 3D switch and shows the server state on the table', () => {
   for(const type of ['chess','janggi','othello','go']) {
     const h=harness(state(type));h.all(n=>n.type==='match-room-shell')[0].props.view3d.toggle(true);h.render();
-    const {game,width,height,state:shown}=h.all(n=>n.type==='board-3d')[0].props;
+    const {game,width,height,state:shown}=h.all(n=>n.type==='board-view')[0].props.scene;
     assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
     assert.equal(shown.board,h.g.board);assert.equal(shown.canPlace,true);assert.equal(shown.own,0);
   }
@@ -233,12 +231,12 @@ test('picking a piece on the 3D table shows only its legal moves, and the second
   const g=state('chess');g.board[52]='P';g.board[51]='P';
   g.legalMoves=[{from:52,to:44},{from:52,to:36},{from:51,to:43}];
   const h=harness(g);h.view3d.toggle(true);h.render();
-  const table=()=>h.all(n=>n.type==='board-3d')[0].props;
+  const table=()=>h.all(n=>n.type==='board-view')[0].props.scene;
   assert.deepEqual([...table().state.hints],[]);assert.equal(table().flipped,false);
   table().onPick(52);h.render();
   assert.equal(table().state.selected,52);assert.deepEqual([...table().state.hints],[44,36]);
   table().onPick(44);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:52,to:44}]]);
   const other=harness(state('chess'),'b');other.view3d.toggle(true);other.render();
-  assert.equal(other.all(n=>n.type==='board-3d')[0].props.flipped,true);
+  assert.equal(other.all(n=>n.type==='board-view')[0].props.scene.flipped,true);
 });
