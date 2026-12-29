@@ -54,7 +54,9 @@ export const mightyArt: Art = {
 export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<MightyView, MightyHand>(props as TableGameProps<MightyView, MightyHand>);
   const { game: g, view: v, hand, t, active, mine, stage, picks, rel, seats, name } = match;
-  const [plan, setPlan] = useState({ trump: 0, points: 0, friend: "" }), [suit, setSuit] = useState(0), [callJoker, setCallJoker] = useState(false);
+  const [saved, setPlan] = useState({ round: 0, trump: 0, points: 0, friend: "" }), [suit, setSuit] = useState(0), [callJoker, setCallJoker] = useState(false);
+  // Choices belong to one round only.
+  const plan = saved.round === v.round ? saved : { round: v.round, trump: 0, points: 0, friend: "" };
   const cards = hand?.cards ?? [], chosen = picks.filter((card) => cards.includes(card)), card = chosen[0];
   const trump = v.best?.trump ?? -1, leads = !v.trick.plays.length, caller = trump === 3 ? 1 : 40;
   const cardName = (id: number) => id === JOKER ? t("조커") : `${t(SUITS[suitOf(id)].name)} ${RANKS[rankOf(id)] ?? rankOf(id)}`;
@@ -85,19 +87,21 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   });
 
   // The lowest promise that is still allowed with this trump.
-  const least = (at: number) => preparing ? Math.min(MAX, v.best!.points + (at === v.best!.trump ? 0 : 2)) : !v.best ? v.minBid : v.best.points + (at < 0 && v.best.trump >= 0 ? 0 : 1);
+  const least = (at: number) => preparing ? v.best!.points + (at === v.best!.trump ? 0 : 2) : !v.best ? v.minBid : v.best.points + (at < 0 && v.best.trump >= 0 ? 0 : 1);
   const picked = preparing && !plan.points ? v.best!.trump : plan.trump, points = Math.max(least(picked), plan.points);
   const possible = Array.from({ length: Math.max(0, MAX - least(picked) + 1) }, (_, i) => least(picked) + i);
   const trumps = <>
     <select aria-label={t("기루다")} value={picked} onChange={(event) => setPlan({ ...plan, trump: Number(event.target.value), points })}>
-      {[0, 1, 2, 3, -1].map((at) => <option key={at} value={at}>{trumpName(at)}</option>)}
+      {[0, 1, 2, 3, -1].map((at) => <option key={at} value={at} disabled={preparing && least(at) > MAX}>{trumpName(at)}</option>)}
     </select>
     <select aria-label={t("공약")} value={points} onChange={(event) => setPlan({ ...plan, trump: picked, points: Number(event.target.value) })}>
       {possible.map((value) => <option key={value} value={value}>{value}</option>)}
     </select>
   </>;
   const others = Array.from({ length: 53 }, (_, id) => id).filter((id) => !cards.includes(id)).sort((a, b) => (b === JOKER ? 99 : rankOf(b)) - (a === JOKER ? 99 : rankOf(a)));
-  const mighty = picked === 0 ? 25 : 12, friend = plan.friend || String(others.includes(mighty) ? mighty : JOKER);
+  const mighty = picked === 0 ? 25 : 12, named = [mighty, JOKER].find((id) => others.includes(id));
+  // Only what the list offers: the declarer may hold both the mighty and the joker.
+  const friend = plan.friend && (!Number.isInteger(Number(plan.friend)) || others.includes(Number(plan.friend))) ? plan.friend : named === undefined ? "first" : String(named);
   const play = () => { if (card !== undefined) void match.send({ type: "play", card, ...(leads && card === JOKER ? { suit } : {}), ...(leads && card === caller && callJoker ? { callJoker: true } : {}) }); };
   function pick(value: string) {
     const id = Number(value);

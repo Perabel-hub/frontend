@@ -134,6 +134,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "바닥보다 높은 같은 종류의 조합을 내야 해요.":["Play a higher combination of the same kind.","場より強い同じ種類の組み合わせを出してください。"],
 "참새가 부른 숫자를 내야 해요.":["You must play the wished number.","指定された数字を出してください。"],
 "부를 숫자를 확인해 주세요.":["Check the wished number.","指定する数字を確認してください。"],
+"이미 티츄를 불렀어요.":["You have already called Tichu.","すでにティチューを宣言しています。"],
 "첫 카드를 내기 전에만 티츄를 부를 수 있어요.":["Tichu can only be called before your first card.","ティチューは最初のカードを出す前にだけ宣言できます。"],
 "지금은 폭탄을 낼 수 없어요.":["A bomb cannot be played now.","今は爆弾を出せません。"],
 "지금은 패스할 수 없어요.":["You cannot pass now.","今はパスできません。"],

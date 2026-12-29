@@ -6,7 +6,7 @@ import { useTableGame, type TableGameProps } from "@/features/perabel/games/tabl
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
 type YutView = {
-  sides: number[]; pieces: { at: number; came?: number }[][]; throws: number[]; throwsLeft: number; sticks: boolean[];
+  sides: number[]; pieces: { at: number }[][]; throws: number[]; throwsLeft: number; sticks: boolean[];
   last: number | null; thrown: number; moves: { piece: number; use: number; path: number[] }[];
 };
 const HOME = -1, DONE = 99;

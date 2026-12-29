@@ -100,7 +100,7 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
     : stage === "dragon" && mine ? t("용으로 얻은 카드를 받을 상대를 골라 주세요.")
     : stage === "taken" && v.trick.length ? `${name(v.trick.at(-1)!.seat)} · ${t("카드를 가져가요.")}`
     : playing ? t(hand?.hints.length ? hand.canPass ? "더 높은 조합을 내거나 패스하세요." : "낼 카드를 선택해 주세요." : "낼 수 있는 카드가 없어요. 패스해 주세요.") : waiting(match);
-  const canCall = ready && !!hand && ["pass", "play", "taken"].includes(stage) && cards.length === 14 && !v.calls[own];
+  const canCall = ready && !!hand && ["grand", "pass", "play", "taken", "dragon"].includes(stage) && (stage === "grand" || cards.length === 14) && !v.calls[own];
   return <TableMatch match={match} art={tichuArt} ground="silk" things={things} status={status} open={choosing} rules={RULES}
     onPick={(value) => match.toggle(Number(value), passing ? 3 : Infinity)}
     info={[["라운드", String(v.round)], ["목표 점수", String(v.target)]]}
@@ -111,7 +111,7 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
     </table></div> }}
     actions={<>
       {stage === "grand" && mine && <>
-        <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "grand", call: true })}>{t("라지 티츄")}</button>
+        <button type="button" className="primary-button" disabled={!active || !!v.calls[own]} onClick={() => void match.send({ type: "grand", call: true })}>{t("라지 티츄")}</button>
         <button type="button" className="secondary-button" disabled={!active} onClick={() => void match.send({ type: "grand", call: false })}>{t("부르지 않기")}</button></>}
       {passing && <button type="button" className="primary-button" disabled={!active || chosen.length !== 3} onClick={() => void match.send({ type: "pass", cards: chosen })}>{t("카드 건네기")} ({chosen.length}/3)</button>}
       {stage === "dragon" && mine && [1, 3].map((step) => <button key={step} type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "dragon", to: (own + step) % 4 })}>{name((own + step) % 4)}</button>)}

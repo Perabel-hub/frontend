@@ -4,7 +4,7 @@ const DUEL = [2] as const;
 export const PLAYER_COUNTS = {
   gomoku: DUEL, go: DUEL, janggi: DUEL, chess: DUEL, othello: DUEL,
   yacht: [2, 3, 4, 5, 6],
-  skullking: [2, 3, 4, 5, 6, 7, 8],
+  skullking: [3, 4, 5, 6, 7, 8],
   tichu: [4],
   mahjong: [4],
   yutnori: [2, 3, 4],
