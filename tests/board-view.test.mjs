@@ -6,13 +6,20 @@ import * as jsx from 'react/jsx-runtime';
 import ts from 'typescript';
 
 function harness(enabled) {
-  const view3d = { enabled, markUnavailable() { this.enabled = false; } };
-  const slots = [], style = {}, attributes = new Set();
-  const box = { style: { setProperty: (name, value) => { style[name] = value; } }, toggleAttribute: (name, on) => (on ? attributes.add(name) : attributes.delete(name)) };
+  const view3d = { enabled, place: 'cafe', markUnavailable() { this.enabled = false; } };
+  const slots = [], style = {}, attributes = new Set(), page = { dataset: {} };
+  let leave, seen = '';
+  const box = { closest: () => page, style: { setProperty: (name, value) => { style[name] = value; } }, toggleAttribute: (name, on) => (on ? attributes.add(name) : attributes.delete(name)) };
   let cursor = 0, again = false, tree;
   const dependencies = {
     react: {
       useRef: () => ({ current: box }),
+      useLayoutEffect(effect, inputs) {
+        if (String(inputs) === seen) return;
+        seen = String(inputs);
+        leave?.();
+        leave = effect();
+      },
       useState(initial) {
         const i = cursor++;
         if (!(i in slots)) slots[i] = initial;
@@ -32,7 +39,7 @@ function harness(enabled) {
     const [flat, scene] = tree.props.children;
     return { flat: !!flat, scene: scene ? scene.props : null };
   }
-  return { view3d, style, attributes, render };
+  return { view3d, style, attributes, page, render };
 }
 
 test('both boards are on the page only while the board is standing up or lying down', () => {
@@ -68,4 +75,13 @@ test('without WebGL the flat board comes back', () => {
   h.render().scene.onUnavailable();
   assert.deepEqual(h.render(), { flat: true, scene: null });
   assert.equal(h.style['--flat'], '1');
+});
+
+test('the room page wears the colours of the chosen place only in 3D', () => {
+  const h = harness(false);
+  h.render(); assert.equal('place' in h.page.dataset, false);
+  h.view3d.enabled = true; h.render(); assert.equal(h.page.dataset.place, 'cafe');
+  h.view3d.place = 'study';
+  assert.equal(h.render().scene.place, 'study'); assert.equal(h.page.dataset.place, 'study');
+  h.view3d.enabled = false; h.render(); assert.equal('place' in h.page.dataset, false);
 });

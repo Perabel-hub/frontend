@@ -102,7 +102,7 @@
   padding: 8px;
   border-radius: 9px;
   background: var(--wood-gold);
-  color: #fffefa;
+  color: var(--on-action);
 }
 :is(.gm-room-page, .match-room-page) :is(.gm-sidebar, .match-sidebar) .room-chat form button:disabled {
   opacity: 0.4;

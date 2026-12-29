@@ -3,7 +3,7 @@ import type { SceneGame } from "@/features/perabel/games/board/scene/scene-state
 
 const INK = "#2c170a";
 
-function sheet(width: number, height = width) {
+export function sheet(width: number, height = width) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

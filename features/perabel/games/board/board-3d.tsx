@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { tap } from "@/features/perabel/games/board/tap";
 import { createBoardScene, type BoardScene } from "@/features/perabel/games/board/scene/board-scene";
+import type { Place } from "@/features/perabel/games/board/places";
 import type { SceneGame, SceneState } from "@/features/perabel/games/board/scene/scene-state";
 
 export type Board3DProps = {
@@ -18,6 +19,7 @@ export type Board3DProps = {
   /** Names a place and what stands on it for a screen reader. */
   describe: (i: number) => string;
   keyboard?: boolean;
+  place: Place;
   /** Whether the board should stand in 3D or lie flat again, and how it stands when it first appears. */
   open: boolean;
   raised: boolean;
@@ -29,12 +31,13 @@ export type Board3DProps = {
 };
 
 /** Lies over the flat board in the page and draws the table behind the whole room. */
-export function Board3D({ game, width, height, flipped = false, columns, label, state, describe, keyboard = true, open, raised, onRise, onSettled, onPick, onUnavailable }: Board3DProps) {
+export function Board3D({ game, width, height, flipped = false, columns, label, state, describe, keyboard = true, place, open, raised, onRise, onSettled, onPick, onUnavailable }: Board3DProps) {
   const t = useTranslation();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const risen = useRef(raised ? 1 : 0);
+  const around = useRef(place);
   const spoken = useRef<HTMLSpanElement>(null);
   const scene = useRef<BoardScene | null>(null);
   const handlers = useRef({ onPick, onUnavailable, describe, onRise, onSettled });
@@ -52,6 +55,7 @@ export function Board3D({ game, width, height, flipped = false, columns, label, 
       scene.current = createBoardScene(canvas.current, {
         game, width, height, flipped, columns, slot, keyboard,
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        place: around.current,
         rise: risen.current,
         onRise: (progress) => {
           risen.current = progress;
@@ -89,6 +93,12 @@ export function Board3D({ game, width, height, flipped = false, columns, label, 
   useEffect(() => {
     scene.current?.show(open);
   }, [open, slot, game, width, height, flipped, columns, keyboard]);
+
+  useEffect(() => {
+    if (around.current === place) return;
+    around.current = place;
+    scene.current?.move(place);
+  }, [place]);
 
   return (
     <div ref={setSlot} className="board-slot">
