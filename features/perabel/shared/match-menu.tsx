@@ -3,15 +3,13 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import type { GameRoom } from "@/features/perabel/shared/types";
-
-/** Games without a 3D view leave the switch off and disabled. */
-export type View3D = { enabled: boolean; unavailable: boolean; toggle: (next: boolean) => void };
+import type { View3D } from "@/features/perabel/shared/use-view-3d";
 
 type Props = {
   room: GameRoom;
   children: ReactNode;
   options?: ReactNode;
-  view3d?: View3D;
+  view3d: View3D;
   showReturn: boolean;
   canReturn: boolean;
   onReturn: () => void;
@@ -24,10 +22,10 @@ export function MatchMenu({ room, children, options, view3d, showReturn, canRetu
       <div className="gm-menu-heading">
         <GameSpectators room={room} />
       </div>
-      <label className="gm-display-toggle" title={view3d?.unavailable ? t("이 기기에서는 3D 보기를 사용할 수 없어요.") : undefined}>
+      <label className="gm-display-toggle" title={view3d.unavailable ? t("이 기기에서는 3D 보기를 사용할 수 없어요.") : undefined}>
         <span>3D</span>
-        <input type="checkbox" role="switch" checked={!!view3d?.enabled} disabled={!view3d || view3d.unavailable}
-          onChange={(event) => view3d?.toggle(event.target.checked)} />
+        <input type="checkbox" role="switch" checked={view3d.enabled} disabled={view3d.unavailable}
+          onChange={(event) => view3d.toggle(event.target.checked)} />
       </label>
       {options}
       <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>

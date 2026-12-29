@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore }
 import { motion, useReducedMotion } from "motion/react";
 import { Ellipsis } from "lucide-react";
 import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-provider";
+import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
@@ -54,6 +55,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
   const confirmPlacement = useTouchDevice();
+  const view3d = useView3D();
   const paused = Object.keys(room.disconnected ?? {}).length > 0;
   const turnExpired = useGomokuTurnExpired(game, paused);
   const permissions = gomokuPermissions(room, game, viewerId, status, pending, turnExpired);
@@ -90,6 +92,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     permissions={permissions}
     numbers={numbers}
     onNumbersChange={setNumbers}
+    view3d={view3d}
     openPanel={openPanel}
     undo={undo}
     draw={draw}
@@ -135,6 +138,8 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           game={game}
           canPlay={permissions.canPlay}
           numbers={numbers}
+          view3d={view3d}
+          ownSide={game.players.indexOf(viewerId)}
           celebrating={celebrating}
           confirmPlacement={confirmPlacement}
           showPlacement={!permissions.spectator && !permissions.finished}

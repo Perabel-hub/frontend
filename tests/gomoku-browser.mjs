@@ -286,7 +286,7 @@ try {
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
     assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
-    assert.equal(await tilt(".gm-slab"), 0);
+    assert.equal(await tilt(".board-table"), 0);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
@@ -298,14 +298,14 @@ try {
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
-    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
+    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
     assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
       await sleep(400);
       await screenshot("gomoku-match-" + width);
-      assert.equal(await tilt(".gm-slab"), 0);
+      assert.equal(await tilt(".board-table"), 0);
       await command("Page.reload");
       await waitFor("!!document.querySelector('.gm-board .gm-cell') && !document.querySelector('.gm-board .gm-stone')");
     }
@@ -335,7 +335,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:disabled) + .gm-display-toggle input[role=switch]:enabled')"));
+      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
       const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");

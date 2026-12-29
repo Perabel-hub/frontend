@@ -18,5 +18,6 @@
 - `board/use-board-match.ts`에서 참가 권한과 연결 상태를 확인하고 현재 대국 ID와 수순으로 요청을 보낸다. 이동할 수 있는 칸은 서버의 `legalMoves`를 사용한다.
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·오셀로는 `stoneMoves`로 착수할 칸을 선택한다.
 - `board/piece-scene.tsx`는 장기·오셀로 기물을 그린다. 체스는 판과 승격 창에서 동일한 SVG 기물을 사용한다.
+- 3D 보기는 `shared/use-view-3d.ts`의 개인 설정 하나로 다섯 게임에 적용된다. `board/board-view.tsx`가 판의 자리를 잡고 2D와 3D를 이어 준다. 2D 판은 3D 판 윗면과 비율과 여백(반 칸)이 같아야 하며, 3D는 바로 위에서 겹쳐 본 모습에서 시작해 기울어진다. `board/scene/`은 테이블을 화면 전체에 그리고, three.js는 3D를 켤 때만 내려받는다.
 
 게임 전용 스타일은 각 게임 폴더에 둔다. 여러 게임의 동작을 수정할 때는 `npm test`와 `npm run test:gomoku:browser`로 입력, 재접속, 종료 및 모바일 화면을 확인한다.

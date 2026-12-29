@@ -8,12 +8,16 @@ import {
   gomokuCoordinate,
 } from "@/features/perabel/games/gomoku/gomoku-format";
 
+import { BoardView } from "@/features/perabel/games/board/board-view";
+import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
 type GomokuBoardProps = {
   game: GomokuView;
   canPlay: boolean;
   numbers: boolean;
+  view3d: View3D;
+  ownSide: number;
   celebrating?: boolean;
   confirmPlacement: boolean;
   showPlacement: boolean;
@@ -26,6 +30,8 @@ export const GomokuBoard = memo(function GomokuBoard({
   game,
   canPlay,
   numbers,
+  view3d,
+  ownSide,
   celebrating = false,
   confirmPlacement,
   showPlacement,
@@ -85,6 +91,10 @@ export const GomokuBoard = memo(function GomokuBoard({
   const lastIndex = last ? last.y * size + last.x : -1;
   const starInset = size === 9 ? 2 : 3;
   const starPoints = [starInset, Math.floor(size / 2), size - starInset - 1];
+  function describe(index: number) {
+    const stone = game.board[index];
+    return `${coordinate(index % size, Math.floor(index / size))}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${moveNumbers[index]}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`;
+  }
   function choose(index: number) {
     if (!canPlay || game.board[index] || forbidden.has(index)) return;
     if (confirmPlacement)
@@ -118,11 +128,31 @@ export const GomokuBoard = memo(function GomokuBoard({
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
-        <div className="gm-board-surface" data-overhead={true}>
-          <div className="gm-slab">
-            <div className="gm-board-frame">
+        <BoardView view3d={view3d} scene={{
+          game: "gomoku",
+          width: size,
+          height: size,
+          columns: GOMOKU_COLUMNS,
+          label: `${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`,
+          state: {
+            board: game.board.map((stone) => ["", "b", "w"][stone]),
+            moves: game.moves.length,
+            last: last && lastIndex,
+            own: ownSide === 0 || ownSide === 1 ? ownSide : null,
+            canPlace: canPlay,
+            selected,
+            forbidden: [...forbidden],
+            numbers: numbers ? moveNumbers : undefined,
+            winning: winLine?.ordered,
+          },
+          describe,
+          // Gomoku stones are placed only by pointer, as on the flat board.
+          keyboard: false,
+          onPick: choose,
+        }}>
+            <div className="board-table">
               <div
-                className="gm-rows"
+                className="board-coordinate-ranks"
                 style={{ gridTemplateRows: `repeat(${size},1fr)` }}
                 aria-hidden="true"
               >
@@ -131,7 +161,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 ))}
               </div>
               <div
-                className="gm-board"
+                className="board-surface gm-board"
                 style={{
                   gridTemplateColumns: `repeat(${size},minmax(0,1fr))`,
                 }}
@@ -193,8 +223,6 @@ export const GomokuBoard = memo(function GomokuBoard({
                   )}
                 </svg>
                 {game.board.map((stone, index) => {
-                  const x = index % size;
-                  const y = Math.floor(index / size);
                   const move = moveNumbers[index];
                   return (
                     <button
@@ -208,7 +236,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                       aria-disabled={!canPlay || !!stone || forbidden.has(index)}
                       data-forbidden={forbidden.has(index)}
                       title={forbidden.has(index) ? t("3·3 금수 · 착수 불가") : undefined}
-                      aria-label={`${coordinate(x, y)}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${move}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`}
+                      aria-label={describe(index)}
                       onClick={(event) => {
                         if (event?.detail === 0) return;
                         if (
@@ -241,9 +269,6 @@ export const GomokuBoard = memo(function GomokuBoard({
                           ) : lastIndex === index ? (
                             <span className="gm-last-dot" />
                           ) : null}
-                          {lastIndex === index && (
-                            <span className="gm-last-ring" />
-                          )}
                         </motion.span>
                       ) : forbidden.has(index) ? (
                         <span className="gm-forbidden-mark" aria-hidden="true"><X strokeWidth={2.8} /></span>
@@ -268,7 +293,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 )}
               </div>
               <div
-                className="gm-columns"
+                className="board-coordinate-files"
                 style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
                 aria-hidden="true"
               >
@@ -277,8 +302,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                 ))}
               </div>
             </div>
-          </div>
-        </div>
+        </BoardView>
       </div>
       {reviewAction && <div className="gm-placement">{reviewAction}</div>}
       {confirmPlacement && showPlacement && (
