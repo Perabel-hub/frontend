@@ -192,7 +192,7 @@ const fixture = {
       hasPassword:i===3,gomoku:null,chat:[]
     })) });
   },
-  guestLobby() { mode = 'game'; setTestSession({ authenticated: false, userId: null, nickname: null }); update({ guest: true, room: null, rooms: [{ ...room, status: 'watting', maxPlayer: 16, gomoku: null }], status: 'connected' }); },
+  guestLobby(status: GameSnapshot['status'] = 'connected') { mode = 'game'; setTestSession({ authenticated: false, userId: null, nickname: null }); update({ guest: true, room: null, rooms: [{ ...room, status: 'watting', maxPlayer: 16, gomoku: null }], status }); },
   nicknameSetup() { setTestSession({ authenticated: true, userId: 'a', nickname: null }); openModal(<NicknameSetup />); },
   maintenanceLobby(value: GameSnapshot['maintenanceMode']) { mode = 'locale'; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자' }); update({ maintenanceMode: value, guest: false, room: null, rooms: value === 'draining' ? [room] : [], status: 'connected' }); },
   maintenanceAdmin(value: GameSnapshot['maintenanceMode']) { fixtureMaintenance = value; mode = 'admin'; adminKey++; allowed = true; setTestSession({ authenticated: true, userId: 'a', nickname: '관리자', isAdmin: true }); update({ guest: false, room: null, status: 'connected' }); },

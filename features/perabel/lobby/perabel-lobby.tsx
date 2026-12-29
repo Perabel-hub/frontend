@@ -1,5 +1,6 @@
 "use client";
 import { SiteFooter } from "@/features/legal/site-footer";
+import { useAuthSession } from "@/features/auth/use-auth-session";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 
@@ -21,6 +22,7 @@ import "@/features/perabel/lobby/lobby.css";
 
 export function PerabelLobby() {
   const t = useTranslation();
+  const { ready, authenticated } = useAuthSession();
   const {
     rooms,
     room: currentRoom,
@@ -43,7 +45,11 @@ export function PerabelLobby() {
   const [search, setSearch] = useState("");
   const reduced = useReducedMotion();
   const connected = status === "connected";
-  const canCreate = connected && !pending && !currentRoom && maintenanceMode === 'normal';
+  // Older servers return the room list without sending a maintenance event.
+  const maintenanceLocked = maintenanceMode === 'draining' || maintenanceMode === 'maintenance';
+  const canEnter = connected && !pending && !maintenanceLocked;
+  const canCreate = ready && !maintenanceLocked && !currentRoom &&
+    (!authenticated || (!guest && connected && !pending));
   const lobbyRooms = rooms
     .filter((room) => filter === "all" || (room.gameType ?? "gomoku") === filter)
     .map(getLobbyRoom);
@@ -55,7 +61,7 @@ export function PerabelLobby() {
         room.roomCode.toLowerCase().includes(query)),
   );
   function openCreate() {
-    if (guest) router.push('/login?next=%2F');
+    if (!authenticated) router.push('/login?next=%2F');
     else setCreating(true);
   }
   function closeGamePicker() {
@@ -69,12 +75,12 @@ export function PerabelLobby() {
       <main className="pb-page pb-lobby">
         {choosingGame && <LobbyGameFilterDialog value={filter} onChange={setFilter} onClose={closeGamePicker} />}
 
-        {(maintenanceMode === 'draining' || maintenanceMode === 'maintenance') && (
+        {maintenanceLocked && (
           <div className="pb-lobby-current" role="status">
             <div><strong>{t(maintenanceMode === 'maintenance' ? '서버 점검 중입니다.' : '서버 점검 준비 중입니다.')}</strong><p>{t(maintenanceMode === 'maintenance' ? '점검이 완료되면 게임을 이용하실 수 있습니다.' : '진행 중인 게임은 계속되며 새로운 방과 게임은 시작할 수 없습니다.')}</p></div>
           </div>
         )}
-        {creating && maintenanceMode === 'normal' && (
+        {creating && authenticated && !maintenanceLocked && (
           <CreateRoomForm
             onClose={() => setCreating(false)}
             onCreated={(room) => {
@@ -202,7 +208,7 @@ export function PerabelLobby() {
                     <LobbyRoomList
                       authenticated={!guest}
                     rooms={visibleRooms}
-                    canEnter={connected && !pending && maintenanceMode === 'normal'}
+                    canEnter={canEnter}
                     currentRoomCode={currentRoom?.roomCode}
                   />
                 )}
