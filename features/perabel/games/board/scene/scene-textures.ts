@@ -104,6 +104,7 @@ export function boardTop({ game, width, height, flipped, columns }: BoardFace, c
   draw();
   const wood = new Image();
   wood.onload = () => { draw(wood); changed(); };
+  wood.onerror = changed;
   wood.src = "/textures/gomoku-kaya.webp";
   return texture;
 }

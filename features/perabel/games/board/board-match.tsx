@@ -6,11 +6,10 @@ import type { BoardView } from "@/features/perabel/shared/types";
 
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
-import { Board3D } from "@/features/perabel/games/board/lazy-board-3d";
+import { BoardView as BoardPlace } from "@/features/perabel/games/board/board-view";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
-import "@/features/perabel/games/board/board-game.css";
 
 const columns = "ABCDEFGHJKLMNOPQRST";
 
@@ -166,14 +165,14 @@ export function BoardMatch({
         {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
-          {view3d.enabled ? <Board3D
-            game={g.type}
-            width={g.width}
-            height={g.height}
-            flipped={flipped}
-            columns={columns}
-            label={`${t(detail.label)} ${t("게임판")}`}
-            state={{
+          <BoardPlace view3d={view3d} scene={{
+            game: g.type,
+            width: g.width,
+            height: g.height,
+            flipped,
+            columns,
+            label: `${t(detail.label)} ${t("게임판")}`,
+            state: {
               board: g.board,
               moves: g.moves.length,
               last: last?.to,
@@ -185,11 +184,10 @@ export function BoardMatch({
               check: checkedCell < 0 ? undefined : checkedCell,
               captures: g.captures,
               dead: g.deadStones,
-            }}
-            describe={(i) => `${coordinate(i)} ${pieceAt(i)}`}
-            onPick={click}
-            onUnavailable={view3d.markUnavailable}
-          /> : <div className="board-table">
+            },
+            describe: (i) => `${coordinate(i)} ${pieceAt(i)}`,
+            onPick: click,
+          }}><div className="board-table">
             <div
               className="board-coordinate-files"
               aria-hidden="true"
@@ -216,10 +214,7 @@ export function BoardMatch({
               onPointerCancel={placement?.cancel}
               data-white={!pieces && match.ownSide === 1}
               className={`board-surface ${pieces ? "piece-board" : "stone-board"} ${g.type}`}
-              style={{
-                gridTemplateColumns: `repeat(${g.width},minmax(0,1fr))`,
-                aspectRatio: `${g.width}/${g.height}`,
-              }}
+              style={{ gridTemplateColumns: `repeat(${g.width},minmax(0,1fr))` }}
               role="group"
               aria-label={`${t(detail.label)} ${t("게임판")}`}
             >
@@ -273,7 +268,7 @@ export function BoardMatch({
                 );
               })}
             </div>
-          </div>}
+          </div></BoardPlace>
           {actions && g.phase !== "finished" && <div className="board-match-actions">{actions}</div>}
           {info}
         </div>

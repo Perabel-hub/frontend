@@ -8,6 +8,9 @@ const LIFT_MS = 520;
 const DROP_MS = 230;
 const FLIP_MS = 420;
 const WIN_STEP_MS = 75;
+/** Standing up from the flat board, or lying down again. */
+const RISE_MS = 1050;
+const FIELD_OF_VIEW = 30;
 const DRAG_THRESHOLD = 7;
 /** Enough detail for a sharp board without asking a laptop to shade a whole 4K screen twice over. */
 const MAX_PIXELS = 5e6;
@@ -22,6 +25,10 @@ type Options = BoardFace & {
   slot: HTMLElement;
   reducedMotion: boolean;
   keyboard: boolean;
+  /** 0 starts the board lying flat, 1 standing in 3D. */
+  rise: number;
+  onRise: (progress: number) => void;
+  onSettled: (open: boolean) => void;
   onPick: (i: number) => void;
   onCursor: (i: number) => void;
   onLand: (light: boolean) => void;
@@ -29,7 +36,7 @@ type Options = BoardFace & {
 
 /** A lamplit table with one board. It only draws the state it is given and reports the place a player picked. */
 export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
-  const { game, width, height, flipped, slot, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
+  const { game, width, height, flipped, slot, reducedMotion, keyboard, onRise, onSettled, onPick, onCursor, onLand } = options;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   // Tall pieces are seen from higher up, so that they do not hide the squares behind them.
   const HOME = { azimuth: 0, polar: game === "chess" ? 0.5 : 0.62, zoom: 1 };
@@ -39,10 +46,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
+  let painted = false;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x140e0a);
   scene.fog = new THREE.Fog(0x140e0a, 20, 44);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
 
   // Stones are put down; chess and Janggi pieces are moved.
   const placing = game === "go" || game === "gomoku" || game === "othello";
@@ -66,7 +74,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   table.receiveShadow = true;
   const sideTexture = placing && game !== "othello" || game === "janggi" ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60);
   const side = new THREE.MeshStandardMaterial({ map: sideTexture, roughness: 0.55 });
-  const topTexture = boardTop(options, invalidate);
+  const topTexture = boardTop(options, () => { painted = true; invalidate(); });
   topTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const top = new THREE.MeshStandardMaterial({ map: topTexture, roughness: 0.5 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(across, thickness, deep), [side, side, top, side, side, side]);
@@ -118,12 +126,15 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
         mesh.count = Math.min(spots.length, count);
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, matrix.compose(spots[i].at, spots[i].turn ?? upright, unit.setScalar(spots[i].scale ?? 1)));
         mesh.instanceMatrix.needsUpdate = true;
+        mesh.boundingSphere = null;
       }
     };
   }
   const piles = (count: number, look: (code: string) => Part[] = pieces.parts, solid = true) =>
     new Map(pieces.codes.map(code => [code, pile(look(code), count, solid)]));
+  const firstPiece = scene.children.length;
   const placed = piles(placing ? total : 16);
+  const standingPieces = scene.children.slice(firstPiece) as THREE.InstancedMesh[];
   const dead = game === "go" ? piles(total, code => faded(pieces.parts(code), 0.38), false) : null;
   /** Fills one pile for each kind of piece and empties the others. */
   function fill(target: Map<string, (spots: Spot[]) => void>, items: { code: string; spot: Spot }[]) {
@@ -437,12 +448,30 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   // Camera
   const goal = { ...HOME }, view = { ...HOME };
   let distance = 26, fitted = "";
+  let rise = options.rise, open = rise === 1, clock = 0;
+  /** Seen from here, straight above, the top of the board covers the flat board exactly. */
+  const overhead = deep / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) + 0.2;
+  const varnish = new Map([top, ...materials].map(finish => finish as THREE.MeshPhysicalMaterial)
+    .map(finish => [finish, { roughness: finish.roughness, clearcoat: finish.clearcoat }]));
+  let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1, shift: 0 };
   const centre = new THREE.Vector3(0, -0.2, 0);
   function aim({ azimuth, polar, zoom }: typeof HOME) {
     const r = distance / zoom;
     camera.position.set(Math.sin(azimuth) * Math.sin(polar) * r, Math.cos(polar) * r, Math.cos(azimuth) * Math.sin(polar) * r).add(centre);
     camera.lookAt(centre);
     camera.updateMatrixWorld();
+  }
+  /** Looks at the board from the player's view, or from somewhere between that and straight above. */
+  function look() {
+    const tilt = THREE.MathUtils.smootherstep(rise, 0.26, 1), { lerp } = THREE.MathUtils;
+    const turns = Math.round(view.azimuth / (2 * Math.PI)) * 2 * Math.PI;
+    // From straight above, the lamp would mirror in the varnish and wash the board out.
+    for (const [material, { roughness, clearcoat }] of varnish) {
+      material.roughness = lerp(1, roughness, tilt);
+      if (clearcoat) material.clearcoat = lerp(0.001, clearcoat, tilt);
+    }
+    camera.setViewOffset(place.width, place.height, place.left, place.above - place.shift * tilt, place.fullWidth, place.fullHeight);
+    aim({ azimuth: lerp(turns, view.azimuth, tilt), polar: lerp(0.001, view.polar, tilt), zoom: distance / lerp(overhead, distance / view.zoom, tilt) });
   }
   /**
    * The board fills the slot in the page layout exactly where the flat board would be,
@@ -474,12 +503,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
     }
     distance = far;
     const { low, high } = spread();
-    camera.setViewOffset(box.width, box.height, left, above - ((low + high) / 2) * box.height / 2, full.width, full.height);
-    camera.updateProjectionMatrix();
+    place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height, shift: (low + high) / 2 * box.height / 2 };
     const fog = scene.fog as THREE.Fog;
     fog.near = distance + 6;
     fog.far = distance + 34;
-    aim(view);
+    look();
     renderer.render(scene, camera);
   }
   function render(now: number) {
@@ -491,10 +519,22 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
       if (Math.abs(gap) < 0.0004 || reducedMotion) view[key] = goal[key];
       else { view[key] += gap * 0.16; moving = true; }
     }
+    const goalRise = Number(open), rising = rise !== goalRise;
+    if (rising) {
+      moving = true;
+      // The first frames prepare the picture, and a slow one must not make the board jump.
+      if (painted || reducedMotion) {
+        const passed = clock ? Math.min(40, now - clock) / RISE_MS : 0;
+        clock = now;
+        rise = reducedMotion ? goalRise : clamp(rise + (open ? passed : -passed), 0, 1);
+      }
+    }
     step(now);
     if (!winDone) drawWin(now);
-    aim(view);
+    look();
     renderer.render(scene, camera);
+    if (rising) onRise(rise);
+    if (rising && rise === goalRise) onSettled(open);
     if (moving || tweens.length || !winDone) invalidate();
   }
   // Nothing is drawn while the table is still, so a long game does not drain a phone.
@@ -515,6 +555,14 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
       const i = nearestPoint(hit.x / cell, hit.z / cell, width, height);
       return i === null ? null : shown(i);
     };
+    // Chessmen are slim and tall, so only their real outline counts; the square behind stays within reach.
+    if (game === "chess") {
+      const [found] = ray.intersectObjects(standingPieces, false);
+      if (!found) return at(0);
+      (found.object as THREE.InstancedMesh).getMatrixAt(found.instanceId!, matrix);
+      hit.setFromMatrixPosition(matrix);
+      return shown(nearestPoint(hit.x / cell, hit.z / cell, width, height)!);
+    }
     // A piece stands above the board, so look for one from its top down before the wood behind it.
     for (let k = 8; k > 0; k--) {
       const y = tallest * k / 8, i = at(y), code = i !== null && state?.board[i];
@@ -607,8 +655,17 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   addEventListener("scroll", fit, { passive: true });
   beside.seat(0);
 
+  onRise(rise);
+
   return {
     update,
+    /** Stands the board up in 3D or lays it flat; it can turn back halfway. */
+    show(next: boolean) {
+      open = next;
+      clock = 0;
+      if (rise === Number(open)) onSettled(open);
+      else invalidate();
+    },
     resetView() { Object.assign(goal, HOME, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); invalidate(); },
     dispose() {
       disposed = true;

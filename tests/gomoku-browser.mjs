@@ -286,7 +286,7 @@ try {
     await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
     await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
     assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
-    assert.equal(await tilt(".gm-slab"), 0);
+    assert.equal(await tilt(".board-table"), 0);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
@@ -305,7 +305,7 @@ try {
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
       await sleep(400);
       await screenshot("gomoku-match-" + width);
-      assert.equal(await tilt(".gm-slab"), 0);
+      assert.equal(await tilt(".board-table"), 0);
       await command("Page.reload");
       await waitFor("!!document.querySelector('.gm-board .gm-cell') && !document.querySelector('.gm-board .gm-stone')");
     }

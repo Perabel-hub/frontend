@@ -95,8 +95,8 @@ const carvings: Record<string, () => THREE.BufferGeometry[]> = {
     block(0.075, 0.26, 0.075, 1.27), block(0.23, 0.075, 0.075, 1.3),
   ],
 };
-/** Slightly shorter than tournament pieces, to keep the ranks behind them in sight. */
-const STATURE = 0.84;
+/** How tall the pieces stand on their squares. */
+const STATURE = 0.84 * 1.2;
 const chessHeights: Record<string, number> = { p: 0.75, r: 0.87, n: 1.12, b: 1.03, q: 1.12, k: 1.4 };
 
 function chessmen(cell: number): PieceSet {

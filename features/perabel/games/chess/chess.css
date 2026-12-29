@@ -1,6 +1,7 @@
 .chess .board-cell { container-type: inline-size; }
-.chess .board-cell.light { background: linear-gradient(140deg, #f7f1e5f5, #e9ddc7ed); }
-.chess .board-cell.dark { background: linear-gradient(140deg, #748b72f5, #536f58f0); }
+.chess .board-cell.light { background: linear-gradient(140deg, #ffeebfb8, #f7dc9fb0), url('/textures/gomoku-kaya.webp') center / 300%; }
+.chess .board-cell.dark { background: linear-gradient(140deg, #9c5128e0, #84401fe6), url('/textures/gomoku-kaya.webp') center / 300%; }
+.chess.board-surface { box-shadow: 0 0 0 1.5px #1c1008cc; }
 .chess-piece {
   --edge-tone: #e4d9bd;
   --lit-tone: #fffef4;
@@ -16,18 +17,18 @@
   filter: drop-shadow(0 2px 1px #162a213b);
 }
 .chess-piece[data-dark=true] {
-  --edge-tone: #24303a;
-  --lit-tone: #4a5661;
-  --body-tone: #212b33;
-  --shade-tone: #101820;
+  --edge-tone: #302926;
+  --lit-tone: #5b524c;
+  --body-tone: #2b2523;
+  --shade-tone: #161110;
   --detail: #d2c6ac;
-  stroke: #10161c;
+  stroke: #110c0a;
   filter: drop-shadow(0 1px 0 #fff2c96b) drop-shadow(0 2px 1px #13261b44);
 }
 .chess-piece .engraving { stroke: none; fill: var(--detail); }
 .chess-piece .facet { stroke: none; fill: #1f140c24; }
 .chess-piece .glint { stroke: #ffffffaf; stroke-width: 1.8; fill: none; }
-.chess-piece[data-dark=true] .glint { stroke: #d6e3f05e; }
+.chess-piece[data-dark=true] .glint { stroke: #f3e4d25e; }
 .chess-piece .cut { stroke: var(--detail); fill: none; stroke-width: 2; }
 .chess-piece[data-dark=true] .cut { stroke-width: 1.55; }
 .chess .board-cell[data-selected=true] .chess-piece { transform: translateY(-4%); }

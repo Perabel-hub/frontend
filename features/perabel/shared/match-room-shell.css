@@ -10,19 +10,13 @@
   place-items: center;
 }
 .board-stage .board-match {
-  --board-ratio: 1;
   --reserved: 0px;
   width: 100%;
   min-width: 0;
   color: var(--wood-ink);
 }
-.board-match[data-game="janggi"] { --board-ratio: .9; }
 .board-match:has(.gm-place-button) { --reserved: 66px; }
 .board-match[data-phase="scoring"] { --reserved: 132px; }
-.board-stage .board-table {
-  width: min(100%, calc((100cqh - var(--reserved)) * var(--board-ratio)));
-  margin-inline: auto;
-}
 .board-match-actions {
   display: flex;
   justify-content: center;
@@ -51,10 +45,10 @@
     align-items: center;
     gap: 5px 10px;
   }
-  .board-match[data-phase="scoring"] :is(.board-table, .board-slot) {
+  .board-match[data-phase="scoring"] .board-view {
     grid-column: 1;
     grid-row: 1 / 4;
-    width: min(100%, calc(100cqh * var(--board-ratio)));
+    width: min(100%, calc(100cqh * var(--across) / var(--down)));
   }
   .board-match :is(.board-match-actions, .board-score, .board-rule-note) { margin: 0; }
   .board-match-actions { flex-direction: column; align-items: center; }
@@ -70,6 +64,6 @@
     gap: 12px;
     align-items: center;
   }
-  .board-match:has(.gm-place-button) :is(.board-table, .board-slot) { width: min(100%, 100cqh); }
+  .board-match:has(.gm-place-button) .board-view { width: min(100%, 100cqh); }
   .board-match-actions .gm-place-button { flex-wrap: wrap; padding-inline: 6px; }
 }

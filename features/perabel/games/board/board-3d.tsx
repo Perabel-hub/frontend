@@ -18,19 +18,27 @@ export type Board3DProps = {
   /** Names a place and what stands on it for a screen reader. */
   describe: (i: number) => string;
   keyboard?: boolean;
+  /** Whether the board should stand in 3D or lie flat again, and how it stands when it first appears. */
+  open: boolean;
+  raised: boolean;
+  /** From 0, lying exactly over the flat board, to 1, the finished 3D view. */
+  onRise: (progress: number) => void;
+  onSettled: (open: boolean) => void;
   onPick: (i: number) => void;
   onUnavailable: () => void;
 };
 
-/** Keeps the place of the flat board in the page and draws the table behind the whole room. */
-export function Board3D({ game, width, height, flipped = false, columns, label, state, describe, keyboard = true, onPick, onUnavailable }: Board3DProps) {
+/** Lies over the flat board in the page and draws the table behind the whole room. */
+export function Board3D({ game, width, height, flipped = false, columns, label, state, describe, keyboard = true, open, raised, onRise, onSettled, onPick, onUnavailable }: Board3DProps) {
   const t = useTranslation();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const risen = useRef(raised ? 1 : 0);
   const spoken = useRef<HTMLSpanElement>(null);
   const scene = useRef<BoardScene | null>(null);
-  const handlers = useRef({ onPick, onUnavailable, describe });
-  useEffect(() => { handlers.current = { onPick, onUnavailable, describe }; });
+  const handlers = useRef({ onPick, onUnavailable, describe, onRise, onSettled });
+  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onRise, onSettled }; });
   const page = slot?.closest("main");
 
   useEffect(() => {
@@ -44,6 +52,17 @@ export function Board3D({ game, width, height, flipped = false, columns, label, 
       scene.current = createBoardScene(canvas.current, {
         game, width, height, flipped, columns, slot, keyboard,
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        rise: risen.current,
+        onRise: (progress) => {
+          risen.current = progress;
+          const shown = Math.min(1, progress / 0.18);
+          if (layer.current) {
+            layer.current.style.opacity = String(shown);
+            layer.current.toggleAttribute("data-shown", shown > 0.6);
+          }
+          handlers.current.onRise(progress);
+        },
+        onSettled: (standing) => handlers.current.onSettled(standing),
         onPick: (i) => handlers.current.onPick(i),
         onCursor: (i) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(i); },
         onLand: (light) => { if (audio) tap(audio, light); },
@@ -67,15 +86,18 @@ export function Board3D({ game, width, height, flipped = false, columns, label, 
   useEffect(() => {
     scene.current?.update(JSON.parse(snapshot) as SceneState);
   }, [snapshot, slot, game, width, height, flipped, columns, keyboard]);
+  useEffect(() => {
+    scene.current?.show(open);
+  }, [open, slot, game, width, height, flipped, columns, keyboard]);
 
   return (
-    <div ref={setSlot} className="board-slot" data-game={game}>
+    <div ref={setSlot} className="board-slot">
       <button type="button" className="board-view-reset" title={t("시점 초기화")} aria-label={t("시점 초기화")}
         onClick={() => scene.current?.resetView()}>
         <RotateCcw size={18} aria-hidden="true" />
       </button>
       {page && createPortal(
-        <div className="board-scene-layer">
+        <div ref={layer} className="board-scene-layer">
           <canvas ref={canvas} tabIndex={keyboard ? 0 : -1} role="application" data-can-place={state.canPlace}
             aria-label={keyboard ? `${label}. ${t("방향키로 위치를 고르고 Enter로 착수합니다.")}` : label} />
           <span ref={spoken} className="sr-only" role="status" />
