@@ -122,8 +122,7 @@ test('formation selection counts down and stops while a player is disconnected',
   assert.equal(types.isBoardView(g),true);
   const seconds = () => {
     const node=harness(g).all(n=>n.type?.name==='SetupCountdown')[0];
-    const text=[node.type(node.props).props.children].flat()[0].props.children;
-    return text.find(child=>child?.type==='strong').props.children[0];
+    return node.type(node.props).props.children.props.children[0];
   };
   assert.ok([42,43].includes(seconds()));
   g.pausedAt=g.endsAt-30_000;
@@ -147,13 +146,16 @@ test('janggi setup disables moves and submits the selected formation', async () 
   assert.equal(h.cell(0).props.disabled,true);
   const button = label => h.all(n=>n.type==='button'&&[n.props.children].flat().includes(label))[0];
   assert.equal(h.all(n=>n.type==='dialog')[0].props.title,'마·상 포진 선택');
-  const preview = () => h.all(n=>n.props?.className==='formation-preview')[0].props['aria-label'];
-  assert.equal(preview(),'초 포진 마상 상마');
+  const choices = () => h.all(n => n.props?.className === 'formation-choice');
+  const pictures = view => view.all(n => n.type?.name === 'FormationPicture').map(n => n.type(n.props));
+  const glyphs = picture => picture.props.children[1].map(piece => piece.props.children[2].props.children).join('');
+  assert.deepEqual(choices().map(n => n.props['aria-pressed']), [true,false,false,false]);
+  // The king is drawn first, then the back rank from left to right.
+  assert.deepEqual(pictures(h).map(glyphs), ['楚車馬象士士象馬車','楚車象馬士士馬象車','楚車馬象士士馬象車','楚車象馬士士象馬車']);
+  assert.equal(h.all(n => n.type === 'p').length, 0);
   assert.equal(h.all(n => n.type === 'dialog')[0].props.dismissible, false);
-  const choices = h.all(n => n.props?.className === 'formation-controls')[0].props.children;
-  assert.equal(choices.length, 4);
-  choices[0].props.onClick(); h.render();
-  assert.equal(preview(),'초 포진 상마 마상');
+  choices()[1].props.onClick(); h.render();
+  assert.deepEqual(choices().map(n => n.props['aria-pressed']), [false,true,false,false]);
   assert.equal(h.calls.length,0);
   button('포진 확정').props.onClick(); await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'setup',formation:0}]]);
@@ -161,7 +163,7 @@ test('janggi setup disables moves and submits the selected formation', async () 
   assert.equal(h.all(n=>n.type==='dialog')[0].props.title,'상대방의 포진 선택을 기다리는 중');
   assert.equal(harness(g,'watcher').all(n=>n.type==='dialog')[0].props.dismissible,false);
   const han=harness(g,'b');
-  assert.equal(han.all(n=>n.props?.className==='formation-preview')[0].props['data-side'],'한');
+  assert.ok(pictures(han).every(n=>n.props['data-side']==='한'&&glyphs(n).startsWith('漢')));
   han.room.disconnected={a:1};han.render();
   assert.ok(han.all(n=>n.props?.className==='primary-button formation-confirm')[0].props.disabled);
 });
