@@ -11,7 +11,7 @@ import { RoomChat } from "@/features/perabel/room/room-chat";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { MatchMenu } from "@/features/perabel/shared/match-menu";
+import { MatchMenu, type View3D } from "@/features/perabel/shared/match-menu";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
 import "@/features/perabel/games/gomoku/gomoku.css";
 import "@/features/perabel/shared/match-room-shell.css";
@@ -24,9 +24,10 @@ type Props = {
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
   menuActions: ReactNode;
+  view3d?: View3D;
 };
 
-export function MatchRoomShell({ room, game, playerLabels, children, onResign, canResign = false, menuActions }: Props) {
+export function MatchRoomShell({ room, game, playerLabels, children, onResign, canResign = false, menuActions, view3d }: Props) {
   const t = useTranslation();
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
@@ -52,7 +53,7 @@ export function MatchRoomShell({ room, game, playerLabels, children, onResign, c
     } catch { /* The shared room alert displays command failures. */ }
   }
   const menu = (
-    <MatchMenu room={room} showReturn={finished || host} canReturn={canReturn}
+    <MatchMenu room={room} view3d={view3d} showReturn={finished || host} canReturn={canReturn}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}>
       {menuActions}
       {onResign && <button type="button" className="gm-surrender" disabled={!canResign} onClick={() => openPanel("resign")}><Flag size={21} aria-hidden="true" /><span>{t("기권")}</span></button>}

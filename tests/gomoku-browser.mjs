@@ -124,6 +124,15 @@ try {
     }
     await evaluate("fixture.maintenanceLobby('normal')");
     await waitFor("document.querySelector('.pb-lobby-create')?.disabled === false");
+    await evaluate("fixture.maintenanceLobby('unknown')");
+    await click(".pb-lobby-create");
+    await waitFor("!!document.querySelector('.pb-create-dialog[open]')");
+    await click(".pb-create-form button[type=submit]");
+    await waitFor("fixture.createdRoom()?.gameType === 'gomoku'");
+    await click(".pb-create-form button[type=button]");
+    await evaluate("fixture.guestLobby('reconnecting')");
+    await click(".pb-lobby-create");
+    await waitFor("document.body.dataset.route === '/login?next=%2F'");
     assert.deepEqual(exceptions, [], "browser runtime errors");
     console.log("Maintenance admin and lobby render at desktop and mobile sizes:", work);
     chrome.kill();
