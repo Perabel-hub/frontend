@@ -7,16 +7,25 @@ import {
   stoneMoves,
 } from "@/features/perabel/games/board/use-board-match";
 
+import dynamic from "next/dynamic";
 import { useState, type PointerEvent } from "react";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { Check } from "lucide-react";
+import { useGo3D } from "@/features/perabel/games/go/use-go-3d";
 import "@/features/perabel/games/go/go.css";
+
+// The 3D engine is downloaded only by players who turn it on.
+const GoBoard3D = dynamic(
+  () => import("@/features/perabel/games/go/go-board-3d").then((module) => module.GoBoard3D),
+  { ssr: false, loading: () => <div className="go-stage-loading" role="status" /> },
+);
 
 export function GoGame(props: BoardGameProps) {
   const t = useTranslation();
   const match = useBoardMatch(props);
   const { game: g, scoring, viewerId, move } = match;
   const moves = stoneMoves(match);
+  const view3d = useGo3D();
   const touch = useTouchDevice();
   const [candidate, setCandidate] = useState<{ id: string; ply: number; to: number } | null>(null);
   const confirm = touch && g.phase === "playing" && match.player;
@@ -56,6 +65,8 @@ export function GoGame(props: BoardGameProps) {
       selected={selected}
       placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
       overhead
+      view3d={view3d}
+      scene={view3d.enabled ? <GoBoard3D match={match} selected={selected} onPick={click} onUnavailable={view3d.markUnavailable} /> : undefined}
       passLabel={t("패스")}
       scoreSuffix=" (덤 포함)"
       actions={
