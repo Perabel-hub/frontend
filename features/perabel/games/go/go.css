@@ -2,6 +2,7 @@
   background: radial-gradient(ellipse at 19% 8%, #fffadc4a, transparent 62%), linear-gradient(118deg,#ffdb9514 45%,#a8541129), url("/textures/gomoku-kaya.webp") center / cover, #eab363;
 }
 .board-match[data-game="go"] .board-surface { background: transparent; box-shadow: none; }
+.go-stage-loading { width: 100%; height: calc(100cqh - var(--reserved)); border-radius: 16px; background: #140e0a; }
 .go .board-lines { fill: #361d0d; stroke: #40210e; stroke-width: .026; }
 .go .board-piece[data-dead=true] { opacity: .42; outline: 2px dashed #ae3224; }
 .go[data-placement=true], .go[data-placement=true] .board-cell { touch-action: none; }

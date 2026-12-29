@@ -18,7 +18,8 @@ function harness(g=state(),viewerId='a') {
   let cursor=0,tree;const states=[],calls=[],stub=()=>null;
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
-  const deps={'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const view3d={enabled:false,unavailable:false,toggle:next=>{view3d.enabled=next;},markUnavailable:()=>{view3d.unavailable=true;}};
+  const deps={'next/dynamic':{default:()=>'go-board-3d'},'@/features/perabel/games/go/use-go-3d':{useGo3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
@@ -33,7 +34,7 @@ function harness(g=state(),viewerId='a') {
   const Game=games[g.type[0].toUpperCase()+g.type.slice(1)+'Game'];
   function all(node,predicate) { if(!node||typeof node!=='object')return [];return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>all(child,predicate))]; }
   const render=()=>{cursor=0;const match=Game({room,game:g});tree=match.type(match.props); if(match.props.dialog?.type===JanggiSetup) tree=match.type({...match.props,dialog:JanggiSetup(match.props.dialog.props)});};render();
-  return {calls,room,g,connection,render,all:p=>all(tree,p),cell:to=>all(tree,n=>n.type==='button'&&n.props.className?.startsWith('board-cell'))[to]};
+  return {calls,room,g,connection,view3d,render,all:p=>all(tree,p),cell:to=>all(tree,n=>n.type==='button'&&n.props.className?.startsWith('board-cell'))[to]};
 }
 test('every new game validates at the room boundary and remains limited to two players',()=>{
   for(const type of ['chess','janggi','go','othello']) {
@@ -204,4 +205,23 @@ test('chess highlights only the destination and keeps capture hints without chec
   assert.equal(h.cell(52).props['data-capture'], true);
   h.cell(60).props.onClick(); h.render();
   assert.equal(h.cell(60).props['aria-pressed'], false);
+});
+
+test('the 3D Go table replaces the flat board and plays through the same rules', async () => {
+  const g=state('go');g.legalMoves=[{to:19}];
+  const h=harness(g);
+  const table=()=>h.all(n=>n.type==='go-board-3d')[0];
+  const shell=()=>h.all(n=>n.type==='match-room-shell')[0].props;
+  assert.equal(table(),undefined);
+  shell().view3d.toggle(true);h.render();
+  assert.ok(table());
+  assert.equal(h.all(n=>n.props?.className==='board-table').length,0);
+  table().props.onPick(0);assert.equal(h.calls.length,0);
+  table().props.onPick(19);await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
+  h.g.turnId='b';h.render();table().props.onPick(19);assert.equal(h.calls.length,1);
+});
+test('only Go offers the 3D switch', () => {
+  for(const type of ['chess','janggi','othello','go'])
+    assert.equal(!!harness(state(type)).all(n=>n.type==='match-room-shell')[0].props.view3d,type==='go');
 });

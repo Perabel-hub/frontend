@@ -5,6 +5,7 @@ import { SkipForward, Undo2, Handshake } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
 
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
+import type { View3D } from "@/features/perabel/shared/match-menu";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
@@ -60,6 +61,9 @@ type Props = {
   children: ReactNode;
   overhead?: boolean;
   placement?: { drag: (event: PointerEvent<HTMLDivElement>) => void; cancel: () => void };
+  /** Replaces the flat board, for example with a 3D table. */
+  scene?: ReactNode;
+  view3d?: View3D;
   actions?: ReactNode;
   info?: ReactNode;
 
@@ -79,6 +83,8 @@ export function BoardMatch({
   children,
   overhead = false,
   placement,
+  scene,
+  view3d,
   actions,
   info,
 
@@ -136,6 +142,7 @@ export function BoardMatch({
         !paused
       }
       onResign={() => client.boardResign(g.id)}
+      view3d={view3d}
       menuActions={<>
         {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{t(passLabel)}</span></button>}
         <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? t("응답 대기") : t("무르기 요청")}</span></button>
@@ -152,7 +159,7 @@ export function BoardMatch({
         {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
-          <div className="board-table">
+          {scene ?? <div className="board-table">
             <div
               className="board-coordinate-files"
               aria-hidden="true"
@@ -242,7 +249,7 @@ export function BoardMatch({
                 );
               })}
             </div>
-          </div>
+          </div>}
           {actions && g.phase !== "finished" && <div className="board-match-actions">{actions}</div>}
           {info}
         </div>
