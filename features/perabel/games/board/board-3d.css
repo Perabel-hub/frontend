@@ -1,8 +1,7 @@
 /* The slot lies over the flat board; the table is drawn behind the whole page. */
 .board-slot { position: absolute; inset: 0; pointer-events: none; }
 .gm-room-page:has(> .board-scene-layer) { isolation: isolate; }
-.gm-room-page:has(> .board-scene-layer) .perabel-header { background: #fffefa; }
-.board-scene-layer { position: fixed; inset: 0; z-index: -1; background: #140e0a; opacity: 0; }
+.board-scene-layer { position: fixed; inset: 0; z-index: -1; background: var(--scene, #140e0a); opacity: 0; }
 .board-scene-layer canvas {
   display: block;
   width: 100%;
@@ -12,6 +11,8 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+.board-scene-layer .board-scene-old { position: absolute; inset: 0; pointer-events: none; animation: board-scene-leave .9s ease-in-out both; }
+@keyframes board-scene-leave { to { opacity: 0; } }
 .board-scene-layer canvas[data-can-place="true"][data-over="true"] { cursor: pointer; }
 .board-scene-layer canvas[data-dragging="true"] { cursor: grabbing; }
 .board-scene-layer canvas:focus { outline: none; }

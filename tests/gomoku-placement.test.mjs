@@ -73,6 +73,8 @@ function harness(touch = true) {
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
     "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
     "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
+    "@/features/perabel/games/board/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
+    "@/features/perabel/games/board/places.css": {},
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },

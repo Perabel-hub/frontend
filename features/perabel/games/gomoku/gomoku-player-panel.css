@@ -18,7 +18,7 @@
   transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 .gm-room-page .gm-player[data-active="true"] {
-  border-color: #bccdb4;
+  border-color: var(--accent-line);
   background: var(--action-soft);
   box-shadow: inset 3px 0 var(--action);
 }
@@ -95,7 +95,7 @@
   font-weight: 750;
 }
 .gm-room-page .gm-player-clock[data-urgent="true"] {
-  color: #b74534;
+  color: var(--danger);
 }
 .gm-room-page .gm-turn-status {
   display: flex;
@@ -129,17 +129,17 @@
   height: 3px;
   overflow: hidden;
   border-radius: 99px;
-  background: #e2e6da;
+  background: var(--track);
 }
 .gm-room-page .gm-time-track > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #638663;
+  background: var(--track-fill);
   transition: width 250ms linear;
 }
 .gm-room-page .gm-time-track[data-urgent="true"] > span {
-  background: #b74534;
+  background: var(--danger);
 }
 .gm-room-page .gm-player:not([data-active="true"]) .gm-time-track {
   visibility: hidden;
@@ -229,7 +229,7 @@
     box-shadow: none;
   }
   .gm-room-page .gm-controls .gm-player[data-active="true"] {
-    border-color: #bccdb4;
+    border-color: var(--accent-line);
     background: var(--action-soft);
     box-shadow: inset 0 2px var(--action);
   }
@@ -342,7 +342,7 @@
   gap: 4px;
   align-items: center;
   white-space: nowrap;
-  color: #566359;
+  color: var(--text-secondary);
   font-weight: 500;
 }
 .gm-stone-name i {
@@ -359,11 +359,11 @@
 .gm-stone-name[data-side="초"] i { background: #237757; border-radius: 3px; }
 .gm-stone-name[data-side="한"] i { background: #b34834; border-radius: 3px; }
 .gm-room-page .gm-player[data-urgent="true"] {
-  border-color: #da9784;
-  box-shadow: inset 3px 0 #bb4c35;
-  background: #fff3e9;
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--surface));
+  box-shadow: inset 3px 0 var(--danger);
+  background: var(--danger-soft);
 }
-.gm-room-page .gm-player[data-urgent="true"] .gm-turn-status { color: #a33625; }
+.gm-room-page .gm-player[data-urgent="true"] .gm-turn-status { color: var(--danger); }
 .gm-room-page .gm-board-footer { font-variant-numeric: tabular-nums; }
 .gm-room-page .gm-last-move strong { font-weight: 650; }
 @media (min-width: 901px) {
@@ -397,7 +397,7 @@
   .gm-room-page .gm-stone-name { font-size: 10px; gap: 3px; }
   .gm-room-page .gm-stone-name i { width: 8px; height: 8px; }
   .gm-room-page .gm-turn-status { font-weight: 600; }
-  .gm-room-page .gm-controls .gm-player[data-urgent="true"] { box-shadow: inset 0 2px #bb4c35; }
+  .gm-room-page .gm-controls .gm-player[data-urgent="true"] { box-shadow: inset 0 2px var(--danger); }
   .gm-room-page .gm-player-clock { font-size: 19px; }
   .gm-room-page .gm-game .gm-last-move strong { font-size: 12px; }
 }

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { boardTop, numberSheet, woodGrain, type BoardFace } from "@/features/perabel/games/board/scene/scene-textures";
 import { createPieces, type Part } from "@/features/perabel/games/board/scene/scene-pieces";
+import { clear, createSurroundings } from "@/features/perabel/games/board/scene/places/surroundings";
+import type { Place } from "@/features/perabel/games/board/places";
 import { boardChange, keepOrder, lidSpots, nearestPoint, takenPieces, type SceneState } from "@/features/perabel/games/board/scene/scene-state";
 
 const BOARD = 10;
@@ -23,6 +25,7 @@ type Tween = {
 type Options = BoardFace & {
   /** The element the board is centred in; the table around it fills the whole canvas. */
   slot: HTMLElement;
+  place: Place;
   reducedMotion: boolean;
   keyboard: boolean;
   /** 0 starts the board lying flat, 1 standing in 3D. */
@@ -34,22 +37,19 @@ type Options = BoardFace & {
   onLand: (light: boolean) => void;
 };
 
-/** A lamplit table with one board. It only draws the state it is given and reports the place a player picked. */
+/** One board on a table, in the place the player chose. It only draws the state it is given and reports the place a player picked. */
 export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   const { game, width, height, flipped, slot, reducedMotion, keyboard, onRise, onSettled, onPick, onCursor, onLand } = options;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   // Tall pieces are seen from higher up, so that they do not hide the squares behind them.
-  const HOME = { azimuth: 0, polar: game === "chess" ? 0.5 : 0.62, zoom: 1 };
+  const HOME = { azimuth: 0, polar: game === "chess" ? 0.66 : 0.8, zoom: 1 };
   const compact = matchMedia("(max-width: 760px)").matches;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   let painted = false;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x140e0a);
-  scene.fog = new THREE.Fog(0x140e0a, 20, 44);
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
 
   // Stones are put down; chess and Janggi pieces are moved.
@@ -64,38 +64,47 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   const point = (i: number, y = pieces.lift) =>
     new THREE.Vector3((shown(i) % width - (width - 1) / 2) * cell, y, (Math.floor(shown(i) / width) - (height - 1) / 2) * cell);
 
-  // Table and board
-  const tableTexture = woodGrain("#3a2518", "#120a05", 7, 260);
-  tableTexture.wrapS = tableTexture.wrapT = THREE.RepeatWrapping;
-  tableTexture.repeat.set(5, 5);
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: tableTexture, roughness: 0.55 }));
-  table.rotation.x = -Math.PI / 2;
-  table.position.y = -thickness;
-  table.receiveShadow = true;
+  // Board, and the place around it
+  const surroundings = createSurroundings(renderer, scene, -thickness);
   const sideTexture = placing && game !== "othello" || game === "janggi" ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60);
   const side = new THREE.MeshStandardMaterial({ map: sideTexture, roughness: 0.55 });
   const topTexture = boardTop(options, () => { painted = true; invalidate(); });
   topTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const top = new THREE.MeshStandardMaterial({ map: topTexture, roughness: 0.5 });
+  const top = new THREE.MeshStandardMaterial({ map: topTexture, roughness: 0.78 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(across, thickness, deep), [side, side, top, side, side, side]);
   board.position.y = -thickness / 2;
   board.castShadow = board.receiveShadow = true;
-  scene.add(table, board);
+  scene.add(board);
 
-  // One warm lamp above the table, a cool rim and a faint fill
-  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x5a3a22, 1.2));
-  const lamp = new THREE.SpotLight(0xffdcae, 1000, 0, 0.72, 0.9, 2);
-  lamp.position.set(-4, 14, 3);
+  // One main light, a coloured rim and a soft fill; each place sets its own
+  const fill = new THREE.HemisphereLight();
+  const lamp = new THREE.SpotLight(0xffffff, 1, 0, 0.8, 0.9, 2);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(compact ? 1024 : 2048);
   lamp.shadow.bias = -0.0004;
-  lamp.shadow.normalBias = placing ? 0.01 : 0.03;
-  lamp.shadow.radius = 4;
   lamp.shadow.camera.near = 5;
-  lamp.shadow.camera.far = 30;
-  const rim = new THREE.DirectionalLight(0x9db2ff, placing ? 0.3 : 0.5);
+  lamp.shadow.camera.far = 48;
+  const rim = new THREE.DirectionalLight();
   rim.position.set(8, 5, -9);
-  scene.add(lamp, lamp.target, rim);
+  scene.add(fill, lamp, lamp.target, rim);
+  function enter(place: Place) {
+    const light = surroundings.enter(place);
+    renderer.toneMappingExposure = light.exposure;
+    fill.color.set(light.sky);
+    fill.groundColor.set(light.ground);
+    fill.intensity = light.ambient;
+    lamp.color.set(light.lamp.color);
+    lamp.intensity = light.lamp.intensity;
+    lamp.angle = light.lamp.angle;
+    lamp.position.set(...light.lamp.at);
+    // A lamp further off covers more table with the same shadow picture, so its edges need more softening.
+    const far = lamp.position.y > 20;
+    lamp.shadow.radius = far ? 7 : 4;
+    lamp.shadow.normalBias = (placing ? 0.01 : 0.03) * (far ? 1.6 : 2.2);
+    rim.color.set(light.rim);
+    rim.intensity = light.rimStrength * (placing ? 0.6 : 1);
+  }
+  enter(options.place);
 
   const materials = new Set<THREE.Material>();
   for (const code of pieces.codes) for (const { material } of pieces.parts(code)) materials.add(material);
@@ -137,7 +146,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
   const standingPieces = scene.children.slice(firstPiece) as THREE.InstancedMesh[];
   const dead = game === "go" ? piles(total, code => faded(pieces.parts(code), 0.38), false) : null;
   /** Fills one pile for each kind of piece and empties the others. */
-  function fill(target: Map<string, (spots: Spot[]) => void>, items: { code: string; spot: Spot }[]) {
+  function lay(target: Map<string, (spots: Spot[]) => void>, items: { code: string; spot: Spot }[]) {
     for (const [code, put] of target) put(items.filter(item => item.code === code).map(({ code, spot }) => ({ ...spot, turn: spot.turn ?? pieces.rest(code) })));
   }
 
@@ -165,7 +174,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
         seat(next: number) { near = next; },
         show(state: SceneState) {
           const left = total - state.board.filter(Boolean).length;
-          fill(spare, [0, 1].flatMap(player => {
+          lay(spare, [0, 1].flatMap(player => {
             const z = seat(player, near) * (deep / 2 + 0.85);
             racks[player].position.set(0, -thickness, z);
             const count = player ? Math.floor(left / 2) : Math.ceil(left / 2);
@@ -189,7 +198,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
         show(state: SceneState, flying = 0, captor = 0) {
           const next = takenPieces(state.board, game as "chess" | "janggi");
           order = [keepOrder(order[0], next[0]), keepOrder(order[1], next[1])];
-          fill(captured, order.flatMap((codes, player) => codes.slice(0, player === captor ? codes.length - flying : undefined)
+          lay(captured, order.flatMap((codes, player) => codes.slice(0, player === captor ? codes.length - flying : undefined)
             .map((code, k) => ({ code, spot: { at: spot(player, k), scale: small } }))));
         },
         taken: (player: number, k: number, count: number) => ({ to: spot(player, order[player].length - count + k), scale: small }),
@@ -221,11 +230,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
           seats[player].bowl.position.set(s * 3.4, -thickness, z);
           seats[player].lid.position.set(s * 0.8, -thickness, z);
         }
-        fill(supply, [0, 1].flatMap(player => heap.map(([x, y, z]) =>
+        lay(supply, [0, 1].flatMap(player => heap.map(([x, y, z]) =>
           ({ code: player ? "w" : "b", spot: { at: seats[player].bowl.position.clone().add(new THREE.Vector3(x, 0.6 + y * 0.5, z)), scale } }))));
       },
       show(state: SceneState, flying = 0, captor = 0) {
-        fill(prisoners, (state.captures ?? []).flatMap((count, player) =>
+        lay(prisoners, (state.captures ?? []).flatMap((count, player) =>
           Array.from({ length: Math.min(count - (player === captor ? flying : 0), spots.length) }, (_, k) => ({ code: player ? "b" : "w", spot: { at: lidPoint(player, k), scale } }))));
       },
       taken: (player: number, k: number, count: number) => ({ to: lidPoint(player, (state?.captures?.[player] ?? count) - count + k), scale }),
@@ -301,8 +310,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
       const lifted = !placing && state!.selected === i ? cell * 0.16 : 0;
       (state!.dead?.includes(i) ? removed : standing).push({ code, spot: { at: point(i, pieces.lift + lifted) } });
     });
-    fill(placed, standing);
-    if (dead) fill(dead, removed);
+    lay(placed, standing);
+    if (dead) lay(dead, removed);
   }
   function drawMarks() {
     if (!state) return;
@@ -504,10 +513,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
     distance = far;
     const { low, high } = spread();
     place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height, shift: (low + high) / 2 * box.height / 2 };
-    const fog = scene.fog as THREE.Fog;
-    fog.near = distance + 6;
-    fog.far = distance + 34;
+    paint();
+  }
+  function paint() {
     look();
+    surroundings.draw(camera);
     renderer.render(scene, camera);
   }
   function render(now: number) {
@@ -531,8 +541,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
     }
     step(now);
     if (!winDone) drawWin(now);
-    look();
-    renderer.render(scene, camera);
+    paint();
     if (rising) onRise(rise);
     if (rising && rise === goalRise) onSettled(open);
     if (moving || tweens.length || !winDone) invalidate();
@@ -666,6 +675,22 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
       if (rise === Number(open)) onSettled(open);
       else invalidate();
     },
+    /** Moves the table to another place; the old picture fades out over the new one. */
+    move(next: Place) {
+      const old = document.createElement("canvas");
+      if (!reducedMotion && canvas.width) {
+        paint();
+        old.width = canvas.width;
+        old.height = canvas.height;
+        old.getContext("2d")?.drawImage(canvas, 0, 0);
+        old.className = "board-scene-old";
+        old.ariaHidden = "true";
+        canvas.after(old);
+        old.addEventListener("animationend", () => old.remove());
+      }
+      enter(next);
+      paint();
+    },
     resetView() { Object.assign(goal, HOME, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); invalidate(); },
     dispose() {
       disposed = true;
@@ -673,14 +698,10 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: Options) {
       observer.disconnect();
       removeEventListener("scroll", fit);
       for (const [name, listener] of Object.entries(events)) canvas.removeEventListener(name, listener as EventListener);
-      scene.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return;
-        object.geometry.dispose();
-        if (object instanceof THREE.InstancedMesh) object.dispose();
-        for (const finish of [object.material].flat() as THREE.MeshStandardMaterial[]) { finish.map?.dispose(); finish.dispose(); }
-      });
+      surroundings.dispose();
+      clear(scene);
+      canvas.parentElement?.querySelectorAll(".board-scene-old").forEach(old => old.remove());
       for (const material of materials) material.dispose();
-      lamp.dispose();
       renderer.dispose();
     },
   };

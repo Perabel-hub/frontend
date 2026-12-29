@@ -42,7 +42,7 @@
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: #e9e8df;
+  background: var(--track);
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease;
 }
@@ -111,16 +111,16 @@
   display: inline;
 }
 .gm-room-page .gm-actions > button:not(:disabled):hover {
-  border-color: #bccdb4;
+  border-color: var(--accent-line);
   background: var(--action-soft);
 }
 .gm-room-page .gm-actions:has(> button:nth-of-type(4)),
 .gm-room-page .gm-actions:has(> button:nth-of-type(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gm-room-page .gm-actions:has(> button:nth-of-type(4)) > button { flex-direction: row; min-height: 44px; }
 .gm-room-page .gm-actions > .gm-surrender {
-  color: #a75344;
-  border-color: #ecdcd5;
-  background: #fcf6f2;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  background: color-mix(in srgb, var(--danger-soft) 60%, var(--surface));
 }
 .gm-room-page .gm-menu-controls button:disabled {
   cursor: not-allowed;
@@ -144,7 +144,7 @@
   width: 100%;
   min-height: 48px;
   padding: 12px 8px;
-  border: 1px solid #dce3d5;
+  border: 1px solid var(--action-line);
   border-radius: 13px;
   background: var(--action-soft);
   color: var(--action);
@@ -154,8 +154,8 @@
   cursor: pointer;
 }
 .gm-room-page .gm-return-button:not(:disabled):hover {
-  border-color: #bccdb4;
-  background: #e3ecdc;
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--action) 14%, var(--action-soft));
 }
 .gm-room-page .gm-drawer-menu {
   display: grid;
@@ -206,8 +206,8 @@
   }
 }
 
-.gm-room-page .gm-actions > button:not(:disabled):active { background: #dbe9d9; }
-.gm-room-page .gm-actions > .gm-surrender:not(:disabled):hover { background: #fae4da; border-color: #dcb19f; }
+.gm-room-page .gm-actions > button:not(:disabled):active { background: color-mix(in srgb, var(--action) 18%, var(--action-soft)); }
+.gm-room-page .gm-actions > .gm-surrender:not(:disabled):hover { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
 @media (min-width: 901px) and (max-height: 840px) {
   .gm-room-page .gm-return-area { margin-top: 8px; padding-top: 8px; }
   .gm-room-page .gm-return-button { min-height: 40px; padding-block: 8px; }
