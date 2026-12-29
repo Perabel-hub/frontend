@@ -1,0 +1,52 @@
+/* The slot keeps the size and place of the flat board; the table is drawn behind the whole page. */
+.board-slot {
+  --board-ratio: 1;
+  position: relative;
+  width: min(100%, calc((100cqh - var(--reserved, 0px)) * var(--board-ratio)));
+  aspect-ratio: var(--board-ratio);
+  margin-inline: auto;
+}
+.board-slot[data-game="janggi"] { --board-ratio: .9; }
+.gm-board-scroll .board-slot { width: 100%; }
+.gm-room-page:has(> .board-scene-layer) { isolation: isolate; }
+.gm-room-page:has(> .board-scene-layer) .perabel-header { background: #fffefa; }
+.board-scene-layer { position: fixed; inset: 0; z-index: -1; background: #140e0a; }
+.board-scene-layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.board-scene-layer canvas[data-can-place="true"][data-over="true"] { cursor: pointer; }
+.board-scene-layer canvas[data-dragging="true"] { cursor: grabbing; }
+.board-scene-layer canvas:focus { outline: none; }
+.board-scene-layer canvas:focus-visible { outline: 3px solid #e6a94e; outline-offset: -3px; }
+
+/* Empty space between the panels belongs to the table. */
+.gm-room-page:has(> .board-scene-layer) .gm-game { pointer-events: none; }
+.gm-room-page:has(> .board-scene-layer) .gm-game :is(.gm-controls, .gm-match-overview, .gm-sidebar, button, dialog) { pointer-events: auto; }
+.gm-room-page:has(> .board-scene-layer) :is(.gm-mobile-room-title, .board-score, .board-rule-note) {
+  color: #f8eeda;
+  text-shadow: 0 1px 3px #000c;
+}
+
+.gm-room-page .board-view-reset {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e9c98f80;
+  border-radius: 50%;
+  background: #140e0ab3;
+  color: #f4ecdc;
+  cursor: pointer;
+}
+.gm-room-page .board-view-reset:hover { background: #3a2518; }
+.gm-room-page:has(> .board-scene-layer) .gm-place-button:disabled { opacity: .7; }

@@ -5,7 +5,8 @@ import { SkipForward, Undo2, Handshake } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
 
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
-import type { View3D } from "@/features/perabel/shared/match-menu";
+import { useView3D } from "@/features/perabel/shared/use-view-3d";
+import { Board3D } from "@/features/perabel/games/board/lazy-board-3d";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
@@ -61,9 +62,6 @@ type Props = {
   children: ReactNode;
   overhead?: boolean;
   placement?: { drag: (event: PointerEvent<HTMLDivElement>) => void; cancel: () => void };
-  /** Replaces the flat board, for example with a 3D table. */
-  scene?: ReactNode;
-  view3d?: View3D;
   actions?: ReactNode;
   info?: ReactNode;
 
@@ -83,8 +81,6 @@ export function BoardMatch({
   children,
   overhead = false,
   placement,
-  scene,
-  view3d,
   actions,
   info,
 
@@ -93,6 +89,7 @@ export function BoardMatch({
   passLabel = "한 수 쉼",
 }: Props) {
   const t = useTranslation();
+  const view3d = useView3D();
   const {
     room,
     game: g,
@@ -117,6 +114,16 @@ export function BoardMatch({
   );
   const coordinate = (i: number) =>
     `${columns[i % g.width]}${g.height - Math.floor(i / g.width)}`;
+  const isChecked = (i: number) =>
+    g.type === "janggi" && g.phase === "playing" && !!g.check && g.board[i] === (g.turnId === g.players[0] ? "K" : "k");
+  function pieceAt(i: number) {
+    const p = g.board[i];
+    if (!p) return t("빈 칸");
+    if (!pieces) return p === "b" ? t("흑돌") : t("백돌");
+    return `${t(labels[p === p.toUpperCase() ? 0 : 1])} ${t(pieces.names[p.toLowerCase()] ?? "")}`;
+  }
+  const last = g.moves.at(-1);
+  const checkedCell = g.board.findIndex((_, i) => isChecked(i));
   const turnState =
     g.phase === "finished"
       ? "finished"
@@ -159,7 +166,30 @@ export function BoardMatch({
         {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
-          {scene ?? <div className="board-table">
+          {view3d.enabled ? <Board3D
+            game={g.type}
+            width={g.width}
+            height={g.height}
+            flipped={flipped}
+            columns={columns}
+            label={`${t(detail.label)} ${t("게임판")}`}
+            state={{
+              board: g.board,
+              moves: g.moves.length,
+              last: last?.to,
+              from: last?.from,
+              own: match.ownSide === 0 || match.ownSide === 1 ? match.ownSide : null,
+              canPlace: canMove,
+              selected,
+              hints: !go && canMove ? [...destinations].filter((i) => i !== undefined) : [],
+              check: checkedCell < 0 ? undefined : checkedCell,
+              captures: g.captures,
+              dead: g.deadStones,
+            }}
+            describe={(i) => `${coordinate(i)} ${pieceAt(i)}`}
+            onPick={click}
+            onUnavailable={view3d.markUnavailable}
+          /> : <div className="board-table">
             <div
               className="board-coordinate-files"
               aria-hidden="true"
@@ -201,16 +231,10 @@ export function BoardMatch({
                   last = !!p && g.moves.at(-1)?.to === i,
                   dead = g.deadStones?.includes(i);
                 const label = p && pieces?.symbol(p);
-                const checked = g.type === "janggi" && g.phase === "playing" && g.check && p === (g.turnId === g.players[0] ? "K" : "k");
+                const checked = isChecked(i);
                 const hint = checked ? t("장군")
                   : canMove && !go && destinations.has(i) ? (p ? t("잡을 수 있는 기물") : t("이동 가능"))
                   : last ? t("마지막 착수") : "";
-                const pieceName = pieces
-                  ? t(pieces.names[p.toLowerCase()] ?? "")
-                  : p === "b"
-                    ? t("흑돌")
-                    : t("백돌");
-                const sideName = t(labels[p === p.toUpperCase() ? 0 : 1]);
                 return (
                   <button
                     key={i}
@@ -228,7 +252,7 @@ export function BoardMatch({
                       if (placement && event?.detail && (event.nativeEvent as globalThis.PointerEvent).pointerType !== "mouse") return;
                       click(i);
                     }}
-                    aria-label={`${coordinate(i)} ${p ? (pieces ? `${sideName} ${pieceName}` : pieceName) : t("빈 칸")}${hint ? `, ${hint}` : ""}`}
+                    aria-label={`${coordinate(i)} ${pieceAt(i)}${hint ? `, ${hint}` : ""}`}
                     aria-pressed={selected === i}
                   >
                     {go && selected === i && <span className={`board-piece board-preview ${match.ownSide === 1 ? "white" : "black"}`} aria-hidden="true" />}

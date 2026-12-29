@@ -51,7 +51,7 @@
     align-items: center;
     gap: 5px 10px;
   }
-  .board-match[data-phase="scoring"] .board-table {
+  .board-match[data-phase="scoring"] :is(.board-table, .board-slot) {
     grid-column: 1;
     grid-row: 1 / 4;
     width: min(100%, calc(100cqh * var(--board-ratio)));
@@ -70,6 +70,6 @@
     gap: 12px;
     align-items: center;
   }
-  .board-match:has(.gm-place-button) .board-table { width: min(100%, 100cqh); }
+  .board-match:has(.gm-place-button) :is(.board-table, .board-slot) { width: min(100%, 100cqh); }
   .board-match-actions .gm-place-button { flex-wrap: wrap; padding-inline: 6px; }
 }
