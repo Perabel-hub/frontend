@@ -1,0 +1,8 @@
+.mj-tiles { display: inline-flex; vertical-align: middle; margin-right: 6px; }
+.mj-tiles i { width: 20px; height: 27px; background: center / 100% 100% no-repeat; }
+.mj-result { display: grid; gap: 12px; max-height: 52dvh; overflow-y: auto; text-align: left; }
+.mj-result h3 { margin: 0 0 6px; font-size: 15px; }
+.mj-result p { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 6px; }
+.mj-result ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.mj-result li { display: flex; justify-content: space-between; gap: 8px; }
+.mj-result small { color: var(--text-secondary); }

@@ -10,7 +10,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { GameRoom } from "@/features/perabel/shared/types";
+import { seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 const gameDetails = GAME_DETAILS;
 
@@ -18,7 +18,7 @@ export function getLobbyRoom(room: GameRoom) {
   const game = gameDetails[room.gameType ?? "gomoku"];
   const players = room.players.length;
   const spectators = room.spectatorIds?.length ?? 0;
-  const playerLimit = Math.min(game.playerLimit, room.maxPlayer);
+  const playerLimit = seatLimit(room);
   const full = players + spectators >= room.maxPlayer;
   const playing = room.status === "playing";
   const spectate = playing || players >= playerLimit;

@@ -1,0 +1,149 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-game/paint";
+import type { Thing } from "@/features/perabel/games/table-game/things";
+import type { Part } from "@/features/perabel/games/table/stage/models";
+import type { Stage } from "@/features/perabel/games/table/stage/stage";
+
+const { PI } = Math;
+const x = new THREE.Vector3(1, 0, 0), y = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3(0, 0, 1);
+const turned = (axis: THREE.Vector3, angle: number) => new THREE.Quaternion().setFromAxisAngle(axis, angle);
+/** Brings each number of a die to the top. */
+const dieTurns = [turned(x, 0), turned(x, -PI / 2), turned(z, PI / 2), turned(z, -PI / 2), turned(x, PI / 2), turned(x, PI)];
+const over = turned(z, PI);
+
+/** How far the middle of a thing is above what it lies on. */
+export function height({ kind, w, down }: Thing) {
+  switch (kind) {
+    case "tile": return w * 0.32;
+    case "die": return w / 2;
+    case "stick": return down ? 0.01 : w / 2;
+    case "wall": return 0.28;
+    default: return 0.006;
+  }
+}
+export function facing({ kind, turn = 0, lean = 0, down, face }: Thing) {
+  const made = turned(y, -turn * PI / 180);
+  if (lean) made.multiply(turned(x, lean * PI / 180));
+  if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
+  return down ? made.multiply(over) : made;
+}
+
+/** A flat shape with rounded corners that shows a whole picture. */
+export function leaf(w: number, d: number, r: number) {
+  const shape = new THREE.Shape(), a = w / 2, b = d / 2;
+  shape.moveTo(-a + r, -b);
+  shape.lineTo(a - r, -b); shape.absarc(a - r, -b + r, r, -PI / 2, 0, false);
+  shape.lineTo(a, b - r); shape.absarc(a - r, b - r, r, 0, PI / 2, false);
+  shape.lineTo(-a + r, b); shape.absarc(-a + r, b - r, r, PI / 2, PI, false);
+  shape.lineTo(-a, -b + r); shape.absarc(-a + r, -b + r, r, PI, PI * 1.5, false);
+  const made = new THREE.ShapeGeometry(shape, 6), uv = made.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / d + 0.5);
+  return made.rotateX(-PI / 2);
+}
+
+/** Builds the parts of things and keeps them, so that a hundred cards share a few shapes and pictures. */
+export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Art) {
+  const geometries = new Map<string, THREE.BufferGeometry>(), materials = new Map<string, THREE.Material>();
+  // Nothing here is seen. It only lets the scene throw away what it still holds when the table is put away.
+  const store = new THREE.Group();
+  store.visible = false;
+  scene.add(store);
+  const keep = (geometry: THREE.BufferGeometry, material: THREE.Material, name: string) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    store.add(mesh);
+  };
+  const nothing = new THREE.BufferGeometry(), plain = new THREE.MeshBasicMaterial();
+  function shape(key: string, make: () => THREE.BufferGeometry) {
+    let made = geometries.get(key);
+    if (!made) { geometries.set(key, made = make()); keep(made, plain, "shape"); }
+    return made;
+  }
+  function material(key: string, make: () => THREE.Material) {
+    let made = materials.get(key);
+    if (!made) { materials.set(key, made = make()); keep(nothing, made, key); own([made]); }
+    return made;
+  }
+  function picture(thing: Thing, down = false, clear = false) {
+    const key = `${faceKey(thing, down)}${thing.dim ? "/dim" : ""}`;
+    return material(key, () => {
+      const map = new THREE.CanvasTexture(paintFace(art, thing, down));
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = anisotropy;
+      const color = thing.dim ? 0x85837c : clear ? 0xffffff : 0xdedbd4;
+      // Writing on the table keeps its own colours whatever the light of the place is.
+      if (clear) return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, toneMapped: false });
+      return new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 });
+    });
+  }
+  const solid = (color: string, roughness = 0.45) => material(`solid/${color}`, () => new THREE.MeshStandardMaterial({ color, roughness }));
+
+  function parts(thing: Thing): Part[] {
+    const { kind, w, d, tone = "#b5793e" } = thing, size = `${kind}/${w}/${d}`;
+    switch (kind) {
+      case "card": {
+        const front = shape(size, () => leaf(w, d, w * 0.07));
+        const back = shape(`${size}/back`, () => leaf(w, d, w * 0.07).rotateZ(PI).translate(0, -0.004, 0));
+        // A hidden card has nothing to show underneath.
+        return [{ geometry: back, material: picture(thing, true) }, ...(thing.face === "back" ? [] : [{ geometry: front, material: picture(thing) }])];
+      }
+      case "tile": {
+        const thick = w * 0.64;
+        const body = shape(size, () => {
+          const made = new RoundedBoxGeometry(w, thick, d, compact ? 2 : 3, w * 0.09), at = made.getAttribute("position");
+          const color = new Float32Array(at.count * 3), ivory = new THREE.Color("#f6efdd"), back = new THREE.Color("#2f7a57");
+          for (let i = 0; i < at.count; i++) (at.getY(i) < -thick * 0.1 ? back : ivory).toArray(color, i * 3);
+          made.setAttribute("color", new THREE.BufferAttribute(color, 3));
+          return made;
+        });
+        const finish = material(`tile${thing.dim ? "/dim" : ""}`, () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, color: thing.dim ? 0x85837c : 0xffffff }));
+        if (thing.face === "back") return [{ geometry: body, material: finish }];
+        return [{ geometry: body, material: finish }, { geometry: shape(`${size}/face`, () => leaf(w * 0.92, d * 0.94, w * 0.06).translate(0, thick / 2 + 0.003, 0)), material: picture(thing) }];
+      }
+      case "die": {
+        const sides = [1, 2, 3, 4, 5, 6].map((n) => ({
+          geometry: shape(`${size}/${n}`, () => leaf(w * 0.8, w * 0.8, w * 0.12).translate(0, w / 2 + 0.003, 0).applyQuaternion(dieTurns[n - 1].clone().invert())),
+          material: picture({ ...thing, face: String(n) }),
+        }));
+        return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, w, w, 4, w * 0.14)), material: solid("#fbf6e9", 0.3) }, ...sides];
+      }
+      case "stick": return [
+        { geometry: shape(size, () => new THREE.CylinderGeometry(w / 2, w / 2, d, 20, 1, false, 0, PI).rotateZ(-PI / 2).rotateY(PI / 2)), material: picture({ ...thing, face: "round" }) },
+        { geometry: shape(`${size}/flat`, () => leaf(w, d, 0.02).translate(0, 0.002, 0)), material: picture({ ...thing, face: thing.face === "round" ? "flat" : thing.face }) },
+      ];
+      case "disc": return [
+        { geometry: shape(size, () => new THREE.CylinderGeometry(w * 0.46, w / 2, 0.14, 40).translate(0, 0.07, 0)), material: solid(tone) },
+        { geometry: shape(`${size}/face`, () => leaf(w * 0.9, w * 0.9, w * 0.449).translate(0, 0.143, 0)), material: picture(thing) },
+      ];
+      case "pawn": return [{
+        geometry: shape(size, () => new THREE.LatheGeometry(([[0, 0], [0.5, 0], [0.5, 0.1], [0.42, 0.2], [0.24, 0.42], [0.18, 0.85], [0.3, 0.92], [0.18, 1], [0.27, 1.14], [0.29, 1.28], [0.22, 1.44], [0, 1.52]])
+          .map(([r, h]) => new THREE.Vector2(r * w, h * w)), 36)),
+        material: solid(tone, 0.35),
+      }];
+      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6) }];
+      default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
+    }
+  }
+  /** Lights up what can be chosen, a little wider than the thing itself. */
+  function halo({ kind, w, d }: Thing) {
+    const flat = kind === "card" || kind === "plate" || kind === "spot";
+    const round = kind === "disc" || kind === "pawn" || kind === "spot", extra = kind === "plate" ? 0.06 : 0.14;
+    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : 0;
+    return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : w * 0.1).translate(0, lift, 0));
+  }
+  /** Scores change all the time; pictures of old ones are not kept. */
+  function tidy(used: Thing[]) {
+    if (materials.size < 260) return;
+    const needed = new Set(used.flatMap((thing) => [thing, { ...thing, dim: !thing.dim }]).flatMap((thing) => [faceKey(thing), faceKey(thing, true)].map((key) => `${key}${thing.dim ? "/dim" : ""}`)));
+    for (const mesh of [...store.children] as THREE.Mesh[]) {
+      if (!mesh.name.startsWith("plate/") || needed.has(mesh.name)) continue;
+      const old = mesh.material as THREE.MeshBasicMaterial;
+      old.map?.dispose();
+      old.dispose();
+      materials.delete(mesh.name);
+      store.remove(mesh);
+    }
+  }
+  return { parts, halo, tidy, material };
+}

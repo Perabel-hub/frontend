@@ -6,7 +6,9 @@ import dynamic from "next/dynamic";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import type { TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
+import type { GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 function GameLoading() {
@@ -33,6 +35,43 @@ const boardGames = {
   ),
   othello: dynamic(
     () => import("@/features/perabel/games/othello/othello-game").then((module) => module.OthelloGame),
+    { loading: GameLoading },
+  ),
+};
+
+/** Every game reads its own `view` and `hand`; the room only passes them on. */
+type TableGameScreen = ComponentType<TableGameProps>;
+const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
+  yacht: dynamic(
+    () => import("@/features/perabel/games/yacht/yacht-game").then((module) => module.YachtGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  skullking: dynamic(
+    () => import("@/features/perabel/games/skullking/skullking-game").then((module) => module.SkullKingGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  tichu: dynamic(
+    () => import("@/features/perabel/games/tichu/tichu-game").then((module) => module.TichuGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  mahjong: dynamic(
+    () => import("@/features/perabel/games/mahjong/mahjong-game").then((module) => module.MahjongGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  yutnori: dynamic(
+    () => import("@/features/perabel/games/yutnori/yutnori-game").then((module) => module.YutnoriGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  mighty: dynamic(
+    () => import("@/features/perabel/games/mighty/mighty-game").then((module) => module.MightyGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  dixit: dynamic(
+    () => import("@/features/perabel/games/dixit/dixit-game").then((module) => module.DixitGame as TableGameScreen),
+    { loading: GameLoading },
+  ),
+  quoridor: dynamic(
+    () => import("@/features/perabel/games/quoridor/quoridor-game").then((module) => module.QuoridorGame as TableGameScreen),
     { loading: GameLoading },
   ),
 };
@@ -69,6 +108,7 @@ export function PerabelRoom({
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
+  const TableGame = room?.tableGame && tableGames[room.tableGame.type];
   const playing = room?.status === "playing" && !returned;
   async function leave() {
     try {
@@ -132,7 +172,7 @@ export function PerabelRoom({
         </section>
       ) : playing ? (
         <>
-          {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
+          {TableGame && room.tableGame ? <TableGame key={room.tableGame.id} room={room} game={room.tableGame} /> : BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
             <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
           ) : (
             <GameLoading />

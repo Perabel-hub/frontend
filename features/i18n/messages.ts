@@ -1,3 +1,4 @@
+import { gameMessages } from "@/features/i18n/game-messages";
 import type { Locale } from "@/features/i18n/locale";
 
 // Korean source labels are stable message IDs. Never translate names, chat,
@@ -319,7 +320,14 @@ const messages: Record<string, readonly [string,string]> = {
 "개":[" pieces","個"],
 "총":["Total","合計"],
 };
+/** Where one Korean word means different things, the message id says which one. */
+const korean: Record<string, string> = { "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판" };
+const all = { ...gameMessages, ...messages };
 export function translate(locale: Locale, key: string): string {
-  if (locale === "ko") return key === "초 단위" ? "초" : key;
-  return Object.hasOwn(messages,key) ? messages[key][locale === "en" ? 0 : 1] : key;
+  if (locale === "ko") return Object.hasOwn(korean, key) ? korean[key] : key;
+  const at = locale === "en" ? 0 : 1;
+  if (Object.hasOwn(all, key)) return all[key][at];
+  // Texts that only differ in one number share a message with `{n}` in its place.
+  const number = /\d[\d,]*/.exec(key)?.[0], shared = number && key.replace(number, "{n}");
+  return shared && Object.hasOwn(all, shared) ? all[shared][at].replace("{n}", number) : key;
 }

@@ -5,7 +5,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Ellipsis, Flag } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
-import { memberName, type GameRoom, type BoardView } from "@/features/perabel/shared/types";
+import { memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { RoomChat } from "@/features/perabel/room/room-chat";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
@@ -19,16 +19,19 @@ import "@/features/perabel/shared/match-room-shell.css";
 
 type Props = {
   room: GameRoom;
-  game: BoardView;
+  game: BoardView | TableGameView;
+  /** Replaces the two players of a board game. */
+  overview?: ReactNode;
   playerLabels: string[];
   children: ReactNode;
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
+  resignNote?: string;
   menuActions: ReactNode;
   view3d: View3D;
 };
 
-export function MatchRoomShell({ room, game, playerLabels, children, onResign, canResign = false, menuActions, view3d }: Props) {
+export function MatchRoomShell({ room, game, playerLabels, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", menuActions, view3d }: Props) {
   const t = useTranslation();
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
@@ -72,7 +75,7 @@ export function MatchRoomShell({ room, game, playerLabels, children, onResign, c
       <aside className="gm-controls" aria-label={t("대국 정보와 메뉴")}>
         <header className="gm-controls-heading"><h2>{room.name}</h2></header>
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>
-          <GoMatchOverview game={game} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} labels={playerLabels} />
+          {overview ?? <GoMatchOverview game={game as BoardView} room={room} viewerId={viewerId} ownName={profile.name} connected={connected} labels={playerLabels} />}
         </div>
         <div className="gm-desktop-actions">{menu}</div>
       </aside>
@@ -92,7 +95,7 @@ export function MatchRoomShell({ room, game, playerLabels, children, onResign, c
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canReturn} onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button></div>
       </GameDialog>}
       {panel === "resign" && !finished && <GameDialog title={t("기권하시겠어요?")} onClose={() => setPanel(null)}>
-        <p>{t("기권하면 상대방의 승리로 대국이 종료됩니다.")}</p>
+        <p>{t(resignNote)}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canResign} onClick={() => { if (canResign && onResign) void onResign().then(() => setPanel(null)).catch(() => {}); }}>{t("기권하기")}</button></div>
       </GameDialog>}
     </section>
