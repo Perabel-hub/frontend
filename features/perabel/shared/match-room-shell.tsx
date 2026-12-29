@@ -11,7 +11,8 @@ import { RoomChat } from "@/features/perabel/room/room-chat";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { MatchMenu, type View3D } from "@/features/perabel/shared/match-menu";
+import { MatchMenu } from "@/features/perabel/shared/match-menu";
+import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
 import "@/features/perabel/games/gomoku/gomoku.css";
 import "@/features/perabel/shared/match-room-shell.css";
@@ -24,7 +25,7 @@ type Props = {
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
   menuActions: ReactNode;
-  view3d?: View3D;
+  view3d: View3D;
 };
 
 export function MatchRoomShell({ room, game, playerLabels, children, onResign, canResign = false, menuActions, view3d }: Props) {

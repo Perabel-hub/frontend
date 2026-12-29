@@ -1,11 +1,12 @@
 import { useState, useSyncExternalStore } from "react";
 
-const key = "perabel:go-3d";
-const changed = "perabel:go-3d-change";
+const key = "perabel:3d";
+const changed = "perabel:3d-change";
 let current: boolean | undefined;
 function read() {
   if (current === undefined) {
-    try { current = localStorage.getItem(key) === "true"; } catch { current = false; }
+    // Go had its own switch before every game shared this one.
+    try { current = (localStorage.getItem(key) ?? localStorage.getItem("perabel:go-3d")) === "true"; } catch { current = false; }
   }
   return current;
 }
@@ -14,8 +15,8 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(changed, listener);
 }
 
-/** Each player chooses their own view; it is never sent to the room. */
-export function useGo3D() {
+/** Each player chooses their own view for every game; it is never sent to the room. */
+export function useView3D() {
   const chosen = useSyncExternalStore(subscribe, read, () => false);
   const [unavailable, setUnavailable] = useState(false);
   return {
@@ -29,3 +30,4 @@ export function useGo3D() {
     },
   };
 }
+export type View3D = ReturnType<typeof useView3D>;

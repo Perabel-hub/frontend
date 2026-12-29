@@ -25,6 +25,7 @@ function harness(touch = true) {
   const connection = { viewerId: "a", status: "connected", pending: false };
   let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
+  const view3d = { enabled: false, unavailable: false, toggle: (next) => { view3d.enabled = next; } };
   const dependencies = {
     "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
@@ -70,6 +71,8 @@ function harness(touch = true) {
     },
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
+    "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
+    "@/features/perabel/games/board/lazy-board-3d": { Board3D: "board-3d" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
