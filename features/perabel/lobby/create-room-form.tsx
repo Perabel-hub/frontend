@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { GameRoom, GameType } from "@/features/perabel/shared/types";
+import { minPlayers, type GameRoom, type GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { GAME_CATEGORIES } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
@@ -93,7 +93,7 @@ export function CreateRoomForm({
           disabled={pending}
         />
         <label htmlFor="pb-room-capacity">{t("방 정원")} <output htmlFor="pb-room-capacity">{capacity}</output></label>
-        <input id="pb-room-capacity" type="range" min={2} max={16} step={1} value={capacity}
+        <input id="pb-room-capacity" type="range" min={minPlayers(gameType)} max={16} step={1} value={capacity}
           disabled={pending} onChange={(e) => setCapacity(Number(e.target.value))} />
         <fieldset className="pb-game-select" disabled={pending}>
           <legend>{t("게임 선택")}</legend>
@@ -104,7 +104,7 @@ export function CreateRoomForm({
                 {category.games.map(type => (
                   <label key={type} data-selected={gameType === type}>
                     <input type="radio" name="gameType" value={type}
-                      checked={gameType === type} onChange={() => setGameType(type)} />
+                      checked={gameType === type} onChange={() => { setGameType(type); setCapacity(value => Math.max(value, minPlayers(type))); }} />
                     <GamePreview type={type} />
                   </label>
                 ))}

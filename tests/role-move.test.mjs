@@ -15,7 +15,7 @@ const timers = new Map(); let timerId = 0;
 const { createRoleMoveController, projectRoleMove } = load("../features/perabel/room/role-move.ts", { "@/features/perabel/shared/types": types }, {
   setTimeout: callback => { timers.set(++timerId, callback); return timerId; }, clearTimeout: id => timers.delete(id),
 });
-const room = (extra = {}) => ({ roomCode: "ABC123", hostId: "a", status: "watting", players: ["a", "b"], spectatorIds: ["c"], ...extra });
+const room = (extra = {}) => ({ roomCode: "ABC123", hostId: "a", status: "watting", maxPlayer: 16, players: ["a", "b"], spectatorIds: ["c"], ...extra });
 const moved = () => room({ players: ["a"], spectatorIds: ["c", "b"] });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
@@ -48,9 +48,9 @@ test("a broadcast before its acknowledgment keeps one card and finalizes after a
 
 test("rejection rolls back just the moved card and preserves concurrent room changes", async () => {
   const state = createRoleMoveController(); const ack = deferred();
-  const original = room();
+  const original = room({ gameType: "yacht" });
   state.move(original, "b", "spectator", () => ack.promise);
-  const updated = room({ players: ["a", "b", "d"], name: "updated" });
+  const updated = room({ gameType: "yacht", players: ["a", "b", "d"], name: "updated" });
   state.sync(updated, true);
   assert.deepEqual(plain(projectRoleMove(updated, state.getSnapshot().move).players), ["a", "d"]);
   ack.reject(new Error("정원 초과")); await tick();

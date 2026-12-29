@@ -1,7 +1,74 @@
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-export type GameType = "gomoku" | "chess" | "janggi" | "go" | "othello";
+const DUEL = [2] as const;
+/** Every game and the numbers of players it can start with. */
+export const PLAYER_COUNTS = {
+  gomoku: DUEL, go: DUEL, janggi: DUEL, chess: DUEL, othello: DUEL,
+  yacht: [2, 3, 4, 5, 6],
+  skullking: [2, 3, 4, 5, 6, 7, 8],
+  tichu: [4],
+  mahjong: [4],
+  yutnori: [2, 3, 4],
+  mighty: [5],
+  dixit: [3, 4, 5, 6, 7, 8],
+  quoridor: [2, 4],
+} as const satisfies Record<string, readonly number[]>;
+export type GameType = keyof typeof PLAYER_COUNTS;
 export function isGameType(value: unknown): value is GameType {
-  return typeof value === 'string' && ['gomoku','go','janggi','chess','othello'].includes(value);
+  return typeof value === 'string' && Object.hasOwn(PLAYER_COUNTS, value);
+}
+export const playerCounts = (type: GameType = "gomoku"): readonly number[] => PLAYER_COUNTS[type];
+export const minPlayers = (type?: GameType) => Math.min(...playerCounts(type));
+export const maxPlayers = (type?: GameType) => Math.max(...playerCounts(type));
+/** Seats of a room; everyone else watches. */
+export const seatLimit = (room: Pick<GameRoom, "gameType" | "maxPlayer">) => Math.min(maxPlayers(room.gameType), room.maxPlayer);
+
+export type OptionValue = number | string | boolean;
+export type GameOptions = Record<string, OptionValue>;
+export interface TableEvent { n: number; kind: string; seat?: number; [key: string]: unknown }
+/** A game on the shared table frame. Each game describes its own `view` and `hand`. */
+export interface TableGameView<View = unknown, Hand = unknown> {
+  id: string;
+  type: GameType;
+  phase: "playing" | "finished";
+  players: string[];
+  teams?: number[];
+  stage: string;
+  /** Sent back with an action, so that the server recognises a late one. */
+  step: number;
+  turnIds: string[];
+  turnSeconds: number;
+  endsAt?: number;
+  startedAt: number;
+  finishedAt: number | null;
+  pausedAt?: number | null;
+  pausedDurationMs?: number;
+  serverNow?: number;
+  /** Players who left or resigned; the server plays for them. */
+  absent: string[];
+  scores: number[];
+  winnerIds: string[];
+  result: string;
+  log: TableEvent[];
+  options: GameOptions;
+  view: View;
+  /** The viewer's own cards; null for spectators. */
+  hand: Hand | null;
+}
+export function isTableGameView(value: unknown): value is TableGameView {
+  if (!value || typeof value !== "object") return false;
+  const g = value as TableGameView;
+  const ids = (list: unknown) => Array.isArray(list) && list.every((id) => g.players.includes(id));
+  return typeof g.id === "string" && !!g.id && isGameType(g.type) && ["playing", "finished"].includes(g.phase) &&
+    Array.isArray(g.players) && g.players.every((id) => typeof id === "string" && !!id) &&
+    new Set(g.players).size === g.players.length && playerCounts(g.type).includes(g.players.length) &&
+    typeof g.stage === "string" && Number.isInteger(g.step) && ids(g.turnIds) && ids(g.absent) && ids(g.winnerIds) &&
+    Array.isArray(g.scores) && g.scores.length === g.players.length && g.scores.every(Number.isFinite) &&
+    (g.teams === undefined || (Array.isArray(g.teams) && g.teams.length === g.players.length)) &&
+    Number.isInteger(g.turnSeconds) && (g.endsAt === undefined || Number.isFinite(g.endsAt)) &&
+    Number.isFinite(g.startedAt) && (g.finishedAt === null || Number.isFinite(g.finishedAt)) &&
+    typeof g.result === "string" && Array.isArray(g.log) && g.log.every((e) => !!e && typeof e.kind === "string" && Number.isInteger(e.n)) &&
+    !!g.options && typeof g.options === "object" && !!g.view && typeof g.view === "object" &&
+    (g.hand === null || typeof g.hand === "object");
 }
 export interface BoardMove { from?: number; to?: number; pass?: boolean; promotion?: string }
 export interface BoardView {
@@ -98,7 +165,7 @@ export function memberName(
   return (
     (id === viewerId && ownName) ||
     room.memberProfiles?.[id]?.name ||
-    `플레이어 ${roomMembers(room).indexOf(id) + 1}`
+    `플레이어 ${((room.tableGame?.players.includes(id) ? room.tableGame.players : roomMembers(room)).indexOf(id)) + 1}`
   );
 }
 export const ROOM_CHAT_PENDING_LIMIT = 5;
@@ -227,7 +294,9 @@ export interface GameRoom {
   boardGame?: BoardView | null;
   gomokuForbidDoubleThree?: boolean;
   memberProfiles?: Record<string, MemberProfile>;
-  gomokuSeats?: [string | null, string | null];
+  gomokuSeats?: (string | null)[];
+  gameOptions?: GameOptions;
+  tableGame?: TableGameView | null;
   returnedIds?: string[];
   gomokuTurnSeconds?: number;
   gomokuAllowUndo?: boolean;
@@ -252,6 +321,7 @@ export interface GameRoom {
   readyPlayerIds?: string[];
 }
 export type RoomSettingsInput = {
+  gameOptions?: GameOptions;
   gomokuForbidDoubleThree?: boolean;
   name: string;
   maxPlayers: number;
@@ -287,7 +357,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
           ([id, profile]) =>
             Array.isArray(room.players) &&
             Array.isArray(room.spectatorIds ?? []) &&
-            [...room.players, ...(room.spectatorIds ?? [])].includes(id) &&
+            // The table keeps the name of a player who left it.
+            [...room.players, ...(room.spectatorIds ?? []), ...(room.tableGame?.players ?? [])].includes(id) &&
             isMemberProfile(profile),
         ))) &&
     (room.gomokuForbidDoubleThree === undefined || typeof room.gomokuForbidDoubleThree === "boolean") &&
@@ -342,12 +413,13 @@ export function isGameRoom(value: unknown): value is GameRoom {
     room.maxPlayer <= 16 &&
     (room.status === "watting" || room.status === "playing") &&
     Array.isArray(room.players) &&
-    room.players.length <= 2 &&
+    (room.gameType === undefined || isGameType(room.gameType)) &&
+    room.players.length <= seatLimit(room) &&
     room.players.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(room.players).size === room.players.length &&
     (room.gomokuSeats === undefined ||
       (Array.isArray(room.gomokuSeats) &&
-        room.gomokuSeats.length === 2 &&
+        room.gomokuSeats.length === seatLimit(room) &&
         room.gomokuSeats.every(
           (id) =>
             id === null ||
@@ -367,7 +439,9 @@ export function isGameRoom(value: unknown): value is GameRoom {
       (Array.isArray(room.readyPlayerIds) &&
         room.readyPlayerIds.every((id) => room.players.includes(id)) &&
         new Set(room.readyPlayerIds).size === room.readyPlayerIds.length)) &&
-    (room.gameType === undefined || isGameType(room.gameType)) &&
+    (room.gameOptions === undefined || (!!room.gameOptions && typeof room.gameOptions === "object" &&
+      Object.values(room.gameOptions).every((value) => ["number", "string", "boolean"].includes(typeof value)))) &&
+    (room.tableGame == null || (isTableGameView(room.tableGame) && room.tableGame.type === room.gameType)) &&
     (room.boardGame == null || (isBoardView(room.boardGame) && room.boardGame.type === room.gameType)) &&
     (room.gomoku == null || isGomokuView(room.gomoku))
   );
@@ -397,6 +471,8 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
     input.gameType !== undefined && !isGameType(input.gameType)
   )
     throw new Error("지원하지 않는 게임이에요.");
+  if (input.maxPlayers < minPlayers(input.gameType))
+    throw new Error(`이 게임은 정원이 ${minPlayers(input.gameType)}명 이상이어야 해요.`);
   if (
     input.password !== undefined &&
     (typeof input.password !== "string" || input.password.length > 32)
@@ -423,6 +499,7 @@ export function validateRoomInput(input: CreateRoomInput): CreateRoomInput {
   if (input.boardTurnSeconds !== undefined && (!Number.isInteger(input.boardTurnSeconds) || (input.boardTurnSeconds !== 0 && (input.boardTurnSeconds < 15 || input.boardTurnSeconds > 180)))) throw new Error("제한시간을 확인해 주세요.");
   if (input.goTurnSeconds !== undefined && (!Number.isInteger(input.goTurnSeconds) || (input.goTurnSeconds !== 0 && (input.goTurnSeconds < 15 || input.goTurnSeconds > 180)))) throw new Error("착수 시간을 확인해 주세요.");
   return {
+    ...(input.gameOptions ? { gameOptions: input.gameOptions } : {}),
     ...(input.goHandicap !== undefined ? {goHandicap: input.goHandicap} : {}),
     ...(input.goKomi !== undefined ? {goKomi: input.goKomi} : {}),
     ...(input.boardTurnSeconds !== undefined ? {boardTurnSeconds: input.boardTurnSeconds} : {}),
@@ -454,6 +531,6 @@ export function roomMembers(room: GameRoom) {
   return [...room.players, ...(room.spectatorIds ?? [])];
 }
 
-export function gomokuSeats(room: GameRoom): [string | null, string | null] {
-  return room.gomokuSeats ?? [room.players[0] ?? null, room.players[1] ?? null];
+export function gomokuSeats(room: GameRoom): (string | null)[] {
+  return room.gomokuSeats ?? Array.from({ length: seatLimit(room) }, (_, i) => room.players[i] ?? null);
 }

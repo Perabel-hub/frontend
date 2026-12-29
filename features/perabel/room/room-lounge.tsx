@@ -21,7 +21,8 @@ import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import type { GameRoom, GameType } from "@/features/perabel/shared/types";
+import { maxPlayers, playerCounts, seatLimit, type GameRoom, type GameType } from "@/features/perabel/shared/types";
+import { GAME_OPTIONS, optionLabel } from "@/features/perabel/shared/game-options";
 import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
 import { GAME_CATEGORIES, gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
@@ -33,12 +34,24 @@ const bannerPieces = {
   chess: ["♞", "♔", "♟"],
   janggi: ["楚", "漢", "馬"],
   othello: ["●", "○", "○", "●"],
+  quoridor: ["♟", "▬", "♟"],
+  yutnori: ["도", "개", "걸", "윷", "모"],
+  skullking: ["☠", "⚓", "♛"],
+  tichu: ["龍", "鳳", "狗", "雀"],
+  mighty: ["♠", "♦", "♥", "♣"],
+  yacht: ["⚀", "⚁", "⚂", "⚃", "⚄"],
+  mahjong: ["東", "南", "西", "北", "中"],
+  dixit: ["☾", "✦", "☁"],
 } satisfies Record<GameType, string[]>;
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
   const seconds = room.gomokuTurnSeconds ?? 60;
-  const rows = gameType === "gomoku" ? [
+  const own = GAME_OPTIONS[gameType].map((option) => [option.label, optionLabel(option, room.gameOptions)]);
+  const tableSeconds = room.gameOptions?.turnSeconds ?? 60;
+  const rows = maxPlayers(gameType) > 2 ? [
+    ["제한시간", tableSeconds ? `${tableSeconds}초` : "무제한"],
+  ] : gameType === "gomoku" ? [
     ["제한시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
     ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
     ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
@@ -50,7 +63,6 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
     ["제한시간", room.goTurnSeconds ? `${room.goTurnSeconds}초` : "무제한"],
   ] : [
     ["제한시간", (room.boardTurnSeconds ?? 60) ? `${room.boardTurnSeconds ?? 60}초` : "무제한"],
-    ["대국 인원", "2명"],
   ];
   return (
     <>
@@ -59,7 +71,7 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
         <strong>{t(gameDetails(gameType).label)}</strong>
       </div>
       <dl className="lounge-rule-list">
-        {rows.map(([label, value]) => (
+        {[...rows, ...own].map(([label, value]) => (
           <div key={label}><dt>{t(label)}</dt><dd>{typeof value === "string" ? t(value) : value}</dd></div>
         ))}
       </dl>
@@ -89,7 +101,9 @@ export function RoomLounge({
   const host = room.hostId === viewerId;
   const disabled =
     pending || status !== "connected" || room.status !== "watting";
-  const capacity = Math.min(gameDetails(room.gameType).playerLimit, room.maxPlayer);
+  const capacity = seatLimit(room);
+  const counts = playerCounts(gameType), enough = counts.includes(room.players.length) &&
+    !(gameType === "yutnori" && room.gameOptions?.teams && room.players.length !== 4);
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
       <div className="room-lounge" data-duel={capacity === 2}>
@@ -173,12 +187,18 @@ export function RoomLounge({
                 )}
                 playerChat={<RoomChat room={room} />}
                 playerFooter={
+                  <>
+                  {host && !enough && maxPlayers(gameType) > 2 && (
+                    <p className="lounge-start-note" role="status">
+                      {(gameType === "yutnori" && room.gameOptions?.teams ? [4] : counts).join(", ")}{t("명이 모이면 시작할 수 있어요.")}
+                    </p>
+                  )}
                   <button
                     className="lounge-start"
                     disabled={
                       !host ||
                       disabled ||
-                      room.players.length < 2 ||
+                      !enough ||
                       Object.keys(room.disconnected ?? {}).length > 0
                     }
                     onClick={() => void client.startGame().catch(() => {})}
@@ -186,6 +206,7 @@ export function RoomLounge({
                     <Play size={21} fill="currentColor" aria-hidden="true" />
                     {host ? t("게임 시작") : t("방장 시작 대기")}
                   </button>
+                  </>
                 }
               />
             </section>

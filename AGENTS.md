@@ -37,3 +37,11 @@ Before the final response, run one reporting pass. If candidates remain, from th
 - After integrated validation on develop.perabel.net, release using a reviewed develop -> master PR. Production is perabel.net (existing front.perabel.net redirect remains).
 - Development and production checkouts, Compose projects, DB, NATS, secrets and published ports are separate. Keep secrets out of git.
 - Record results, PRs, and any blockers under Perabel > Codex in Notion.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -31,7 +31,16 @@
 - `features/perabel/games/`: 게임별 대국 UI 및 공통 보드 구성.
 - `features/perabel/styles/`: 게임 공통 스타일과 테마.
 
-현재 지원 게임은 오목, 바둑, 장기, 체스, 오셀로입니다. 새 게임을 추가한다면 `games/<게임명>/`에 구현하고 `shared/types.ts`의 타입·검증, `room-socket.ts`의 이벤트, 대기방 게임 선택과 `perabel-room.tsx`의 화면 전환을 함께 연결합니다. 서버 계약과 권한 검사도 게임 서버에 구현해야 합니다. 자세한 연동 방식은 [Perabel 연동 가이드](perabel.md)를 참고하세요.
+현재 지원 게임은 오목, 바둑, 장기, 체스, 오셀로와 야추, 스컬킹, 티츄, 마작, 윷놀이, 마이티, 딕싯, 쿼리도입니다. 뒤의 여덟 게임은 `games/table-game/`의 공통 틀을 씁니다. 게임은 판 위에 놓인 것의 목록(`Thing[]`)과 그림(`Art`)만 만들고, 2D 판(`flat-table.tsx`)과 3D 판(`scene/`)이 같은 목록을 그립니다. 플레이어, 시계, 버튼, 규칙 안내, 라운드 결과와 최종 결과는 `table-match.tsx`가 맡습니다.
+
+이 틀을 쓰는 게임을 추가하는 순서는 다음과 같습니다.
+
+1. `shared/types.ts`의 `PLAYER_COUNTS`에 참가 인원을 적습니다.
+2. `shared/game-catalog.ts`에 이름, 설명과 분류를, `shared/game-options.ts`에 방 설정 항목을 적습니다. 설정 화면과 대기실 요약은 이 목록에서 만들어집니다. 키와 값은 backend의 `src/games/game-options.ts`와 같아야 합니다.
+3. `games/<게임명>/<게임명>-game.tsx`에서 `useTableGame`과 `TableMatch`로 화면을 만들고 `room/perabel-room.tsx`에 연결합니다.
+4. `public/textures/game-previews/<게임명>.webp`(240×240)와 `features/i18n/game-messages.ts`의 번역을 추가합니다.
+
+다른 방식의 새 게임을 추가한다면 `games/<게임명>/`에 구현하고 `shared/types.ts`의 타입·검증, `room-socket.ts`의 이벤트, 대기방 게임 선택과 `perabel-room.tsx`의 화면 전환을 함께 연결합니다. 서버 계약과 권한 검사도 게임 서버에 구현해야 합니다. 자세한 연동 방식은 [Perabel 연동 가이드](perabel.md)를 참고하세요.
 
 ## 인증과 세션
 

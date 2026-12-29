@@ -19,7 +19,7 @@ function all(node, predicate) {
 }
 const lobby = load("../features/perabel/lobby/lobby-room-list.tsx", {
   "@/features/perabel/shared/use-click-guard": { useClickGuard: () => ({}) },
-  "@/features/perabel/shared/game-catalog": catalog,
+  "@/features/perabel/shared/types": types, "@/features/perabel/shared/game-catalog": catalog,
   "react/jsx-runtime": jsx, "next/image": { default: "img" }, "next/link": { default: "room-link" },
   "lucide-react": new Proxy({}, { get: () => stub }), "motion/react": { AnimatePresence: "presence", motion: { li: "li" }, useReducedMotion: () => true },
 });

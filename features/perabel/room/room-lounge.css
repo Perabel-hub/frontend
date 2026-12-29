@@ -1433,3 +1433,20 @@ body .lounge-dialog .gomoku-setting-switch input[role=switch]:focus-visible { ou
 .lounge-dialog fieldset[data-readonly="true"] :is(input, select, .gomoku-setting-switch) { cursor: default; }
 body .lounge-dialog fieldset[data-readonly="true"] .gomoku-setting-switch input[role=switch]:disabled { opacity: 1; }
 .lounge-dialog fieldset[data-readonly="true"] select:disabled { opacity: 1; color: var(--text, #293d35); }
+
+/* Settings of one game, made from its list of options. */
+.game-option-fields { display: grid; gap: 10px; }
+.lounge-dialog .game-option-fields > label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 44px; }
+.lounge-dialog .game-option-fields > label select { width: auto; min-width: 112px; max-width: 180px; }
+.lounge-dialog .game-option-fields small { grid-column: 1 / -1; display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--text-secondary, #6b7068); word-break: keep-all; }
+.lounge-start-note { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--text-secondary, #6b7068); }
+/* Six and eight seats would push the start button off a phone. */
+@media (max-width: 900px) {
+  .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .room-lounge .arena-members[data-seats="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) :is(.arena-member, .arena-empty-seat) { min-height: 116px; padding: 26px 4px 8px; gap: 6px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) .lounge-avatar { width: 40px; height: 40px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) .arena-member-name strong { font-size: 13px; }
+  .arena-room .room-lounge .arena-members[data-seats="8"] .arena-empty-seat > span:last-child { font-size: 11px; }
+}
+.lounge-player-footer .lounge-start-note { flex: 0 0 100%; grid-column: 1 / -1; order: -1; }
