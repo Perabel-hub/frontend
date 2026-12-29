@@ -59,6 +59,9 @@
   width: 100%;
   position: relative;
 }
+.auth-form-wrap > .auth-policy-notice {
+  margin-block-start: 24px;
+}
 .auth-form-wrap h1 {
   margin: 0 0 40px;
   color: var(--auth-green);
