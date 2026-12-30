@@ -2,18 +2,19 @@ import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 
 export const labels = {
   left: "왼쪽 이동", right: "오른쪽 이동", down: "소프트 드롭", drop: "하드 드롭",
-  counter: "왼쪽 회전", turn: "오른쪽 회전", flip: "180도 회전", hold: "홀드",
+  counter: "왼쪽 회전", turn: "오른쪽 회전", flip: "180도 회전", hold: "홀드", restart: "재시작",
 };
-export const actions = Object.keys(labels) as BlockAction[];
+export type Binding = keyof typeof labels;
+export const actions = Object.keys(labels) as Binding[];
 export const sliders = {
   das: { label: "DAS", hint: "좌우 반복 시작까지", min: 0, max: 300, step: 5 },
   arr: { label: "ARR", hint: "반복 간격 · 0이면 끝까지", min: 0, max: 100, step: 1 },
   speed: { label: "소프트 드롭", hint: "초당 내려가는 칸 수", min: 2, max: 60, step: 1 },
   volume: { label: "효과음", hint: "효과음 크기", min: 0, max: 100, step: 5 },
 };
-export type Controls = Record<keyof typeof sliders, number> & { keys: Record<BlockAction, string> };
+export type Controls = Record<keyof typeof sliders, number> & { keys: Record<Binding, string> };
 export const defaults: Controls = {
-  keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC" },
+  keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC", restart: "KeyR" },
   das: 140, arr: 30, speed: 25, volume: 60,
 };
 
@@ -22,10 +23,10 @@ const names: Record<string, string> = {
   Comma: ",", Period: ".", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'", Minus: "-", Equal: "=", Backquote: "`", BracketLeft: "[", BracketRight: "]",
 };
 export const keyName = (code: string) => names[code] ?? code.replace(/^(Key|Digit)/, "");
-export const bindable = (code: string) => code !== "KeyR" && (Object.hasOwn(names, code) ||
+export const bindable = (code: string) => (Object.hasOwn(names, code) ||
   /^(Key[A-Z]|Digit\d|Space|Enter|Backspace|Home|End|PageUp|PageDown|Insert|Delete|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter))$/.test(code));
 
-export function bind(keys: Controls["keys"], action: BlockAction, code: string) {
+export function bind(keys: Controls["keys"], action: Binding, code: string) {
   const other = actions.find(name => keys[name] === code);
   // Swapping keeps every action accessible even when its new key was in use.
   return { ...keys, ...(other && { [other]: keys[action] }), [action]: code };
@@ -36,9 +37,7 @@ export function readControls(): Controls {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (!saved) return defaults;
-    // Older settings allowed R and reserved P.
-    const restart = actions.find(name => saved.keys[name] === "KeyR");
-    if (restart) saved.keys[restart] = "KeyP";
+    saved.keys.restart ??= Object.values(saved.keys).includes("KeyR") ? "KeyP" : "KeyR";
     const keys = actions.map(name => saved.keys[name]);
     if (!keys.every(code => typeof code === "string" && bindable(code)) || new Set(keys).size !== actions.length) return defaults;
     for (const [name, { min, max, step }] of Object.entries(sliders)) {

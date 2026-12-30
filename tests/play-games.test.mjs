@@ -93,12 +93,13 @@ test('blocks: inverse and half turns work for all shapes, including at the floor
   }
 });
 
-test('blocks: bindings swap without losing an action and the restart key stays reserved', () => {
+test('blocks: bindings swap without losing an action and restart can be remapped', () => {
   const keys = controls.bind(controls.defaults.keys, 'drop', 'KeyC');
   assert.equal(keys.hold, 'Space');
   assert.equal(keys.drop, 'KeyC');
-  assert.equal(new Set(Object.values(keys)).size, 8);
-  for (const code of ['KeyR', 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
+  assert.equal(new Set(Object.values(keys)).size, 9);
+  assert.equal(controls.bind(keys, 'restart', 'KeyC').drop, 'KeyR');
+  for (const code of [ 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
   for (const code of [...Object.values(keys), 'ShiftLeft', 'KeyX']) assert.equal(controls.bindable(code), true);
 });
 
@@ -181,30 +182,48 @@ test('rps: a change of map or window brings everyone back inside', () => {
   assert.ok(field.units.every(one => outside(field, one) < field.radius));
 });
 
-test('blocks: timed modes win at the target and stop accepting moves at the deadline', () => {
-  for (const [mode, target, limit] of [['sprint', 40, 180], ['marathon', 100, 480]]) {
+test('blocks: races continue beyond old limits and freeze on completion', () => {
+  for (const [mode, target] of [['sprint', 40], ['marathon', 100]]) {
     const start = at(['###....###'], { kind: 1, turn: 0, x: 3, y: -1 }, { lines: target - 1, mode });
-    const win = blocks.play(blocks.advanceClock(start, limit - 1), 'drop');
+    const win = blocks.play(blocks.advanceClock(start, 900.25), 'drop');
     assert.equal(win.over, true);
     assert.equal(win.lines, target);
-    assert.equal(blocks.advanceClock(win, limit), win);
-    const timeout = blocks.advanceClock(start, limit);
-    assert.equal(timeout.over, true);
-    assert.equal(blocks.play(timeout, 'drop'), timeout);
-    assert.equal(timeout.lines, target - 1);
+    assert.equal(win.elapsed, 900.25);
+    assert.equal(blocks.advanceClock(win, 950), win);
   }
 });
 
-test('blocks: rising rows have one hole, push grounded pieces and catch up after delayed ticks', () => {
+test('blocks: rising starts with seven rows and elapsed time alone never adds rows', () => {
   const start = blocks.newGame(15, 'rising');
-  assert.equal(blocks.advanceClock(start, 4).board, start.board);
-  const first = blocks.advanceClock({ ...start, piece: blocks.landing(start) }, 5);
-  assert.equal(first.piece.y, blocks.landing(start).y - 1);
-  assert.equal(first.board.slice(-COLUMNS).filter(x => x === 0).length, 1);
-  const later = blocks.advanceClock(first, 15);
-  assert.equal(later.board.filter(Boolean).length, 27);
-  assert.equal(later.lines, 0);
-  assert.equal(blocks.advanceClock(later, 1000).over, true);
-  const classic = blocks.newGame(15);
-  assert.equal(blocks.advanceClock(classic, 500), classic);
+  assert.equal(start.board.slice(0, -7 * COLUMNS).some(Boolean), false);
+  for (let i = ROWS - 7; i < ROWS; i++) {
+    assert.equal(start.board.slice(i * COLUMNS, (i + 1) * COLUMNS).filter(Boolean).length, 6);
+  }
+  assert.deepEqual(blocks.advanceClock(start, 1000), { ...start, elapsed: 1000 });
+  assert.equal(blocks.play(start, 'drop').board.filter(Boolean).length, 46);
+});
+
+test('blocks: rising replaces exactly the cleared rows and stops the clock at 100', () => {
+  for (const count of [1, 2, 3, 4]) {
+    const start = at(Array(count).fill('####.#####'), { kind: 1, turn: 1, x: 2, y: 0 },
+      { mode: 'rising', lines: 96, elapsed: 73 });
+    const next = blocks.play(start, 'drop');
+    assert.equal(next.lines, 96 + count);
+    assert.equal(next.board.length, COLUMNS * ROWS);
+    assert.equal(next.board.filter(Boolean).length, count * 6 + 4 - count);
+    for (let i = ROWS - count; i < ROWS; i++) {
+      assert.equal(next.board.slice(i * COLUMNS, (i + 1) * COLUMNS).filter(x => x === 8).length, 6);
+    }
+    assert.equal(next.over, count === 4);
+    if (next.over) assert.equal(blocks.advanceClock(next, 90).elapsed, 73);
+  }
+});
+
+test('blocks: rising supports a full 100-line run with a four-cell well', () => {
+  let game = blocks.newGame(17, 'rising');
+  for (let i = 1; i <= 100; i++) {
+    game = blocks.play({ ...game, piece: { kind: 1, turn: 0, x: 3, y: -1 } }, 'drop');
+    assert.equal(game.lines, i);
+    assert.equal(game.over, i === 100);
+  }
 });
