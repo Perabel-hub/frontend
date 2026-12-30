@@ -2,7 +2,8 @@
 export const COLUMNS = 10;
 export const ROWS = 18;
 /** Wood and dye colors of the seven blocks, by block number minus one. */
-export const BLOCK_COLORS = ["#d9b679", "#8c5a3c", "#7f9a6b", "#c2694a", "#5f8088", "#e3cfa6", "#a88a9c"];
+export const BLOCK_COLORS = ["#54c7cf", "#f1bd4f", "#ac8ce1", "#608ee1", "#ed9054", "#78bf81", "#e46d71"];
+export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
 type Cell = readonly [x: number, y: number];
@@ -31,9 +32,11 @@ export type BlockState = {
   lines: number;
   /** How many blocks have landed. */
   landed: number;
+  /** Row positions before compaction, for the most recent landing. */
+  cleared: number[];
   over: boolean;
 };
-export type BlockAction = "left" | "right" | "turn" | "down" | "drop" | "hold";
+export type BlockAction = "left" | "right" | "turn" | "counter" | "flip" | "down" | "drop" | "hold";
 
 export function shapeCells(kind: number, turn = 0): Cell[] {
   const { size, cells } = SHAPES[kind - 1];
@@ -67,12 +70,12 @@ const fits = (board: readonly number[], piece: Piece) =>
 
 function enter(state: BlockState): BlockState {
   let { queue, seed } = state;
-  if (queue.length < 5) [queue, seed] = refill(queue, seed);
+  if (queue.length <= PREVIEWS) [queue, seed] = refill(queue, seed);
   const piece = entering(queue[0]);
   return { ...state, queue: queue.slice(1), seed, piece, over: !fits(state.board, piece) };
 }
 export function newGame(seed: number): BlockState {
-  return enter({ board: Array(COLUMNS * ROWS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, over: false });
+  return enter({ board: Array(COLUMNS * ROWS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
@@ -91,14 +94,15 @@ function land(state: BlockState): BlockState {
     if (y < 0) above = true;
     else board[y * COLUMNS + x] = state.piece.kind;
   }
-  const rows = Array.from({ length: ROWS }, (_, y) => board.slice(y * COLUMNS, (y + 1) * COLUMNS)).filter(row => row.includes(0));
-  const cleared = ROWS - rows.length;
+  const rows = Array.from({ length: ROWS }, (_, y) => board.slice(y * COLUMNS, (y + 1) * COLUMNS));
+  const cleared = rows.flatMap((row, y) => row.includes(0) ? [] : [y]);
   const next = {
     ...state,
-    board: [...Array(cleared * COLUMNS).fill(0), ...rows.flat()],
+    cleared,
+    board: [...Array(cleared.length * COLUMNS).fill(0), ...rows.filter(row => row.includes(0)).flat()],
     canHold: true,
-    score: state.score + LINE_POINTS[cleared] * levelOf(state),
-    lines: state.lines + cleared,
+    score: state.score + LINE_POINTS[cleared.length] * levelOf(state),
+    lines: state.lines + cleared.length,
     landed: state.landed + 1,
   };
   return above ? { ...next, over: true } : enter(next);
@@ -124,10 +128,11 @@ export function play(state: BlockState, action: BlockAction): BlockState {
     const back = entering(state.held);
     return { ...next, piece: back, over: !fits(board, back) };
   }
-  if (action === "turn") {
-    const turned = { ...piece, turn: (piece.turn + 1) % 4 };
-    // Beside a wall or another block the turned block steps aside, or up one row.
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0]]) {
+  if (action === "turn" || action === "counter" || action === "flip") {
+    // Test the final orientation directly, including half turns in tight spaces.
+    const turns = action === "turn" ? 1 : action === "counter" ? 3 : 2;
+    const turned = { ...piece, turn: (piece.turn + turns) % 4 };
+    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1]]) {
       const moved = { ...turned, x: turned.x + dx, y: turned.y + dy };
       if (fits(board, moved)) return { ...state, piece: moved };
     }
