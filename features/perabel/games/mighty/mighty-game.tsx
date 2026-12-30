@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { cardBack, felt, icon, numberCard, paper, RANKS, write, type Art } from "@/features/perabel/games/table-game/paint";
+import { cardBack, felt, heroCard, icon, numberCard, RANKS, type Art } from "@/features/perabel/games/table-game/paint";
 import type { Icon } from "@/features/perabel/games/table-game/icons";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { fan, handPlaces, namePlate, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type Bid = { trump: number; points: number };
@@ -34,17 +34,19 @@ const sign = (trump: number) => trump < 0 ? "NT" : SUITS[trump].sign;
 const short = (card: number) => card === JOKER ? "Joker" : `${SUITS[suitOf(card)].sign}${RANKS[rankOf(card)] ?? rankOf(card)}`;
 
 export const mightyArt: Art = {
-  ground: (c) => {
-    felt(c, "#2d6b4c", "#12382a", "#e6cf9240");
-    SUITS.forEach((suit, i) => icon(c, suit.icon, 350 + i * 100, 390, 80, { fill: "#ffffff0d" }));
+  ground: (c, _, height) => {
+    felt(c, "#2d6b4c", "#12382a", "#e6cf9240", height);
+    SUITS.forEach((suit, i) => icon(c, suit.icon, 350 + i * 100, height / 2, 80, { fill: "#ffffff0d" }));
   },
   face(c, face, height) {
     if (face === "back") return cardBack(c, height, "#234a7a", "#d8bd7c", "spade");
     const card = Number(face);
     if (card === JOKER) {
-      paper(c, height, "#f7ecd3", "#7a3f98");
-      write(c, "JOKER", 50, 23, 24, { color: "#7a3f98", max: 86 });
-      return icon(c, "drama", 50, height * 0.62, 62, { stroke: "#7a3f98", fill: "#7a3f9826", width: 1.4 });
+      return heroCard(c, height, {
+        name: "JOKER", color: "#7a3f98",
+        picture: (x, y, size, ink) => icon(c, "drama", x, y, size, { stroke: ink, fill: `${ink}30`, width: 1.4 }),
+        corner: (x, y, size, ink) => icon(c, "drama", x, y, size, { stroke: ink, width: 2 }),
+      });
     }
     const suit = SUITS[suitOf(card)];
     numberCard(c, height, RANKS[rankOf(card)] ?? String(rankOf(card)), suit.color, (x, y, size) => icon(c, suit.icon, x, y, size, { fill: suit.color }));
@@ -66,24 +68,21 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const things: Thing[] = [];
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(5, at), bid = v.bids[seat];
-    if (at || !hand) things.push(...fan(`back-${seat}`, v.counts[seat], [place[0], place[1] - 0.72]));
-    things.push(namePlate(seat, place, {
+    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    things.push(namePlate(seat, place.name, {
       title: name(seat), active: match.turn(seat), value: v.declarer === null ? "" : `${v.points[seat].length}${t("점")}`,
       sub: role(seat) || (bid === "pass" ? t("패스") : bid ? `${sign(bid.trump)} ${bid.points}` : "–"),
     }));
   }
   v.trick.plays.forEach((play, i) => {
     const [x, z] = trickPlace(5, rel(play.seat));
-    things.push({ id: `card-${play.card}`, kind: "card", face: String(play.card), x, z, w: 1.2, d: 1.68, layer: 2 + i, from: seatPlace(5, rel(play.seat)), glow: v.taken === play.seat, label: `${name(play.seat)}: ${cardName(play.card)}` });
+    things.push({ id: `card-${play.card}`, kind: "card", face: String(play.card), x, z, w: 1.3, d: 1.82, layer: 2 + i, from: rel(play.seat) || !hand ? seatPlace(5, rel(play.seat)).at : ownHand(), glow: v.taken === play.seat, label: `${name(play.seat)}: ${cardName(play.card)}` });
   });
-  if (v.best) things.push({ id: "bid", kind: "plate", x: 0, z: -1.6, w: 1.5, d: 0.62, layer: 1, text: { title: `${sign(v.best.trump)} ${v.best.points}`, tone: v.best.trump < 0 ? "#6d6a5f" : SUITS[v.best.trump].color } });
-  const preparing = stage === "prepare" && mine, places = handPlaces(cards.length, 1.3, 1.82);
-  cards.forEach((id, i) => {
-    const may = hand!.playable.includes(id);
-    things.push({
-      id: `card-${id}`, kind: "card", face: String(id), ...places[i], w: 1.3, d: 1.82, from: [0, -1.6], lean: 12, label: cardName(id),
-      pick: preparing || (stage === "play" && mine && may) ? String(id) : undefined, selected: chosen.includes(id), glow: hand!.kitty?.includes(id), dim: stage === "play" && mine && !may,
-    });
+  if (v.best) things.push({ id: "bid", kind: "plate", x: 0, z: -3.75, w: 1.5, d: 0.62, layer: 1, text: { title: `${sign(v.best.trump)} ${v.best.points}`, tone: v.best.trump < 0 ? "#6d6a5f" : SUITS[v.best.trump].color } });
+  const preparing = stage === "prepare" && mine;
+  const held = cards.map((id) => {
+    const may = hand!.playable.includes(id), playing = stage === "play" && mine;
+    return { id: `card-${id}`, face: String(id), label: cardName(id), pick: preparing || (playing && may) ? String(id) : undefined, selected: chosen.includes(id), fresh: hand!.kitty?.includes(id), dim: playing && !may };
   });
 
   // The lowest promise that is still allowed with this trump.
@@ -102,12 +101,18 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const mighty = picked === 0 ? 25 : 12, named = [mighty, JOKER].find((id) => others.includes(id));
   // Only what the list offers: the declarer may hold both the mighty and the joker.
   const friend = plan.friend && (!Number.isInteger(Number(plan.friend)) || others.includes(Number(plan.friend))) ? plan.friend : named === undefined ? "first" : String(named);
-  const play = () => { if (card !== undefined) void match.send({ type: "play", card, ...(leads && card === JOKER ? { suit } : {}), ...(leads && card === caller && callJoker ? { callJoker: true } : {}) }); };
+  const play = (card = chosen[0]) => { if (card !== undefined) void match.send({ type: "play", card, ...(leads && card === JOKER ? { suit } : {}), ...(leads && card === caller && callJoker ? { callJoker: true } : {}) }); };
   function pick(value: string) {
     const id = Number(value);
     if (preparing) match.toggle(id, 3);
     else if (id === card && !(leads && (id === JOKER || id === caller))) play();
     else match.choose([id]);
+  }
+  function toss(value: string) {
+    const id = Number(value);
+    // These two cards ask for one more choice when they lead.
+    if (preparing || (leads && id !== card && (id === JOKER || id === caller))) pick(value);
+    else play(id);
   }
   const friendText = !v.friend ? "–" : v.friend.kind === "card" ? short(v.friend.card) : t(v.friend.kind === "first" ? "초구 프렌드" : "노프렌드");
   const last = v.history.at(-1);
@@ -116,7 +121,7 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" && v.taken !== undefined ? `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
     : stage === "play" && mine ? t(hand?.isFriend ? "당신이 프렌드예요. 낼 카드를 선택해 주세요." : "낼 카드를 선택해 주세요.")
     : waiting(match);
-  return <TableMatch match={match} art={mightyArt} ground="club" things={things} status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: pick, onThrow: toss }} art={mightyArt} ground="club" things={things} status={status} onPick={pick} rules={RULES}
     info={[["판", `${v.round} / ${v.rounds}`], ["프렌드", friendText]]}
     note={(seat) => role(seat) || (v.bids[seat] === "pass" ? t("패스") : "")}
     round={last && { title: `${v.round}${t("번째 판 결과")}`, body: <>
@@ -143,7 +148,7 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
       {stage === "play" && <>
         {leads && card === JOKER && SUITS.map((kind, at) => <button key={at} type="button" className="secondary-button tg-number" aria-label={t(kind.name)} aria-pressed={suit === at} onClick={() => setSuit(at)}>{kind.sign}</button>)}
         {leads && card === caller && v.trick.number !== 1 && <button type="button" className="secondary-button" aria-pressed={callJoker} onClick={() => setCallJoker(!callJoker)}>{t("조커 콜")}</button>}
-        <button type="button" className="primary-button" disabled={!active || card === undefined} onClick={play}>{t("카드 내기")}</button>
+        <button type="button" className="primary-button" disabled={!active || card === undefined} onClick={() => play()}>{t("카드 내기")}</button>
       </>}
     </>} />;
 }

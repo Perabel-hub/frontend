@@ -30,7 +30,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 // Yacht
 "야추":["Yacht","ヨット"],
 "야찌":["Yahtzee","ヤッツィー"],
-"초이스":["Choice","チョイス"],
+"에이스":["Ones","エース"],"투":["Twos","デュース"],"쓰리":["Threes","トレイ"],"파이브":["Fives","ファイブ"],"식스":["Sixes","シックス"],"쓰리 카인드":["3 of a kind","スリーカード"],"포 카인드":["4 of a kind","フォーカード"],"풀 하우스":["Full house","フルハウス"],"항목":["Item","項目"],"합계":["Sum","合計"],"총합":["Total","総合"],"윷가락이 구르고 있어요.":["The sticks are rolling.","ユンノリの棒が転がっています。"],"주사위가 굴러가고 있어요.":["The dice are rolling.","サイコロが転がっています。"],"선택됨":["chosen","選択中"],"포 (주사위)":["Fours","フォー"],"초이스":["Choice","チョイス"],
 "트리플":["Three of a kind","スリーカード"],
 "포커":["Four of a kind","フォーカード"],
 "풀하우스":["Full house","フルハウス"],

@@ -35,7 +35,8 @@
 }
 .pb-page .tg-thing:disabled { opacity: 1; cursor: default; }
 .tg-thing:not(:disabled) { cursor: pointer; }
-.tg-thing[data-kind="plate"] { filter: none; }
+.tg-thing[data-kind="plate"] { border-radius: 4px; filter: none; }
+.tg-thing[data-kind="slab"] { border-radius: 8px; filter: drop-shadow(0 3px 4px #0007); }
 .tg-thing[data-kind="disc"], .tg-thing[data-kind="pawn"], .tg-thing[data-kind="spot"] { border-radius: 50%; }
 .tg-thing[data-kind="wall"] { filter: drop-shadow(0 2px 2px #0008); }
 .pb-page .tg-thing[data-dim="true"] { filter: brightness(.62) saturate(.7); }
@@ -51,11 +52,19 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .tg-thing[data-from="true"] { animation: tg-enter .4s ease backwards; }
-  .tg-thing[data-roll] { animation: tg-roll .7s cubic-bezier(.2, .7, .3, 1) backwards; }
+  .tg-thing[data-roll] { animation: tg-roll 1.1s linear backwards; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-thing { transition: none; } }
 @keyframes tg-enter { from { left: var(--from-x); top: var(--from-y); opacity: .2; } }
-@keyframes tg-roll { from { translate: -50% -190%; rotate: calc(var(--turn) - 460deg); scale: 1.25; } }
+/* Thrown up, down again, and two smaller jumps. */
+@keyframes tg-roll {
+  from { translate: -50% -50%; rotate: calc(var(--turn) - 620deg); }
+  22% { translate: -20% -230%; rotate: calc(var(--turn) - 430deg); scale: 1.4; animation-timing-function: ease-in; }
+  48% { translate: -35% -50%; rotate: calc(var(--turn) - 210deg); scale: 1; animation-timing-function: ease-out; }
+  64% { translate: -40% -120%; rotate: calc(var(--turn) - 110deg); scale: 1.14; animation-timing-function: ease-in; }
+  80% { translate: -46% -50%; rotate: calc(var(--turn) - 30deg); scale: 1; animation-timing-function: ease-out; }
+  90% { translate: -50% -66%; rotate: calc(var(--turn) - 8deg); }
+}
 
 .gm-room-page > .table-actions {
   display: grid;
@@ -70,6 +79,7 @@
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(14px);
 }
+.table-say { display: grid; gap: 8px; min-width: 0; }
 .table-actions p { padding: 0; background: none; margin: 0; font-size: 13px; line-height: 1.4; text-align: center; color: var(--text-secondary); word-break: keep-all; overflow-wrap: anywhere; }
 .table-actions[data-turn="mine"] p { color: var(--action); font-weight: 700; }
 .table-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }

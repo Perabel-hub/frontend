@@ -5,7 +5,8 @@ import { FlatTable } from "@/features/perabel/games/table-game/flat-table";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
-import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
+import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
+import { ACROSS, DEEP, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
@@ -19,13 +20,17 @@ import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table-game/table-match.css";
 
 type Props = {
+  /** Other proportions than usual, or a view from the side. */
+  shape?: TableShape;
+  /** The viewer's own cards, held in front of the table. */
+  hand?: Hand;
   match: TableMatchState;
   art: Art;
   ground: string;
   things: Thing[];
   /** What is happening, or what the viewer should do now. */
   status: string;
-  onPick: (pick: string) => void;
+  onPick?: (pick: string) => void;
   /** Buttons and choices under the table. */
   actions?: ReactNode;
   note?: (seat: number) => string;
@@ -43,7 +48,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table in 2D or 3D, controls, rules and results. */
-export function TableMatch({ match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -51,7 +56,7 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
   const choosing = active || (!!open && ready);
-  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick(chosen); };
+  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick?.(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
@@ -62,18 +67,21 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
         {menu}
         <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>
       </>}>
-      <section className="table-match" data-game={g.type} data-turn={active ? "mine" : undefined}>
+      <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length} data-turn={active ? "mine" : undefined}>
         <div className="table-place">
-          <TableView view3d={view3d} game={g.type} across={ACROSS} down={DEEP} units={ACROSS} Table={Things3D}
-            scene={{ art, ground, things, active: choosing, label, onPick: pick, desk }}>
-            <FlatTable art={art} ground={ground} things={things} active={choosing} label={label} onPick={pick} />
+          <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} units={ACROSS} Table={Things3D}
+            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, label, onPick: pick, desk }}>
+            <FlatTable art={art} ground={ground} things={things} deep={deep} active={choosing} label={label} onPick={pick} />
           </TableView>
         </div>
         {g.phase === "playing" && <BottomBar className="table-actions" mine={active}>
-          <p role="status" aria-live="polite">{status}</p>
-          <div className="table-buttons">{between
+          <div className="table-say">
+            <p role="status" aria-live="polite">{status}</p>
+            <div className="table-buttons">{between
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
+          </div>
+          {!!hand?.cards.length && <CardHand {...hand} art={art} active={choosing} label={t("내 손패")} />}
         </BottomBar>}
         {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}

@@ -65,24 +65,23 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
     // Everything of a seat is laid out as if it sat at the bottom and then turned to its side.
     const put = (x: number, z: number, turned = 0): Pick<Thing, "x" | "z" | "turn"> => {
       const [px, pz] = [[x, z], [z, -x], [-x, -z], [-z, x]][at];
-      return { x: px, z: pz - 1, turn: (360 - at * 90 + turned) % 360 };
+      return { x: px, z: pz, turn: (360 - at * 90 + turned) % 360 };
     };
-    const { x: hx, z: hz } = put(0, 3.8);
+    const { x: hx, z: hz } = put(0, 3.8), inHand = at || !hand;
     own.discards.forEach(({ tile, riichi: declared, called }, i) => {
       if (called) return;
       const row = Math.min(2, Math.floor(i / 6)), column = i - row * 6;
       things.push({
-        id: `tile-${tile}`, kind: "tile", face: String(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.78 + row * 0.65, declared ? 90 : 0), from: [hx, hz],
+        id: `tile-${tile}`, kind: "tile", face: String(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.78 + row * 0.65, declared ? 90 : 0), from: inHand ? [hx, hz] : [0, 6],
         glow: v.last?.tile === tile, label: `${name(seat)}: ${t(tileName(tile))}`,
       });
     });
-    const inHand = at || !hand;
-    if (at || !hand) {
+    if (inHand) {
       const shown = between ? v.result?.wins.find((win) => win.seat === seat)?.tiles ?? v.result?.tenpai.find((one) => one.seat === seat)?.tiles : undefined;
       const start = -(own.count - 1) / 2 * 0.4 - own.melds.length * 0.35;
       for (let i = 0; i < own.count; i++) things.push(shown?.[i] !== undefined
         ? { id: `tile-${shown[i]}`, kind: "tile", face: String(shown[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 3.85), label: t(tileName(shown[i])) }
-        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: true, lean: 78, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
+        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: true, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
     }
     let x = inHand ? 4.2 : 4.75;
     for (const meld of own.melds) {
@@ -97,22 +96,16 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
     things.push({ id: `name-${seat}`, kind: "plate", w: 1.75, d: 0.42, layer: 3, ...put(0, 1.12), text: { title: windOf(seat), value: g.scores[seat].toLocaleString(), tone: seatColor(seat), active: match.turn(seat) || (stage === "riichi" && v.turn === seat) } });
     if (v.seats[seat].riichi) things.push({ id: `stick-${seat}`, kind: "plate", w: 1.2, d: 0.2, layer: 4, ...put(0, 0.78), text: { title: "●", tone: "#c0291f" } });
   }
-  things.push({ id: "round", kind: "plate", x: 0, z: -1.5, w: 1.6, d: 0.32, layer: 2, text: { title: `${t(WINDS[v.wind])} ${v.dealer + 1}${t("국")} ${v.honba ? `${v.honba}${t("본장")}` : ""}`, bare: true } });
-  things.push({ id: "left", kind: "plate", x: 0, z: -0.51, w: 1.6, d: 0.32, layer: 2, text: { title: `${t("남은 패")} ${v.left}`, bare: true } });
+  things.push({ id: "round", kind: "plate", x: 0, z: -0.5, w: 1.6, d: 0.32, layer: 2, text: { title: `${t(WINDS[v.wind])} ${v.dealer + 1}${t("국")} ${v.honba ? `${v.honba}${t("본장")}` : ""}`, bare: true } });
+  things.push({ id: "left", kind: "plate", x: 0, z: 0.49, w: 1.6, d: 0.32, layer: 2, text: { title: `${t("남은 패")} ${v.left}`, bare: true } });
   const dora = Math.min(0.42, 1.7 / v.indicators.length - 0.02);
-  v.indicators.forEach((tile, i) => things.push({ id: `dora-${i}`, kind: "tile", face: String(tile), w: dora, d: dora * 1.36, x: (i - (v.indicators.length - 1) / 2) * (dora + 0.02), z: -1, label: `${t("도라 표시패")}: ${t(tileName(tile))}` }));
+  v.indicators.forEach((tile, i) => things.push({ id: `dora-${i}`, kind: "tile", face: String(tile), w: dora, d: dora * 1.36, x: (i - (v.indicators.length - 1) / 2) * (dora + 0.02), z: 0, label: `${t("도라 표시패")}: ${t(tileName(tile))}` }));
 
-  if (hand) {
-    const tiles = hand.drawn === null ? hand.tiles : [...hand.tiles, hand.drawn], width = tiles.length * 0.685 + (hand.drawn === null ? 0 : 0.18);
-    tiles.forEach((tile, i) => {
-      const may = open.includes(tile);
-      things.push({
-        id: `tile-${tile}`, kind: "tile", face: String(tile), w: 0.67, d: 0.92, x: -width / 2 + 0.34 + i * 0.685 + (tile === hand.drawn ? 0.18 : 0), z: 4.75, lean: 38, from: tile === hand.drawn ? [0, -1] : undefined,
-        pick: turn && may ? String(tile) : undefined, selected: chosen === tile, dim: turn && !may, label: t(tileName(tile)),
-      });
-    });
-  }
-  const throwTile = () => { if (chosen !== undefined) void match.send({ type: riichi ? "riichi" : "discard", tile: chosen }); };
+  const held = !hand ? [] : [...hand.tiles, ...(hand.drawn === null ? [] : [hand.drawn])].map((tile) => ({
+    id: `tile-${tile}`, face: String(tile), label: t(tileName(tile)), pick: turn && open.includes(tile) ? String(tile) : undefined, selected: chosen === tile, dim: turn && !open.includes(tile), apart: tile === hand.drawn,
+  }));
+  const throwTile = (tile = chosen) => { if (tile !== undefined) void match.send({ type: riichi ? "riichi" : "discard", tile }); };
+  const pick = (value: string) => { const tile = Number(value); if (tile === chosen) throwTile(); else match.choose([tile]); };
   const answer = (kind: string, tiles?: number[]) => void match.send({ type: "call", call: kind, ...(tiles ? { tiles } : {}) });
   const result = v.result, waits = hand?.waits.length ? `${t("대기")}: ${hand.waits.map((kind) => t(kindName(kind))).join(", ")}${hand.furiten ? ` (${t("후리텐")})` : ""}` : "";
   const status = call ? t("버린 패를 가져올지 정해 주세요.") : turn ? riichi ? t("리치를 선언하며 버릴 패를 골라 주세요.") : [t("버릴 패를 골라 주세요."), waits].filter(Boolean).join(" · ")
@@ -129,7 +122,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
     <div className="tg-sheet"><table><tbody>{seats.map((seat) => <tr key={seat} data-strong={result.gains[seat] > 0}><th>{name(seat)}</th><td>{result.gains[seat] > 0 ? "+" : ""}{result.gains[seat].toLocaleString()}</td><td>{g.scores[seat].toLocaleString()}</td></tr>)}</tbody></table></div>
   </div>;
   return <TableMatch match={match} art={mahjongArt} ground="table" things={things} status={status} rules={RULES} summary={body}
-    onPick={(value) => { const tile = Number(value); if (tile === chosen) throwTile(); else match.choose([tile]); }}
+    shape={{ deep: 10, tilt: 0.52 }} hand={{ cards: held, kind: "tile", ratio: 0.92 / 0.67, onPick: pick, onThrow: (value) => throwTile(Number(value)) }} onPick={pick}
     info={[["국", `${t(WINDS[v.wind])} ${v.dealer + 1}`], ["공탁", String(v.sticks)]]}
     note={(seat) => [windOf(seat), seat === v.dealer && t("친"), v.seats[seat].riichi && t("리치")].filter(Boolean).join(" · ")}
     round={result && body ? { title: t(result.type === "win" ? "화료" : result.type === "draw" ? "유국" : "구종구패"), body } : undefined}
@@ -145,6 +138,6 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
         {can.riichi && <button type="button" className="secondary-button" aria-pressed={riichi} disabled={!active} onClick={() => setDeclaring(riichi ? null : g.step)}>{t("리치")}</button>}
         {can.kan?.map((tile) => <button key={tile} type="button" className="secondary-button" disabled={!active} onClick={() => void match.send({ type: "kan", tile })}>{t("깡")} <Tiles tiles={[tile]} name={names([tile])} /></button>)}
         {can.nine && <button type="button" className="secondary-button" disabled={!active} onClick={() => void match.send({ type: "nine" })}>{t("구종구패")}</button>}
-        <button type="button" className="primary-button" disabled={!active || chosen === undefined} onClick={throwTile}>{t(riichi ? "리치하고 버리기" : "버리기")}</button></>}
+        <button type="button" className="primary-button" disabled={!active || chosen === undefined} onClick={() => throwTile()}>{t(riichi ? "리치하고 버리기" : "버리기")}</button></>}
     </>} />;
 }
