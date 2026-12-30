@@ -24,10 +24,13 @@ export function handLayout(count: number, room: number, ratio: number, { flat = 
   });
   return { places, width, height, tall: height + (rows - 1) * behind };
 }
-/** The card under a finger or the mouse: the last one whose left edge is not beyond it, because it covers the ones before. */
-export function handIndex({ places, width, height, tall }: HandLayout, x: number, y: number, row?: number): number | null {
+/**
+ * The card under a finger or the mouse: the last one whose left edge is not beyond it, because it covers the ones before.
+ * `y` counts from the top of the hand, of which only the part `shown` stands above the edge of the window.
+ */
+export function handIndex({ places, width, height, tall }: HandLayout, x: number, y: number, { row, shown = 1 }: { row?: number; shown?: number } = {}): number | null {
   if (!places.length) return null;
-  const rows = places.at(-1)!.row + 1, line = row ?? (rows > 1 && y < tall - height ? 0 : rows - 1);
+  const rows = places.at(-1)!.row + 1, line = row ?? (rows > 1 && y < (tall - height) * shown ? 0 : rows - 1);
   let found: number | null = null;
   places.forEach((place, i) => { if (place.row === line && (found === null || place.x - width / 2 <= x)) found = i; });
   return found;

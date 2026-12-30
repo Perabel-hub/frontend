@@ -53,7 +53,7 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
   const large = focus !== null && focus < cards.length ? focus : null;
   const inside = (event: PointerEvent) => {
     const box = root.current!.getBoundingClientRect();
-    return [event.clientX - box.left - box.width / 2, event.clientY - box.top] as const;
+    return [event.clientX - box.left - box.width / 2, event.clientY - box.top, box.height / layout.tall] as const;
   };
   const open = (index: number) => active && cards[index]?.pick !== undefined;
   function stop() {
@@ -65,16 +65,16 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
       style={{ "--card-w": `${layout.width}px`, "--card-h": `${layout.height}px`, "--hand-h": `${layout.tall}px` } as CSSProperties}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button) return;
-        const [x, y] = inside(event), index = handIndex(layout, x, y);
+        const [x, y, shown] = inside(event), index = handIndex(layout, x, y, { shown });
         if (index === null) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         press.current = { id: event.pointerId, index, row: layout.places[index].row, x: event.clientX, y: event.clientY, way: "press" };
         setFocus(index);
       }}
       onPointerMove={(event) => {
-        const now = press.current, [x, y] = inside(event);
+        const now = press.current, [x, y, shown] = inside(event);
         if (!now) {
-          if (event.pointerType === "mouse") setFocus(handIndex(layout, x, y, large !== null && y < layout.tall - layout.height * 0.9 ? layout.places[large].row : undefined));
+          if (event.pointerType === "mouse") setFocus(handIndex(layout, x, y, { shown }));
           return;
         }
         if (now.id !== event.pointerId) return;
@@ -83,7 +83,7 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
         else if (now.way === "press" && Math.abs(dx) > 9) now.way = "browse";
         if (now.way === "pull") setPull({ index: now.index, x: dx, y: dy });
         else if (now.way === "browse") {
-          const next = handIndex(layout, x, y, now.row);
+          const next = handIndex(layout, x, y, { row: now.row });
           if (next !== null && next !== now.index) { Object.assign(now, { index: next, y: event.clientY }); setFocus(next); }
         }
       }}
