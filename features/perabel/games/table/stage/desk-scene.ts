@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { DeskState } from "@/features/perabel/games/table/desk";
-import { createClock, createCounter, createNote, createSign, createTimer, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
-import { deskPlaces, type Aside } from "@/features/perabel/games/table/stage/desk-places";
+import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
+import { createButton, createClock, createCounter, createNote, createSign, createTimer, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
+import { deskButtons, deskPlaces, type Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { paintCard } from "@/features/perabel/games/table/stage/desk-paint";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Pointer } from "@/features/perabel/games/table/stage/input";
@@ -20,11 +20,12 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   const brass = finish(0xc99a4a, 0.35, { metalness: 0.75 }), dark = finish(0x1d1713, 0.55);
   const shared = [walnut, brass, dark];
   const pictures = new Map<string, HTMLImageElement | null>();
-  let state: DeskState | null = null, aspect = 1.6, tall: boolean | null = null, gone = false;
+  let state: DeskState | null = null, aspect = 1.6, laid = "", gone = false;
   let card: { paint: () => void; look: string } | null = null;
   let things: {
     sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer>; clock: ReturnType<typeof createClock>;
     counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote>;
+    buttons: ReturnType<typeof createButton>[];
   } | null = null;
 
   /** A picture that keeps itself readable in a dim place. */
@@ -67,6 +68,10 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     all.clear();
   }
   const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter);
+  const reachable = () => {
+    const buttons = state?.buttons ?? [];
+    return deskButtons(across, deep, aspect, aside, buttons.length, buttons[0]?.kind === "place");
+  };
   function build() {
     clear();
     const places = where(), { x, z, w, d, tall } = places.card;
@@ -84,12 +89,15 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     things = {
       sign: createSign(all, places.sign, kit), timer: createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
       counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: createNote(all, places.note, kit),
+      buttons: reachable().map((spot, i) => createButton(all, spot, kit, state!.buttons[i], reducedMotion)),
     };
   }
   return {
+    /** Returns whether the things have found new places, so that the view has to be fitted again. */
     update(next: DeskState) {
       state = next;
-      if (tall !== aspect > 1.2) { tall = aspect > 1.2; build(); }
+      const plan = [aspect > 1.2, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
+      if (moved) { laid = plan; build(); }
       const look = JSON.stringify(next.players);
       if (card && card.look !== look) { card.look = look; card.paint(); }
       things?.sign.show(next.title);
@@ -97,7 +105,9 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       things?.clock.show(next.clock);
       if (next.counter) things?.counter?.show(next.counter);
       things?.note.show(next.note);
+      things?.buttons.forEach((button, i) => button.show(next.buttons[i]));
       invalidate();
+      return moved;
     },
     /** Lays everything out for a picture of these proportions and returns the points that have to stay in sight. */
     arrange(next: number) {
@@ -105,16 +115,28 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       if (!state) return [];
       this.update(state);
       const places = where(), high = ground + 0.5;
-      const points = Object.values(places).filter(spot => spot !== null).flatMap(({ x, z, w, d }) =>
+      const points = [...Object.values(places).filter(spot => spot !== null), ...reachable()].flatMap(({ x, z, w, d }) =>
         [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), high, z + b * (d / 2 + 0.2)))));
       // A narrow picture has room for what the game keeps in front of itself.
       if (!places.card.tall) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
       return points;
     },
-    /** Whether the pointer is on anything that lies here, so that nothing behind it is meant. */
-    covers: ({ ray }: Pointer) => ray.intersectObjects(all.children, true).length > 0,
-    /** Moves the counter, and returns whether it is still moving. */
-    step: (now: number) => things?.counter?.step(now) ?? false,
+    /** Where the buttons lie. */
+    buttons: () => reachable(),
+    /** What the pointer is on, or null for nothing that lies here. Anything else hides what is behind it, and a button can be pressed. */
+    at({ ray }: Pointer): { button: ActionKind | null } | null {
+      const [hit] = ray.intersectObjects(all.children, true);
+      if (!hit) return null;
+      const button = things?.buttons.find(({ kind }) => kind === hit.object.userData.button);
+      return { button: button?.usable ? button.kind : null };
+    },
+    /** Pushes this button down, or lets go of all of them. */
+    hold(kind: ActionKind | null) {
+      for (const button of things?.buttons ?? []) button.hold(button.kind === kind);
+      invalidate();
+    },
+    /** Moves the counter and the buttons, and returns whether anything is still moving. */
+    step: (now: number) => [things?.counter?.step(now), ...things?.buttons.map(button => button.step(now)) ?? []].some(Boolean),
     dispose() {
       gone = true;
       clear();

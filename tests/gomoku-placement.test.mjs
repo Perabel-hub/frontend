@@ -27,7 +27,7 @@ function harness(touch = true) {
   const stub = () => null;
   const view3d = { enabled: false, unavailable: false, toggle: (next) => { view3d.enabled = next; } };
   const dependencies = {
-    "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
+    "@/features/perabel/shared/types": { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
       createContext: () => ({ Provider: "match-actions" }),
       useContext: () => [],
@@ -80,6 +80,7 @@ function harness(touch = true) {
     "@/features/perabel/games/table/places.css": {},
     "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
     "@/features/perabel/shared/view-3d-menu": { View3DMenu: "view-3d-menu", PlaceSetting: stub },
+    "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
     "@/features/perabel/room/side-chat": { SideChat: "side-chat" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },

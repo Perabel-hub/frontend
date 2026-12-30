@@ -17,7 +17,7 @@ export type Aside = {
   /** Behind the game nothing stands to the right of this; without it the whole width is taken. */
   clear?: number;
 };
-const GAP = 0.75, ROOM = 0.2;
+const GAP = 0.75, ROOM = 0.2, TIGHT = 0.16;
 
 /** Puts things next to each other from the left edge on, with the same room between them. */
 function row(from: number, z: number, d: number, widths: number[]): Spot[] {
@@ -26,6 +26,38 @@ function row(from: number, z: number, d: number, widths: number[]): Spot[] {
     from += w + ROOM;
     return spot;
   });
+}
+
+/** Buttons next to each other in this space, all of the same width. */
+function keys(from: number, to: number, z: number, d: number, count: number, widest = Infinity): Spot[] {
+  const w = Math.min(widest, (to - from - (count - 1) * TIGHT) / count), start = (from + to - count * w - (count - 1) * TIGHT) / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: start + w / 2 + i * (w + TIGHT), z, w, d }));
+}
+
+/**
+ * Where the buttons of a match lie, always within reach of the player and never on the game. The large one for
+ * playing a move comes first. A wide picture has them at its sides, a narrow one in front of the game.
+ */
+export function deskButtons(across: number, deep: number, aspect: number, { reach, clear }: Aside, count: number, main: boolean): Spot[] {
+  const front = deep / 2, edge = across / 2 + GAP, few = count - Number(main);
+  if (aspect > 1.2) {
+    const from = -front + 4.55, to = front + 0.7, d = Math.min(1.1, (to - from - (few - 1) * TIGHT) / Math.max(1, few));
+    const column = Array.from({ length: few }, (_, i) => ({ x: -edge - 1.6, z: to - d / 2 - (few - 1 - i) * (d + TIGHT), w: 3.2, d }));
+    return main ? [{ x: edge + 2.35, z: front - 0.05, w: 4.7, d: 1.5 }, ...column] : column;
+  }
+  const half = 5, free = clear === undefined ? 0 : half - clear - ROOM, start = front + 0.4, beyond = front + reach + 0.4;
+  // Beside one bowl there is room for all of them.
+  if (free > 6) {
+    if (!main) return keys(-half, free - half, start + 1.1, 1.6, few, 2.6);
+    return [{ x: free / 2 - half, z: start + 1.2 + TIGHT + 0.75, w: free, d: 1.5 }, ...keys(-half, free - half, start + 0.6, 1.2, few)];
+  }
+  // Beside a bowl and its lid they stand in two rows, and the large one lies in front.
+  if (free > 4) {
+    const first = Math.ceil(few / 2), d = 1.2;
+    const rows = [...keys(-half, free - half, start + d / 2, d, first), ...keys(-half, free - half, start + d * 1.5 + TIGHT, d, few - first)];
+    return main ? [{ x: 0, z: beyond + 0.65, w: half * 2, d: 1.3 }, ...rows] : rows;
+  }
+  return keys(-half, half, beyond + 0.6, 1.2, count, 2.6);
 }
 
 /**

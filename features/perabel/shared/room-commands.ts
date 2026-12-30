@@ -39,7 +39,9 @@ export function createRoomCommands(
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
-    startGame: () => gameAction("game:start"),
+    // Everyone here tells the server when their table can be seen, so that the match starts for all at once.
+    startGame: () => gameAction("game:start", { together: true }),
+    gameLoaded: (id: string) => request("game:loaded", { id }),
     stopGame: () => gameAction("game:stop"),
     resetGame: () => gameAction("game:reset"),
     returnToRoom: () => gameAction("game:return"),

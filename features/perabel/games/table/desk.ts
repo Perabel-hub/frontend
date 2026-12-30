@@ -22,6 +22,16 @@ export type DeskTurn = {
   mine: boolean;
   urgent: boolean;
 };
+/** What a player can ask for or do besides choosing a place on the table. */
+export type ActionKind = "place" | "undo" | "pass" | "draw" | "score" | "resign";
+/** A button that lies on the 3D table. */
+export type DeskButton = {
+  kind: ActionKind;
+  label: string;
+  /** The player asked and waits for an answer. */
+  asked: boolean;
+  disabled: boolean;
+};
 export type DeskState = {
   /** The name of the room, written on a small blackboard. */
   title: string;
@@ -33,6 +43,7 @@ export type DeskState = {
   counter: { label: string; text: string } | null;
   /** The notebook: the last move on a small board, or a few lines about the round. */
   note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] };
+  buttons: DeskButton[];
 };
 export type DeskBoard = {
   width: number;
@@ -50,17 +61,24 @@ export type DeskBoard = {
  */
 export function createDesk() {
   let state: DeskState = {
-    title: "", players: [], turn: { text: "", who: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] },
+    title: "", players: [], turn: { text: "", who: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, buttons: [],
   };
   const listeners = new Set<() => void>();
-  let looks: (() => void) | null = null;
+  let looks: (() => void) | null = null, act: ((kind: ActionKind) => void) | null = null;
+  function change(next: DeskState) {
+    if (JSON.stringify(state) === JSON.stringify(next)) return;
+    state = next;
+    for (const listener of listeners) listener();
+  }
   return {
     get: () => state,
-    put(next: DeskState) {
-      if (JSON.stringify(state) === JSON.stringify(next)) return;
-      state = next;
-      for (const listener of listeners) listener();
+    put(next: Omit<DeskState, "buttons">) { change({ ...next, buttons: state.buttons }); },
+    /** Lays these buttons on the table; `press` hears about the ones that are pressed. */
+    arm(buttons: DeskButton[], press: (kind: ActionKind) => void) {
+      act = press;
+      change({ ...state, buttons });
     },
+    press(kind: ActionKind) { act?.(kind); },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

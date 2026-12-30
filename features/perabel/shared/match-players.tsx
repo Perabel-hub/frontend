@@ -1,6 +1,6 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
-import { memberName, type BoardView, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type BoardView, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { formatGomokuClock } from "@/features/perabel/games/gomoku/gomoku-format";
 
 type Props = {
@@ -18,7 +18,8 @@ type Props = {
 export function matchStatus({ game, room, viewerId, connected }: Pick<Props, "game" | "room" | "viewerId" | "connected">, id: string) {
   if (game.phase === "finished") return game.winnerId === id ? "승리" : game.winnerId ? "패배" : "무승부";
   if (room.disconnected?.[id]) return "연결 끊김";
-  if (!connected || Object.keys(room.disconnected ?? {}).length > 0) return "재접속 대기";
+  if (connected && room.loading) return "준비 중";
+  if (!connected || matchPaused(room)) return "재접속 대기";
   if (game.phase === "setup") return game.setupReady?.includes(id) ? "준비 완료" : "포진 선택 중";
   if (game.phase === "scoring") return game.scoringApproved?.includes(id) ? "동의 완료" : "계가 중";
   if (game.turnId !== id) return "대기 중";
@@ -47,7 +48,7 @@ export function playerTally(game: BoardView, i: number, t: (text: string) => str
 
 export function MatchPlayers({ game, room, viewerId, ownName, connected, labels, seconds, remaining }: Props) {
   const t = useTranslation();
-  const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = !connected || matchPaused(room);
   const playing = game.phase === "playing";
   return <div className="gm-players">
     {game.players.map((id, i) => {

@@ -5,10 +5,10 @@ import { useState, type ReactNode } from "react";
 import { DoorOpen, Flag } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
-import { memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { MatchActions, MenuActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
+import { DeskActions, MatchActions, MenuActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchMenu } from "@/features/perabel/shared/match-menu";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
@@ -43,7 +43,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   const [panel, setPanel] = useState<"return" | "resign" | null>(null);
   const host = room.hostId === viewerId;
   const connected = status === "connected";
-  const paused = Object.keys(room.disconnected ?? {}).length > 0 || !connected;
+  const paused = matchPaused(room) || !connected;
   const canReturn = !pending && connected && (finished || (host && !paused));
   const name = (id: string) => memberName(room, id, viewerId, profile.name);
   async function returnToRoom() {
@@ -70,6 +70,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
         <FlatDesk desk={desk} />
       </aside>
       <QuickActions place="side" />
+      <DeskActions desk={desk} actions={all} />
       <div className="board-stage">{children}</div>
       {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
         <p>{t("진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.")}</p>

@@ -1,4 +1,4 @@
-import type { DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
+import type { ActionKind, DeskButton, DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
 import { seeded } from "@/features/perabel/games/table/stage/seeded";
 
 const INK = "#1f130b", SOFT = "#5a4433", LINE = "#d9c7a8", WARM = "#8a3a10", RED = "#a51f10";
@@ -63,6 +63,38 @@ function paintFace(c: CanvasRenderingContext2D, i: number, x: number, y: number,
   dot(23, 51, 4, 4, "#ffb5c9"); dot(57, 51, 4, 4, "#ffb5c9");
   draw("M26 25c3-12 25-12 28 0M16 37h-4v15h6m46-15h4v15h-6", "#8b6cf2", 5);
   c.restore();
+}
+
+/** The same signs as in the menu, drawn on 24 by 24. */
+const signs: Record<ActionKind, string> = {
+  place: "M20 6 9 17l-5-5",
+  undo: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11",
+  pass: "M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
+  draw: "m11 17 2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8",
+  score: "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01",
+  resign: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
+};
+/** The colours of a button: its top and what is written on it. */
+export const buttonColors = (kind: ActionKind): [top: string, ink: string] =>
+  kind === "place" ? ["#e0a548", "#2b1607"] : kind === "resign" ? ["#6a2c22", "#fdeede"] : ["#f1e4c9", "#3b2412"];
+
+/** The top of a button: a sign and its name, beside each other or, on a narrow one, below. */
+export function paintButton(c: CanvasRenderingContext2D, { kind, label }: Pick<DeskButton, "kind" | "label">) {
+  const { width: w, height: h } = c.canvas, [top, ink] = buttonColors(kind), beside = w > h * 1.7;
+  c.fillStyle = top;
+  c.fillRect(0, 0, w, h);
+  const size = beside ? h * 0.42 : Math.min(h * 0.32, w * 0.27), sign = beside ? h * 0.5 : Math.min(h * 0.42, w * 0.5), gap = h * 0.16;
+  c.font = `800 ${size}px ${family()}`;
+  const wide = Math.min(c.measureText(label).width, beside ? w * 0.92 - sign - gap : w * 0.92), left = beside ? (w - sign - gap - wide) / 2 : (w - sign) / 2;
+  c.save();
+  c.translate(left, beside ? (h - sign) / 2 : h * 0.12);
+  c.scale(sign / 24, sign / 24);
+  c.lineCap = c.lineJoin = "round";
+  c.lineWidth = 2.4;
+  c.strokeStyle = ink;
+  c.stroke(new Path2D(signs[kind]));
+  c.restore();
+  writer(c)(label, beside ? left + sign + gap : w / 2, beside ? h * 0.52 : h * 0.76, size, ink, 800, beside ? "left" : "center", wide + 1);
 }
 
 type Photos = (url: string) => CanvasImageSource | null;

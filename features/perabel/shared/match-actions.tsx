@@ -1,19 +1,21 @@
 "use client";
-import { createContext, useContext } from "react";
-import { Calculator, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
+import { createContext, useContext, useEffect } from "react";
+import { Calculator, Check, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
+import type { ActionKind, Desk } from "@/features/perabel/games/table/desk";
 import "@/features/perabel/shared/match-actions.css";
 
 const looks = {
+  place: { icon: Check, className: "gm-place", short: "착수" },
   undo: { icon: Undo2, className: "gm-undo", short: "무르기" },
   pass: { icon: SkipForward, className: "gm-pass", short: "패스" },
   draw: { icon: Handshake, className: "gm-draw", short: "무승부" },
   score: { icon: Calculator, className: "gm-score", short: "계가" },
   resign: { icon: Flag, className: "gm-surrender", short: "기권" },
 };
-/** Something a player can ask for or do besides playing a move. */
+/** Something a player can do besides choosing a place on the board. */
 export type MatchAction = {
-  kind: keyof typeof looks;
+  kind: ActionKind;
   /** What the menu calls it, already translated. */
   label: string;
   /** The player asked and waits for an answer. */
@@ -38,9 +40,23 @@ export function MenuActions({ actions }: { actions: MatchAction[] }) {
   });
 }
 
-/** The same actions within reach while playing: below the things beside the board, or on a phone in the bottom bar. */
+/** The same actions as buttons that lie on the 3D table. It shows nothing in the page itself. */
+export function DeskActions({ desk, actions }: { desk: Desk; actions: MatchAction[] }) {
+  const t = useTranslation();
+  useEffect(() => {
+    desk.arm(actions.map(({ kind, label, asked, disabled }) => ({
+      kind, disabled, asked: !!asked, label: kind === "place" ? label : t(asked ? "대기 중" : looks[kind].short),
+    })), (kind) => {
+      const action = actions.find((each) => each.kind === kind);
+      if (action && !action.disabled) action.onPress();
+    });
+  });
+  return null;
+}
+
+/** The same actions within reach while the table lies flat: below the things beside the board, or on a phone in the bottom bar. */
 export function QuickActions({ place }: { place: "side" | "bar" }) {
-  const t = useTranslation(), actions = useContext(Actions);
+  const t = useTranslation(), actions = useContext(Actions).filter(({ kind }) => kind !== "place");
   if (!actions.length) return null;
   return <nav className="quick-actions" data-place={place} aria-label={t("대국 조작")}>
     {actions.map(({ kind, label, asked, disabled, title, onPress }) => {

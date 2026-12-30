@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import { formatGomokuClock } from "@/features/perabel/games/gomoku/gomoku-format";
 import { matchTurn, MatchPlayers, playerTally } from "@/features/perabel/shared/match-players";
-import { memberName, type BoardView, type GameRoom } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type BoardView, type GameRoom } from "@/features/perabel/shared/types";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import { formatGomokuElapsed } from "@/features/perabel/games/gomoku/gomoku-clock";
@@ -20,7 +20,7 @@ export function GoMatchOverview(props: Props) {
 function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, desk }: Props) {
   const t = useTranslation();
   const { profile } = useRoomProfile(), ownName = profile.name;
-  const paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = matchPaused(room);
   const [offset] = useState(() => g.serverNow === undefined ? 0 : g.serverNow - Date.now());
   const now = useGomokuNow(connected && !paused && g.phase !== "finished" && g.phase !== "setup") + offset;
   const seconds = g.turnSeconds ?? 0;

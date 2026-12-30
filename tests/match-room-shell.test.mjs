@@ -19,9 +19,9 @@ function harness({ host = true, finished = false, pending = false, status = 'con
       stopGame: async () => { calls.push('stop'); }, returnToRoom: async () => { calls.push('return'); },
     } }) },
     '@/features/perabel/shared/game-catalog': { gameDetails: () => ({ label: '체스' }) },
-    '@/features/perabel/shared/types': { memberName: (_room, id) => id },
+    '@/features/perabel/shared/types': { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (_room, id) => id },
     '@/features/perabel/room/room-profile': { RoomIdentity: 'identity', RoomAvatar: 'avatar', useRoomProfile: () => ({ profile: { name: 'a' } }) },
-    '@/features/perabel/shared/match-actions': { MatchActions: 'match-actions', MenuActions: 'menu-actions', QuickActions: 'quick-actions' },
+    '@/features/perabel/shared/match-actions': { MatchActions: 'match-actions', MenuActions: 'menu-actions', QuickActions: 'quick-actions', DeskActions: 'desk-actions' },
     '@/features/perabel/games/table/flat-desk': { FlatDesk: 'flat-desk' },
     '@/features/perabel/shared/match-tools': { MatchTools: 'match-tools' },
     '@/features/perabel/shared/reconnect-dialog': { ReconnectDialog: 'reconnect' },
@@ -87,6 +87,7 @@ test('the same actions are in the menu and beside the board, with resigning last
   assert.equal(kinds('menu-actions'), 'undo,draw,resign');
   assert.equal(kinds('match-actions'), 'undo,draw,resign');
   assert.equal(h.all(n => n.type === 'quick-actions').length, 1);
+  assert.equal(h.all(n => n.type === 'desk-actions')[0].props.actions.map(action => action.kind).join(), 'undo,draw,resign');
 });
 
 test('losing the server stops every game with a popup, and a match that is over only while the server is away', () => {
@@ -98,4 +99,8 @@ test('losing the server stops every game with a popup, and a match that is over 
     h.props.room.disconnected = { b: 1 }; h.render();
     assert.equal(popup(h), shown);
   }
+  // Nobody plays before everyone can see the table.
+  const h = harness();
+  h.props.room.loading = { playerIds: ['b'], until: 1 }; h.render();
+  assert.equal(popup(h), 1);
 });

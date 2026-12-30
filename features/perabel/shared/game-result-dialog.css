@@ -97,7 +97,6 @@ li[data-winner="true"] .game-result-seat { box-shadow: 0 0 0 2px var(--surface),
 /* A long ranking scrolls behind the buttons. */
 .game-result .dialog-actions { position: sticky; bottom: 0; margin: 14px 0 0; padding: 4px 0 20px; background: linear-gradient(transparent, var(--surface) 10px); }
 .game-result .dialog-actions button { white-space: nowrap; }
-.game-result-reopen { display: inline-flex; align-items: center; justify-content: center; gap: 7px; justify-self: start; }
 
 /* Behind the card */
 .result-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

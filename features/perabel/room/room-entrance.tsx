@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
+import { Check, LoaderCircle } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
@@ -27,27 +28,34 @@ export function entranceWait(phase: EntrancePhase, ready: boolean, passed: numbe
   return ready ? Math.max(SETTLE_MS, SHOW_MS - passed) : Math.max(0, PATIENCE_MS - passed);
 }
 
-/** Plays the entrance when a game starts while the viewer is in the waiting room, and never after a reload. */
-export function useRoomEntrance(scene: RoomScene, still: boolean) {
+/**
+ * Plays the entrance when a game starts while the viewer is in the waiting room, and never after a reload.
+ * The doors stay closed while the match waits for others; `loaded` tells that nobody has to wait for this viewer.
+ */
+export function useRoomEntrance(scene: RoomScene, still: boolean, waiting = false) {
   const [before, setBefore] = useState(scene);
-  const [phase, setPhase] = useState<EntrancePhase | null>(null), [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState<EntrancePhase | null>(null), [ready, setReady] = useState(false), [seen, setSeen] = useState(false);
   const closedAt = useRef(0);
   if (scene !== before) {
     setBefore(scene);
     setPhase(before === "lounge" && scene === "game" && !still ? "closing" : null);
     setReady(false);
+    setSeen(false);
   }
   useEffect(() => {
     if (phase !== "closed") return;
     closedAt.current = performance.now();
   }, [phase]);
   useEffect(() => {
-    if (!phase) return;
+    if (!phase || (phase === "closed" && seen && waiting)) return;
     const passed = phase === "closed" ? performance.now() - closedAt.current : 0;
-    const timer = setTimeout(() => setPhase(phase === "closing" ? "closed" : phase === "closed" ? "opening" : null), entranceWait(phase, ready, passed));
+    const timer = setTimeout(() => {
+      if (phase === "closed" && ready && !seen) setSeen(true);
+      else setPhase(phase === "closing" ? "closed" : phase === "closed" ? "opening" : null);
+    }, seen && phase === "closed" ? 0 : entranceWait(phase, ready, passed));
     return () => clearTimeout(timer);
-  }, [phase, ready]);
-  return { phase, onReady: setReady };
+  }, [phase, ready, seen, waiting]);
+  return { phase, onReady: setReady, loaded: ready && (seen || !phase || phase === "opening") };
 }
 
 /** Lets the table of a game say that it can be seen, and hear when the doors open. */
@@ -59,7 +67,8 @@ export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewer
   const t = useTranslation(), { profile } = useRoomProfile();
   const type = room.gameType ?? "gomoku";
   const players = room.gomoku?.players ?? room.boardGame?.players ?? room.tableGame?.players ?? room.players;
-  const duel = players.length === 2;
+  const duel = players.length === 2, loading = room.loading?.playerIds ?? [];
+  const late = players.filter((id) => loading.includes(id) && id !== viewerId);
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
       <div className="room-entrance" data-phase={phase} role="status">
@@ -73,10 +82,12 @@ export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewer
               <li key={id} style={{ "--turn": i } as CSSProperties}>
                 <span className="room-entrance-face"><RoomAvatar id={id} number={i + 1} /></span>
                 <span className="room-entrance-name">{memberName(room, id, viewerId, profile.name)}</span>
+                <span className="room-entrance-state" data-loading={loading.includes(id)}>{loading.includes(id) ? <LoaderCircle size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}{t(loading.includes(id) ? "불러오는 중" : "준비 완료")}</span>
               </li>
             ))}
             {duel && <li className="room-entrance-versus" aria-hidden="true">VS</li>}
           </ul>
+          <p className="room-entrance-wait">{t(late.length && !loading.includes(viewerId) ? "다른 참가자의 화면을 기다리고 있어요." : "모두 준비되면 함께 시작해요.")}</p>
         </div>
       </div>
     </RoomIdentity>

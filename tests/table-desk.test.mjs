@@ -14,7 +14,7 @@ function load(path, dependencies = {}, globals = {}) {
   return exports;
 }
 const { createDesk } = load("games/table/desk.ts");
-const { deskPlaces } = load("games/table/stage/desk-places.ts");
+const { deskButtons, deskPlaces } = load("games/table/stage/desk-places.ts");
 // What the games keep beside themselves: a bowl, a bowl and its lid, captured pieces, nothing. Only the last ones have no counter.
 const asides = { gomoku: { reach: 2.75, clear: -2.2 }, go: { reach: 2.75, clear: 0.28 }, chess: { reach: 2.25 }, cards: { reach: 0 } };
 const edges = spot => ({ left: spot.x - spot.w / 2, right: spot.x + spot.w / 2, far: spot.z - spot.d / 2, near: spot.z + spot.d / 2 });
@@ -26,7 +26,20 @@ for (const [name, aspect] of [["a computer", 1.6], ["a phone held upright", 0.6]
     for (const [game, aside] of Object.entries(asides)) for (const deep of [10, 11]) {
       const places = deskPlaces(10, deep, aspect, aside, game !== "cards"), board = edges({ x: 0, z: 0, w: 10, d: deep });
       assert.equal(things(places).length, game === "cards" ? 5 : 6);
-      const spots = things(places).map(edges), taken = [board];
+      const taken = [board], front = deep / 2, all = things(places);
+      // Two players have between three and six buttons, a card game only one.
+      const [count, main] = game === "cards" ? [1, false] : game === "go" ? [6, true] : game === "gomoku" ? [4, true] : [3, false];
+      for (const [number, large] of main ? [[count, true], [count - 1, false]] : [[count, false]]) {
+        const buttons = deskButtons(10, deep, aspect, aside, number, large);
+        assert.equal(buttons.length, number);
+        for (const { w, d } of buttons) assert.ok(w >= 1.35 && d >= 1, `${name} ${game}: large enough for a finger`);
+        if (large) assert.ok(buttons.slice(1).every(({ w, d }) => w * d < buttons[0].w * buttons[0].d));
+        if (aside.clear !== undefined) taken.push({ left: -aside.clear, right: 4.6, far: front, near: front + aside.reach });
+        else if (aside.reach && aspect < 1) taken.push({ left: -5, right: 5, far: front, near: front + aside.reach });
+        if (large === main) all.push(...buttons);
+        else for (const spot of buttons.map(edges)) for (const other of taken) assert.ok(apart(spot, other), `${name} ${game}`);
+      }
+      const spots = all.map(edges);
       if (aside.clear !== undefined) taken.push({ left: -4.6, right: aside.clear, far: -deep / 2 - aside.reach, near: -deep / 2 });
       else if (aside.reach && aspect < 1) taken.push({ left: -5, right: 5, far: -deep / 2 - aside.reach, near: -deep / 2 });
       for (const spot of spots) for (const other of taken) assert.ok(apart(spot, other), `${name} ${game}`);
@@ -101,20 +114,20 @@ test("messages stay unread on a computer while its chat is closed", () => {
 /** The real things on the table, with stand-ins for what needs a browser. */
 function table(options = {}) {
   const scene = new THREE.Scene(), painted = [], globals = { matchMedia: () => ({ matches: false }), performance };
-  const paint = new Proxy({}, { get: (_, name) => (c, what) => painted.push([name, what]) });
+  const paint = new Proxy({ buttonColors: () => ["#ffffff", "#000000"] }, { get: (own, name) => own[name] ?? ((c, what) => painted.push([name, what])) });
   const shapes = load("games/table/stage/shapes.ts", { three: THREE, "@/features/perabel/games/table/stage/effects/materials": { madeOf: material => material } });
   const three = { three: THREE, "three/addons/geometries/RoundedBoxGeometry.js": { RoundedBoxGeometry }, "@/features/perabel/games/table/stage/shapes": shapes, "@/features/perabel/games/table/stage/desk-paint": paint };
   const desk = load("games/table/stage/desk-scene.ts", {
     ...three, "@/features/perabel/games/table/stage/desk-objects": load("games/table/stage/desk-objects.ts", three, globals),
-    "@/features/perabel/games/table/stage/desk-places": { deskPlaces },
+    "@/features/perabel/games/table/stage/desk-places": { deskButtons, deskPlaces },
     "@/features/perabel/games/table/stage/effects/materials": { madeOf: material => material },
     "@/features/perabel/games/table/stage/textures": {
       grain: () => new THREE.Texture(), sheet: () => ({ context: { canvas: {}, clearRect() {} }, texture: new THREE.Texture() }),
     },
   }, globals).createDeskScene({ scene, ground: 0, across: 10, deep: 10, aside: { reach: 0 }, anisotropy: 1, reducedMotion: true, invalidate() {}, ...options });
   const turn = { text: "", who: "", time: "1:00", left: 1, mine: false, urgent: false };
-  const state = { title: "", players: [], turn, clock: { label: "", text: "00:00" }, counter: { label: "", text: "0" }, note: { label: "", text: "", board: null, lines: [] } };
-  return { desk, painted, state };
+  const state = { title: "", players: [], turn, clock: { label: "", text: "00:00" }, counter: { label: "", text: "0" }, note: { label: "", text: "", board: null, lines: [] }, buttons: [] };
+  return { desk, painted, state, scene };
 }
 
 test("everything on the table is painted again only when it changes", () => {
@@ -138,6 +151,50 @@ test("a game without moves to count gets no counter", () => {
   const { desk, painted, state } = table();
   desk.update({ ...state, counter: null });
   assert.ok(!painted.some(([name]) => name === "paintDigit"));
+});
+
+test("a button of the table can be pressed only while it is of use", () => {
+  const presses = [], held = [], { desk, state, scene } = table(), kinds = ["place", "draw"];
+  const buttons = kinds.map((kind, i) => ({ kind, label: kind, asked: false, disabled: i === 1 }));
+  assert.equal(desk.update({ ...state, buttons }), true);
+  assert.equal(desk.update({ ...state, buttons }), false);
+  scene.updateMatrixWorld(true);
+  const pointer = ({ x, z }) => ({ ray: new THREE.Raycaster(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0)) });
+  const [place, draw] = deskButtons(10, 10, 1.6, { reach: 0 }, 2, true);
+  assert.equal(desk.at(pointer(place)).button, "place");
+  assert.equal(desk.at(pointer(draw)).button, null);
+  assert.equal(desk.at(pointer({ x: 0, z: 0 })), null);
+  // Through the pointer: down and up on the same button is a press, and a drag is none.
+  const { listen } = load("games/table/stage/input.ts", { three: THREE });
+  const listeners = {}, canvas = {
+    dataset: {}, toggleAttribute() {}, setPointerCapture() {}, addEventListener: (name, run) => { listeners[name] = run; }, removeEventListener() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+  };
+  const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
+  camera.position.set(0, 30, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const placed = [];
+  listen(canvas, { view: { camera, angle: { azimuth: 0, polar: 0, zoom: 1 }, turn() {} }, focus: { hover: null, cursor: null }, keyboard: false, active: () => true, pick: () => 7, walk: () => null,
+    onFocus() {}, onCursor() {}, onTurn() {}, onPick: at => placed.push(at), onPress: button => presses.push(button),
+    desk: { at: desk.at, hold: button => held.push(button) } });
+  const event = ({ x, z }) => ({ pointerId: 1, pointerType: "touch", button: 0, clientX: (x + 20) * 2.5, clientY: (z + 20) * 2.5 });
+  const tap = (from, to = from) => { listeners.pointerdown(event(from)); if (to !== from) listeners.pointermove(event(to)); listeners.pointerup(event(to)); };
+  tap(place);
+  assert.deepEqual([presses.join(), held.map(String).join()], ["place", "place,null"]);
+  tap(draw); tap(place, { x: 0, z: 0 });
+  assert.equal(presses.length, 1);
+  assert.equal(placed.length, 0);
+  tap({ x: 0, z: 0 });
+  assert.deepEqual(placed, [7]);
+});
+
+test("the page hears which button was pressed, and its buttons survive every tick of the clock", () => {
+  const desk = createDesk(), pressed = [];
+  desk.press("draw");
+  desk.arm([{ kind: "draw", label: "", asked: false, disabled: false }], kind => pressed.push(kind));
+  desk.put({ title: "room", players: [] });
+  assert.equal(desk.get().buttons.length, 1);
+  desk.press("draw");
+  assert.deepEqual(pressed, ["draw"]);
 });
 
 test("a long room name is cut at the space nearest to its middle", () => {

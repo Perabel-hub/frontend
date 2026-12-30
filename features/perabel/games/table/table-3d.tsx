@@ -72,6 +72,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         onReady: () => handlers.current.onReady(),
         onSettled: (standing) => handlers.current.onSettled(standing),
         onPick: (at) => handlers.current.onPick(at),
+        onPress: (button) => desk.press(button),
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },
         onLand: (light) => { if (audio) handlers.current.sound(audio, light); },
       }, build);
@@ -89,7 +90,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
       page?.style.removeProperty("--panels");
       page?.removeAttribute("data-desk");
     };
-  }, [slot, room, page, build, keyboard, quality]);
+  }, [slot, room, page, desk, build, keyboard, quality]);
   useEffect(() => {
     if (!room) return;
     const furnish = () => stage.current?.furnish(desk.get());

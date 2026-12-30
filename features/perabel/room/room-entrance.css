@@ -44,6 +44,10 @@
 .room-entrance-face .lounge-avatar { display: block; width: 100%; height: 100%; border-radius: 50%; background-position: center; background-size: cover; }
 .room-entrance-face .lounge-avatar svg { width: 100%; height: 100%; }
 .room-entrance-name { max-width: 100%; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.room-entrance-state { display: inline-flex; align-items: center; gap: 5px; color: #b9e2a6; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.room-entrance-state[data-loading="true"] { color: #f0d3a4; }
+.room-entrance-state[data-loading="true"] svg { animation: room-entrance-turn 1s linear infinite; }
+.room-entrance-wait { margin: 10px 0 0; color: #f0dcbc; font-size: 15px; animation: room-entrance-rise .45s 1.05s ease-out both; }
 
 .room-entrance[data-phase="opening"] { pointer-events: none; }
 .room-entrance[data-phase="opening"] .room-entrance-door { animation: room-entrance-open .9s cubic-bezier(.6, 0, .2, 1) both; }
@@ -52,6 +56,7 @@
 
 @media (max-height: 520px) {
   .room-entrance-stage { gap: 8px; }
+  .room-entrance-wait { margin: 0; font-size: 13px; }
   .room-entrance-game { width: 84px; border-radius: 18px; }
   .room-entrance-title { font-size: 24px; }
   .room-entrance-players[data-duel="true"] .room-entrance-face { width: 56px; height: 56px; }
@@ -67,4 +72,5 @@
 @keyframes room-entrance-rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes room-entrance-from-left { from { opacity: 0; transform: translateX(-90px); } }
 @keyframes room-entrance-from-right { from { opacity: 0; transform: translateX(90px); } }
+@keyframes room-entrance-turn { to { transform: rotate(1turn); } }
 @keyframes room-entrance-stamp { from { opacity: 0; transform: scale(2.6); } }

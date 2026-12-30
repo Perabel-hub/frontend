@@ -44,6 +44,7 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
   const [text, about] = !playing ? g.winnerIds.length ? ["승리", seats.filter((seat) => g.winnerIds.includes(g.players[seat]))] as const : ["무승부", []] as const
     : gone.length ? ["연결 끊김", gone] as const
     : !connected ? ["재접속 대기", []] as const
+    : room.loading ? ["준비 중", []] as const
     : g.stage === "roundEnd" ? ["라운드 종료", []] as const
     : mine ? ["내 차례", asked] as const
     : [asked.length === 1 && player ? "상대 차례" : "진행 중", asked] as const;
