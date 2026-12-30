@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-game/paint";
 import type { Thing } from "@/features/perabel/games/table-game/things";
+import { madeOf, type Kind, type Surface } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Part } from "@/features/perabel/games/table/stage/models";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 
@@ -74,10 +75,11 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       const color = thing.dim ? 0x85837c : clear ? 0xffffff : 0xdedbd4;
       // Writing on the table keeps its own colours whatever the light of the place is.
       if (clear) return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, toneMapped: false });
-      return new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 });
+      return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 }), thing.kind === "stick" || thing.kind === "disc" ? "wood" : "paper", { depth: 0.6 });
     });
   }
-  const solid = (color: string, roughness = 0.45) => material(`solid/${color}`, () => new THREE.MeshStandardMaterial({ color, roughness }));
+  const solid = (color: string, roughness: number, kind: Kind, more?: Omit<Surface, "kind">) =>
+    material(`solid/${color}/${kind}`, () => madeOf(new THREE.MeshStandardMaterial({ color, roughness }), kind, more));
 
   function parts(thing: Thing): Part[] {
     const { kind, w, d, tone = "#b5793e" } = thing, size = `${kind}/${w}/${d}`;
@@ -97,7 +99,7 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           made.setAttribute("color", new THREE.BufferAttribute(color, 3));
           return made;
         });
-        const finish = material(`tile${thing.dim ? "/dim" : ""}`, () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, color: thing.dim ? 0x85837c : 0xffffff }));
+        const finish = material(`tile${thing.dim ? "/dim" : ""}`, () => madeOf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, color: thing.dim ? 0x85837c : 0xffffff }), "shell", { scatter: 0xffa070 }));
         if (thing.face === "back") return [{ geometry: body, material: finish }];
         return [{ geometry: body, material: finish }, { geometry: shape(`${size}/face`, () => leaf(w * 0.92, d * 0.94, w * 0.06).translate(0, thick / 2 + 0.003, 0)), material: picture(thing) }];
       }
@@ -106,22 +108,22 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           geometry: shape(`${size}/${n}`, () => leaf(w * 0.8, w * 0.8, w * 0.12).translate(0, w / 2 + 0.003, 0).applyQuaternion(dieTurns[n - 1].clone().invert())),
           material: picture({ ...thing, face: String(n) }),
         }));
-        return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, w, w, 4, w * 0.14)), material: solid("#fbf6e9", 0.3) }, ...sides];
+        return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, w, w, 4, w * 0.14)), material: solid("#fbf6e9", 0.3, "shell", { scatter: 0xffa070 }) }, ...sides];
       }
       case "stick": return [
         { geometry: shape(size, () => new THREE.CylinderGeometry(w / 2, w / 2, d, 20, 1, false, 0, PI).rotateZ(-PI / 2).rotateY(PI / 2)), material: picture({ ...thing, face: "round" }) },
         { geometry: shape(`${size}/flat`, () => leaf(w, d, 0.02).translate(0, 0.002, 0)), material: picture({ ...thing, face: thing.face === "round" ? "flat" : thing.face }) },
       ];
       case "disc": return [
-        { geometry: shape(size, () => new THREE.CylinderGeometry(w * 0.46, w / 2, 0.14, 40).translate(0, 0.07, 0)), material: solid(tone) },
+        { geometry: shape(size, () => new THREE.CylinderGeometry(w * 0.46, w / 2, 0.14, 40).translate(0, 0.07, 0)), material: solid(tone, 0.45, "wood") },
         { geometry: shape(`${size}/face`, () => leaf(w * 0.9, w * 0.9, w * 0.449).translate(0, 0.143, 0)), material: picture(thing) },
       ];
       case "pawn": return [{
         geometry: shape(size, () => new THREE.LatheGeometry(([[0, 0], [0.5, 0], [0.5, 0.1], [0.42, 0.2], [0.24, 0.42], [0.18, 0.85], [0.3, 0.92], [0.18, 1], [0.27, 1.14], [0.29, 1.28], [0.22, 1.44], [0, 1.52]])
           .map(([r, h]) => new THREE.Vector2(r * w, h * w)), 36)),
-        material: solid(tone, 0.35),
+        material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
-      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6) }];
+      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }
   }

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { cup, glowLight, onWall, roundTable, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -6,7 +7,7 @@ import { grain, picture, planks, seeded } from "@/features/perabel/games/table/s
 /** A small Korean pub at night, with rice wine in a brass-coloured kettle and paper lanterns. */
 export function tavern(): Setting {
   const table = new THREE.Group(), room = new THREE.Scene(), floor = 16, half = 58;
-  put(table, slab(42, 25, 1.7, 1.2, 0.25), finish(0xffffff, 0.66, { map: grain("#5e3d25", "#20110a", 1, 31, 300), clearcoat: 0.15, clearcoatRoughness: 0.5 }));
+  put(table, slab(42, 25, 1.7, 1.2, 0.25), madeOf(finish(0xffffff, 0.66, { map: grain("#5e3d25", "#20110a", 1, 31, 300), clearcoat: 0.15, clearcoatRoughness: 0.5 }), "wood", { mirror: 0.4, depth: 1.2 }));
   for (const z of [-4.6, 4.6]) put(table, box(41.6, 0.012, 0.09), finish(0x1b0c05, 0.9), [0, 0.004, z]);
 
   // Kettle and bowls
@@ -64,6 +65,17 @@ export function tavern(): Setting {
       for (const y of [32, 40]) put(wall, rod(1.7, 0.9, 1.7, 20), black, [x, y, 8]);
     }
   }
+  // Two windows on the evening street
+  for (const side of [1, 3]) {
+    const wall = onWall(room, side, half - 0.2, -floor), view = shine(0x6a4a5a, 0.6);
+    view.userData.window = true;
+    for (const x of [-36, 36]) {
+      put(wall, box(16, 19, 1), timber, [x, 31, 0.6]);
+      put(wall, new THREE.PlaneGeometry(14, 17), view, [x, 31, 1.2]);
+      put(wall, box(0.7, 17, 0.6), timber, [x, 31, 1.4]);
+      put(wall, box(14, 0.7, 0.6), timber, [x, 31, 1.4]);
+    }
+  }
   // The bar opposite, with its bottles and stools
   const bar = onWall(room, 0, half, -floor), random = seeded(41);
   shade(bar, 0, 0.1, 17, 104, 26, 0.8);
@@ -106,5 +118,10 @@ export function tavern(): Setting {
   glowLight(room, 0xffb070, 280, [-42, 18, 6]);
   glowLight(room, 0xffb878, 280, [42, 18, 6]);
   room.fog = new THREE.Fog(0x2a140a, 45, 170);
-  return { table, room, light: { exposure: 1.06, lamp: { color: 0xffd9a8, intensity: 1550, at: [-4, 16, 1], angle: 0.8 }, sky: 0xffd9b0, ground: 0x5a2f18, ambient: 1.05, rim: 0xffa070, rimStrength: 0.55, mirror: 0.5 } };
+  return { table, room, light: { exposure: 1.06, lamp: { color: 0xffd9a8, intensity: 1550, at: [-4, 16, 1], angle: 0.8 }, sky: 0xffd9b0, ground: 0x5a2f18, ambient: 1.05, rim: 0xffa070, rimStrength: 0.55, mirror: 0.5, size: 1.1 },
+    sky: { name: "dusk", strength: 1.3 },
+    air: { drift: { look: "dust", count: 110, color: 0xffb870, size: 0.12, strength: 0.42 }, steam: [[-5.6, 0.7, -10.6], [9.6, 0.7, 5.2], [7.8, 0.3, -6.6]] },
+    beams: { strength: 0.0007, rays: 0.35 },
+    grade: { shadows: 0xeff2ff, lights: 0xfff4e2, contrast: 0.22, saturation: 1.08, vignette: 0.28 },
+  };
 }

@@ -3,8 +3,6 @@ import * as THREE from "three";
 /** Standing up from the flat table, or lying down again. */
 const RISE_MS = 1050;
 const FIELD_OF_VIEW = 30;
-/** Enough detail for a sharp table without asking a laptop to shade a whole 4K screen twice over. */
-const MAX_PIXELS = 5e6;
 
 /** The part of the table that must stay in sight, centred at the origin with its surface at y = 0. */
 export type Frame = {
@@ -23,6 +21,8 @@ type Options = {
   slot: HTMLElement;
   /** 0 starts the table lying flat, 1 standing in 3D. */
   rise: number;
+  /** The most pixels to shade, so that a laptop does not have to fill a whole 4K screen twice over. */
+  pixels: number;
   reducedMotion: boolean;
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
@@ -31,7 +31,7 @@ type Options = {
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** The camera: it fits the frame into the page, stands up from the flat table and lets the player turn it. */
-export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, { frame, slot, rise: start, reducedMotion, onRise, onSettled }: Options) {
+export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, { frame, slot, rise: start, pixels, reducedMotion, onRise, onSettled }: Options) {
   const { across, deep, tall, thick } = frame;
   const HOME = { azimuth: 0, polar: frame.tilt, zoom: 1 };
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
@@ -41,6 +41,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
   /** Seen from here, straight above, the frame covers the flat table exactly. */
   const overhead = deep / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) + 0.2;
   const varnish = new Map<THREE.MeshPhysicalMaterial, { roughness: number; clearcoat: number }>();
+  let budget = pixels;
   let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1, shift: 0 };
   const centre = new THREE.Vector3(0, -0.2, 0);
 
@@ -53,6 +54,15 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
 
   return {
     camera,
+    /** How far the table stands: 0 looks straight down on it, 1 is the player's place. */
+    get stand() { return THREE.MathUtils.smootherstep(rise, 0.26, 1); },
+    /** Draws fewer pixels from now on. Returns false when there is nothing left to save. */
+    ease() {
+      if (budget <= 6e5) return false;
+      budget = Math.min(budget, canvas.width * canvas.height) * 0.7;
+      fitted = "";
+      return true;
+    },
     /** Finishes that would mirror the lamp from straight above and wash the picture out. */
     calm(material: THREE.MeshStandardMaterial) {
       const finish = material as THREE.MeshPhysicalMaterial;
@@ -81,7 +91,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       const key = [full.width, full.height, box.width, box.height, left, above, devicePixelRatio].map(Math.round).join();
       if (key === fitted) return false;
       fitted = key;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(MAX_PIXELS / (full.width * full.height)))));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.max(budget < pixels ? 0.6 : 1, Math.sqrt(budget / (full.width * full.height)))));
       renderer.setSize(full.width, full.height, false);
       camera.clearViewOffset();
       camera.aspect = box.width / box.height;
@@ -103,6 +113,8 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height, shift: (low + high) / 2 * box.height / 2 };
       return true;
     },
+    /** How many pixels one unit covers at a distance of one unit, on a canvas this high. */
+    reach: (height: number) => height * camera.projectionMatrix.elements[5] / 2,
     /** Moves one frame towards where the view should be. `ready` is false until the first picture is complete. */
     step(now: number, ready: boolean) {
       let moving = false;

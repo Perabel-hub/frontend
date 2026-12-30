@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { chair, cup, glowLight, onWall, plant, roundTable, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks } from "@/features/perabel/games/table/stage/textures";
@@ -6,7 +7,7 @@ import { grain, picture, planks } from "@/features/perabel/games/table/stage/tex
 /** A bright corner café in the afternoon. */
 export function cafe(): Setting {
   const table = new THREE.Group(), room = new THREE.Scene(), floor = 16, half = 64;
-  const oak = finish(0xffffff, 0.68, { map: grain("#c39a6b", "#7f5530", 1, 21, 200), clearcoat: 0.1, clearcoatRoughness: 0.6 });
+  const oak = madeOf(finish(0xffffff, 0.68, { map: grain("#c39a6b", "#7f5530", 1, 21, 200), clearcoat: 0.1, clearcoatRoughness: 0.6 }), "wood", { mirror: 0.32 });
   put(table, lathe([[0, -0.9], [13.3, -0.9], [13.7, -0.7], [13.8, -0.4], [13.7, -0.12], [13.45, 0], [0, 0]], 96), finish(0x7b5130, 0.5));
   const top = put(table, new THREE.CircleGeometry(13.46, 96), oak, [0, 0.004, 0], { x: -Math.PI / 2 });
   top.castShadow = false;
@@ -57,6 +58,7 @@ export function cafe(): Setting {
   shell(room, half, floor, 62, boards, matte(0xf0e3cd));
   const sage = matte(0x7f9a86), white = matte(0xf8f0e2), walnut = matte(0x6d4528), black = matte(0x33291f), green = matte(0x4f7f4b), clay = matte(0xc47a52);
   const view = shine(0xffffff, 1.6);
+  view.userData.window = true;
   view.map = picture(512, 512, c => {
     const sky = c.createLinearGradient(0, 0, 0, 512);
     sky.addColorStop(0, "#cfe6f5"); sky.addColorStop(0.5, "#fdf3dc"); sky.addColorStop(1, "#d9cfae");
@@ -121,5 +123,10 @@ export function cafe(): Setting {
   room.add(sun);
   glowLight(room, 0xffcf8a, 260, [40, 26, 0]);
   room.fog = new THREE.Fog(0xf3e6cf, 60, 190);
-  return { table, room, light: { exposure: 1.02, lamp: { color: 0xffedcf, intensity: 3300, at: [-11, 24, -5], angle: 0.62 }, sky: 0xfff5e4, ground: 0xb08a62, ambient: 1.35, rim: 0xcfe2ff, rimStrength: 0.5, mirror: 0.35 } };
+  return { table, room, light: { exposure: 1.02, lamp: { color: 0xffedcf, intensity: 3300, at: [-11, 24, -5], angle: 0.62 }, sky: 0xfff5e4, ground: 0xb08a62, ambient: 1.35, rim: 0xcfe2ff, rimStrength: 0.5, mirror: 0.35, size: 1.5 },
+    sky: { name: "noon", strength: 1 },
+    air: { drift: { look: "dust", count: 150, color: 0xffe9bd, size: 0.1, strength: 0.5 }, steam: [[-8.7, 1, -6.8], [8.9, 1, 5.6]] },
+    beams: { strength: 0.0003, rays: 0.8 },
+    grade: { shadows: 0xf6f8ff, lights: 0xfffbf0, contrast: 0.16, saturation: 1.07, vignette: 0.16 },
+  };
 }

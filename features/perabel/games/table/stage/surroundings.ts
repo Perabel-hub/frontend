@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import type { Place } from "@/features/perabel/games/table/places";
+import { pane, paintSky } from "@/features/perabel/games/table/stage/effects/sky";
 import { cafe } from "@/features/perabel/games/table/stage/places/cafe";
 import { hanok } from "@/features/perabel/games/table/stage/places/hanok";
 import { study } from "@/features/perabel/games/table/stage/places/study";
@@ -22,7 +23,7 @@ export function clear(root: THREE.Object3D) {
 }
 
 /** Puts a place around the game: what lies on the table goes into the scene, and the room becomes its blurred background. */
-export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tableTop: number) {
+export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tableTop: number, withSky: boolean) {
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   const sharp = target(), half = target(), soft = target();
   sharp.samples = 4;
@@ -38,7 +39,7 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
     depthTest: false, depthWrite: false, toneMapped: false,
   });
   const quad = new FullScreenQuad(lens), size = new THREE.Vector2();
-  let setting: Setting | undefined, mirror: THREE.WebGLRenderTarget | undefined, seen = "";
+  let setting: Setting | undefined, mirror: THREE.WebGLRenderTarget | undefined, sky: THREE.WebGLRenderTarget | undefined, seen = "";
   scene.background = soft.texture;
 
   function leave() {
@@ -47,8 +48,28 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
     clear(setting.table);
     clear(setting.room);
     mirror?.dispose();
+    sky?.dispose();
+    sky = undefined;
+  }
+  /** The sky is painted once in HDR; it lights the room through its windows and is mirrored in everything that shines. */
+  function open(room: THREE.Scene, { name, strength }: Setting["sky"]) {
+    sky = paintSky(renderer, name);
+    if (room.background) {
+      room.background = sky.texture;
+      room.backgroundIntensity = strength;
+    }
+    const glass = pane(sky.texture, strength), old = new Set<THREE.MeshBasicMaterial>();
+    room.traverse(object => {
+      if (!(object instanceof THREE.Mesh) || !object.material.userData?.window) return;
+      old.add(object.material);
+      object.material = glass;
+    });
+    for (const material of old) { material.map?.dispose(); material.dispose(); }
+    if (!old.size) glass.dispose();
   }
   return {
+    /** What stands on the table and never moves. */
+    get table() { return setting?.table ?? null; },
     enter(place: Place) {
       leave();
       setting = builders[place]();
@@ -56,13 +77,14 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       setting.room.position.y = tableTop;
       setting.room.updateMatrixWorld(true);
       scene.add(setting.table);
+      if (withSky) open(setting.room, setting.sky);
       const maker = new THREE.PMREMGenerator(renderer);
       mirror = maker.fromScene(setting.room, 0.03, 1, 400);
       maker.dispose();
       scene.environment = mirror.texture;
       scene.environmentIntensity = setting.light.mirror;
       seen = "";
-      return setting.light;
+      return setting;
     },
     /** Pieces move far more often than the view, and then the room behind them is still right. */
     draw(camera: THREE.PerspectiveCamera) {

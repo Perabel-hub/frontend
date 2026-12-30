@@ -34,6 +34,10 @@
 | `stage/motion.ts` | 이동, 포물선, 뒤집기, 구르기 |
 | `stage/models.ts`, `stage/marks.ts` | 같은 물건 여러 개, 반투명 복사본, 테이블 위 표시 |
 | `stage/shapes.ts`, `stage/textures.ts` | 기본 모양과 재질, 캔버스로 그리는 그림 |
+| `graphics.ts` | 그래픽 설정(낮음·보통·높음)과 단계별로 켜는 효과 |
+| `stage/effects/noise.ts`, `materials.ts`, `surfaces.ts` | 절차적 노이즈로 구운 재질 그림(노멀·거칠기·색), 부드러운 그림자, 피하 산란 |
+| `stage/effects/sky.ts`, `mirrors.ts`, `particles.ts` | HDR 하늘, 평면 반사, 먼지·꽃잎·불티·김 |
+| `stage/effects/post.ts`, `movers.ts` | 빛줄기, 모션 블러, 필름 곡선과 색 보정 |
 | `stage/places/`, `stage/surroundings.ts` | 카페·선술집·한옥·서재 장면과 흐린 배경 |
 
 새 게임을 3D로 만드는 순서는 다음과 같다. `board/`의 같은 이름 파일이 예시다.
@@ -43,5 +47,15 @@
 3. 2D 화면을 `<TableView across down Table scene>`으로 감싼다. `across`와 `down`은 `frame`의 가로·세로와 비율이 같아야 한다. 3D는 바로 위에서 2D와 겹쳐 본 모습에서 시작해 기울어진다.
 
 1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 3D에서 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `match-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
+
+### 그래픽 효과
+
+| 단계 | 켜지는 효과 |
+| --- | --- |
+| 낮음 | 기본 조명과 그림자만 사용한다. 화면이 좁거나 터치로 쓰는 기기의 기본값이다. |
+| 보통 | 구운 재질 그림, HDR 하늘, 파티클, 색 보정을 더한다. |
+| 높음 | 거리에 따라 번지는 그림자, 평면 반사, 피하 산란, 빛줄기, 모션 블러까지 모두 켠다. PC의 기본값이다. |
+
+새 물건의 재질은 `madeOf(material, "wood", { … })`로 종류만 적는다. 단계에 맞는 효과는 `surfaces.ts`가 붙인다. `mirror`는 위를 보는 평평한 면에만, `scatter`는 조개·상아처럼 빛이 스며드는 재질에만 쓴다. `toneMapped: false`인 표시는 색 보정 단계에서도 원래 색에 가깝게 보이며 반사에는 나오지 않는다. 화면이 멈춰 있을 때는 마지막 그림 위에 파티클만 다시 그리고, 움직임이 계속 느리면 해상도를 스스로 낮춘다. 움직임 줄이기를 켠 기기에서는 모션 블러를 끄고 파티클을 멈춘다. three.js를 올린 뒤에는 `tests/table-stage.test.mjs`로 셰이더를 고치는 자리가 그대로인지 확인한다.
 
 게임 전용 스타일은 각 게임 폴더에 둔다. 여러 게임의 동작을 수정할 때는 `npm test`와 `npm run test:gomoku:browser`로 입력, 재접속, 종료 및 모바일 화면을 확인한다.

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { cup, onWall, shade, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -6,7 +7,7 @@ import { grain, picture, planks, seeded } from "@/features/perabel/games/table/s
 /** The open wooden hall of a traditional house, looking out on its garden in the morning. */
 export function hanok(): Setting {
   const table = new THREE.Group(), room = new THREE.Scene(), floor = 7.4, half = 46;
-  put(table, slab(38, 25, 1.1, 2.6, 0.3), finish(0xffffff, 0.62, { map: grain("#744329", "#38190d", 1, 23, 240), clearcoat: 0.2, clearcoatRoughness: 0.5 }));
+  put(table, slab(38, 25, 1.1, 2.6, 0.3), madeOf(finish(0xffffff, 0.62, { map: grain("#744329", "#38190d", 1, 23, 240), clearcoat: 0.2, clearcoatRoughness: 0.5 }), "wood", { mirror: 0.42 }));
   // Tea on a small tray
   const white = finish(0xf6f4ea, 0.22, { clearcoat: 0.8 }), celadon = finish(0x9cc0ad, 0.25, { clearcoat: 0.8, side: THREE.DoubleSide }), tea = finish(0xb98a35, 0.15), bamboo = finish(0xc9a566, 0.6);
   const tray = group(table, [-10, 0, -7.6], 0.22);
@@ -114,5 +115,10 @@ export function hanok(): Setting {
   const sun = new THREE.DirectionalLight(0xffefcf, 1.7);
   sun.position.set(-30, 46, -50);
   room.add(sun);
-  return { table, room, light: { exposure: 1, lamp: { color: 0xfff0d4, intensity: 3400, at: [-9, 24, -8], angle: 0.62 }, sky: 0xf6faff, ground: 0xa88e68, ambient: 1.4, rim: 0xd8ecff, rimStrength: 0.6, mirror: 0.35 } };
+  return { table, room, light: { exposure: 1, lamp: { color: 0xfff0d4, intensity: 3400, at: [-9, 24, -8], angle: 0.62 }, sky: 0xf6faff, ground: 0xa88e68, ambient: 1.4, rim: 0xd8ecff, rimStrength: 0.6, mirror: 0.35, size: 1.6 },
+    sky: { name: "morning", strength: 0.95 },
+    air: { drift: { look: "petal", count: 42, color: 0xf6bccb, size: 0.34, strength: 0.9 }, steam: [[-7.5, 0.9, -7.2], [9.6, 0.7, 5.6]] },
+    beams: { strength: 0.0003, rays: 0.85 },
+    grade: { shadows: 0xf4fbff, lights: 0xfffcf2, contrast: 0.15, saturation: 1.06, vignette: 0.13 },
+  };
 }

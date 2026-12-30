@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { paintGround, faceKey, type Art } from "@/features/perabel/games/table-game/paint";
 import { createShapes, facing, height, leaf } from "@/features/perabel/games/table-game/scene/shapes";
 import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
 import { slab } from "@/features/perabel/games/table/stage/shapes";
@@ -39,12 +40,12 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
 
 export function buildThings(stage: Stage, art: Art, ground: string): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
-  const wood = new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 });
+  const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, DEEP + 0.5, THICK, 0.3, 0.1), wood);
   const cloth = new THREE.CanvasTexture(paintGround(art, ground, compact ? 1 : 1.8));
   cloth.colorSpace = THREE.SRGBColorSpace;
   cloth.anisotropy = anisotropy;
-  const top = new THREE.Mesh(leaf(ACROSS, DEEP, 0.12), new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }));
+  const top = new THREE.Mesh(leaf(ACROSS, DEEP, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
   top.position.y = 0.002;
   board.castShadow = board.receiveShadow = top.receiveShadow = true;
   scene.add(board, top);
