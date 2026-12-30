@@ -1,5 +1,10 @@
 import * as THREE from "three";
+import type { Graphics } from "@/features/perabel/games/table/graphics";
 import type { Place } from "@/features/perabel/games/table/places";
+import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
+import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
+import { createPost } from "@/features/perabel/games/table/stage/effects/post";
+import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { listen, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
 import { createMotion, type Motion } from "@/features/perabel/games/table/stage/motion";
 import { clear, createSurroundings } from "@/features/perabel/games/table/stage/surroundings";
@@ -42,6 +47,7 @@ export type TableScene<State> = {
 export type StageOptions = {
   slot: HTMLElement;
   place: Place;
+  graphics: Graphics;
   reducedMotion: boolean;
   keyboard: boolean;
   rise: number;
@@ -52,19 +58,29 @@ export type StageOptions = {
   onLand: (light: boolean) => void;
 };
 
+/** Dust and steam move this often while nothing else does. */
+const DRIFT_MS = 33;
+/** A picture that takes longer than this, this many times in a row, asks too much of the device. */
+const SLOW_MS = 36, SLOW_TIMES = 14;
+
 /** One table in the place the player chose: light, camera, input and the drawing loop for any game. */
 export function createStage<State>(canvas: HTMLCanvasElement, options: StageOptions, build: (stage: Stage) => TableScene<State>) {
-  const { slot, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const { slot, graphics, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
+  // With effects the scene is smoothed before it reaches the screen.
+  const effects = graphics.colorGrade;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
   const compact = matchMedia("(max-width: 760px)").matches;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = graphics.softShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), motion = createMotion(scene);
   const focus: Focus = { hover: null, cursor: null };
   const materials = new Set<THREE.Material>();
-  let waiting = 0, frame = 0, disposed = false;
+  let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true;
+  let before = 0, slow = 0;
   function invalidate() {
+    stale = true;
     if (!frame && !disposed) frame = requestAnimationFrame(render);
   }
 
@@ -77,23 +93,30 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       return () => { waiting--; invalidate(); };
     },
   });
-  const view = createView(canvas, renderer, { ...options, frame: game.frame });
+  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame });
   for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) view.calm(material);
-  const surroundings = createSurroundings(renderer, scene, -game.frame.thick);
+  const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
   // One main light, a coloured rim and a soft fill; each place sets its own
   const fill = new THREE.HemisphereLight();
   const lamp = new THREE.SpotLight(0xffffff, 1, 0, 0.8, 0.9, 2);
   lamp.castShadow = true;
-  lamp.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+  lamp.shadow.mapSize.setScalar(compact ? 1024 : graphics.shadow);
   lamp.shadow.bias = -0.0004;
   lamp.shadow.camera.near = 5;
   lamp.shadow.camera.far = 48;
   const rim = new THREE.DirectionalLight();
   rim.position.set(8, 5, -9);
   scene.add(fill, lamp, lamp.target, rim);
+  const post = effects ? createPost(renderer, graphics, lamp) : null;
+  const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
+  const surfaces = createSurfaces(renderer, graphics, mirrors, post);
+  const particles = graphics.particles && post ? createParticles(post.depth, () => view.reach(renderer.domElement.height)) : null;
   function enter(place: Place) {
-    const light = surroundings.enter(place);
+    const { light, air, beams, grade } = surroundings.enter(place);
+    mirrors?.tidy();
+    particles?.fill(air, -game.frame.thick, compact);
+    post?.enter(grade, beams);
     renderer.toneMappingExposure = light.exposure;
     fill.color.set(light.sky);
     fill.groundColor.set(light.ground);
@@ -106,31 +129,73 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     const far = lamp.position.y > 20;
     lamp.shadow.radius = far ? 7 : 4;
     lamp.shadow.normalBias = (game.low ? 0.01 : 0.03) * (far ? 1.6 : 2.2);
+    surfaces.light(lamp, light.size);
     rim.color.set(light.rim);
     rim.intensity = light.rimStrength * (game.low ? 0.6 : 1);
   }
   enter(options.place);
 
-  function paint() {
+  /** Draws everything. Returns whether it has to be drawn once more, because something was smeared by its speed. */
+  function paint(now = performance.now()) {
+    const { stand } = view;
+    stale = false;
     view.look();
+    surfaces.prepare(scene);
     surroundings.draw(view.camera);
-    renderer.render(scene, view.camera);
+    renderer.shadowMap.needsUpdate = true;
+    if (!post) {
+      renderer.render(scene, view.camera);
+      return false;
+    }
+    mirrors?.draw(view.camera, stand);
+    const smeared = post.draw(scene, view.camera, now, reducedMotion ? 0 : stand, stand, surroundings.table);
+    particles?.draw(renderer, view.camera, now, stand);
+    return smeared;
+  }
+  /** Nothing but dust and steam has moved, so the last picture is used again. */
+  function breathe() {
+    if (drift || frame || disposed || !particles || reducedMotion || !view.stand) return;
+    drift = window.setTimeout(() => {
+      drift = 0;
+      if (!frame && !disposed) frame = requestAnimationFrame(render);
+    }, DRIFT_MS);
+  }
+  /** Shades fewer pixels when the device cannot keep up. */
+  function pace(now: number, busy: boolean) {
+    const passed = now - before;
+    before = busy ? now : 0;
+    if (!busy || passed > 400 || passed === now) return;
+    slow = passed > SLOW_MS ? slow + 1 : Math.max(0, slow - 2);
+    if (slow < SLOW_TIMES) return;
+    slow = 0;
+    if (view.ease()) view.fit();
   }
   function fit() {
-    if (view.fit()) paint();
+    if (!view.fit()) return;
+    paint();
+    breathe();
   }
   function render(now: number) {
     frame = 0;
     if (disposed) return;
+    if (!stale && post) {
+      post.refresh(view.stand);
+      particles?.draw(renderer, view.camera, now, view.stand);
+      breathe();
+      return;
+    }
     const { moving, rising } = view.step(now, !waiting);
     if (motion.step(now)) {
       motion.clear();
       game.settle();
     }
     const busy = game.step?.(now) ?? false;
-    paint();
+    const going = moving || motion.busy || busy;
+    pace(now, going);
+    const smeared = paint(now);
     if (rising) view.report();
-    if (moving || motion.busy || busy) invalidate();
+    if (going || smeared) invalidate();
+    else breathe();
   }
 
   const quiet = listen(canvas, {
@@ -163,16 +228,22 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
         old.addEventListener("animationend", () => old.remove());
       }
       enter(next);
+      invalidate();
       paint();
     },
     resetView() { view.reset(); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
+      clearTimeout(drift);
       observer.disconnect();
       removeEventListener("scroll", fit);
       quiet();
       surroundings.dispose();
+      particles?.dispose();
+      mirrors?.dispose();
+      surfaces.dispose();
+      post?.dispose();
       clear(scene);
       canvas.parentElement?.querySelectorAll(".table-scene-old").forEach(old => old.remove());
       for (const material of materials) material.dispose();

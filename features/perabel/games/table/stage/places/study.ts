@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { books, glowLight, onWall, plant, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -6,9 +7,9 @@ import { grain, picture, planks, seeded } from "@/features/perabel/games/table/s
 /** A quiet study at night: a reading lamp, walls of books and a fire. */
 export function study(): Setting {
   const table = new THREE.Group(), room = new THREE.Scene(), floor = 16, half = 56;
-  put(table, slab(44, 25, 1.5, 1.4, 0.3), finish(0xffffff, 0.42, { map: grain("#4a2a19", "#170a05", 1, 27, 300), clearcoat: 0.5, clearcoatRoughness: 0.35 }));
+  put(table, slab(44, 25, 1.5, 1.4, 0.3), madeOf(finish(0xffffff, 0.42, { map: grain("#4a2a19", "#170a05", 1, 27, 300), clearcoat: 0.5, clearcoatRoughness: 0.35 }), "wood", { mirror: 0.55 }));
   // A leather mat with a gold line lies under the board.
-  put(table, slab(22, 20.5, 0.08, 0.7, 0.03), finish(0x1f3a2f, 0.75), [0, 0.06, 0]);
+  put(table, slab(22, 20.5, 0.08, 0.7, 0.03), madeOf(finish(0x1f3a2f, 0.75), "leather"), [0, 0.06, 0]);
   const gold = finish(0xd0a350, 0.32, { metalness: 0.9 });
   for (const [w, d, x, z] of [[20.8, 0.07, 0, -9.65], [20.8, 0.07, 0, 9.65], [0.07, 19.3, -10.4, 0], [0.07, 19.3, 10.4, 0]]) put(table, box(w, 0.02, d), gold, [x, 0.064, z]);
   // Reading lamp
@@ -79,6 +80,7 @@ export function study(): Setting {
   warm.renderOrder = 2;
   // A tall window with the moon on each side
   const night = shine(0xffffff, 0.9);
+  night.userData.window = true;
   night.map = picture(256, 512, c => {
     const sky = c.createLinearGradient(0, 0, 0, 512);
     sky.addColorStop(0, "#142a4d"); sky.addColorStop(1, "#3c5f86"); c.fillStyle = sky; c.fillRect(0, 0, 256, 512);
@@ -124,5 +126,10 @@ export function study(): Setting {
   glowLight(room, 0xffcf8c, 330, [-30, 22, 14]);
   glowLight(room, 0xffcf8c, 260, [34, 22, 8]);
   room.fog = new THREE.Fog(0x14201b, 50, 180);
-  return { table, room, light: { exposure: 1.05, lamp: { color: 0xffdcae, intensity: 1350, at: [-7, 14.5, -2], angle: 0.82 }, sky: 0xfff0d8, ground: 0x4c3a28, ambient: 1.1, rim: 0x9db2ff, rimStrength: 0.55, mirror: 0.5 } };
+  return { table, room, light: { exposure: 1.05, lamp: { color: 0xffdcae, intensity: 1350, at: [-7, 14.5, -2], angle: 0.82 }, sky: 0xfff0d8, ground: 0x4c3a28, ambient: 1.1, rim: 0x9db2ff, rimStrength: 0.55, mirror: 0.5, size: 0.9 },
+    sky: { name: "night", strength: 0.8 },
+    air: { drift: { look: "spark", count: 46, color: 0xff9a45, size: 0.16, strength: 0.9 }, steam: [] },
+    beams: { strength: 0.0008, rays: 0.3 },
+    grade: { shadows: 0xeaf1ff, lights: 0xfff3df, contrast: 0.24, saturation: 1.06, vignette: 0.3 },
+  };
 }

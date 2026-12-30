@@ -1,10 +1,13 @@
 import * as THREE from "three";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 
 export type Place3 = [x: number, y: number, z: number];
 type Turn = { x?: number; y?: number; z?: number };
 
 export const matte = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
-export const finish = (color: number, roughness = 0.6, extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, ...extra });
+/** Metal and glaze are recognised by their gloss; anything else says itself what it is made of with `madeOf`. */
+export const finish = (color: number, roughness = 0.6, extra: THREE.MeshPhysicalMaterialParameters = {}) =>
+  madeOf(new THREE.MeshPhysicalMaterial({ color, roughness, ...extra }), extra.metalness ? "metal" : roughness < 0.4 ? "glaze" : "plain");
 export const shine = (color: number, strength = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength) });
 
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);

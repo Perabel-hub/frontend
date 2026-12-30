@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RotateCcw } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
+import { graphics } from "@/features/perabel/games/table/graphics";
 import { createStage, type LiveStage, type Stage, type TableScene } from "@/features/perabel/games/table/stage/stage";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
 import { tap } from "@/features/perabel/games/table/tap";
@@ -26,7 +27,7 @@ type Props<State> = Live3D & {
 };
 
 /** Lies over the flat table in the page and draws the 3D one behind the whole room. Load it with `next/dynamic`. */
-export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, place, open, raised, sound = tap, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
+export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, place, quality, open, raised, sound = tap, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
   const t = useTranslation();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -51,6 +52,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         slot, keyboard,
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         place: around.current,
+        graphics: graphics[quality],
         rise: risen.current,
         onRise: (progress) => {
           risen.current = progress;
@@ -78,16 +80,16 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
       stage.current = null;
       if (audio) void audio.close();
     };
-  }, [slot, build, keyboard]);
+  }, [slot, build, keyboard, quality]);
 
   // The room renders often; the table only hears about real changes.
   const snapshot = JSON.stringify(state);
   useEffect(() => {
     stage.current?.update(JSON.parse(snapshot) as State);
-  }, [snapshot, slot, build, keyboard]);
+  }, [snapshot, slot, build, keyboard, quality]);
   useEffect(() => {
     stage.current?.show(open);
-  }, [open, slot, build, keyboard]);
+  }, [open, slot, build, keyboard, quality]);
 
   useEffect(() => {
     if (around.current === place) return;
@@ -103,7 +105,8 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
       </button>
       {page && createPortal(
         <div ref={layer} className="table-scene">
-          <canvas ref={canvas} tabIndex={keyboard ? 0 : -1} role="application" data-can-place={active}
+          {/* Another level needs a canvas that was set up for it. */}
+          <canvas key={quality} ref={canvas} tabIndex={keyboard ? 0 : -1} role="application" data-can-place={active}
             aria-label={keyboard ? `${label}. ${hint}` : label} />
           <span ref={spoken} className="sr-only" role="status" />
         </div>, page)}

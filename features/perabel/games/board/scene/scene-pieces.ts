@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { madeOf, type Kind, type Surface } from "@/features/perabel/games/table/stage/effects/materials";
 import { upright, type Part } from "@/features/perabel/games/table/stage/models";
 import type { SceneGame } from "@/features/perabel/games/board/scene/scene-state";
 import { pieceFace } from "@/features/perabel/games/board/scene/scene-textures";
@@ -18,8 +19,8 @@ export type PieceSet = {
 type Profile = [number, number][];
 const lathe = (profile: Profile, sides = 40) =>
   new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), sides);
-const finish = (color: number, roughness: number, clearcoat: number) =>
-  new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat, clearcoatRoughness: 0.33 });
+const finish = (color: number, roughness: number, clearcoat: number, kind: Kind, more?: Omit<Surface, "kind">) =>
+  madeOf(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat, clearcoatRoughness: 0.33 }), kind, more);
 
 /** Joins shapes into one, keeping carved edges sharp and turned curves smooth. */
 function carve(shapes: THREE.BufferGeometry[]) {
@@ -33,7 +34,7 @@ function carve(shapes: THREE.BufferGeometry[]) {
 function stones(cell: number, compact: boolean): PieceSet {
   const radius = cell * 0.475, lift = radius * 0.42;
   const geometry = new THREE.SphereGeometry(1, compact ? 24 : 32, compact ? 12 : 16).scale(radius, lift, radius);
-  const slate = [{ geometry, material: finish(0x17181b, 0.42, 0.35) }], shell = [{ geometry, material: finish(0xf3eee2, 0.3, 0.5) }];
+  const slate = [{ geometry, material: finish(0x17181b, 0.42, 0.35, "stone") }], shell = [{ geometry, material: finish(0xf3eee2, 0.3, 0.5, "shell", { scatter: 0xff9c6a }) }];
   return { codes: ["b", "w"], parts: code => (code === "w" ? shell : slate), lift, rest: () => upright, height: () => lift * 2, reach: radius };
 }
 
@@ -46,7 +47,7 @@ function discs(cell: number): PieceSet {
     return side;
   };
   const geometry = carve([paint(half, 0.88), paint(half.map(([x, y]): [number, number] => [x, -y]).reverse(), 0.012)]).scale(cell, cell, cell);
-  const material = finish(0xffffff, 0.36, 0.4);
+  const material = finish(0xffffff, 0.36, 0.4, "glaze");
   material.vertexColors = true;
   const parts = [{ geometry, material }], turned = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
   return { codes: ["b", "w"], parts: () => parts, lift: 0.066 * cell, rest: code => (code === "w" ? upright : turned), height: () => 0.132 * cell, reach: 0.41 * cell };
@@ -99,7 +100,7 @@ const STATURE = 0.84 * 1.2;
 const chessHeights: Record<string, number> = { p: 0.75, r: 0.87, n: 1.12, b: 1.03, q: 1.12, k: 1.4 };
 
 function chessmen(cell: number): PieceSet {
-  const light = finish(0xf1e2c2, 0.36, 0.4), dark = finish(0x211a1b, 0.36, 0.5);
+  const light = finish(0xf1e2c2, 0.36, 0.4, "wood", { upright: true, fine: 2.4, depth: 0.5, scatter: 0xc8683a }), dark = finish(0x211a1b, 0.36, 0.5, "wood", { upright: true, fine: 2.4, depth: 0.7 });
   const parts: Record<string, Part[]> = {};
   for (const kind of Object.keys(carvings)) {
     const geometry = carve(carvings[kind]()).scale(cell, cell * STATURE, cell);
@@ -113,13 +114,13 @@ const letters: Record<string, string> = { K: "楚", A: "士", E: "象", N: "馬"
 
 function tiles(cell: number): PieceSet {
   const thick = 0.22;
-  const wood = finish(0xe9c88c, 0.5, 0.2);
+  const wood = finish(0xe9c88c, 0.5, 0.2, "wood", { fine: 2 });
   const body = carve([lathe([[0, 0], [0.42, 0], [0.455, 0.03], [0.455, thick - 0.05], [0.415, thick], [0, thick]], 8).rotateY(Math.PI / 8)]);
   const face = new THREE.CircleGeometry(0.405, 8, Math.PI / 8).rotateX(-Math.PI / 2).translate(0, thick + 0.002, 0);
   const parts: Record<string, Part[]> = {};
   for (const [code, letter] of Object.entries(letters)) {
     const kind = code.toLowerCase(), size = cell * (kind === "k" ? 1.09 : kind === "p" ? 0.8 : 0.96);
-    const painted = finish(0xffffff, 0.5, 0.2);
+    const painted = finish(0xffffff, 0.8, 0, "wood", { fine: 2, depth: 0.7, engraved: 0.7 });
     painted.map = pieceFace(letter, code === kind ? "#b0291d" : "#17683c");
     parts[code] = [
       { geometry: body.clone().scale(size, size, size), material: wood },

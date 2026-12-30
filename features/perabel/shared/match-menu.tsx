@@ -2,6 +2,7 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import type { ReactNode } from "react";
 import { ArrowLeft, BookOpen, Coffee, House, Wine } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { GraphicsSetting } from "@/features/perabel/shared/graphics-setting";
 import { placeNames, places } from "@/features/perabel/games/table/places";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
@@ -44,6 +45,7 @@ export function MatchMenu({ room, children, options, view3d, showReturn, canRetu
           })}
         </div>
       )}
+      {view3d.enabled && <GraphicsSetting view3d={view3d} />}
       {options}
       <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>
       {showReturn && (

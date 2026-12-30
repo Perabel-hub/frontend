@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import type { Quality } from "@/features/perabel/games/table/graphics";
 import type { Place } from "@/features/perabel/games/table/places";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table/table.css";
@@ -7,6 +8,7 @@ import "@/features/perabel/games/table/table.css";
 /** What the 3D table is told while it stands up, lies down or moves to another place. */
 export type Live3D = {
   place: Place;
+  quality: Quality;
   /** Whether the table should stand in 3D or lie flat again, and how it stands when it first appears. */
   open: boolean;
   raised: boolean;
@@ -30,7 +32,7 @@ type Props<Scene extends object> = {
 
 /** Holds the place of a table in the page and turns the flat one into the 3D one and back. */
 export function TableView<Scene extends object>({ view3d, game, across, down, Table, scene, children }: Props<Scene>) {
-  const { enabled, place } = view3d;
+  const { enabled, place, quality } = view3d;
   const box = useRef<HTMLDivElement>(null);
   // Null while the table is on its way; only then are both on the page.
   const [arrived, setArrived] = useState<boolean | null>(enabled);
@@ -52,7 +54,7 @@ export function TableView<Scene extends object>({ view3d, game, across, down, Ta
   return (
     <div ref={box} className="table-view" data-game={game} style={{ "--across": across, "--down": down } as CSSProperties}>
       {arrived !== true && <div className="table-flat">{children}</div>}
-      {arrived !== false && <Table {...scene} place={place} open={enabled} raised={arrived === true} onRise={rise} onSettled={setArrived}
+      {arrived !== false && <Table {...scene} place={place} quality={quality} open={enabled} raised={arrived === true} onRise={rise} onSettled={setArrived}
         onUnavailable={() => { rise(0); setArrived(false); view3d.markUnavailable(); }} />}
     </div>
   );

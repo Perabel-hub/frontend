@@ -4,6 +4,7 @@ import { createBoardMarks } from "@/features/perabel/games/board/scene/board-mar
 import { createSides } from "@/features/perabel/games/board/scene/board-sides";
 import { boardChange, type BoardChange, type SceneState } from "@/features/perabel/games/board/scene/scene-state";
 import { boardTop, type BoardFace } from "@/features/perabel/games/board/scene/scene-textures";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createPiles, faded, finishes, model } from "@/features/perabel/games/table/stage/models";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
@@ -21,10 +22,11 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
   const { game, width, height, placing, total, cell, across, deep, thickness, tallest, pieces, shown, point, nearest } = layout;
 
   const pale = game === "go" || game === "gomoku" || game === "janggi";
-  const side = new THREE.MeshStandardMaterial({ map: pale ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 });
+  const side = madeOf(new THREE.MeshStandardMaterial({ map: pale ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const topTexture = boardTop(face, stage.wait());
   topTexture.anisotropy = stage.anisotropy;
-  const top = new THREE.MeshStandardMaterial({ map: topTexture, roughness: 0.78 });
+  const top = madeOf(new THREE.MeshStandardMaterial({ map: topTexture, roughness: game === "othello" ? 0.9 : 0.62 }), game === "othello" ? "cloth" : "wood",
+    { depth: 0.7, engraved: 0.3, mirror: game === "othello" ? 0 : game === "chess" ? 0.5 : 0.25 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(across, thickness, deep), [side, side, top, side, side, side]);
   board.position.y = -thickness / 2;
   board.castShadow = board.receiveShadow = true;

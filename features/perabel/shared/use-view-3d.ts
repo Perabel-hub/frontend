@@ -1,11 +1,14 @@
 import { useState, useSyncExternalStore } from "react";
+import { isQuality, usualQuality, type Quality } from "@/features/perabel/games/table/graphics";
 import { isPlace, places, type Place } from "@/features/perabel/games/table/places";
 
 const key = "perabel:3d";
 const placeKey = "perabel:3d-place";
+const qualityKey = "perabel:3d-quality";
 const changed = "perabel:3d-change";
 let current: boolean | undefined;
 let around: Place | undefined;
+let detail: Quality | undefined;
 function read() {
   if (current === undefined) {
     // Go had its own switch before every game shared this one.
@@ -21,6 +24,14 @@ function readPlace() {
   }
   return around;
 }
+function readQuality() {
+  if (detail === undefined) {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(qualityKey); } catch { /* The usual level for this device is used instead. */ }
+    detail = isQuality(saved) ? saved : usualQuality(matchMedia("(max-width: 760px), (pointer: coarse)").matches);
+  }
+  return detail;
+}
 function save(name: string, value: string) {
   try { localStorage.setItem(name, value); } catch { /* Private browsing keeps the choice for this visit. */ }
   window.dispatchEvent(new Event(changed));
@@ -34,11 +45,13 @@ function subscribe(listener: () => void) {
 export function useView3D() {
   const chosen = useSyncExternalStore(subscribe, read, () => false);
   const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
+  const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
   const [unavailable, setUnavailable] = useState(false);
   return {
     enabled: chosen && !unavailable,
     unavailable,
     place,
+    quality,
     markUnavailable: () => setUnavailable(true),
     toggle(next: boolean) {
       current = next;
@@ -47,6 +60,10 @@ export function useView3D() {
     moveTo(next: Place) {
       around = next;
       save(placeKey, next);
+    },
+    draw(next: Quality) {
+      detail = next;
+      save(qualityKey, next);
     },
   };
 }
