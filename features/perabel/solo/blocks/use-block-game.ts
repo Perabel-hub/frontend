@@ -30,7 +30,8 @@ export function useBlockGame() {
 
   function start() {
     sound.unlock(controls.volume);
-    if (state.over) setState(game.current = deal());
+    input.reset();
+    if (phase !== "ready") setState(game.current = deal());
     setImpact(null);
     setPhase("playing");
   }
@@ -112,5 +113,5 @@ export function useBlockGame() {
     };
   }, [phase, running, state.over, move, input, controls, press, release]);
 
-  return { state, phase, setPhase, running, level, impact, controls, start, press, release, sound };
+  return { state, phase, setPhase, running, impact, controls, start, press, release, sound };
 }
