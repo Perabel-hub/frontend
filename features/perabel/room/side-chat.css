@@ -1,10 +1,6 @@
-/* The 3D settings sit on the corner of the chat, or beside it when it clings to the edge. */
-.gm-room-page .gm-sidebar { position: relative; }
-.gm-room-page .gm-sidebar > .view-3d-menu { position: absolute; z-index: 5; top: 6px; right: 8px; }
-.gm-room-page .gm-sidebar[data-glass="false"] > .view-3d-menu .view-3d-button { width: 40px; height: 40px; font-size: 13px; }
-
+/* The chat of a page whose table fills the whole window. It is glass over whatever lies behind it. */
 @media (min-width: 901px) {
-  .gm-room-page .gm-game > .gm-sidebar[data-glass="true"] {
+  .gm-room-page .gm-game > .side-chat {
     --chat: 300px;
     position: fixed;
     z-index: 10;
@@ -15,8 +11,8 @@
     contain: none;
     pointer-events: none;
   }
-  .gm-room-page .gm-sidebar[data-glass="true"][data-open="false"] { --chat: 0px; }
-  .gm-room-page .gm-game .gm-sidebar[data-glass="true"] > .room-chat {
+  .gm-room-page .side-chat[data-open="false"] { --chat: 0px; }
+  .gm-room-page .gm-game .side-chat > .room-chat {
     width: 300px;
     flex: none;
     border: 0;
@@ -28,13 +24,13 @@
     pointer-events: auto;
     transition: transform .3s ease, visibility 0s;
   }
-  .gm-room-page .gm-game .gm-sidebar[data-glass="true"][data-open="false"] > .room-chat {
+  .gm-room-page .gm-game .side-chat[data-open="false"] > .room-chat {
     transform: translateX(100%);
     visibility: hidden;
     transition: transform .3s ease, visibility 0s .3s;
   }
-  .gm-room-page .gm-sidebar[data-glass="true"] :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
-  .gm-room-page .gm-sidebar[data-glass="true"] > .view-3d-menu { top: 16px; right: calc(var(--chat) + 16px); pointer-events: auto; }
+  .gm-room-page .side-chat :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
+  .gm-room-page .side-tools { position: absolute; z-index: 5; top: 16px; right: calc(var(--chat) + 16px); display: flex; gap: 8px; pointer-events: auto; }
   .gm-room-page .gm-game .side-chat-tab {
     position: absolute;
     top: 76px;
@@ -66,7 +62,17 @@
     line-height: 18px;
     text-align: center;
   }
-  .gm-room-page:has(.gm-sidebar[data-glass="true"][data-open="true"]) .table-room { right: 300px; }
+  .gm-room-page:has(.side-chat[data-open="true"]) .table-room { right: 300px; }
+  /* The flat board keeps clear of the chat and of the round buttons beside it. */
+  .gm-room-page .gm-game:has(> .side-chat) {
+    --beside: 132px;
+    width: 100%;
+    grid-template-columns: clamp(216px, 22vw, 248px) minmax(0, calc(var(--match-height) + 12px));
+    grid-template-areas: ". board" "controls board" ". board";
+    justify-content: center;
+    padding-right: var(--beside);
+  }
+  .gm-room-page .gm-game:has(> .side-chat[data-open="true"]) { --beside: 432px; }
 }
-@media (max-width: 900px) { .side-chat-tab { display: none; } }
-@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .gm-sidebar > .room-chat { transition: none !important; } }
+@media (max-width: 900px) { .side-chat-tab, .side-tools { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .room-chat { transition: none !important; } }

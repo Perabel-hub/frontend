@@ -20,7 +20,7 @@ export const GomokuDesk = memo(function GomokuDesk({ desk, room, game, viewerId,
   const [received, setReceived] = useState({ at: game.serverNow, offset: gomokuClockOffset(game, now) });
   if (received.at !== game.serverNow) setReceived({ at: game.serverNow, offset: gomokuClockOffset(game, Date.now()) });
   const remaining = gomokuRemainingSeconds(game, seconds, now), elapsed = gomokuElapsedMs(game, now + received.offset);
-  const last = game.moves.at(-1), stones = [t("흑"), t("백")];
+  const last = game.moves.at(-1), size = game.size ?? 15, stones = [t("흑"), t("백")];
   useEffect(() => {
     desk.put({
       title: room.name,
@@ -36,11 +36,13 @@ export const GomokuDesk = memo(function GomokuDesk({ desk, room, game, viewerId,
           active, urgent: active && seconds > 0 && time <= 10,
         };
       }),
-      facts: [
-        { label: t("진행 수"), value: `${game.moves.length}${t("수")}` },
-        { label: t("마지막 착수"), value: last ? `${stones[last.stone - 1]} ${gomokuCoordinate(last.x, last.y, game.size ?? 15)}` : "–" },
-        { label: t("플레이 시간"), value: elapsed === null ? "–" : formatGomokuElapsed(elapsed) },
-      ],
+      clock: { label: t("플레이 시간"), text: elapsed === null ? "–" : formatGomokuElapsed(elapsed), seconds: elapsed === null ? null : Math.floor(elapsed / 1000) },
+      moves: { label: t("진행 수"), count: game.moves.length },
+      last: {
+        label: t("마지막 착수"), size,
+        text: last ? `${stones[last.stone - 1]} ${gomokuCoordinate(last.x, last.y, size)}` : t("아직 없음"),
+        stone: last ? "bw"[last.stone - 1] : "", at: last ? [last.x, last.y] : null,
+      },
       buttons,
     });
   });

@@ -7,7 +7,7 @@ import { graphics } from "@/features/perabel/games/table/graphics";
 import { createStage, type LiveStage, type Stage, type TableScene } from "@/features/perabel/games/table/stage/stage";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
-import { tap } from "@/features/perabel/games/table/tap";
+import { click, tap } from "@/features/perabel/games/table/tap";
 
 type Props<State> = Live3D & {
   /** Puts the game on the table. The table is built again whenever this function changes, so keep it with `useCallback`. */
@@ -30,7 +30,7 @@ type Props<State> = Live3D & {
 };
 
 /** Lies over the flat table in the page and draws the 3D one behind the whole room. Load it with `next/dynamic`. */
-export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, sound = tap, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
+export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, sound = tap, onReady, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
   const t = useTranslation();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
@@ -40,8 +40,8 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
   const around = useRef(place);
   const spoken = useRef<HTMLSpanElement>(null);
   const stage = useRef<LiveStage<State> | null>(null);
-  const handlers = useRef({ onPick, onUnavailable, describe, onRise, onSettled, sound });
-  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onRise, onSettled, sound }; });
+  const handlers = useRef({ onPick, onUnavailable, describe, onReady, onRise, onSettled, sound });
+  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onReady, onRise, onSettled, sound }; });
   const page = slot?.closest("main");
 
   useEffect(() => {
@@ -72,9 +72,10 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
           }
           handlers.current.onRise(progress);
         },
+        onReady: () => handlers.current.onReady(),
         onSettled: (standing) => handlers.current.onSettled(standing),
         onPick: (at) => handlers.current.onPick(at),
-        onPress: (id) => desk?.press(id),
+        onPress: (id) => { if (audio) click(audio); desk?.press(id); },
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },
         onLand: (light) => { if (audio) handlers.current.sound(audio, light); },
       }, build);

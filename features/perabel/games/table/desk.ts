@@ -1,10 +1,10 @@
 /** What lies on the table beside a game in 3D, and the buttons the player presses there. */
-export type DeskIcon = "undo" | "draw" | "resign" | "numbers" | "watch" | "leave" | "place";
+export type DeskIcon = "undo" | "draw" | "resign" | "leave" | "place";
 export type DeskPlayer = {
   name: string;
-  /** The picture of the player, or nothing. */
+  /** The picture of the player. Without one the usual face of the site is painted. */
   photo: string;
-  /** The colour of the stone in front of the name. */
+  /** The colour of the small stone in front of the side. */
   stone: string;
   side: string;
   status: string;
@@ -19,19 +19,18 @@ export type DeskButton = {
   label: string;
   icon: DeskIcon;
   disabled?: boolean;
-  /** A switch that is on. */
-  on?: boolean;
   tone?: "plain" | "danger" | "main";
-  /** Half as wide as the others. */
-  half?: boolean;
-  /** Also in the menu of a phone, which leaves no room for it on the table. */
-  minor?: boolean;
   press: () => void;
 };
 export type DeskState = {
   title: string;
   players: DeskPlayer[];
-  facts: { label: string; value: string }[];
+  /** The desk clock, which shows how long the match has taken. `seconds` is null until the server has said so. */
+  clock: { label: string; text: string; seconds: number | null };
+  /** The flip counter. */
+  moves: { label: string; count: number };
+  /** The notebook with the last move on a small board of `size` lines. */
+  last: { label: string; text: string; stone: string; at: [x: number, y: number] | null; size: number };
   buttons: DeskButton[];
   /** One wide button for what matters most at the moment, such as confirming a move. */
   main: DeskButton | null;
@@ -42,7 +41,10 @@ export type DeskState = {
  * instead of rendering the whole board again.
  */
 export function createDesk() {
-  let state: DeskState = { title: "", players: [], facts: [], buttons: [], main: null };
+  let state: DeskState = {
+    title: "", players: [], buttons: [], main: null,
+    clock: { label: "", text: "", seconds: null }, moves: { label: "", count: 0 }, last: { label: "", text: "", stone: "", at: null, size: 15 },
+  };
   const listeners = new Set<() => void>();
   let looks: (() => void) | null = null;
   return {

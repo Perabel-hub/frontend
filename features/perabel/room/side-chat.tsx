@@ -15,26 +15,24 @@ function opened() {
   return saved === null ? matchMedia("(min-width: 1200px)").matches : saved === "true";
 }
 
-/** The chat of a computer. Over the 3D table (`glass`) it clings to the right edge and can be closed. */
-export function SideChat({ room, glass, children }: { room: GameRoom; glass: boolean; children?: React.ReactNode }) {
+/** The chat of a computer. It clings to the right edge and can be closed; `children` stand at its corner. */
+export function SideChat({ room, children }: { room: GameRoom; children?: React.ReactNode }) {
   const t = useTranslation(), client = useGameActions();
   const [open, setOpen] = useState(opened);
-  const unread = useRoomChatUnread(client, open || !glass, true);
+  const unread = useRoomChatUnread(client, open, true);
   function show(next: boolean) {
     setOpen(next);
     try { localStorage.setItem(key, String(next)); } catch { /* The choice holds for this visit. */ }
   }
   return (
-    <aside className="gm-sidebar" data-glass={glass} data-open={open || !glass}>
-      {children}
+    <aside className="gm-sidebar side-chat" data-open={open}>
+      <div className="side-tools">{children}</div>
       <RoomChat room={room} />
-      {glass && (
-        <button type="button" className="side-chat-tab" aria-expanded={open} title={open ? t("채팅 닫기") : t("채팅 열기")}
-          aria-label={open ? t("채팅 닫기") : unread ? `${t("채팅 열기")}, ${unread}` : t("채팅 열기")} onClick={() => show(!open)}>
-          {open ? <PanelRightClose size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
-          {!open && unread > 0 && <b aria-hidden="true">{unread}</b>}
-        </button>
-      )}
+      <button type="button" className="side-chat-tab" aria-expanded={open} title={open ? t("채팅 닫기") : t("채팅 열기")}
+        aria-label={open ? t("채팅 닫기") : unread ? `${t("채팅 열기")}, ${unread}` : t("채팅 열기")} onClick={() => show(!open)}>
+        {open ? <PanelRightClose size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
+        {!open && unread > 0 && <b aria-hidden="true">{unread}</b>}
+      </button>
     </aside>
   );
 }

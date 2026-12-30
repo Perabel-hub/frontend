@@ -28,6 +28,7 @@ function harness(enabled) {
     },
     'react/jsx-runtime': jsx,
     '@/features/perabel/games/table/table.css': {},
+    '@/features/perabel/games/table/table-loading': { TableLoading: 'loading' },
     '@/features/perabel/games/board/lazy-board-3d': { Board3D: 'board-3d' },
     '@/features/perabel/games/board/board-game.css': {},
   };
@@ -41,10 +42,10 @@ function harness(enabled) {
   const { TableView } = load('table/table-view.tsx');
   dependencies['@/features/perabel/games/table/table-view'] = { TableView };
   const { BoardView } = load('board/board-view.tsx');
-  function render() {
-    do { cursor = 0; again = false; tree = TableView(BoardView({ view3d, scene: { game: 'go', width: 19, height: 19 }, children: 'flat' }).props); } while (again);
-    const [flat, scene] = tree.props.children;
-    return { flat: !!flat, scene: scene ? scene.props : null, box: tree.props };
+  function render(desk) {
+    do { cursor = 0; again = false; tree = TableView(BoardView({ view3d, scene: { game: 'go', width: 19, height: 19, desk }, children: 'flat' }).props); } while (again);
+    const [flat, scene, loading] = tree.props.children;
+    return { flat: !!flat, loading: loading ? loading.props : null, scene: scene ? scene.props : null, box: tree.props };
   }
   const shown = () => { const { flat, scene } = render(); return { flat, scene }; };
   return { view3d, style, attributes, page, render, shown };
@@ -92,6 +93,20 @@ test('the room page wears the colours of the chosen place only in 3D', () => {
   h.view3d.place = 'study';
   assert.equal(h.render().scene.place, 'study'); assert.equal(h.page.dataset.place, 'study');
   h.view3d.enabled = false; h.render(); assert.equal('place' in h.page.dataset, false);
+});
+
+test('a game with things on the table is covered until its first picture is complete, and only when it starts in 3D', () => {
+  const h = harness(true);
+  assert.equal(h.render({}).loading.done, false);
+  h.render({}).scene.onReady();
+  assert.equal(h.render({}).loading.done, true);
+  assert.equal(harness(true).render().loading, null);
+  const flat = harness(false);
+  flat.render({}); flat.view3d.enabled = true;
+  assert.equal(flat.render({}).loading, null);
+  const broken = harness(true);
+  broken.render({}).scene.onUnavailable();
+  assert.equal(broken.render({}).loading.done, true);
 });
 
 test('a board hands its proportions and its scene to the shared table', () => {

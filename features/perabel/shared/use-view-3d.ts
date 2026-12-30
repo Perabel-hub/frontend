@@ -2,7 +2,9 @@ import { useState, useSyncExternalStore } from "react";
 import { isQuality, usualQuality, type Quality } from "@/features/perabel/games/table/graphics";
 import { isPlace, places, type Place } from "@/features/perabel/games/table/places";
 
-const key = "perabel:3d";
+const key = "perabel:view-3d";
+/** Where the choice was kept while every game still started flat. */
+const oldKeys = ["perabel:3d", "perabel:go-3d"];
 const placeKey = "perabel:3d-place";
 const qualityKey = "perabel:3d-quality";
 const changed = "perabel:3d-change";
@@ -11,9 +13,11 @@ let around: Place | undefined;
 let detail: Quality | undefined;
 function read() {
   if (current === undefined) {
-    // Go had its own switch before every game shared this one.
     let saved: string | null = null;
-    try { saved = localStorage.getItem(key) ?? localStorage.getItem("perabel:go-3d"); } catch { /* The usual view of the game is used instead. */ }
+    try {
+      // Turning 3D off back then does not keep a game from starting the way it does now.
+      saved = localStorage.getItem(key) ?? (oldKeys.some(old => localStorage.getItem(old) === "true") ? "true" : null);
+    } catch { /* The usual view of the game is used instead. */ }
     current = saved === null ? null : saved === "true";
   }
   return current;

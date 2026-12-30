@@ -76,6 +76,7 @@ function harness(touch = true) {
     "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
+    "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
     "@/features/perabel/shared/view-3d-menu": { View3DMenu: "view-3d-menu", PlaceSetting: stub },
     "@/features/perabel/room/side-chat": { SideChat: "side-chat" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
@@ -417,7 +418,10 @@ test("reconnection blocks play with a modal until the server resumes or finishes
   assert.equal(popup(), undefined);
   h.render({}, { connection: { status: "reconnecting" } });
   assert.equal(popup().props.dismissible, false);
+  // A server that cannot be reached is told in the same way after the match.
   h.render({ phase: "finished" });
+  assert.equal(popup().props.title, "서버 연결");
+  h.render({}, { connection: { status: "connected" } });
   assert.equal(popup(), undefined);
 });
 

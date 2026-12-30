@@ -55,6 +55,8 @@ export type StageOptions = {
   reducedMotion: boolean;
   keyboard: boolean;
   rise: number;
+  /** The first picture is complete, with everything that had to load. */
+  onReady?: () => void;
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
   onPick: (at: number) => void;
@@ -63,6 +65,8 @@ export type StageOptions = {
   onLand: (light: boolean) => void;
 };
 
+/** A table with things beside the game starts almost straight above it, this far from the vertical. */
+const DESK_TILT = THREE.MathUtils.degToRad(10);
 /** Dust and steam move this often while nothing else does. */
 const DRIFT_MS = 33;
 /** A picture that takes longer than this, this many times in a row, asks too much of the device. */
@@ -82,7 +86,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const scene = new THREE.Scene(), motion = createMotion(scene);
   const focus: Focus = { hover: null, cursor: null };
   const materials = new Set<THREE.Material>();
-  let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true;
+  let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true, ready = false;
   let before = 0, slow = 0, deskShape = "";
   function invalidate() {
     stale = true;
@@ -99,7 +103,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     },
   });
   const desk = room ? createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate }) : null;
-  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside: desk ? aspect => desk.arrange(aspect) : undefined });
+  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: desk ? { ...game.frame, tilt: DESK_TILT } : game.frame, beside: desk ? aspect => desk.arrange(aspect) : undefined });
   for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) view.calm(material);
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
@@ -200,6 +204,10 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     const going = moving || motion.busy || busy;
     pace(now, going);
     const smeared = paint(now);
+    if (!ready && !waiting) {
+      ready = true;
+      options.onReady?.();
+    }
     if (rising) view.report();
     if (going || smeared) invalidate();
     else breathe();
