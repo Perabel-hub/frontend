@@ -4,11 +4,12 @@ import type { Place } from "@/features/perabel/games/table/places";
 import { pane, paintSky } from "@/features/perabel/games/table/stage/effects/sky";
 import { cafe } from "@/features/perabel/games/table/stage/places/cafe";
 import { hanok } from "@/features/perabel/games/table/stage/places/hanok";
+import { plain } from "@/features/perabel/games/table/stage/places/plain";
 import { study } from "@/features/perabel/games/table/stage/places/study";
 import { tavern } from "@/features/perabel/games/table/stage/places/tavern";
 import type { Setting } from "@/features/perabel/games/table/stage/places/kit";
 
-const builders: Record<Place, () => Setting> = { cafe, tavern, hanok, study };
+const builders: Record<Place, () => Setting> = { cafe, tavern, hanok, study, plain };
 /** The room is drawn at half size, because it is out of focus anyway. */
 const SCALE = 0.5;
 

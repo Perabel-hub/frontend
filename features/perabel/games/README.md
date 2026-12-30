@@ -12,8 +12,10 @@
 
 ## 공통 코드
 
-- 다섯 게임은 `shared/match-menu.tsx`에서 관전자, 대국 조작과 대기실 복귀를 배치한다. 설정 변경은 대기실에서만 제공한다.
+- 모든 게임은 오른쪽 위 메뉴 버튼 하나(`shared/match-tools.tsx`, PC와 폰이 같은 아이콘)에 관전자, 무르기·무승부·기권과 대기실 복귀를 담는다. 내용은 `shared/match-menu.tsx`가 배치하고, `data-closes` 안의 버튼을 누르면 메뉴가 닫힌다. 설정 변경은 대기실에서만 제공한다.
 
+- 착수, 카드 내기처럼 차례에 누르는 버튼은 `shared/bottom-bar.tsx`로 감싼다. 2D와 3D 모두 화면 맨 아래에 고정되고, 누운 폰에서는 오른쪽 아래에 놓인다.
+- 서버나 상대의 연결이 끊기면 모든 게임이 `shared/reconnect-dialog.tsx` 팝업을 띄운다.
 - `board/board-match.tsx`는 체스·장기·바둑·오셀로의 좌표, 입력 칸, 마지막 착수와 결과 화면을 구성한다. 각 게임은 판에 그릴 요소와 전용 버튼, 안내, 팝업을 전달한다.
 - `board/use-board-match.ts`에서 참가 권한과 연결 상태를 확인하고 현재 대국 ID와 수순으로 요청을 보낸다. 이동할 수 있는 칸은 서버의 `legalMoves`를 사용한다.
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·오셀로는 `stoneMoves`로 착수할 칸을 선택한다.
@@ -27,7 +29,7 @@
 | 파일 | 담당 기능 |
 | --- | --- |
 | `table-view.tsx`, `table.css` | 게임판 자리, 2D와 3D 전환, 배경에 맞춘 화면 색 |
-| `table-3d.tsx` | 캔버스, 소리, 화면 읽기 프로그램 안내, 시점 초기화 버튼 |
+| `table-3d.tsx` | 캔버스, 소리, 화면 읽기 프로그램 안내 |
 | `places.ts`, `places.css` | 배경 목록과 배경별 화면 색 |
 | `stage/stage.ts` | 조명, 배경, 그리기 반복. 게임이 지킬 `TableScene`과 게임에 주는 `Stage` |
 | `stage/view.ts`, `stage/input.ts` | 카메라와 화면 맞춤, 터치·마우스·키보드 입력 |
@@ -38,7 +40,7 @@
 | `stage/effects/noise.ts`, `materials.ts`, `surfaces.ts` | 절차적 노이즈로 구운 재질 그림(노멀·거칠기·색), 부드러운 그림자, 피하 산란 |
 | `stage/effects/sky.ts`, `mirrors.ts`, `particles.ts` | HDR 하늘, 평면 반사, 먼지·꽃잎·불티·김 |
 | `stage/effects/post.ts`, `movers.ts` | 빛줄기, 모션 블러, 필름 곡선과 색 보정 |
-| `stage/places/`, `stage/surroundings.ts` | 카페·선술집·한옥·서재 장면과 흐린 배경 |
+| `stage/places/`, `stage/surroundings.ts` | 카페·선술집·한옥·서재와 물건이 없는 테이블 장면, 흐린 배경 |
 
 새 게임을 3D로 만드는 순서는 다음과 같다. `board/`의 같은 이름 파일이 예시다.
 
@@ -62,11 +64,11 @@
 
 ### 책상 위의 게임 화면 (`table/desk.ts`)
 
-오목은 3D에서 방 제목과 플레이어(안내판), 플레이 시간(탁상시계), 진행 수(넘김판), 마지막 착수(수첩)와 버튼을 HTML 패널 대신 책상 위의 물건으로 보여 준다. 다른 게임은 아직 기존 패널을 쓴다.
+모든 게임은 3D에서 방 제목과 플레이어(안내판), 플레이 시간(탁상시계), 넘김판과 수첩을 HTML 패널 대신 책상 위의 물건으로 보여 준다. 보드게임의 넘김판은 진행 수, 수첩은 마지막 착수를 보여 준다. 카드·주사위·타일 게임의 넘김판은 남은 시간, 수첩은 라운드 같은 게임 정보를 보여 준다.
 
-- 게임 화면은 `createDesk()`로 만든 `desk`에 `put`으로 내용을 쓰고 `TableView`의 3D 장면에 넘긴다(`gomoku-desk.tsx`). 시계가 매초 바뀌어도 판은 다시 그리지 않는다.
-- 자리는 `stage/desk-places.ts`가 정한다. 넓은 화면은 판의 오른쪽에 안내판, 넘김판과 수첩, 왼쪽에 시계와 버튼을 놓고, 세로 폰은 판의 뒤쪽과 앞쪽에 놓는다. 물건의 모양은 `desk-objects.ts`, 그림은 `desk-paint.ts`에 있다.
-- 책상이 있는 게임은 거의 위에서 내려다보는 시점(수직에서 10도, `stage.ts`의 `DESK_TILT`)으로 시작한다. 처음부터 3D로 열리면 첫 그림이 완성될 때까지 `table-loading.tsx`가 화면을 덮는다.
-- 게임 화면에 `data-has-desk`를 붙이면 원래 패널은 자리를 지킨 채 흐려진다. 키보드로 들어가면 다시 보인다.
-- `shared/view-3d-menu.tsx`는 둥근 3D 버튼과 설정 팝업, 그 오른쪽 메뉴 버튼은 관전, 수순과 대기실로 가기를 담는다(둘 다 `shared/round-menu.tsx`). `room/side-chat.tsx`는 오른쪽에 붙는 반투명 채팅창이며 2D에서도 같다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
-- `useView3D(true)`인 게임은 플레이어가 아직 고르지 않았을 때 3D로 시작한다.
+- 게임 화면은 `createDesk()`로 만든 `desk`에 `put`으로 내용을 쓰고 `TableView`의 3D 장면에 넘긴다(`gomoku-desk.tsx`, `go-match-overview.tsx`, `table-players.tsx`). 시계가 매초 바뀌어도 판은 다시 그리지 않는다.
+- 자리는 `stage/desk-places.ts`가 정한다. 넓은 화면은 게임의 오른쪽에 안내판, 넘김판과 수첩, 왼쪽에 시계를 놓고, 세로 폰은 모두 뒤쪽에 놓는다. 돌통이나 잡은 기물처럼 게임이 판 앞뒤에 놓는 것은 `TableScene.aside`로 알려 자리를 비운다. 물건의 모양은 `desk-objects.ts`, 그림은 `desk-paint.ts`에 있다.
+- 시점은 거의 위에서 내려다보며(수직에서 10도, `view.ts`의 `TILT`) 시작한다. 체스는 기물을 알아보도록 `frame.tilt`로 더 눕힌다. 처음부터 3D로 열리면 첫 그림이 완성될 때까지 `table-loading.tsx`가 화면을 덮는다.
+- 3D에서 원래 패널은 자리를 지킨 채 흐려진다. 키보드로 들어가면 다시 보인다.
+- `shared/view-3d-menu.tsx`는 둥근 3D 버튼과 설정 팝업이다. `room/side-chat.tsx`는 오른쪽에 붙는 반투명 채팅창이며 2D에서도 같다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
+- 플레이어가 아직 고르지 않았으면 모든 게임이 3D로 시작한다(`shared/use-view-3d.ts`).

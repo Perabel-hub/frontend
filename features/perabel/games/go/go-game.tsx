@@ -88,20 +88,10 @@ export function GoGame(props: BoardGameProps) {
           </>
         )
       }
-      info={
-        <>
-          {g.score && g.phase === "scoring" && (
-            <p className="board-score">
-              면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집
-              포함
-            </p>
-          )}
-          {g.phase === "scoring" && (
-            <p className="board-rule-note">{t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
-            </p>
-          )}
-        </>
-      }
+      info={g.phase === "scoring" && <p>
+        {g.score && <>면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집 포함<br /></>}
+        {t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
+      </p>}
     >
       <BoardLines game={g}>
         {starPoints.flatMap((y) =>

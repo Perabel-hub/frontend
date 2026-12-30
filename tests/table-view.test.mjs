@@ -95,12 +95,11 @@ test('the room page wears the colours of the chosen place only in 3D', () => {
   h.view3d.enabled = false; h.render(); assert.equal('place' in h.page.dataset, false);
 });
 
-test('a game with things on the table is covered until its first picture is complete, and only when it starts in 3D', () => {
+test('a table is covered until its first picture is complete, and only when it starts in 3D', () => {
   const h = harness(true);
   assert.equal(h.render({}).loading.done, false);
   h.render({}).scene.onReady();
   assert.equal(h.render({}).loading.done, true);
-  assert.equal(harness(true).render().loading, null);
   const flat = harness(false);
   flat.render({}); flat.view3d.enabled = true;
   assert.equal(flat.render({}).loading, null);

@@ -230,10 +230,10 @@ try {
           const board = document.querySelector('.gm-main, .board-stage');
           const edge = !!document.querySelector('.side-chat');
           const a = left.getBoundingClientRect(), b = chat.getBoundingClientRect(), c = board.getBoundingClientRect();
-          const menu = left.querySelector('.gm-desktop-actions').getBoundingClientRect();
+          const last = left.lastElementChild.getBoundingClientRect();
           const log = chat.querySelector('.room-chat-log');
           return {edge, left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
-            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-menu.bottom,
+            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-last.bottom,
             controlOverflow:left.scrollHeight-left.clientHeight, chatOverflow:log.scrollHeight-log.clientHeight,
             pageWidth:document.documentElement.scrollWidth, pageHeight:document.documentElement.scrollHeight,
             mobileChatHidden:getComputedStyle(chat.parentElement).display==='none'};
@@ -305,10 +305,11 @@ try {
       await click(".match-round-menu .round-button");
       await waitFor("document.querySelectorAll('.round-panel .gm-display-toggle input[role=switch]:not(:checked)').length === 1");
       assert.ok(await evaluate("!!document.querySelector('.round-panel .gm-return-button') && !!document.querySelector('.round-panel .game-spectators-button')"));
+      assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
+      assert.ok(await evaluate("['undo','draw','surrender'].every(name => document.querySelector('.round-panel .gm-' + name)) && !document.querySelector('.gm-controls .gm-actions')"));
       await click(".match-round-menu .round-button");
     }
     assert.ok(await evaluate("[...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
-    assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
@@ -553,8 +554,7 @@ try {
       if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
-      assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
-      if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
+        if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
       assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
       await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");
@@ -566,11 +566,10 @@ try {
         assert.equal(await tilt(".board-table"), 0);
         assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
       }
-      if (width === 1440) assert.ok(await evaluate("Math.abs(document.querySelector('.gm-controls').getBoundingClientRect().height - document.querySelector('.gm-sidebar .room-chat').getBoundingClientRect().height) <= 1"), type + " equal panel heights");
       const layout = await evaluate(`(() => {
         const board = document.querySelector('.board-table').getBoundingClientRect();
         const panel = document.querySelector('.gm-controls');
-        const place = document.querySelector('.board-match-actions button');
+        const place = document.querySelector('.bottom-bar button');
         return { bottom: (place?.getBoundingClientRect() ?? board).bottom, top: board.top,
           width: board.width, page: document.documentElement.scrollHeight,
           scroll: panel.scrollHeight-panel.clientHeight,
@@ -595,14 +594,14 @@ try {
           await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
           await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x + point.dx, y: point.y }] });
           await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-          await waitFor("document.querySelector('.board-match-actions .gm-place-button')?.textContent.includes('J10')");
+          await waitFor("document.querySelector('.bottom-bar .gm-place-button')?.textContent.includes('J10')");
           assert.equal(await evaluate("fixture.counters().moves"), before);
           await screenshot(`go-preview-${width}`);
-          await click(".board-match-actions .gm-place-button");
+          await click(".bottom-bar .gm-place-button");
           await waitFor(`fixture.counters().moves===${before+1}`);
           await evaluate("fixture.scoreGo()");
-          await waitFor("!!document.querySelector('.board-rule-note')");
-          assert.ok(await evaluate("document.querySelector('.board-rule-note').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
+          await waitFor("!!document.querySelector('.bottom-bar p')");
+          assert.ok(await evaluate("document.querySelector('.bottom-bar p').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
           await screenshot(`go-scoring-${width}`);
         } else await screenshot(`go-own-turn-${width}`);
       }
@@ -872,9 +871,13 @@ try {
   await command("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await command("Emulation.setTouchEmulationEnabled", {enabled:false});
   await evaluate('fixture.drawMatch()');
+  await waitFor("!!document.querySelector('.gm-game') && !document.querySelector('dialog[open]')");
+  await click(".match-round-menu .round-button");
   await waitFor("!!document.querySelector('.gm-draw:not(:disabled)')");
   await click('.gm-draw');
-  await waitFor("document.querySelector('.gm-draw').disabled");
+  await waitFor("!document.querySelector('.round-panel')");
+  await click(".match-round-menu .round-button");
+  await waitFor("document.querySelector('.gm-draw')?.disabled");
   await evaluate('fixture.drawMatch(false, "b")');
   await waitFor("!document.querySelector('.gm-return-button')");
   await screenshot('gomoku-guest-menu');

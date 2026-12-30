@@ -16,7 +16,7 @@ type Props = {
 /** A board with half a cell of margin all round, flat or in 3D. */
 export function BoardView({ view3d, scene, children }: Props) {
   return (
-    <TableView view3d={view3d} game={scene.game} across={scene.width + 1} down={scene.height + 1} Table={Board3D} scene={scene} loading={!!scene.desk}>
+    <TableView view3d={view3d} game={scene.game} across={scene.width + 1} down={scene.height + 1} Table={Board3D} scene={scene}>
       {children}
     </TableView>
   );

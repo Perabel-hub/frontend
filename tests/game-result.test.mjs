@@ -22,6 +22,7 @@ function harness(overrides = {}) {
     '@/features/perabel/shared/game-dialog': { GameDialog: 'dialog' },
     '@/features/perabel/shared/types': { memberName: (room, id) => room.memberProfiles[id].name },
     '@/features/perabel/shared/game-result-dialog.css': {},
+    '@/features/perabel/shared/bottom-bar': { BottomBar: 'bottom-bar' },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/perabel/shared/game-result-dialog.tsx', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

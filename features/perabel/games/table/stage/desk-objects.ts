@@ -45,14 +45,14 @@ export function createClock(root: THREE.Object3D, { x, z, w }: Spot, { face, woo
   };
 }
 
-/** A counter whose cards fall over when the number of moves changes. */
+/** A counter with three cards that can fall over when the number changes. */
 export function createCounter(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass, dark }: Kit, reducedMotion: boolean) {
   const all = group(root, [x, 0.34, z]);
   all.rotation.x = 0.16;
   put(all, new RoundedBoxGeometry(w, 0.44, d, 4, 0.14), wood);
   const sign = d * 0.2, high = d - sign - 0.42, wide = Math.min((w - 0.3) / DIGITS - 0.08, high * 0.72), middle = -d / 2 + 0.18 + high / 2;
   put(all, new RoundedBoxGeometry((wide + 0.08) * DIGITS + 0.1, 0.1, high + 0.14, 3, 0.04), dark, [0, 0.2, middle]);
-  let label = "", shown = "", from = "", start = 0;
+  let label = "", shown = "", from = "", start = -Infinity, urgent = false;
   const plate = face(w * 0.76, sign, 200, c => paintPlate(c, label));
   put(all, leaf(w * 0.76, sign, 0.05), plate.material, [0, 0.226, d / 2 - 0.12 - sign / 2]).castShadow = false;
   /** Half of a card with its own half of the picture. */
@@ -63,7 +63,7 @@ export function createCounter(root: THREE.Object3D, { x, z, w, d }: Spot, { face
   };
   const cards = Array.from({ length: DIGITS }, (_, i) => {
     const card = group(all, [(i - (DIGITS - 1) / 2) * (wide + 0.08), 0.262, middle]);
-    const next = face(wide, high, 170, c => paintDigit(c, shown[i] ?? "")), old = face(wide, high, 170, c => paintDigit(c, from[i] ?? ""));
+    const next = face(wide, high, 170, c => paintDigit(c, shown[i] ?? "", urgent)), old = face(wide, high, 170, c => paintDigit(c, from[i] ?? "", urgent));
     const lay = (upper: boolean, material: THREE.Material, parent: THREE.Object3D, y = 0) => { const mesh = put(parent, half(upper), material, [0, y, 0]); mesh.castShadow = false; return mesh; };
     lay(true, next.material, card);
     const below = lay(false, next.material, card), beforeBelow = lay(false, old.material, card, 0.004);
@@ -81,12 +81,13 @@ export function createCounter(root: THREE.Object3D, { x, z, w, d }: Spot, { face
     });
   }
   return {
-    show(next: DeskState["moves"], now = performance.now()) {
+    show(next: DeskState["counter"], now = performance.now()) {
       if (label !== next.label) { label = next.label; plate.paint(); }
-      const text = String(next.count).padStart(DIGITS, " ");
-      if (text === shown) return;
-      from = shown || text;
+      const text = next.text.padStart(DIGITS, " ");
+      if (text === shown && urgent === !!next.urgent) return;
+      from = next.flips && shown ? shown : text;
       shown = text;
+      urgent = !!next.urgent;
       for (const { next, old } of cards) { next.paint(); old.paint(); }
       start = reducedMotion || from === shown ? -Infinity : now;
       pose(start === -Infinity ? 1 : 0);
@@ -105,13 +106,13 @@ export function createCounter(root: THREE.Object3D, { x, z, w, d }: Spot, { face
 export function createNote(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass }: Kit) {
   const all = group(root, [x, 0.1, z], -0.05);
   put(all, new RoundedBoxGeometry(w, 0.18, d, 3, 0.05), wood);
-  let now: DeskState["last"] = { label: "", text: "", stone: "", at: null, size: 15 }, look = "";
+  let now: DeskState["note"] = { label: "", text: "", board: null, lines: [] }, look = "";
   const page = face(w - 0.12, d - 0.2, 190, c => paintNote(c, now));
   put(all, leaf(w - 0.12, d - 0.2, 0.05), page.material, [0, 0.105, 0.05]).castShadow = false;
   const rings = Math.round(w / 0.26);
   for (let i = 0; i < rings; i++) put(all, new THREE.TorusGeometry(0.085, 0.018, 8, 18), brass, [(i - (rings - 1) / 2) * (w - 0.3) / (rings - 1), 0.1, -d / 2 + 0.05], { y: Math.PI / 2 });
   return {
-    show(next: DeskState["last"]) {
+    show(next: DeskState["note"]) {
       now = next;
       const seen = JSON.stringify(next);
       if (seen !== look) { look = seen; page.paint(); }

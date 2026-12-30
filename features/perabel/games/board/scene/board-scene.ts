@@ -107,7 +107,8 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
 
   return {
     // Tall pieces are seen from higher up, so that they do not hide the squares behind them.
-    frame: { across, deep, tall: tallest, thick: thickness, tilt: game === "chess" ? 0.66 : 0.8 },
+    frame: { across, deep, tall: tallest, thick: thickness, tilt: game === "chess" ? 0.5 : undefined },
+    aside: beside.aside,
     low: placing,
     update(next) {
       const before = state;

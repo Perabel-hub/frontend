@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { keepOrder, lidSpots, takenPieces, type SceneState } from "@/features/perabel/games/board/scene/scene-state";
 import type { BoardLayout } from "@/features/perabel/games/board/scene/board-layout";
+import type { Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { createPiles } from "@/features/perabel/games/table/stage/models";
 import { lathe } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 
 /** What lies beside the board. */
 export type Sides = {
+  aside: Aside;
   /** Puts the things of this player (0 or 1) on the near side. */
   seat: (near: number) => void;
   /** During a capture the last `flying` pieces taken by `captor` are still in the air. */
@@ -41,6 +43,7 @@ function discRacks(stage: Stage, layout: BoardLayout): Sides {
   });
   const spare = piles(64), standing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
   return {
+    aside: { reach: 0.85 + r },
     seat(next: number) { near = next; },
     show(state: SceneState) {
       const left = total - state.board.filter(Boolean).length;
@@ -67,6 +70,7 @@ function takenRows(stage: Stage, layout: BoardLayout): Sides {
     return new THREE.Vector3(s * (k % row - (row - 1) / 2) * gap, -thickness, s * (deep / 2 + 0.72 + Math.floor(k / row) * cell * 0.92));
   };
   return {
+    aside: { reach: 0.72 + cell * 1.42 },
     seat(next: number) { near = next; },
     /** During a capture the last piece is still in the air. */
     show(state: SceneState, flying = 0, captor = 0) {
@@ -102,6 +106,8 @@ function stoneBowls(stage: Stage, layout: BoardLayout): Sides {
     return seats[player].lid.position.clone().add(new THREE.Vector3(x, 0.09 + y, z));
   };
   return {
+    // The bowl stands at the left, with the lid beside it in Go.
+    aside: { reach: 2.75, clear: game === "go" ? 0.28 : -2.2 },
     seat(next: number) {
       for (const player of [0, 1]) {
         const s = seat(player, next), z = s * (deep / 2 + 1.55);

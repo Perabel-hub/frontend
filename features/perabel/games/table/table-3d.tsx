@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RotateCcw } from "lucide-react";
-import { useTranslation } from "@/features/i18n/language-provider";
 import { graphics } from "@/features/perabel/games/table/graphics";
 import { createStage, type LiveStage, type Stage, type TableScene } from "@/features/perabel/games/table/stage/stage";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
-import { click, tap } from "@/features/perabel/games/table/tap";
+import { tap } from "@/features/perabel/games/table/tap";
 
 type Props<State> = Live3D & {
   /** Puts the game on the table. The table is built again whenever this function changes, so keep it with `useCallback`. */
@@ -22,8 +20,8 @@ type Props<State> = Live3D & {
   /** Names a place and what stands on it for a screen reader. */
   describe: (at: number) => string;
   keyboard?: boolean;
-  /** What lies on the table beside the game. The panels of the page then make room for it. */
-  desk?: Desk;
+  /** What lies on the table beside the game, instead of the panels of the page. */
+  desk: Desk;
   onPick: (at: number) => void;
   /** Played when `onLand` of the stage is called. */
   sound?: (audio: AudioContext, light: boolean) => void;
@@ -31,7 +29,6 @@ type Props<State> = Live3D & {
 
 /** Lies over the flat table in the page and draws the 3D one behind the whole room. Load it with `next/dynamic`. */
 export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, sound = tap, onReady, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
-  const t = useTranslation();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -45,7 +42,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
   const page = slot?.closest("main");
 
   useEffect(() => {
-    if (!slot || !canvas.current || (desk && !room)) return;
+    if (!slot || !canvas.current || !room) return;
     let audio: AudioContext | undefined;
     const unlock = () => {
       audio = new AudioContext();
@@ -53,7 +50,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     };
     try {
       stage.current = createStage(canvas.current, {
-        slot, keyboard, room: desk && room ? room : undefined,
+        slot, keyboard, room,
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         place: around.current,
         graphics: graphics[quality],
@@ -65,7 +62,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
             layer.current.style.opacity = String(shown);
             layer.current.toggleAttribute("data-shown", shown > 0.6);
           }
-          if (desk && page) {
+          if (page) {
             // The panels fade while the same things appear on the table.
             page.style.setProperty("--panels", String(1 - Math.min(1, Math.max(0, (progress - 0.3) / 0.3))));
             page.toggleAttribute("data-desk", progress > 0.45);
@@ -75,7 +72,6 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         onReady: () => handlers.current.onReady(),
         onSettled: (standing) => handlers.current.onSettled(standing),
         onPick: (at) => handlers.current.onPick(at),
-        onPress: (id) => { if (audio) click(audio); desk?.press(id); },
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },
         onLand: (light) => { if (audio) handlers.current.sound(audio, light); },
       }, build);
@@ -93,9 +89,9 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
       page?.style.removeProperty("--panels");
       page?.removeAttribute("data-desk");
     };
-  }, [slot, room, page, desk, build, keyboard, quality]);
+  }, [slot, room, page, build, keyboard, quality]);
   useEffect(() => {
-    if (!desk || !room) return;
+    if (!room) return;
     const furnish = () => stage.current?.furnish(desk.get());
     furnish();
     desk.seat(() => stage.current?.resetView());
@@ -103,7 +99,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     return () => { stop(); desk.seat(null); };
   }, [desk, slot, room, page, build, keyboard, quality]);
   useEffect(() => {
-    if (!desk || !open) return;
+    if (!open) return;
     const home = (event: KeyboardEvent) => {
       if (event.key !== " " || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
       const target = event.target as HTMLElement;
@@ -134,16 +130,12 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
 
   return (
     <div ref={setSlot} className="table-slot">
-      {!desk && <button type="button" className="table-reset" title={t("시점 초기화")} aria-label={t("시점 초기화")}
-        onClick={() => stage.current?.resetView()}>
-        <RotateCcw size={18} aria-hidden="true" />
-      </button>}
       {page && createPortal(
         <div ref={layer} className="table-scene">
           {/* Another level needs a canvas that was set up for it. */}
           <canvas key={quality} ref={canvas} tabIndex={keyboard ? 0 : -1} role="application" data-can-place={active}
             aria-label={keyboard ? `${label}. ${hint}` : label} />
-          {desk && <div ref={setRoom} className="table-room" />}
+          <div ref={setRoom} className="table-room" />
           <span ref={spoken} className="sr-only" role="status" />
         </div>, page)}
     </div>

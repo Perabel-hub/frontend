@@ -1,5 +1,8 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import type { PointerEvent, ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
+import { createDesk } from "@/features/perabel/games/table/desk";
+import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
+import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { SkipForward, Undo2, Handshake } from "lucide-react";
 import type { BoardView } from "@/features/perabel/shared/types";
@@ -89,6 +92,7 @@ export function BoardMatch({
 }: Props) {
   const t = useTranslation();
   const view3d = useView3D();
+  const [desk] = useState(createDesk);
   const {
     room,
     game: g,
@@ -139,7 +143,7 @@ export function BoardMatch({
     <MatchRoomShell
       room={room}
       game={g}
-      playerLabels={labels}
+      overview={<GoMatchOverview game={g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} />}
       canResign={
         player &&
         g.phase !== "finished" &&
@@ -149,6 +153,7 @@ export function BoardMatch({
       }
       onResign={() => client.boardResign(g.id)}
       view3d={view3d}
+      desk={desk}
       menuActions={<>
         {g.legalMoves.some(m => m.pass) && <button type="button" disabled={!canMove || !!agreement} onClick={() => void move({pass:true})}><SkipForward size={21} /><span>{t(passLabel)}</span></button>}
         <button type="button" className="gm-undo" disabled={!canAct || !g.canUndo || !!agreement} onClick={() => void move({action:'undoRequest'})}><Undo2 size={21} /><span>{undo?.playerId === viewerId ? t("응답 대기") : t("무르기 요청")}</span></button>
@@ -187,6 +192,7 @@ export function BoardMatch({
             },
             describe: (i) => `${coordinate(i)} ${pieceAt(i)}`,
             onPick: click,
+            desk,
           }}><div className="board-table">
             <div
               className="board-coordinate-files"
@@ -269,8 +275,7 @@ export function BoardMatch({
               })}
             </div>
           </div></BoardPlace>
-          {actions && g.phase !== "finished" && <div className="board-match-actions">{actions}</div>}
-          {info}
+          {(actions || info) && g.phase !== "finished" && <BottomBar>{info}{actions}</BottomBar>}
         </div>
         <GameResultDialog
           gameId={g.id}

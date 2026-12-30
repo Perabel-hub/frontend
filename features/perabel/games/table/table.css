@@ -33,50 +33,30 @@
 /* Empty space between the panels belongs to the table. */
 .gm-room-page:has(> .table-scene[data-shown]) .gm-game { pointer-events: none; }
 .gm-room-page:has(> .table-scene[data-shown]) .gm-game :is(.gm-controls, .gm-match-overview, .gm-sidebar, .round-panel, button, dialog) { pointer-events: auto; }
-.gm-room-page:has(> .table-scene[data-shown]) :is(.gm-mobile-room-title, .board-score, .board-rule-note) {
+.gm-room-page:has(> .table-scene[data-shown]) .gm-mobile-room-title {
   color: #f8eeda;
   text-shadow: 0 1px 3px #000c;
 }
 
-.gm-room-page :is(.gm-mobile-room-title, .board-score, .board-rule-note) { transition: color .3s; }
-.table-view:not([data-raised]) .table-reset { opacity: 0; visibility: hidden; }
+.gm-room-page .gm-mobile-room-title { transition: color .3s; }
 
-.gm-room-page .table-reset {
-  transition: opacity .3s;
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid #e9c98f80;
-  border-radius: 50%;
-  background: #140e0ab3;
-  color: #f4ecdc;
-  cursor: pointer;
-}
-.gm-room-page .table-reset:hover { background: #3a2518; }
 .gm-room-page:has(> .table-scene[data-shown]) .gm-place-button:disabled { opacity: .7; }
 
-/* Where a table with things beside the game has to fit. */
+/* Where the game and the things beside it have to fit. */
 .table-room { position: absolute; inset: 64px 0 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 900px) { .table-room { inset: 108px 0 env(safe-area-inset-bottom); } }
 @media (max-width: 900px) and (max-height: 520px) { .table-room { inset: 60px 0 0; } }
 /* The panels fade while the same things appear on the table. They keep their place for the way back,
    stay readable for a screen reader, and return for a player who reaches them with the keyboard. */
-.gm-room-page .gm-game[data-has-desk] :is(.gm-controls, .gm-match-overview, .gm-mobile-room-title, .gm-placement) { opacity: var(--panels, 1); }
-.gm-room-page[data-desk] .gm-game[data-has-desk] .gm-match-overview { opacity: 0; }
-.gm-room-page[data-desk]:has(> .table-scene) .gm-game[data-has-desk] :is(.gm-controls, .gm-controls *, .gm-match-overview, .gm-placement *) { pointer-events: none; }
-.gm-room-page[data-desk]:has(> .table-scene) .gm-game[data-has-desk] dialog,
-.gm-room-page[data-desk]:has(> .table-scene) .gm-game[data-has-desk] dialog * { pointer-events: auto; }
-.gm-room-page[data-desk] .gm-game[data-has-desk] :is(.gm-controls, .gm-placement):has(:focus-visible):not(:has(dialog)) { opacity: 1; }
-.gm-room-page[data-desk] .gm-game[data-has-desk] .gm-controls:has(:focus-visible) .gm-match-overview { opacity: 1; }
+.gm-room-page .gm-game :is(.gm-controls, .gm-match-overview, .gm-mobile-room-title) { opacity: var(--panels, 1); }
+.gm-room-page[data-desk] .gm-game .gm-match-overview { opacity: 0; }
+.gm-room-page[data-desk]:has(> .table-scene) .gm-game :is(.gm-controls, .gm-controls *, .gm-match-overview) { pointer-events: none; }
+.gm-room-page[data-desk] .gm-game .gm-controls:has(:focus-visible) { opacity: 1; }
+.gm-room-page[data-desk] .gm-game .gm-controls:has(:focus-visible) .gm-match-overview { opacity: 1; }
 /* A phone on its side has its buttons on the corner instead of over the board. */
 @media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
-  .gm-room-page[data-desk] .gm-game[data-has-desk] .gm-mobile-toolbar { position: fixed; z-index: 10; top: 66px; right: max(10px, env(safe-area-inset-right)); margin: 0; }
-  .gm-room-page .gm-game[data-has-desk] .round-panel { max-height: calc(100dvh - 128px); }
+  .gm-room-page[data-desk] .gm-game .gm-mobile-toolbar { position: fixed; z-index: 10; top: 66px; right: max(10px, env(safe-area-inset-right)); margin: 0; }
+  .gm-room-page .gm-game .round-panel { max-height: calc(100dvh - 128px); }
 }
 
 .table-loading {

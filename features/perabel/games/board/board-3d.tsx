@@ -20,7 +20,7 @@ export type Board3DProps = {
   describe: (i: number) => string;
   keyboard?: boolean;
   /** What lies on the table beside the board. */
-  desk?: Desk;
+  desk: Desk;
   onPick: (i: number) => void;
 };
 

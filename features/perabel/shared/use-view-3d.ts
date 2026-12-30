@@ -48,9 +48,9 @@ function subscribe(listener: () => void) {
 }
 
 /** Each player chooses their own view and place for every game; they are never sent to the room.
- *  `usual` is the view of a game for players who have not chosen one yet. */
-export function useView3D(usual = false) {
-  const chosen = useSyncExternalStore(subscribe, () => read() ?? usual, () => false);
+ *  Games are played in 3D by players who have not chosen yet. */
+export function useView3D() {
+  const chosen = useSyncExternalStore(subscribe, () => read() ?? true, () => false);
   const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
   const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
   const [unavailable, setUnavailable] = useState(false);
