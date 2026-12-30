@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 function load(path, dependencies = {}, globals = {}) {
   const exports = {};
@@ -106,4 +108,32 @@ test("messages stay unread on a computer while its chat is closed", () => {
   useRoomChatUnread(client, false, true);
   useRoomChatUnread(client, true, true);
   assert.deepEqual(readings, [true, false, true]);
+});
+
+test("buttons left out on a narrow screen come back when it widens, without news from the page", () => {
+  const screen = { matches: true }, scene = new THREE.Scene();
+  const desk = load("games/table/stage/desk-scene.ts", {
+    three: THREE, "three/addons/geometries/RoundedBoxGeometry.js": { RoundedBoxGeometry },
+    "@/features/perabel/games/table/stage/desk-places": { deskPlaces },
+    "@/features/perabel/games/table/stage/desk-paint": { paintButton() {}, paintCard() {} },
+    "@/features/perabel/games/table/stage/effects/materials": { madeOf: material => material },
+    "@/features/perabel/games/table/stage/shapes": {
+      leaf: () => new THREE.BufferGeometry(),
+      put(parent, geometry, material) { const mesh = new THREE.Mesh(geometry, material); parent.add(mesh); return mesh; },
+    },
+    "@/features/perabel/games/table/stage/textures": {
+      grain: () => new THREE.Texture(), sheet: () => ({ context: { canvas: {}, clearRect() {} }, texture: new THREE.Texture() }),
+    },
+  }, { matchMedia: () => screen, performance }).createDeskScene({ scene, ground: 0, across: 16, deep: 16, anisotropy: 1, reducedMotion: true, invalidate() {} });
+  const shown = () => { const names = new Set(); scene.traverse(each => { if (each.name) names.add(each.name); }); return [...names]; };
+  const buttons = all.map((each, i) => i < 3 ? each : { ...each, minor: true });
+  desk.update({ title: "", players: [], facts: [], buttons, main: null });
+  desk.arrange(0.6);
+  assert.deepEqual(shown(), ["undo", "draw", "resign"]);
+  screen.matches = false;
+  desk.arrange(1.6);
+  assert.deepEqual(shown(), all.map(each => each.id));
+  screen.matches = true;
+  desk.arrange(0.6);
+  assert.deepEqual(shown(), ["undo", "draw", "resign"]);
 });

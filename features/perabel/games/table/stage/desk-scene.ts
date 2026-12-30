@@ -21,7 +21,8 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
   const ivory = madeOf(new THREE.MeshStandardMaterial({ color: 0xf2e6cd, roughness: 0.4 }), "shell", { scatter: 0xffa070 });
   const amber = madeOf(new THREE.MeshStandardMaterial({ color: 0x9c4f27, roughness: 0.4 }), "wood");
   const pictures = new Map<string, HTMLImageElement | null>();
-  let state: DeskState | null = null, aspect = 1.6, plan = "", hover: string | null = null, gone = false;
+  // Everything the page wrote, and the part of it that this screen has room for
+  let given: DeskState | null = null, state: DeskState | null = null, aspect = 1.6, plan = "", hover: string | null = null, gone = false;
   let keys: Key[] = [], card: { paint: () => void; look: string } | null = null;
 
   /** A picture that keeps itself readable in a dim place. */
@@ -92,8 +93,9 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
   }
   const pocket = matchMedia("(max-width: 900px)");
   return {
-    update(all: DeskState) {
-      const next = state = pocket.matches ? { ...all, buttons: all.buttons.filter(button => !button.minor) } : all;
+    update(wanted: DeskState) {
+      given = wanted;
+      const next = state = pocket.matches ? { ...wanted, buttons: wanted.buttons.filter(button => !button.minor) } : wanted;
       const shape = JSON.stringify([aspect > 1.2, [...next.buttons, next.main].map(each => each && [each.id, each.half, each.tone === "main"])]);
       if (shape !== plan) { plan = shape; build(next); }
       const look = JSON.stringify([next.title, next.players, next.facts]);
@@ -111,8 +113,10 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
     /** Lays everything out for a picture of these proportions and returns the points that have to stay in sight. */
     arrange(next: number) {
       aspect = next;
+      if (!given) return [];
+      // The screen may have become wide enough for more buttons, so this starts from everything again.
+      this.update(given);
       if (!state) return [];
-      this.update(state);
       const { card, buttons } = deskPlaces(across, deep, aspect, state.buttons, state.main);
       const spots = [...buttons.values(), { ...card, d: Math.cos(card.lean) * card.d }];
       const points = spots.flatMap(({ x, z, w, d }) => [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), ground, z + b * (d / 2 + 0.2)))));
