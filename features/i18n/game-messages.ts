@@ -249,7 +249,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "윷":["Yut","ユッ"],
 "모":["Mo","モ"],
 "나감":["home","上がり"],
-"나가기":["Go home","上がる"],
+"나가기":["Exit","出る"],
 "윷가락 배":["Stick, flat side","ユッ棒の平らな面"],
 "윷가락 등":["Stick, round side","ユッ棒の丸い面"],
 "개 이동 중":[" on the board","個が移動中"],

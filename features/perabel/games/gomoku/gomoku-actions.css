@@ -20,60 +20,6 @@
   color: var(--wood-ink);
   border-color: var(--line);
 }
-.gm-room-page .gm-display-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
-  margin-bottom: 8px;
-  padding: 0 4px 8px;
-  border-bottom: 1px solid var(--line);
-  color: var(--wood-ink);
-  font-size: 12px;
-}
-.gm-room-page .gm-display-toggle input {
-  appearance: none;
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--track);
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-.gm-room-page .gm-display-toggle input::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fffefa;
-  box-shadow: 0 1px 3px #293d3520;
-  transition: transform 160ms ease;
-}
-.gm-room-page .gm-display-toggle input:checked {
-  background: var(--action);
-  border-color: var(--action);
-}
-.gm-room-page .gm-display-toggle input:checked::before {
-  transform: translateX(18px);
-  background: #fffefa;
-}
-.gm-room-page .gm-display-toggle input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.gm-room-page .gm-display-toggle input:focus-visible {
-  outline: 2px solid var(--wood-gold);
-  outline-offset: 3px;
-}
 .gm-room-page .gm-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
