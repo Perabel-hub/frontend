@@ -13,7 +13,7 @@ export function gomokuReconnectDeadline(disconnected: Record<string, number> = {
   return deadlines.length ? Math.min(...deadlines) : null;
 }
 
-export function gomokuElapsedMs(game: GomokuView, now: number) {
+export function gomokuElapsedMs(game: Pick<GomokuView, "startedAt" | "finishedAt" | "pausedAt" | "pausedDurationMs">, now: number) {
   if (game.startedAt === undefined) return null;
   const stoppedAt = Math.min(game.finishedAt ?? Infinity, game.pausedAt ?? Infinity);
   const effectiveNow = Number.isFinite(stoppedAt) ? stoppedAt : now;

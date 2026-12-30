@@ -1,7 +1,7 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useState } from "react";
-import { Crown } from "lucide-react";
+import { Crown, Eye } from "lucide-react";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { memberName, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
@@ -38,6 +38,7 @@ export function GameSpectators({ room }: { room: GameRoom }) {
       </button>
       {open && (
         <GameDialog
+          icon={<Eye />}
           title={`관전자 ${ids.length}명`}
           className="game-spectators-dialog"
           onClose={() => { setOpen(false); setSelected(null); }}

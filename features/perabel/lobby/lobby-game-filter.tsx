@@ -1,5 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { Check, Layers3 } from "lucide-react";
+import { Check, Dices, Layers3 } from "lucide-react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import type { GameType } from "@/features/perabel/shared/types";
 import { GAME_CATEGORIES } from "@/features/perabel/shared/game-catalog";
@@ -18,7 +18,7 @@ export function LobbyGameFilterDialog({ value, onChange, onClose }: {
     onClose();
   }
   return (
-    <GameDialog title={t("게임 선택")} className="pb-game-filter-dialog" onClose={onClose}>
+    <GameDialog icon={<Dices />} title={t("게임 선택")} className="pb-game-filter-dialog" onClose={onClose}>
       <div className="pb-game-filter-options" role="group" aria-label={t("게임 종류")}>
         <button type="button" className="pb-game-filter-all" aria-pressed={value === "all"} onClick={() => select("all")}>
           <span className="pb-game-filter-icon"><Layers3 size={22} aria-hidden="true" /></span>

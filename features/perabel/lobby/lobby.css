@@ -347,13 +347,9 @@
 :is(body, body.perabel-wood) .pb-lobby-shell .lounge-profile-menu { background: var(--surface); color: var(--text); }
 :is(body, body.perabel-wood) .pb-lobby-shell .lounge-profile-menu button:hover { background: var(--action-soft); }
 :is(body, body.perabel-wood) .pb-lobby-shell .lounge-profile-menu .pb-logout { color: var(--danger); }
-:is(body, body.perabel-wood) .pb-lobby-shell .pb-create-dialog { background: var(--surface); border-color: var(--line); border-radius: 18px; box-shadow: var(--floating-shadow); }
-:is(body, body.perabel-wood) .pb-lobby-shell .pb-create-dialog::backdrop { background: var(--overlay); }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-lobby :is(input, select) { color-scheme: light; }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-create-dialog .pb-create-form :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select) { background: var(--surface); color: var(--text); box-shadow: none; }
 :is(body, body.perabel-wood) .pb-lobby-shell input:is([type='checkbox'], [type='radio']) { accent-color: var(--action); }
-:is(body, body.perabel-wood) .pb-lobby-shell .pb-create-form .primary-button { border: 1px solid var(--action); background: var(--action); color: #fff; box-shadow: none; }
-:is(body, body.perabel-wood) .pb-lobby-shell .pb-create-form .primary-button:hover:not(:disabled) { background: var(--action-hover); }
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-create-form .secondary-button { background: var(--surface-subtle); color: var(--text-secondary); border: 1px solid var(--line); box-shadow: none; }
 
 :is(body, body.perabel-wood) .pb-lobby-shell .pb-game-select label { background: var(--surface-subtle); color: var(--text); border-color: var(--line); }

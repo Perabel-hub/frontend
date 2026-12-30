@@ -57,7 +57,7 @@ export function GoGame(props: BoardGameProps) {
       placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
       overhead
       passLabel={t("패스")}
-      scoreSuffix=" (덤 포함)"
+      scoreNote="집계에 덤이 포함되었어요."
       actions={
         confirm ? (
           <button type="button" className="gm-place-button" disabled={selected === null}

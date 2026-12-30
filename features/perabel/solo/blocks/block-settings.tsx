@@ -1,3 +1,4 @@
+import "@/features/perabel/shared/game-dialog.css";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Keyboard, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";

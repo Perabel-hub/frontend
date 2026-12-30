@@ -15,6 +15,8 @@ import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { GomokuPlayerPanel } from "@/features/perabel/games/gomoku/gomoku-player-panel";
 import { GomokuSummary } from "@/features/perabel/games/gomoku/gomoku-summary";
 import { GomokuActions } from "@/features/perabel/games/gomoku/gomoku-actions";
+import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
+import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 import { GomokuDialogs } from "@/features/perabel/games/gomoku/gomoku-dialogs";
 import { gomokuPermissions, type GomokuPanel } from "@/features/perabel/games/gomoku/gomoku-permissions";
 import { useGomokuTurnExpired } from "@/features/perabel/games/gomoku/use-gomoku-clock";
@@ -51,7 +53,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const numbers = !celebrating && (sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished");
   const setNumbers = (enabled: boolean) => setSequence({ phase: game.phase, enabled });
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
-  const [resultDismissed, setResultDismissed] = useState(false);
   const confirmPlacement = useTouchDevice();
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -120,10 +121,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           celebrating={celebrating}
           confirmPlacement={confirmPlacement}
           showPlacement={!permissions.spectator && !permissions.finished}
-          reviewAction={permissions.finished && resultDismissed && (
-            <button type="button" className="gm-place-button" disabled={!permissions.canReturn}
-              onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button>
-          )}
           onMove={placeStone}
         />
         {/* Also there in 2D: it measures the play time from when the match arrived. */}
@@ -137,12 +134,23 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           permissions={permissions}
           panel={permissions.finished ? null : panel}
           setPanel={setPanel}
-          resultDismissed={resultDismissed || celebrating}
-          setResultDismissed={setResultDismissed}
-          name={name}
           returnToRoom={returnToRoom}
           undo={undo}
           draw={draw}
+        />
+        <GameResultDialog
+          gameId={game.id}
+          finished={permissions.finished && !celebrating && status === "connected"}
+          players={game.players}
+          winnerIds={game.winnerId ? [game.winnerId] : []}
+          result={game.result}
+          room={room}
+          viewerId={viewerId}
+          canReturn={permissions.canReturn}
+          onReturn={returnToRoom}
+          playedMs={gomokuElapsedMs(game, game.finishedAt ?? 0)}
+          moves={game.moves.length}
+          notes={[t("흑"), t("백")]}
         />
         {(permissions.connectionBlocked || status !== "connected") && <ReconnectDialog room={room} game={game} status={status} name={name} />}
       </motion.section>

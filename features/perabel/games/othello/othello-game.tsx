@@ -20,7 +20,6 @@ export function OthelloGame(props: BoardGameProps) {
       match={match}
       labels={["흑", "백"]}
       {...moves}
-      scoreSuffix=" 돌"
     >
       <PieceScene key={g.id} game={g} flipped={false} />
     </BoardMatch>

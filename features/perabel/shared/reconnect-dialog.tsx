@@ -18,7 +18,7 @@ export function ReconnectDialog({ room, game, status, name }: {
   const deadline = gomokuReconnectDeadline(room.disconnected);
   const now = useGomokuNow(deadline !== null);
   return (<GameDialog title={status === "connected" ? t("재접속 대기") : t("서버 연결")} className="gm-reconnect-dialog" dismissible={false} onClose={() => { }}>
-    <div className="gm-reconnect-icon"><Unplug size={28} aria-hidden="true" /></div>
+    <div className="gm-reconnect-icon" aria-hidden="true"><span className="game-dialog-icon"><Unplug /></span></div>
     <p className="gm-reconnect-description">
       {status !== "connected"
         ? status === "closed" ? t("연결이 끊어졌어요. 다시 연결해 주세요.") : t("서버에 다시 연결하고 있어요.")

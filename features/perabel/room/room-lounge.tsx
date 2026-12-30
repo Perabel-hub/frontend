@@ -6,6 +6,7 @@ import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  Dices,
   Eye,
   Gamepad2,
   LogOut,
@@ -227,6 +228,7 @@ export function RoomLounge({
         {settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
         {host && selecting && (
           <GameDialog
+            icon={<Dices />}
             title={t("게임 선택")}
             onClose={() => setSelecting(false)}
             className="lounge-dialog"

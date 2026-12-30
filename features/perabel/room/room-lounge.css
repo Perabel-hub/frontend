@@ -695,14 +695,6 @@
   min-height: 52px;
   font-size: 16px;
 }
-.lounge-dialog {
-  color: #24213b;
-  border-color: #e8ecf2;
-  border-radius: 23px;
-}
-.lounge-dialog .game-dialog-heading h2 {
-  font-size: 21px !important;
-}
 .lounge-game-list {
   display: grid;
   gap: 10px;
@@ -751,7 +743,7 @@
 }
 .lounge-game-check {
   margin-left: auto;
-  color: #2563eb;
+  color: var(--action);
 }
 .lounge-dialog form,
 .lounge-dialog fieldset {
@@ -1259,13 +1251,7 @@
 .game-dialog.profile-editor {
   width: min(484px, calc(100vw - 28px));
   padding: clamp(16px, 4vw, 28px);
-  color: #293d35;
-  background: #fffcf5;
-  border: 1px solid #dcd4c3;
 }
-.profile-editor .game-dialog-heading { align-items: center; margin-bottom: 18px; }
-.profile-editor .game-dialog-heading h2 { font-size: 21px !important; letter-spacing: -.04em; }
-.profile-editor .game-dialog-heading button { background: transparent; color: #536159; }
 .lounge-profile-form {
   display: grid;
   grid-template-columns: clamp(76px, 21vw, 108px) minmax(0, 1fr);
@@ -1282,7 +1268,7 @@
   border-radius: 50%;
   padding: 0;
   background: #efe8d7;
-  box-shadow: 0 0 0 3px #fffcf5, 0 0 0 4px #d8cfbb;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brass);
 }
 .profile-editor-avatar .lounge-avatar {
   width: 100%;
@@ -1304,11 +1290,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid #fffcf5;
-  color: #fff;
-  background: #314d40;
+  border: 2px solid var(--surface);
+  color: var(--on-action);
+  background: var(--action);
 }
-.profile-editor-remove { font-size: 12px; color: #645d4e; background: none; border: 0; padding: 4px; }
+.profile-editor-remove { font-size: 12px; color: var(--text-muted); background: none; border: 0; padding: 4px; }
 .profile-editor-remove:hover { text-decoration: underline; }
 .profile-editor-fields { display: grid; gap: 15px; min-width: 0; }
 .profile-editor-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; min-width: 0; }
@@ -1319,27 +1305,27 @@
   font: inherit;
   font-size: 15px;
   font-weight: 500;
-  border: 1px solid #dcd6c9;
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: #fff;
-  color: #283c32;
+  background: var(--surface-subtle);
+  color: var(--text);
   padding: 0 11px;
 }
-.profile-editor-fields input::placeholder { color: #898579; font-size: 13px; }
-.profile-editor :is(input, button):focus-visible { outline: 2px solid #54735f; outline-offset: 2px; }
-.profile-editor [role=alert] { grid-column: 1 / -1; color: #a53d2a; margin: 0; }
+.profile-editor-fields input::placeholder { color: var(--text-muted); font-size: 13px; }
+.profile-editor :is(input, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.profile-editor [role=alert] { grid-column: 1 / -1; color: var(--danger); margin: 0; }
 .profile-editor-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 .profile-editor-actions button {
   min-width: 86px;
   height: 42px;
   border-radius: 10px;
   background: transparent;
-  border: 1px solid #d9d1bf;
-  color: #4d574e;
+  border: 1px solid var(--line-strong);
+  color: var(--text);
   font-size: 14px;
   font-weight: 700;
 }
-.profile-editor-actions button[type=submit] { color: #fff; background: #304e40; border-color: #304e40; }
+.profile-editor-actions button[type=submit] { color: var(--on-action); background: var(--action); border-color: var(--action); }
 .profile-editor button:disabled { opacity: .55; cursor: default; }
 .profile-editor button:not(:disabled):hover { filter: brightness(.94); }
 @media (max-width: 480px) {
