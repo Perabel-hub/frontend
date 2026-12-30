@@ -2,8 +2,7 @@ import "@/features/perabel/shared/game-dialog.css";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Keyboard, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
-import { actions, bind, bindable, defaults, keyName, labels, readControls, sliders, storageKey, type Controls } from "@/features/perabel/solo/blocks/block-controls";
+import { actions, bind, bindable, defaults, keyName, labels, readControls, sliders, storageKey, type Binding, type Controls } from "@/features/perabel/solo/blocks/block-controls";
 
 async function accountControls(userId: string, controls?: Controls): Promise<Controls> {
   const response = await fetch("/api/auth/block-controls", {
@@ -11,7 +10,8 @@ async function accountControls(userId: string, controls?: Controls): Promise<Con
     body: JSON.stringify({ userId, controls }),
   });
   if (!response.ok) throw new Error("Block settings unavailable");
-  return (await response.json()).controls ?? defaults;
+  const saved = (await response.json()).controls;
+  return saved ? { ...saved, keys: { ...defaults.keys, ...saved.keys } } : defaults;
 }
 
 export function useControls(userId: string | null) {
@@ -48,7 +48,7 @@ export function BlockSettings({ close, preview, settings }: {
     try { await settings.save(controls); close(); }
     catch { setFailed(true); setSaving(false); }
   }
-  const [capture, setCapture] = useState<BlockAction | null>(null);
+  const [capture, setCapture] = useState<Binding | null>(null);
   const [invalid, setInvalid] = useState(false);
   const t = useTranslation();
   useEffect(() => {

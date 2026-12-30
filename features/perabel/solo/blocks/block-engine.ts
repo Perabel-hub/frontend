@@ -1,8 +1,7 @@
 /** Rules of the falling block game. Every function returns a new state, so the same seed and moves always give the same game. */
 export const COLUMNS = 10;
 export const ROWS = 18;
-/** Wood and dye colors of the seven blocks, by block number minus one. */
-export const BLOCK_COLORS = ["#54c7cf", "#f1bd4f", "#ac8ce1", "#608ee1", "#ed9054", "#78bf81", "#e46d71", "#8c9ea5"];
+export const BLOCK_COLORS = ["#20daff", "#ffcd32", "#ae68ff", "#4986ff", "#ff813b", "#45e6a3", "#ff467d", "#62728d"];
 export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
@@ -20,13 +19,19 @@ const SHAPES: readonly { size: number; cells: readonly Cell[] }[] = [
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
 export const modes = {
-  classic: { label: "무제한", target: 0, limit: 0 },
-  sprint: { label: "40줄 · 3분", target: 40, limit: 180 },
-  marathon: { label: "100줄 · 8분", target: 100, limit: 480 },
-  rising: { label: "상승 · 5초마다 한 줄", target: 0, limit: 0 },
+  classic: { label: "무제한", target: 0 },
+  sprint: { label: "40줄", target: 40 },
+  marathon: { label: "100줄", target: 100 },
+  rising: { label: "상승 · 100줄", target: 100 },
 };
 export type Mode = keyof typeof modes;
-export const riseInterval = 5;
+// A four-cell well leaves room for one piece per replacement row.
+function addRows(board: number[], count: number) {
+  const side = (COLUMNS - 4) / 2;
+  for (let i = 0; i < count; i++) {
+    for (let x = 0; x < COLUMNS; x++) board.push(x < side || x >= COLUMNS - side ? 8 : 0);
+  }
+}
 export type BlockState = {
   mode: Mode;
   elapsed: number;
@@ -85,7 +90,10 @@ function enter(state: BlockState): BlockState {
   return { ...state, queue: queue.slice(1), seed, piece, over: !fits(state.board, piece) };
 }
 export function newGame(seed: number, mode: Mode = "classic"): BlockState {
-  return enter({ mode, elapsed: 0, board: Array(COLUMNS * ROWS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
+  const initialRows = mode === "rising" ? 7 : 0;
+  const board = Array(COLUMNS * (ROWS - initialRows)).fill(0);
+  addRows(board, initialRows);
+  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
@@ -106,10 +114,14 @@ function land(state: BlockState): BlockState {
   }
   const rows = Array.from({ length: ROWS }, (_, y) => board.slice(y * COLUMNS, (y + 1) * COLUMNS));
   const cleared = rows.flatMap((row, y) => row.includes(0) ? [] : [y]);
+  const remaining = rows.filter(row => row.includes(0)).flat();
+  // Rising replaces each cleared row at the bottom instead of padding the top.
+  const rising = state.mode === "rising";
+  if (rising) addRows(remaining, cleared.length);
   const next = {
     ...state,
     cleared,
-    board: [...Array(cleared.length * COLUMNS).fill(0), ...rows.filter(row => row.includes(0)).flat()],
+    board: rising ? remaining : [...Array(cleared.length * COLUMNS).fill(0), ...remaining],
     canHold: true,
     score: state.score + LINE_POINTS[cleared.length] * levelOf(state),
     lines: state.lines + cleared.length,
@@ -156,18 +168,5 @@ export function play(state: BlockState, action: BlockAction): BlockState {
 /** Catch up even after the browser throttles background timers. */
 export function advanceClock(state: BlockState, seconds: number): BlockState {
   if (state.over || seconds <= state.elapsed || state.mode === "classic") return state;
-  const { limit } = modes[state.mode];
-  if (limit) return { ...state, elapsed: Math.min(seconds, limit), over: seconds >= limit };
-  let next = { ...state, elapsed: seconds };
-  for (let i = Math.floor(state.elapsed / riseInterval); i < Math.floor(seconds / riseInterval); i++) {
-    if (next.board.slice(0, COLUMNS).some(Boolean)) return { ...next, over: true };
-    const [value, seed] = random(next.seed);
-    const hole = Math.floor(value * COLUMNS);
-    const row = Array.from({ length: COLUMNS }, (_, x) => x === hole ? 0 : 8);
-    const board = [...next.board.slice(COLUMNS), ...row];
-    const piece = fits(board, next.piece) ? next.piece : { ...next.piece, y: next.piece.y - 1 };
-    if (pieceCells(piece).some(([, y]) => y < 0) && piece !== next.piece) return { ...next, over: true };
-    next = { ...next, board, seed, piece };
-  }
-  return next;
+  return { ...state, elapsed: seconds };
 }
