@@ -1,0 +1,245 @@
+import * as THREE from "three";
+import { picture, seeded, sheet } from "@/features/perabel/games/table/stage/textures";
+
+const TAU = Math.PI * 2;
+export const NEON = ["#35e6ff", "#ff4fb4", "#ffd23f", "#8d6bff", "#4dffa6"];
+
+/** Letters like a glass tube filled with light: a wide glow, the colour, and a white core. */
+export function neonText(text: string, color: string, width = 1024, height = 256, size = 150) {
+  return picture(width, height, c => {
+    c.font = `italic 900 ${size}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    const wide = c.measureText(text).width, fit = Math.min(1, (width - 90) / wide);
+    c.translate(width / 2, height / 2); c.scale(fit, fit);
+    c.shadowColor = color; c.strokeStyle = color;
+    for (const [blur, line, alpha] of [[60, 14, .5], [26, 11, .8], [6, 9, 1]]) {
+      c.shadowBlur = blur; c.lineWidth = line; c.globalAlpha = alpha; c.strokeText(text, 0, 0);
+    }
+    c.shadowBlur = 0; c.lineWidth = 3; c.strokeStyle = "#ffffff"; c.strokeText(text, 0, 0);
+  });
+}
+
+/** The lit sign on top of the cabinet. */
+export function marquee(title: string, colors: readonly string[]) {
+  return picture(1280, 208, c => {
+    const back = c.createLinearGradient(0, 0, 1280, 208);
+    back.addColorStop(0, "#160a4d"); back.addColorStop(.5, "#4a1487"); back.addColorStop(1, "#0a2a72");
+    c.fillStyle = back; c.fillRect(0, 0, 1280, 208);
+    // Rays from behind the letters
+    c.save(); c.translate(640, 150);
+    for (let i = 0; i < 36; i++) {
+      c.rotate(TAU / 36);
+      c.fillStyle = i % 2 ? "#ff5fc018" : "#4be8ff20";
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(900, -60); c.lineTo(900, 60); c.fill();
+    }
+    c.restore();
+    const random = seeded(77), tile = 40;
+    const block = (x: number, y: number, color: string) => {
+      c.fillStyle = color; c.fillRect(x, y, tile - 2, tile - 2);
+      c.fillStyle = "#ffffff66"; c.fillRect(x, y, tile - 2, 6); c.fillRect(x, y, 6, tile - 2);
+      c.fillStyle = "#0000004d"; c.fillRect(x, y + tile - 9, tile - 2, 7); c.fillRect(x + tile - 9, y, 7, tile - 2);
+    };
+    for (let side = 0; side < 2; side++) for (let column = 0; column < 7; column++) {
+      const high = Math.max(1, Math.round(4.6 - column * .8 + random() * 1.3));
+      for (let k = 0; k < high; k++) block(side ? 1280 - (column + 1) * tile : column * tile, 208 - (k + 1) * tile, colors[Math.floor(random() * 7)]);
+    }
+    c.font = '900 142px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    c.translate(640, 108);
+    const fit = Math.min(1, 740 / c.measureText(title).width);
+    c.scale(fit, fit);
+    c.lineWidth = 34; c.strokeStyle = "#120433"; c.strokeText(title, 0, 8);
+    c.lineWidth = 16; c.strokeStyle = "#ff3fa4"; c.strokeText(title, 0, 0);
+    const face = c.createLinearGradient(0, -60, 0, 60);
+    face.addColorStop(0, "#fffbe0"); face.addColorStop(.48, "#ffe35a"); face.addColorStop(.52, "#ff9d2e"); face.addColorStop(1, "#ffd84a");
+    c.fillStyle = face; c.fillText(title, 0, 0);
+  });
+}
+
+/** Carpet of an old arcade: shapes in glowing colours on dark blue. */
+export function carpet() {
+  const texture = picture(1024, 1024, c => {
+    const random = seeded(23);
+    c.fillStyle = "#0d0a2b"; c.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 5200; i++) { c.fillStyle = i % 2 ? "#ffffff0a" : "#0000002e"; c.fillRect(random() * 1024, random() * 1024, 3, 3); }
+    c.lineCap = "round"; c.lineJoin = "round";
+    for (let i = 0; i < 74; i++) {
+      const x = random() * 1024, y = random() * 1024, size = 22 + random() * 46, turn = random() * TAU, shape = i % 5;
+      c.strokeStyle = c.fillStyle = NEON[Math.floor(random() * NEON.length)];
+      c.globalAlpha = .62; c.lineWidth = 9;
+      // Shapes over an edge come back at the other side, so the picture repeats without a seam.
+      for (const dx of [-1024, 0, 1024]) for (const dy of [-1024, 0, 1024]) {
+        if (Math.abs(x + dx - 512) > 620 || Math.abs(y + dy - 512) > 620) continue;
+        c.save(); c.translate(x + dx, y + dy); c.rotate(turn); c.beginPath();
+        if (shape === 0) { for (let k = 0; k <= 40; k++) c.lineTo((k / 20 - 1) * size * 1.5, Math.sin(k * .8) * 13); c.stroke(); }
+        else if (shape === 1) { c.moveTo(0, -size * .7); c.lineTo(size * .7, size * .5); c.lineTo(-size * .7, size * .5); c.closePath(); c.stroke(); }
+        else if (shape === 2) { c.arc(0, 0, size * .55, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, size * .16, 0, TAU); c.fill(); }
+        else if (shape === 3) { c.moveTo(-size, 0); c.lineTo(-size * .3, -16); c.lineTo(size * .1, 14); c.lineTo(size, -6); c.stroke(); }
+        else for (let k = 0; k < 4; k++) c.fillRect(k * 17 - 34, (k % 2) * 17 - 8, 13, 13);
+        c.restore();
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/** The dark back of the board with a thin line around every cell. */
+export function well(columns: number, rows: number) {
+  return picture(columns * 48, rows * 48, c => {
+    const w = columns * 48, h = rows * 48, back = c.createRadialGradient(w / 2, h * .2, 20, w / 2, h * .4, h * .8);
+    back.addColorStop(0, "#1b2c62"); back.addColorStop(.55, "#0d1437"); back.addColorStop(1, "#0a0820");
+    c.fillStyle = back; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#86b6ff2b"; c.lineWidth = 2;
+    c.beginPath();
+    for (let x = 1; x < columns; x++) { c.moveTo(x * 48, 0); c.lineTo(x * 48, h); }
+    for (let y = 1; y < rows; y++) { c.moveTo(0, y * 48); c.lineTo(w, y * 48); }
+    c.stroke();
+  });
+}
+
+/** One side of a block: a bright bevel around a raised middle, or the stripes of a steel one. It is tinted by the colour of the block. */
+export function tile(steel: boolean) {
+  return picture(128, 128, c => {
+    const slope = (color: string, points: number[]) => {
+      c.fillStyle = color; c.beginPath();
+      for (let i = 0; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
+      c.fill();
+    };
+    slope("#ffffff", [0, 0, 128, 0, 106, 22, 22, 22]); slope("#f0f0f0", [0, 0, 22, 22, 22, 106, 0, 128]);
+    slope("#8c8c8c", [128, 0, 128, 128, 106, 106, 106, 22]); slope("#6a6a6a", [0, 128, 22, 106, 106, 106, 128, 128]);
+    const face = c.createLinearGradient(22, 22, 106, 106);
+    face.addColorStop(0, "#ffffff"); face.addColorStop(1, "#cfcfcf");
+    c.fillStyle = face; c.fillRect(22, 22, 84, 84);
+    if (!steel) return;
+    c.beginPath(); c.rect(22, 22, 84, 84); c.clip(); c.strokeStyle = "#5a5a5a"; c.lineWidth = 12;
+    for (let i = -3; i < 6; i++) { c.beginPath(); c.moveTo(i * 28, 128); c.lineTo(i * 28 + 128, 0); c.stroke(); }
+  });
+}
+
+/** Printed art of the control panel and the sides. */
+export function panelArt(width: number, height: number, seed: number) {
+  return picture(width, height, c => {
+    const random = seeded(seed), back = c.createLinearGradient(0, 0, width, height);
+    back.addColorStop(0, "#1c1560"); back.addColorStop(.5, "#2d1470"); back.addColorStop(1, "#0b2f69");
+    c.fillStyle = back; c.fillRect(0, 0, width, height);
+    for (let i = 0; i < 26; i++) {
+      const x = random() * width, high = 24 + random() * 120, tilt = high * .55;
+      c.fillStyle = NEON[i % NEON.length]; c.globalAlpha = .16 + random() * .3;
+      const y = random() * height, wide = 8 + random() * 30;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + wide, y); c.lineTo(x + wide - tilt, y + high); c.lineTo(x - tilt, y + high); c.fill();
+    }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 240; i++) { c.fillStyle = "#ffffff33"; c.fillRect(random() * width, random() * height, 2, 2); }
+  });
+}
+
+/** Four invented games that play by themselves on the other cabinets, in the four quarters of one picture. */
+export function attract() {
+  const { context: c, texture } = sheet(512), random = seeded(5);
+  const stars = Array.from({ length: 46 }, () => [random() * 256, random() * 256, 20 + random() * 60]);
+  const scene = (at: number, draw: () => void) => {
+    c.save(); c.translate((at % 2) * 256, Math.floor(at / 2) * 256);
+    c.beginPath(); c.rect(0, 0, 256, 256); c.clip(); draw(); c.restore();
+  };
+  const sprite = (rows: string[], x: number, y: number, size: number, color: string) => {
+    c.fillStyle = color;
+    rows.forEach((row, j) => [...row].forEach((dot, i) => { if (dot === "#") c.fillRect(x + i * size, y + j * size, size, size); }));
+  };
+  const alien = ["..#..#..", ".######.", "##.##.##", "########", ".#.##.#.", "#......#"], ship = ["...##...", "...##...", ".######.", "########", "##.##.##"];
+  return {
+    texture,
+    draw(time: number) {
+      scene(0, () => {
+        c.fillStyle = "#05051c"; c.fillRect(0, 0, 256, 256);
+        for (const [x, y, v] of stars) { c.fillStyle = "#cfe4ff"; c.fillRect(x, (y + time * v) % 256, 2, 2); }
+        const sway = Math.sin(time * 1.3) * 22;
+        for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) sprite(alien, 34 + i * 40 + sway, 34 + j * 34, 3, NEON[(j + 1) % 5]);
+        const x = 116 + Math.sin(time * .9) * 80;
+        sprite(ship, x, 214, 4, "#7df3ff");
+        c.fillStyle = "#fff27a"; for (let k = 0; k < 3; k++) c.fillRect(x + 14, 206 - ((time * 190 + k * 70) % 200), 4, 14);
+      });
+      scene(1, () => {
+        const sky = c.createLinearGradient(0, 0, 0, 130);
+        sky.addColorStop(0, "#2a0f5e"); sky.addColorStop(1, "#ff6a8b"); c.fillStyle = sky; c.fillRect(0, 0, 256, 130);
+        c.fillStyle = "#ffd75e"; c.beginPath(); c.arc(128, 122, 40, Math.PI, 0); c.fill();
+        const bend = Math.sin(time * .7) * 60;
+        for (let y = 130; y < 256; y += 3) {
+          const near = (y - 126) / 130, dark = (Math.floor(5 / near + time * 9) % 2) === 0, mid = 128 + bend * (1 - near) ** 2, half = 8 + near * 118;
+          c.fillStyle = dark ? "#1b7a4a" : "#239a5c"; c.fillRect(0, y, 256, 3);
+          c.fillStyle = dark ? "#ff4b5c" : "#ffffff"; c.fillRect(mid - half * 1.12, y, half * 2.24, 3);
+          c.fillStyle = "#39394c"; c.fillRect(mid - half, y, half * 2, 3);
+          if (dark) { c.fillStyle = "#ffffff"; c.fillRect(mid - 2 - near * 3, y, 4 + near * 6, 3); }
+        }
+        const x = 104 + Math.sin(time * 1.1) * 34;
+        c.fillStyle = "#ffcf33"; c.fillRect(x, 208, 48, 20); c.fillRect(x + 9, 196, 30, 14); c.fillStyle = "#12121e"; c.fillRect(x + 3, 224, 10, 9); c.fillRect(x + 35, 224, 10, 9);
+      });
+      scene(2, () => {
+        c.fillStyle = "#08061f"; c.fillRect(0, 0, 256, 256); c.strokeStyle = "#5b6cff"; c.lineWidth = 4;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) c.strokeRect(24 + i * 56, 24 + j * 56, 40, 40);
+        const lap = time * 70 % 448, side = Math.floor(lap / 112), run = lap % 112;
+        const [x, y] = [[72 + run, 72], [184, 72 + run], [184 - run, 184], [72, 184 - run]][side];
+        c.fillStyle = "#ffe08a"; for (let k = 0; k < 16; k++) c.fillRect(14 + (k % 4) * 56 + 56, 72 + Math.floor(k / 4) * 28, 4, 4);
+        c.fillStyle = "#4dffa6"; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill();
+        c.fillStyle = "#ff4fb4"; c.fillRect(256 - y - 8, x - 8, 17, 17);
+      });
+      scene(3, () => {
+        c.fillStyle = "#132a66"; c.fillRect(0, 0, 256, 256); c.fillStyle = "#2d5fb8";
+        for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(((i * 60 - time * 18) % 360 + 360) % 360 - 40, 214, 52, 0, TAU); c.fill(); }
+        c.fillStyle = "#35c46a"; c.fillRect(0, 214, 256, 42); c.fillStyle = "#8b5a2b"; c.fillRect(0, 222, 256, 34);
+        for (let i = 0; i < 4; i++) { const x = ((i * 84 - time * 62) % 336 + 336) % 336 - 40; c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(x, 132 + (i % 2) * 28, 8, 0, TAU); c.fill(); }
+        const hop = Math.abs(Math.sin(time * 3)) * 54;
+        c.fillStyle = "#ff5f5f"; c.fillRect(84, 178 - hop, 26, 20); c.fillStyle = "#ffe0bd"; c.fillRect(88, 166 - hop, 20, 14); c.fillStyle = "#2b3fc2"; c.fillRect(84, 198 - hop, 10, 16); c.fillRect(100, 198 - hop, 10, 16);
+      });
+      texture.needsUpdate = true;
+    },
+  };
+}
+
+export type Reading = { label: string; value: string; color: string; share?: number };
+/** Lit numbers beside the board. They are only drawn again when they change. */
+export function display(across: number, down: number, row: boolean) {
+  const width = Math.round(across * 64), height = Math.round(down * 64), { context: c, texture } = sheet(width, height);
+  let shown = "";
+  return {
+    texture,
+    draw(all: Reading[]) {
+      const readings = row ? all.slice(0, 3) : all;
+      const next = JSON.stringify(readings);
+      if (next === shown) return false;
+      shown = next;
+      c.fillStyle = "#070a1f"; c.fillRect(0, 0, width, height);
+      c.fillStyle = "#ffffff05"; for (let y = 0; y < height; y += 6) c.fillRect(0, y, width, 2);
+      const step = (row ? width : height) / readings.length;
+      readings.forEach(({ label, value, color, share }, i) => {
+        c.save();
+        if (row) c.translate(i * step, 0); else c.translate(0, i * step);
+        const wide = row ? step : width, high = row ? height : step, big = row ? 58 : 78;
+        if (i) { c.fillStyle = "#6d86d055"; if (row) c.fillRect(0, 18, 2, high - 36); else c.fillRect(22, 0, wide - 44, 2); }
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.font = `700 ${row ? 27 : 32}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+        c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : 34), wide - 20);
+        c.font = `800 ${big}px Consolas, Menlo, monospace`;
+        c.shadowColor = color; c.shadowBlur = 20; c.fillStyle = color;
+        c.fillText(value, wide / 2, high / 2 + (row ? 36 : 44), wide - 24);
+        c.shadowBlur = 0;
+        if (share !== undefined) {
+          const y = high / 2 + (row ? 47 : 66), left = 28, long = wide - 56;
+          c.fillStyle = "#ffffff1f"; c.fillRect(left, y, long, row ? 6 : 9);
+          c.fillStyle = color; c.fillRect(left, y, long * Math.min(1, share), row ? 6 : 9);
+        }
+        c.restore();
+      });
+      texture.needsUpdate = true;
+      return true;
+    },
+  };
+}
+export function caption(text: string, color: string) {
+  return picture(256, 64, c => {
+    c.font = '800 46px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    c.textAlign = "center"; c.textBaseline = "middle"; c.shadowColor = color; c.shadowBlur = 5; c.fillStyle = color;
+    c.fillText(text, 128, 34, 240);
+  });
+}

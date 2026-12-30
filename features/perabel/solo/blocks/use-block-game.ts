@@ -9,6 +9,9 @@ const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
 export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
 
+/** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
+export type Watcher = (action: BlockAction, down: boolean) => void;
+
 export function useBlockGame(userId: string | null) {
   const settings = useControls(userId);
   const { controls } = settings;
@@ -18,6 +21,9 @@ export function useBlockGame(userId: string | null) {
   const [round, setRound] = useState(0);
   const started = useRef(0);
   const [impact, setImpact] = useState<Impact | null>(null);
+  const watcher = useRef<Watcher | null>(null);
+  const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
+  const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
   const [countdown, setCountdown] = useState(0);
@@ -98,9 +104,15 @@ export function useBlockGame(userId: string | null) {
     if (!running) return;
     sound.unlock(controls.volume);
     input.press(id, action, performance.now(), controls, move);
+    watched.current.set(id, action);
+    watcher.current?.(action, true);
   }, [running, controls, input, sound, move]);
   const release = useCallback((id: string) => {
     input.release(id, performance.now(), controls, move);
+    const action = watched.current.get(id);
+    if (!action) return;
+    watched.current.delete(id);
+    watcher.current?.(action, false);
   }, [controls, input, move]);
 
   useEffect(() => {
@@ -118,7 +130,12 @@ export function useBlockGame(userId: string | null) {
       if (!event.repeat) press(event.code, action);
     }
     const keyUp = (event: KeyboardEvent) => release(event.code);
-    const reset = () => input.reset();
+    const reset = () => {
+      input.reset();
+      // The key may come up while the page cannot hear it.
+      watched.current.forEach(action => watcher.current?.(action, false));
+      watched.current.clear();
+    };
     const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) reset(); };
     let frame = 0;
     const tick = (now: number) => {
@@ -143,5 +160,5 @@ export function useBlockGame(userId: string | null) {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound };
+  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch };
 }

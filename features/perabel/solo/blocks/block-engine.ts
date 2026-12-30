@@ -2,6 +2,8 @@
 export const COLUMNS = 10;
 export const ROWS = 18;
 export const BLOCK_COLORS = ["#20daff", "#ffcd32", "#ae68ff", "#4986ff", "#ff813b", "#45e6a3", "#ff467d", "#62728d"];
+/** What the board shows before the first game. */
+export const SAMPLE: readonly number[] = ["4000000000", "4440000005", "0220000055", "6220300775", "6613334770", "0611144440"].join("").padStart(COLUMNS * ROWS, "0").split("").map(Number);
 export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
@@ -19,19 +21,16 @@ const SHAPES: readonly { size: number; cells: readonly Cell[] }[] = [
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
 export const modes = {
-  classic: { label: "무제한", target: 0 },
-  sprint: { label: "40줄", target: 40 },
-  marathon: { label: "100줄", target: 100 },
-  rising: { label: "상승 · 100줄", target: 100 },
+  classic: { label: "무제한", text: "끝날 때까지 쌓으며 최고 점수에 도전해요.", target: 0 },
+  sprint: { label: "40줄", text: "40줄을 얼마나 빨리 지우는지 겨뤄요.", target: 40 },
+  marathon: { label: "100줄", text: "100줄을 얼마나 빨리 지우는지 겨뤄요.", target: 100 },
+  rising: { label: "상승 · 100줄", text: "아래에서 한 칸씩 빈 줄이 계속 올라와요.", target: 100 },
 };
 export type Mode = keyof typeof modes;
-// A four-cell well leaves room for one piece per replacement row.
-function addRows(board: number[], count: number) {
-  const side = (COLUMNS - 4) / 2;
-  for (let i = 0; i < count; i++) {
-    for (let x = 0; x < COLUMNS; x++) board.push(x < side || x >= COLUMNS - side ? 8 : 0);
-  }
-}
+/** The number of a cell that came up from below. */
+export const RISING = 8;
+/** Rows that rise in the rising mode, and that always stay on the board. */
+export const RISING_ROWS = 7;
 export type BlockState = {
   mode: Mode;
   elapsed: number;
@@ -49,6 +48,8 @@ export type BlockState = {
   landed: number;
   /** Row positions before compaction, for the most recent landing. */
   cleared: number[];
+  /** How many rows came up from below with the most recent landing. */
+  risen: number;
   over: boolean;
 };
 export type BlockAction = "left" | "right" | "turn" | "counter" | "flip" | "down" | "drop" | "hold";
@@ -67,6 +68,17 @@ function random(seed: number): [value: number, seed: number] {
   let t = Math.imul(next ^ (next >>> 15), 1 | next);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, next];
+}
+/** Rows from below, each with one empty cell in a random column. */
+function risingRows(count: number, seed: number): [rows: number[], seed: number] {
+  const rows: number[] = [];
+  for (let i = 0; i < count; i++) {
+    let value;
+    [value, seed] = random(seed);
+    const gap = Math.floor(value * COLUMNS);
+    for (let x = 0; x < COLUMNS; x++) rows.push(x === gap ? 0 : RISING);
+  }
+  return [rows, seed];
 }
 /** Deals all seven blocks in random order before any of them repeats. */
 function refill(queue: readonly number[], seed: number): [number[], number] {
@@ -90,10 +102,10 @@ function enter(state: BlockState): BlockState {
   return { ...state, queue: queue.slice(1), seed, piece, over: !fits(state.board, piece) };
 }
 export function newGame(seed: number, mode: Mode = "classic"): BlockState {
-  const initialRows = mode === "rising" ? 7 : 0;
-  const board = Array(COLUMNS * (ROWS - initialRows)).fill(0);
-  addRows(board, initialRows);
-  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
+  let below: number[] = [];
+  if (mode === "rising") [below, seed] = risingRows(RISING_ROWS, seed);
+  const board = [...Array(COLUMNS * ROWS - below.length).fill(0), ...below];
+  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
@@ -115,13 +127,15 @@ function land(state: BlockState): BlockState {
   const rows = Array.from({ length: ROWS }, (_, y) => board.slice(y * COLUMNS, (y + 1) * COLUMNS));
   const cleared = rows.flatMap((row, y) => row.includes(0) ? [] : [y]);
   const remaining = rows.filter(row => row.includes(0)).flat();
-  // Rising replaces each cleared row at the bottom instead of padding the top.
-  const rising = state.mode === "rising";
-  if (rising) addRows(remaining, cleared.length);
+  // Every cleared row from below is followed by a new one, so there are always as many to dig through.
+  const risen = state.mode === "rising" ? cleared.filter(y => rows[y].includes(RISING)).length : 0;
+  const [below, seed] = risingRows(risen, state.seed);
   const next = {
     ...state,
+    seed,
     cleared,
-    board: rising ? remaining : [...Array(cleared.length * COLUMNS).fill(0), ...remaining],
+    risen,
+    board: [...Array((cleared.length - risen) * COLUMNS).fill(0), ...remaining, ...below],
     canHold: true,
     score: state.score + LINE_POINTS[cleared.length] * levelOf(state),
     lines: state.lines + cleared.length,
