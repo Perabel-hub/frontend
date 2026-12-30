@@ -92,6 +92,7 @@ export function PerabelRoom({
     error,
     pending,
     client,
+    goneRoom,
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
@@ -107,6 +108,8 @@ export function PerabelRoom({
   }
   const roomPath = `/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
+  // The page of a room that is gone is only on its way to the lobby.
+  const refused = !!error && goneRoom !== roomCode;
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
@@ -150,8 +153,8 @@ export function PerabelRoom({
       )}
       {!room ? (
         <section className="arena-missing">
-          <h1>{error ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
-          {connected && error && (
+          <h1>{refused ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
+          {connected && refused && (
             <form
               className="room-password-entry"
               onSubmit={(e) => {

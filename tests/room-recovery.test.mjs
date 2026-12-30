@@ -86,3 +86,11 @@ test("the page of the game takes over only when the doors have closed over the w
   h.render(state, "/");
   assert.equal(h.scenes.at(-1), "none");
 });
+
+test("the page of a room that is gone leads to the lobby, and other rooms stay reachable", () => {
+  const h = harness(), state = { status: "connected", room: null, viewerId: "me", goneRoom: "ABC123" };
+  h.render(state, "/rooms/OTHER1"); h.render(state, "/");
+  assert.deepEqual(h.redirects, []);
+  h.render(state, "/rooms/ABC123/game");
+  assert.deepEqual(h.redirects, ["/perabel/lobby"]);
+});

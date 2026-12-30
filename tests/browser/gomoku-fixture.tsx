@@ -44,7 +44,7 @@ const room: GameRoom = {
   memberProfiles: { a: { name: "나", photo: "" }, b: { name: "상대", photo: "" } }, gomoku: game,
   chat: Array.from({ length: 30 }, (_, i) => ({ id: `history-${i}`, playerId: "b", text: `이전 대화 ${i + 1}`, sentAt: now - (30 - i) * 1000 })),
 };
-let snapshot: GameSnapshot = { maintenanceMode: 'normal', maintenanceRedirect: false, room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
+let snapshot: GameSnapshot = { maintenanceMode: 'normal', maintenanceRedirect: false, goneRoom: null, room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
 const listeners = new Set<() => void>();
 let nextId = 0;
 let moves = 0;

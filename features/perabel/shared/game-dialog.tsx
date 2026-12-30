@@ -3,6 +3,7 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { TriangleAlert, X } from "lucide-react";
+import { keepFront } from "@/features/perabel/shared/front-layer";
 import "@/features/perabel/shared/game-dialog.css";
 export function GameDialog({
   title,
@@ -41,6 +42,7 @@ export function GameDialog({
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    keepFront();
     return () => dialog?.close();
   }, []);
   return (
@@ -95,7 +97,7 @@ export function WarningDialog({ message, onClose }: { message: string; onClose?:
   }
   return (
     <GameDialog title={t("알림")} onClose={close} showCloseButton={false} className="warning-dialog" icon={<TriangleAlert />} tone="danger">
-      <p role="alert">{message}</p>
+      <p role="alert">{t(message)}</p>
       <div className="dialog-actions">
         <button type="button" className="warning-confirm" onClick={close}>{t("확인")}</button>
       </div>
