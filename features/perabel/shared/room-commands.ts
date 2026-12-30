@@ -8,6 +8,9 @@ export function createRoomCommands(
     boardMove: (id: string, moveNumber: number, move: {from?:number;to?:number;pass?:boolean;promotion?:string;action?:string; formation?:number; requestId?:string}) =>
       gameAction("board:move", { id, moveNumber, ...move }),
     boardResign: (id: string) => gameAction("board:resign", { id }),
+    tableAction: (id: string, step: number, action: { type: string; [key: string]: unknown }) =>
+      gameAction("table:action", { id, step, action }),
+    tableResign: (id: string) => gameAction("table:resign", { id }),
     selectGame: (gameType: GameType) => gameAction("room:game", { gameType }),
     gomokuMove: (id: string, x: number, y: number, moveNumber: number) =>
       gameAction("gomoku:move", { id, x, y, moveNumber }),
@@ -29,9 +32,9 @@ export function createRoomCommands(
       gameAction("room:settings", { settings }),
     updateProfile: (profile: MemberProfile) =>
       request("room:profile", { profile }),
-    changeSeat: (seat: 1 | 2, playerId?: string) =>
+    changeSeat: (seat: number, playerId?: string) =>
       gameAction("room:seat", { seat, ...(playerId ? { playerId } : {}) }),
-    changeRole: (role: "player" | "spectator", playerId?: string, seat?: 1 | 2) =>
+    changeRole: (role: "player" | "spectator", playerId?: string, seat?: number) =>
       gameAction("room:role", { role, ...(seat ? { seat } : {}), ...(playerId ? { playerId } : {}) }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),

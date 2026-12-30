@@ -6,7 +6,9 @@ import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { Settings2 } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { TurnTimeSlider } from "@/features/perabel/room/turn-time-slider";
-import type { GameRoom } from "@/features/perabel/shared/types";
+import { GameOptionFields } from "@/features/perabel/room/game-option-fields";
+import { readOptionForm } from "@/features/perabel/shared/game-options";
+import { maxPlayers, minPlayers, type GameRoom } from "@/features/perabel/shared/types";
 
 export function RoomOptions({
   room,
@@ -58,7 +60,9 @@ export function RoomOptions({
     }
   }
   const host = viewerId === room.hostId,
-    gomoku = room.gameType === "gomoku";
+    type = room.gameType ?? "gomoku",
+    table = maxPlayers(type) > 2,
+    gomoku = type === "gomoku";
   const fields = <>
           {room.status !== "watting" && <p role="status">게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.</p>}
           <form
@@ -75,9 +79,14 @@ export function RoomOptions({
                         maxPlayers: Number(data.get("maxPlayers")),
                         ...(!room.hasPassword || password !== undefined ? { password: String(data.get("password") ?? "") } : {}),
                       }
-                    : room.gameType === 'go' ? {
+                    : table ? {
                         name: room.name,
                         maxPlayers: room.maxPlayer,
+                        gameOptions: { ...readOptionForm(type, data), turnSeconds: Number(data.get("turnSeconds")) },
+                      } : type === 'go' ? {
+                        name: room.name,
+                        maxPlayers: room.maxPlayer,
+                        gameOptions: readOptionForm(type, data),
                         boardSize: Number(data.get('boardSize')),
                         goHandicap: Number(data.get('goHandicap')),
                         goKomi: Number(data.get('goKomi')),
@@ -85,13 +94,14 @@ export function RoomOptions({
                       } : gomoku ? {
                         name: room.name,
                         maxPlayers: room.maxPlayer,
+                        gameOptions: readOptionForm(type, data),
                         gomokuTurnSeconds: Number(
                           data.get("gomokuTurnSeconds"),
                         ),
                         gomokuAllowUndo: data.get("gomokuAllowUndo") === "on",
                         gomokuForbidDoubleThree: data.get("gomokuForbidDoubleThree") === "on",
                         boardSize: Number(data.get("boardSize")),
-                      } : {name: room.name, maxPlayers: room.maxPlayer, boardTurnSeconds: Number(data.get("boardTurnSeconds"))},
+                      } : {name: room.name, maxPlayers: room.maxPlayer, gameOptions: readOptionForm(type, data), boardTurnSeconds: Number(data.get("boardTurnSeconds"))},
                 );
                 setOpen(false);
               } catch { /* GameProvider displays command errors. */ }
@@ -117,7 +127,7 @@ export function RoomOptions({
                     />
                   </label>
                   <label htmlFor={capacityId}>{t("방 정원")} <output htmlFor={capacityId}>{capacity ?? room.maxPlayer}</output>
-                    <input id={capacityId} name="maxPlayers" type="range" min={2} max={16} step={1}
+                    <input id={capacityId} name="maxPlayers" type="range" min={minPlayers(type)} max={16} step={1}
                       value={capacity ?? room.maxPlayer} onChange={(e) => setCapacity(Number(e.target.value))} />
                   </label>
                   <label>{t("비밀번호")}{" "}
@@ -146,6 +156,8 @@ export function RoomOptions({
                   {passwordError && <p role="alert">{passwordError}</p>}
                   {room.hasPassword && password === "" && <p>{t("저장하면 방 잠금이 해제됩니다.")}</p>}
                 </>
+              ) : table ? (
+                <div className="gomoku-time-card"><TurnTimeSlider name="turnSeconds" defaultValue={Number(room.gameOptions?.turnSeconds ?? 60)} /></div>
               ) : gomoku ? (
                 <div className="gomoku-settings-fields">
                   <div className="gomoku-time-card">
@@ -167,7 +179,7 @@ export function RoomOptions({
                     </label>
                   </div>
                 </div>
-              ) : room.gameType === 'go' ? (
+              ) : type === 'go' ? (
                 <><div className="gomoku-time-card"><TurnTimeSlider name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0} /></div><label>{t("바둑판 크기")}<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
                 </select></label>
@@ -177,6 +189,7 @@ export function RoomOptions({
               ) : (
                 <div className="gomoku-time-card"><TurnTimeSlider name="boardTurnSeconds" defaultValue={room.boardTurnSeconds ?? 60} /></div>
               )}
+              {mode === "game" && <GameOptionFields type={type} options={room.gameOptions} />}
               {host && (
                 <button type="submit" className="primary-button" disabled={revealing}>{t("저장")}
                 </button>

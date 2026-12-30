@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { upright, type Part } from "@/features/perabel/games/table/stage/models";
 import type { SceneGame } from "@/features/perabel/games/board/scene/scene-state";
 import { pieceFace } from "@/features/perabel/games/board/scene/scene-textures";
 
-export type Part = { geometry: THREE.BufferGeometry; material: THREE.MeshPhysicalMaterial };
 export type PieceSet = {
   codes: string[];
   parts: (code: string) => Part[];
@@ -16,7 +16,6 @@ export type PieceSet = {
 };
 
 type Profile = [number, number][];
-const upright = new THREE.Quaternion();
 const lathe = (profile: Profile, sides = 40) =>
   new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), sides);
 const finish = (color: number, roughness: number, clearcoat: number) =>

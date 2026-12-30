@@ -213,7 +213,7 @@
   background: #f4bd6c;
 }
 .gm-room-page .gm-place-button {
-  color: #fffefa;
+  color: var(--on-action);
   border-color: var(--action);
   background: var(--action);
   box-shadow: 0 3px 8px #315c4912;

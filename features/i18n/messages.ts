@@ -1,3 +1,4 @@
+import { gameMessages } from "@/features/i18n/game-messages";
 import type { Locale } from "@/features/i18n/locale";
 
 // Korean source labels are stable message IDs. Never translate names, chat,
@@ -13,7 +14,6 @@ const messages: Record<string, readonly [string,string]> = {
 "이 방에서 내보내고 재입장을 제한할까요?":["Remove from this room and block re-entry?","このルームから退出させ、再入室を制限しますか？"],
 "언어 설정":["Language settings", "言語設定"],
 "오른쪽으로 밀어 닫기":["Swipe right to close", "右にスワイプして閉じる"],
-"마와 상의 배치를 선택해 주세요.":["Choose a horse and elephant formation.", "馬と象の配置を選んでください。"],
 "저장된 비밀번호 보기":["Show saved password", "保存済みパスワードを表示"],
 "잠금 해제":["Remove password", "ロックを解除"],
 "저장하면 방 잠금이 해제됩니다.":["Saving will remove the room password.", "保存するとルームのロックが解除されます。"],
@@ -110,6 +110,11 @@ const messages: Record<string, readonly [string,string]> = {
 "대기실로":["Lobby","待合室へ"],
 "대기방으로":["Lobby","待合室へ"],
 "대국 중에는 방장만 대기실로 돌아갈 수 있어요.":["Only the host can interrupt an active match.","対局中はホストのみ待合室へ戻れます。"],
+"3D 배경":["3D surroundings","3Dの背景"],
+"카페":["Café","カフェ"],
+"선술집":["Pub","居酒屋"],
+"한옥":["Hanok","韓屋"],
+"서재":["Study","書斎"],
 "이 기기에서는 3D 보기를 사용할 수 없어요.":["3D view is not available on this device.","この端末では3D表示を利用できません。"],
 "방향키로 위치를 고르고 Enter로 착수합니다.":["Use the arrow keys to choose a point and Enter to play.","矢印キーで位置を選び、Enterで着手します。"],
 "시점 초기화":["Reset view","視点をリセット"],
@@ -295,17 +300,13 @@ const messages: Record<string, readonly [string,string]> = {
 "의 배치예요. 양쪽의 마와 상을 바꿔 보세요.":[" formation. Swap the horse and elephant on each side.","の配置です。左右の馬と象を入れ替えられます。"],
 "왼쪽 교환":["Swap left","左を入れ替え"],
 "오른쪽 교환":["Swap right","右を入れ替え"],
-"상대가 준비됐어요. 확정하면 대국이 시작돼요.":["Opponent is ready. Confirm to start.","相手の準備ができました。確定すると開始します。"],
-"두 사람 모두 확정하면 대국이 시작돼요.":["The match starts when both confirm.","両者が確定すると対局が始まります。"],
 "확정 중…":["Confirming…","確定中…"],
 "한 수를 더 둔 뒤 다시 요청할 수 있어요.":["Make another move before offering a draw again.","もう一手指してから、もう一度申し込めます。"],
-"시간이 지나면 고르지 않은 쪽은 기본 포진(마상 · 상마)으로 시작돼요.":["When time runs out, anyone who has not chosen starts with the default formation.","時間切れの場合、未選択の側は基本配置で開始します。"],
 "로그인을 너무 많이 시도했습니다. 1분 뒤 다시 시도해 주세요.":["Too many sign-in attempts. Please try again in a minute.","ログインの試行回数が多すぎます。1分後にもう一度お試しください。"],
 "게임 서버에 연결하지 못했어요. 연결될 때까지 자동으로 다시 시도할게요.":["Could not reach the game server. We will keep trying automatically.","ゲームサーバーに接続できません。接続できるまで自動的に再試行します。"],
 "로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.":["Could not reach the sign-in server. Please try again shortly.","ログインサーバーに接続できませんでした。しばらくしてからもう一度お試しください。"],
 "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.":["Sign-in was not completed. Please try signing in with Google again.","ログインが完了しませんでした。もう一度Googleでログインしてください。"],
 "포진 확정":["Confirm formation","配置を確定"],
-"포진":["formation","配置"],
 "재접속을 기다리고 있어요.":["Waiting to reconnect.","再接続を待っています。"],
 "으로 승격":[" promotion","に昇格"],
 "장군":["Check","王手"],
@@ -314,7 +315,14 @@ const messages: Record<string, readonly [string,string]> = {
 "개":[" pieces","個"],
 "총":["Total","合計"],
 };
+/** Where one Korean word means different things, the message id says which one. */
+const korean: Record<string, string> = { "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판" };
+const all = { ...gameMessages, ...messages };
 export function translate(locale: Locale, key: string): string {
-  if (locale === "ko") return key === "초 단위" ? "초" : key;
-  return Object.hasOwn(messages,key) ? messages[key][locale === "en" ? 0 : 1] : key;
+  if (locale === "ko") return Object.hasOwn(korean, key) ? korean[key] : key;
+  const at = locale === "en" ? 0 : 1;
+  if (Object.hasOwn(all, key)) return all[key][at];
+  // Texts that only differ in one number share a message with `{n}` in its place.
+  const number = /\d[\d,]*/.exec(key)?.[0], shared = number && key.replace(number, "{n}");
+  return shared && Object.hasOwn(all, shared) ? all[shared][at].replace("{n}", number) : key;
 }

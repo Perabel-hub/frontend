@@ -1,0 +1,212 @@
+import { ICONS, type Icon } from "@/features/perabel/games/table-game/icons";
+import type { PlateText, Thing } from "@/features/perabel/games/table-game/things";
+
+export type Ctx = CanvasRenderingContext2D;
+/** The pictures of one game. Flat and 3D tables use the same ones. */
+export type Art = {
+  /** Paints the table on a canvas of 1000 x 1100. */
+  ground: (c: Ctx, name: string) => void;
+  /** Paints one face that is 100 wide. The height follows from the shape of the thing. */
+  face: (c: Ctx, face: string, height: number) => void;
+};
+export const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
+export const SERIF = '"Noto Serif KR", "Batang", Georgia, "Times New Roman", serif';
+
+export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+}
+export function write(c: Ctx, text: string, x: number, y: number, size: number, { color = "#222", font = SANS, weight = 700, align = "center", max }: { color?: string; font?: string; weight?: number; align?: CanvasTextAlign; max?: number } = {}) {
+  c.font = `${weight} ${size}px ${font}`;
+  if (max) {
+    const wide = c.measureText(text).width;
+    if (wide > max) {
+      // Shrink a little first, then cut.
+      const smaller = Math.max(size * 0.72, size * max / wide);
+      c.font = `${weight} ${smaller}px ${font}`;
+      if (c.measureText(text).width > max) {
+        const letters = [...text];
+        while (letters.length > 1 && c.measureText(letters.join("") + "…").width > max) letters.pop();
+        text = letters.join("") + "…";
+      }
+    }
+  }
+  c.fillStyle = color;
+  c.textAlign = align;
+  c.textBaseline = "middle";
+  c.fillText(text, x, y);
+}
+export function icon(c: Ctx, name: Icon, x: number, y: number, size: number, { stroke, fill, width = 1.6 }: { stroke?: string; fill?: string; width?: number }) {
+  c.save();
+  c.translate(x - size / 2, y - size / 2);
+  c.scale(size / 24, size / 24);
+  c.lineCap = c.lineJoin = "round";
+  c.lineWidth = width;
+  const path = new Path2D(ICONS[name]);
+  if (fill) { c.fillStyle = fill; c.fill(path); }
+  if (stroke) { c.strokeStyle = stroke; c.stroke(path); }
+  c.restore();
+}
+export function paper(c: Ctx, height: number, color = "#fdf8ec", edge = "#cdbf9f") {
+  rounded(c, 1, 1, 98, height - 2, 8);
+  c.fillStyle = color;
+  c.fill();
+  c.strokeStyle = edge;
+  c.lineWidth = 1.6;
+  c.stroke();
+}
+export function cardBack(c: Ctx, height: number, color: string, line: string, mark: Icon) {
+  paper(c, height, "#f7efdc");
+  rounded(c, 6, 6, 88, height - 12, 5);
+  c.fillStyle = color;
+  c.fill();
+  c.save();
+  c.clip();
+  c.strokeStyle = line;
+  c.globalAlpha = 0.45;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (let i = -height; i < 100 + height; i += 11) { c.moveTo(i, 0); c.lineTo(i + height, height); c.moveTo(i, 0); c.lineTo(i - height, height); }
+  c.stroke();
+  c.restore();
+  c.beginPath();
+  c.arc(50, height / 2, 23, 0, 7);
+  c.fillStyle = color;
+  c.fill();
+  c.strokeStyle = line;
+  c.lineWidth = 2;
+  c.stroke();
+  icon(c, mark, 50, height / 2, 28, { stroke: line });
+}
+export const RANKS: Record<number, string> = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+/** An ordinary card with its number and sign in the corner, which stays visible when another card covers it. */
+export function numberCard(c: Ctx, height: number, rank: string, color: string, sign: (x: number, y: number, size: number) => void, base = "#fdf8ec") {
+  paper(c, height, base);
+  write(c, rank, rank.length > 1 ? 25 : 21, 25, 37, { color, font: SERIF, weight: 800 });
+  sign(75, 24, 27);
+  sign(50, height * 0.64, 50);
+}
+export function felt(c: Ctx, color: string, dark: string, line = "#ffffff1c") {
+  const light = c.createRadialGradient(500, 460, 80, 500, 550, 820);
+  light.addColorStop(0, color);
+  light.addColorStop(1, dark);
+  c.fillStyle = light;
+  c.fillRect(0, 0, 1000, 1100);
+  let seed = 11;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) {
+    c.fillStyle = random() > 0.5 ? "#ffffff09" : "#0000000d";
+    c.fillRect(random() * 1000, random() * 1100, 2, 2);
+  }
+  c.strokeStyle = line;
+  c.lineWidth = 3;
+  rounded(c, 22, 22, 956, 1056, 26);
+  c.stroke();
+}
+export function planksOf(c: Ctx, x: number, y: number, w: number, h: number, base: string, dark: string) {
+  c.fillStyle = base;
+  c.fillRect(x, y, w, h);
+  let seed = 23;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.strokeStyle = dark;
+  for (let i = 0; i < h / 7; i++) {
+    const at = y + random() * h, sway = 2 + random() * 6, wave = 0.004 + random() * 0.01, phase = random() * 7;
+    c.globalAlpha = 0.04 + random() * 0.1;
+    c.lineWidth = 0.6 + random() * 2.4;
+    c.beginPath();
+    for (let dx = 0; dx <= w; dx += 10) c.lineTo(x + dx, at + Math.sin(dx * wave + phase) * sway);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint }: PlateText, w: number, h: number) {
+  const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, 40);
+  if (!bare) {
+    rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
+    c.fillStyle = active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee";
+    c.fill();
+    c.strokeStyle = active ? "#e0982b" : "#5a483035";
+    c.lineWidth = active ? 5 : 2;
+    c.stroke();
+    c.fillStyle = tone;
+    rounded(c, 8, h * 0.2, 6, h * 0.6, 3);
+    c.fill();
+  }
+  const ink = bare ? "#fff5dc" : faint ? "#5d5a50" : "#25302a", pad = bare ? 6 : 24;
+  if (value === undefined && !sub && !bare) return write(c, title, w / 2 + 6, line, size, { color: ink, max: w - 36 });
+  c.font = `800 ${size}px ${SANS}`;
+  const room = value === undefined ? 0 : c.measureText(value).width + 12;
+  if (value === undefined && bare) write(c, title, w / 2, line, size, { color: ink, max: w - 12 });
+  else write(c, title, pad, line, size, { color: ink, align: "left", max: w - pad - room - 10 });
+  if (value !== undefined) write(c, value, w - 14, line, size, { color: active ? "#a35400" : ink, align: "right", weight: 800 });
+  if (sub) write(c, sub, bare ? w / 2 : pad, h * 0.72, h * 0.29, { color: bare ? "#fff5dccc" : "#5c665e", align: bare ? "center" : "left", weight: 600, max: w - pad - 12 });
+}
+function spot(c: Ctx, h: number, face = "") {
+  if (face === "none") return;
+  if (face === "dot") {
+    c.beginPath();
+    c.arc(50, h / 2, 17, 0, 7);
+    c.fillStyle = "#1d5a45d9";
+    c.fill();
+    c.strokeStyle = "#fff8e0d9";
+    c.lineWidth = 5;
+    c.stroke();
+    return;
+  }
+  c.beginPath();
+  c.arc(50, h / 2, 44, 0, 7);
+  c.fillStyle = "#ffe07a55";
+  c.fill();
+  c.strokeStyle = "#ffcf4a";
+  c.lineWidth = 7;
+  c.stroke();
+}
+
+/** How many pixels a unit of the table gets on a painted face. */
+const DOTS = 128;
+/** The same for equal pictures. */
+export const faceKey = (thing: Thing, down = false) => {
+  const shape = `${thing.kind}/${(thing.d / thing.w).toFixed(3)}/${down ? "back" : thing.face ?? ""}/`;
+  return thing.text ? `${shape}${thing.w}/${JSON.stringify(thing.text)}` : shape;
+};
+export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  // Small things are painted a little larger than they are, for sharp screens.
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
+  if (thing.text) plate(c, thing.text, wide, high);
+  else {
+    c.scale(wide / 100, wide / 100);
+    const height = 100 * thing.d / thing.w;
+    if (thing.kind === "spot") spot(c, height, thing.face);
+    else art.face(c, down ? "back" : thing.face ?? "", height);
+  }
+  return canvas;
+}
+export function paintGround(art: Art, name: string, scale = 1.4) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1000 * scale;
+  canvas.height = 1100 * scale;
+  const c = canvas.getContext("2d")!;
+  c.scale(scale, scale);
+  art.ground(c, name);
+  return canvas;
+}
+
+const urls = new WeakMap<Art, Map<string, string>>();
+/** A picture for the page. It is kept, because a table shows the same faces again and again. */
+export function pictureUrl(art: Art, key: string, paint: () => HTMLCanvasElement) {
+  let known = urls.get(art);
+  if (!known) urls.set(art, known = new Map());
+  let url = known.get(key);
+  if (!url) {
+    if (known.size > 700) known.clear();
+    known.set(key, url = `url(${paint().toDataURL()})`);
+  }
+  return url;
+}

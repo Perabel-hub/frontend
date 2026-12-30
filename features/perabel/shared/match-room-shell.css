@@ -45,7 +45,7 @@
     align-items: center;
     gap: 5px 10px;
   }
-  .board-match[data-phase="scoring"] .board-view {
+  .board-match[data-phase="scoring"] .table-view {
     grid-column: 1;
     grid-row: 1 / 4;
     width: min(100%, calc(100cqh * var(--across) / var(--down)));
@@ -64,6 +64,6 @@
     gap: 12px;
     align-items: center;
   }
-  .board-match:has(.gm-place-button) .board-view { width: min(100%, 100cqh); }
+  .board-match:has(.gm-place-button) .table-view { width: min(100%, 100cqh); }
   .board-match-actions .gm-place-button { flex-wrap: wrap; padding-inline: 6px; }
 }

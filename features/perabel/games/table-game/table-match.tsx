@@ -1,0 +1,99 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import { BookOpenText } from "lucide-react";
+import { FlatTable } from "@/features/perabel/games/table-game/flat-table";
+import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
+import type { Art } from "@/features/perabel/games/table-game/paint";
+import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
+import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
+import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
+import { TableView } from "@/features/perabel/games/table/table-view";
+import { gameDetails } from "@/features/perabel/shared/game-catalog";
+import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
+import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
+import { useView3D } from "@/features/perabel/shared/use-view-3d";
+import "@/features/perabel/games/table-game/table-match.css";
+
+type Props = {
+  match: TableMatchState;
+  art: Art;
+  ground: string;
+  things: Thing[];
+  /** What is happening, or what the viewer should do now. */
+  status: string;
+  onPick: (pick: string) => void;
+  /** Buttons and choices under the table. */
+  actions?: ReactNode;
+  note?: (seat: number) => string;
+  info?: [label: string, value: string][];
+  /** The result of the round, shown until the viewer is ready for the next one. */
+  round?: { title: string; body: ReactNode };
+  /** Shown in the final result, under the points. */
+  summary?: ReactNode;
+  menu?: ReactNode;
+  rules: string[];
+  /** False for a game that has no points, only a winner. */
+  points?: boolean;
+  /** Things may be chosen even while others act, for example to prepare a bomb. */
+  open?: boolean;
+};
+
+/** One game on the shared table: players, table in 2D or 3D, controls, rules and results. */
+export function TableMatch({ match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
+  const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, name, seats } = match;
+  const view3d = useView3D();
+  const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
+  const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
+  const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
+  const choosing = active || (!!open && ready);
+  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick(chosen); };
+  const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
+  const ranked = [...seats].sort((a, b) => g.scores[b] - g.scores[a]);
+  return (
+    <MatchRoomShell room={room} game={g} view3d={view3d} playerLabels={[]}
+      overview={<TablePlayers match={match} note={note} info={info} points={points} />}
+      canResign={ready} onResign={player ? () => client.tableResign(g.id) : undefined}
+      resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
+      menuActions={<>
+        {menu}
+        <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>
+      </>}>
+      <section className="table-match" data-game={g.type} data-turn={active ? "mine" : undefined}>
+        <div className="table-place">
+          <TableView view3d={view3d} game={g.type} across={ACROSS} down={DEEP} Table={Things3D}
+            scene={{ art, ground, things, active: choosing, label, onPick: pick }}>
+            <FlatTable art={art} ground={ground} things={things} active={choosing} label={label} onPick={pick} />
+          </TableView>
+        </div>
+        {g.phase === "playing" && <div className="table-actions">
+          <p role="status" aria-live="polite">{status}</p>
+          <div className="table-buttons">{between
+            ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
+            : actions}</div>
+        </div>}
+        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" onClose={() => setSeen(here)}>
+          {round.body}
+          <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
+        </GameDialog>}
+        {reading && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" onClose={() => setReading(false)}>
+          <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
+        </GameDialog>}
+        <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected} players={g.players} winnerIds={g.winnerIds}
+          result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}>
+          <ol className="tg-ranking">
+            {ranked.map((seat) => <li key={seat} data-winner={g.winnerIds.includes(g.players[seat])}><span>{name(seat)}</span>{points && <strong>{g.scores[seat].toLocaleString()}</strong>}</li>)}
+          </ol>
+          {summary}
+        </GameResultDialog>
+      </section>
+    </MatchRoomShell>
+  );
+}
+/** Says whose turn it is while the viewer waits. */
+export function waiting({ game, t, paused, connected, turn, seats, name }: TableMatchState): string {
+  if (!connected || paused) return t("참가자가 다시 연결되기를 기다리고 있어요.");
+  const others = seats.filter(turn);
+  if (others.length !== 1) return t(game.turnIds.length ? "다른 참가자를 기다리고 있어요." : "잠시만 기다려 주세요.");
+  return `${name(others[0])} · ${t("차례를 기다리고 있어요.")}`;
+}

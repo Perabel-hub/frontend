@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import vm from 'node:vm';
+import * as THREE from 'three';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url), games = new URL('../features/perabel/games/', import.meta.url);
+let now = 0;
+const loaded = {};
+function load(name) {
+  if (!name.startsWith('@/')) return name === 'three' ? THREE : require(name);
+  if (loaded[name]) return loaded[name];
+  const exports = loaded[name] = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(name.replace('@/features/perabel/games/', '') + '.ts', games), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports, require: load, performance: { now: () => now }, Float32Array, Set, Map });
+  return exports;
+}
+const { createMotion } = load('@/features/perabel/games/table/stage/motion');
+const { createPiles, faded } = load('@/features/perabel/games/table/stage/models');
+const near = (a, b) => assert.ok(a.distanceTo(b) < 1e-6, `${a.toArray()} is not ${b.toArray()}`);
+
+test('the shared table knows nothing about any one game', () => {
+  const files = readdirSync(new URL('table/', games), { recursive: true, withFileTypes: true }).filter(file => file.isFile() && /\.tsx?$/.test(file.name));
+  assert.ok(files.length > 10);
+  for (const { name, parentPath } of files) {
+    const imports = [...readFileSync(`${parentPath}/${name}`, 'utf8').matchAll(/features\/perabel\/games\/(\w+)/g)].map(([, folder]) => folder);
+    assert.deepEqual(imports.filter(folder => folder !== 'table'), [], name);
+  }
+});
+
+test('a card is dealt to its place, turned over on the way, and lands once', () => {
+  now = 1000;
+  const scene = new THREE.Scene(), motion = createMotion(scene), card = new THREE.Group();
+  const down = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
+  let landed = 0;
+  motion.fly(card, { from: { at: new THREE.Vector3(0, 0, 0), turn: down }, to: { at: new THREE.Vector3(4, 0, 2), scale: 0.5 }, duration: 200, delay: 100, arc: 1, done: () => landed++ });
+  assert.equal(motion.busy, true);
+  assert.equal(motion.step(1050), false); near(card.position, new THREE.Vector3(0, 0, 0)); assert.ok(card.quaternion.angleTo(down) < 1e-6);
+  assert.equal(motion.step(1200), false); near(card.position, new THREE.Vector3(2, 1, 1));
+  assert.equal(motion.step(1300), true); motion.step(1310);
+  near(card.position, new THREE.Vector3(4, 0, 2)); assert.ok(card.quaternion.angleTo(new THREE.Quaternion()) < 1e-6);
+  assert.equal(card.scale.x, 0.5); assert.equal(landed, 1);
+  motion.clear();
+  assert.equal(motion.busy, false); assert.equal(card.parent, null); assert.equal(motion.step(1400), false);
+});
+
+test('a tumbling die ends exactly on the face it was given', () => {
+  now = 0;
+  const motion = createMotion(new THREE.Scene()), die = new THREE.Group();
+  const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), at = new THREE.Vector3();
+  motion.fly(die, { from: { at, turn: face }, to: { at, turn: face }, duration: 100, arc: 1, spin: { axis: new THREE.Vector3(0, 1, 0), angle: 7 } });
+  motion.step(50); assert.ok(die.quaternion.angleTo(face) > 0.1);
+  motion.step(100); assert.ok(die.quaternion.angleTo(face) < 1e-6);
+});
+
+test('piles take things of several kinds from one list and never overflow', () => {
+  const scene = new THREE.Scene(), part = { geometry: new THREE.BoxGeometry(), material: [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()] };
+  const piles = createPiles(scene, ['front', 'back'], () => [part], 2);
+  piles.lay(['back', 'front', 'back', 'back'].map((code, i) => ({ code, pose: { at: new THREE.Vector3(i, 0, 0) } })));
+  assert.deepEqual(piles.meshes.map(mesh => mesh.count), [1, 2]);
+  const matrix = new THREE.Matrix4();
+  piles.meshes[1].getMatrixAt(1, matrix);
+  near(new THREE.Vector3().setFromMatrixPosition(matrix), new THREE.Vector3(2, 0, 0));
+  piles.lay([]);
+  assert.deepEqual(piles.meshes.map(mesh => mesh.count), [0, 0]);
+  const [ghost] = faded([part], 0.5);
+  assert.equal(ghost.material.length, 2); assert.equal(ghost.material[0].opacity, 0.5); assert.equal(part.material[0].opacity, 1);
+});

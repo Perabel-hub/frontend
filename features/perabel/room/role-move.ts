@@ -1,11 +1,11 @@
-import { gomokuSeats, roomMembers, type GameRoom } from "@/features/perabel/shared/types";
+import { gomokuSeats, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {
   roomCode: string;
   playerId: string;
   role: RoomRole;
-  seat?: 1 | 2;
+  seat?: number;
   acknowledged: boolean;
 };
 type Snapshot = { move: Move | null; notice: string };
@@ -29,7 +29,7 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
   )
     return room;
   if (move.seat && room.players.includes(move.playerId)) {
-    const seats = [...gomokuSeats(room)] as [string | null, string | null],
+    const seats = [...gomokuSeats(room)],
       from = seats.indexOf(move.playerId),
       to = move.seat - 1;
     [seats[from], seats[to]] = [seats[to], seats[from]];
@@ -41,7 +41,7 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
   }
   // A competing join may arrive before this request is rejected.
   if (move.role === "player" &&
-      (room.players.length >= 2 || (move.seat && gomokuSeats(room)[move.seat - 1]))) return room;
+      (room.players.length >= seatLimit(room) || (move.seat && gomokuSeats(room)[move.seat - 1]))) return room;
   const players = room.players.filter((id) => id !== move.playerId);
   const spectators = (room.spectatorIds ?? []).filter(
     (id) => id !== move.playerId,
@@ -50,7 +50,7 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
   {
     const seats = gomokuSeats(room).map((id) =>
       id && players.includes(id) ? id : null,
-    ) as [string | null, string | null];
+    );
     if (move.seat && !seats[move.seat - 1]) seats[move.seat - 1] = move.playerId;
     for (const id of players)
       if (!seats.includes(id)) seats[seats.indexOf(null)] = id;
@@ -111,7 +111,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
       playerId: string,
       role: RoomRole,
       send: () => Promise<unknown>,
-      seat?: 1 | 2,
+      seat?: number,
     ) {
       if (
         snapshot.move ||

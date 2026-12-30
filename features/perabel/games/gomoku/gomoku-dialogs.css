@@ -133,7 +133,7 @@
 .gm-room-page .game-dialog .primary-button {
   background: var(--action);
   border-color: var(--action);
-  color: #fffefa;
+  color: var(--on-action);
 }
 .gm-room-page .gm-result-icon,
 .gm-room-page .gm-result.is-win .gm-result-icon {

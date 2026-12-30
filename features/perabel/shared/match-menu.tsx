@@ -1,9 +1,13 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BookOpen, Coffee, House, Wine } from "lucide-react";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { placeNames, places } from "@/features/perabel/games/table/places";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
+import "@/features/perabel/games/table/places.css";
+
+const placeIcons = { cafe: Coffee, tavern: Wine, hanok: House, study: BookOpen };
 
 type Props = {
   room: GameRoom;
@@ -27,6 +31,19 @@ export function MatchMenu({ room, children, options, view3d, showReturn, canRetu
         <input type="checkbox" role="switch" checked={view3d.enabled} disabled={view3d.unavailable}
           onChange={(event) => view3d.toggle(event.target.checked)} />
       </label>
+      {view3d.enabled && (
+        <div className="gm-places" role="group" aria-label={t("3D 배경")}>
+          {places.map((place) => {
+            const Icon = placeIcons[place];
+            return (
+              <button key={place} type="button" aria-pressed={view3d.place === place} onClick={() => view3d.moveTo(place)}>
+                <Icon size={17} aria-hidden="true" />
+                <span>{t(placeNames[place])}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {options}
       <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>
       {showReturn && (

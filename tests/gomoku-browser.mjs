@@ -194,7 +194,7 @@ try {
     await screenshot("desktop-lounge-chat");
     await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
     await command("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
-    await waitFor("document.querySelectorAll('.formation-controls button').length === 4");
+    await waitFor("document.querySelectorAll('.formation-choice').length === 4");
     await sleep(250);
     assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"));
     await screenshot("janggi-formation-landscape");
@@ -397,7 +397,7 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'a', code:'KeyA', modifiers:2});
   await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Backspace', code:'Backspace'});
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
-  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 5);
+  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 13);
   await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
   assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
   assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
@@ -510,7 +510,7 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
-    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===5 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===13 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
     assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
     await click('.pb-game-filter-grid [data-game=gomoku]');
@@ -637,14 +637,16 @@ try {
     assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"), 'formation dialog fits '+width);
     await screenshot('janggi-setup-'+width);
   }
-  await click('.formation-controls button');
-  await waitFor("document.querySelector('.formation-preview').getAttribute('aria-label')==='초 포진 상마 마상'");
+  await click('.formation-choice:nth-child(2)');
+  await waitFor("document.querySelector('.formation-choice:nth-child(2)').getAttribute('aria-pressed')==='true'");
   await evaluate("document.querySelector('.janggi-setup').dispatchEvent(new Event('cancel',{cancelable:true}))");
   assert.ok(await evaluate("document.querySelector('.janggi-setup').open && !document.querySelector('.janggi-setup .icon-button')"));
   await click('.formation-confirm');
   await evaluate('fixture.setupJanggi(["a"])');
   await waitFor("document.querySelector('.janggi-setup[open] h2')?.textContent.includes('상대방의 포진 선택')");
   await screenshot('janggi-setup-wait');
+  await evaluate('fixture.setBoard("janggi")');
+  await waitFor("!document.querySelector('.janggi-setup')");
   await evaluate('fixture.guestLobby()');
   await waitFor("!!document.querySelector('.perabel-login') && !!document.querySelector('.pb-lobby-enter')");
   assert.equal(await evaluate("document.querySelector('.pb-lobby-enter').getAttribute('href')"), '/login?next=%2Frooms%2FTEST01');
@@ -685,7 +687,7 @@ try {
     await evaluate('fixture.showAdmin()');
     await waitFor("document.querySelectorAll('.admin-metric').length===4");
     assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"), true, `admin overflow at ${width}`);
-    assert.equal(await evaluate("document.querySelectorAll('.admin-table-scroll tbody tr').length"), 2);
+    assert.equal(await evaluate("[...document.querySelectorAll('.admin-table-scroll')].at(-1).querySelectorAll('tbody tr').length"), 2);
     await screenshot(`admin-${width}`);
   }
   await evaluate('fixture.showAdmin(false)');
@@ -701,7 +703,7 @@ try {
       await screenshot(mode+"-"+width);
       if (mode === "roomsPreview") {
         await click(".pb-lobby-create");
-        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 5 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 13 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
         assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
         await screenshot("create-room-" + width);
         await click(".pb-create-form .secondary-button");

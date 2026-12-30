@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { catalog } from './helpers/game-catalog.mjs';
+import { catalog, gameOptions, types } from './helpers/game-catalog.mjs';
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
@@ -59,6 +59,8 @@ test("the waiting-room lounge offers desktop chat and a mobile toolbar trigger",
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
     "next/image": { default: "img" },
     '@/features/perabel/shared/game-catalog': catalog,
+    '@/features/perabel/shared/types': types,
+    '@/features/perabel/shared/game-options': gameOptions,
     '@/features/perabel/lobby/game-choice-icon': {GameChoiceIcon:stub},
     '@/features/perabel/shared/game-preview': {GamePreview:stub},
     react: { useState: value => [value, stub] },

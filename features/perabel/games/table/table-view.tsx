@@ -1,0 +1,59 @@
+"use client";
+import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import type { Place } from "@/features/perabel/games/table/places";
+import type { View3D } from "@/features/perabel/shared/use-view-3d";
+import "@/features/perabel/games/table/table.css";
+
+/** What the 3D table is told while it stands up, lies down or moves to another place. */
+export type Live3D = {
+  place: Place;
+  /** Whether the table should stand in 3D or lie flat again, and how it stands when it first appears. */
+  open: boolean;
+  raised: boolean;
+  /** From 0, lying exactly over the flat table, to 1, the finished 3D view. */
+  onRise: (progress: number) => void;
+  onSettled: (open: boolean) => void;
+  onUnavailable: () => void;
+};
+type Props<Scene extends object> = {
+  view3d: View3D;
+  game: string;
+  /** The proportions of the table, the same for the flat one and for `frame` of the 3D one. */
+  across: number;
+  down: number;
+  /** The 3D table of the game, loaded with `next/dynamic`, and what it shows. */
+  Table: ComponentType<Scene & Live3D>;
+  scene: Scene;
+  /** The flat table. It fills the whole box. */
+  children: ReactNode;
+};
+
+/** Holds the place of a table in the page and turns the flat one into the 3D one and back. */
+export function TableView<Scene extends object>({ view3d, game, across, down, Table, scene, children }: Props<Scene>) {
+  const { enabled, place } = view3d;
+  const box = useRef<HTMLDivElement>(null);
+  // Null while the table is on its way; only then are both on the page.
+  const [arrived, setArrived] = useState<boolean | null>(enabled);
+  if (arrived !== null && arrived !== enabled) setArrived(null);
+
+  // The whole room page takes on the colours of the place while the table is in 3D.
+  useLayoutEffect(() => {
+    const page = box.current?.closest("main");
+    if (!page || !enabled) return;
+    page.dataset.place = place;
+    return () => { delete page.dataset.place; };
+  }, [enabled, place]);
+
+  function rise(progress: number) {
+    const flat = 1 - Math.min(1, Math.max(0, (progress - 0.16) / 0.2));
+    box.current?.style.setProperty("--flat", String(flat));
+    box.current?.toggleAttribute("data-raised", !flat);
+  }
+  return (
+    <div ref={box} className="table-view" data-game={game} style={{ "--across": across, "--down": down } as CSSProperties}>
+      {arrived !== true && <div className="table-flat">{children}</div>}
+      {arrived !== false && <Table {...scene} place={place} open={enabled} raised={arrived === true} onRise={rise} onSettled={setArrived}
+        onUnavailable={() => { rise(0); setArrived(false); view3d.markUnavailable(); }} />}
+    </div>
+  );
+}

@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import vm from 'node:vm';
+import * as THREE from 'three';
+import ts from 'typescript';
+import { catalog, gameOptions, loadModule, types } from './helpers/game-catalog.mjs';
+
+const require = createRequire(import.meta.url), root = new URL('../', import.meta.url), loaded = { '@/features/perabel/shared/game-catalog': catalog };
+function load(name) {
+  if (!name.startsWith('@/')) return name === 'three' ? THREE : require(name);
+  if (loaded[name]) return loaded[name];
+  const exports = loaded[name] = {};
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`${name.slice(2)}.ts`, root), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports, require: load, Float32Array, Set, Map, WeakMap });
+  return exports;
+}
+const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'dixit', 'quoridor'];
+const { ACROSS, DEEP, handPlaces, seatPlace, trickPlace } = load(`${shared}things`);
+const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
+const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts') });
+
+test('hands, names and played cards stay on the table however many there are', () => {
+  for (let count = 1; count <= 14; count++) for (const { x, z } of handPlaces(count, 1.3, 1.82)) {
+    assert.ok(Math.abs(x) + 0.65 <= ACROSS / 2, `card ${x} of ${count}`);
+    assert.ok(z + 0.91 <= DEEP / 2);
+  }
+  for (let count = 2; count <= 8; count++) {
+    const names = Array.from({ length: count }, (_, rel) => seatPlace(count, rel));
+    assert.equal(new Set(names.map(String)).size, count);
+    for (const [x, z] of [...names, ...names.map((_, rel) => trickPlace(count, rel))]) assert.ok(Math.abs(x) < ACROSS / 2 && Math.abs(z) < DEEP / 2);
+  }
+});
+
+test('a die shows the number it was given', () => {
+  // The sides are painted by turning each number to the top, so the turned side must point up.
+  const seen = new Set();
+  for (const face of ['1', '2', '3', '4', '5', '6']) {
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(facing({ kind: 'die', face }).invert());
+    seen.add(up.toArray().map(Math.round).join());
+  }
+  assert.equal(seen.size, 6);
+});
+
+test('chosen and stacked things lie higher, face-down ones are turned over', () => {
+  const card = { id: 'a', kind: 'card', x: 1, z: 2, w: 1, d: 1.4 };
+  assert.ok(restingPose({ ...card, selected: true }).at.y > restingPose({ ...card, layer: 5 }).at.y);
+  assert.ok(restingPose({ ...card, layer: 5 }).at.y > restingPose(card).at.y);
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(restingPose({ ...card, down: true }).turn).y < -0.99);
+});
+
+test('arrow keys go to the nearest thing that can be chosen in that direction', () => {
+  const at = (x, z, pick) => ({ id: `${x}/${z}`, kind: 'card', x, z, w: 1, d: 1, pick });
+  const things = [at(0, 0, 'a'), at(1, 0), at(2, 0, 'c'), at(0, 2, 'd')];
+  assert.equal(nextPick(things, null, 1, 0), 0);
+  assert.equal(nextPick(things, 0, 1, 0), 2);
+  assert.equal(nextPick(things, 0, 0, 1), 3);
+  assert.equal(nextPick(things, 0, -1, 0), 0);
+  assert.equal(nextPick([at(0, 0)], null, 1, 0), null);
+});
+
+test('the shared table game knows nothing about any one game', () => {
+  for (const { name, parentPath } of readdirSync(new URL('features/perabel/games/table-game/', root), { recursive: true, withFileTypes: true }).filter(file => file.isFile() && /\.tsx?$/.test(file.name)))
+    for (const [, folder] of readFileSync(`${parentPath}/${name}`, 'utf8').matchAll(/features\/perabel\/games\/([\w-]+)/g)) assert.ok(!games.includes(folder), `${name} uses ${folder}`);
+});
+
+test('every game has a screen, a picture, a category and options with a valid default', () => {
+  const listed = catalog.GAME_CATEGORIES.flatMap(category => Array.from(category.games));
+  assert.deepEqual([...listed].sort(), Object.keys(types.PLAYER_COUNTS).sort());
+  const room = readFileSync(new URL('features/perabel/room/perabel-room.tsx', root), 'utf8'), pictures = readdirSync(new URL('public/textures/game-previews/', root));
+  for (const type of listed) assert.ok(pictures.includes(`${type}.webp`), type);
+  for (const type of games) assert.ok(room.includes(`games/${type}/${type}-game"`), type);
+  for (const type of listed) for (const option of gameOptions.GAME_OPTIONS[type])
+    assert.ok(gameOptions.isSwitch(option) || option.choices.some(([value]) => value === gameOptions.optionValue(option, undefined)), `${type} ${option.key}`);
+});
+
+test('rules, settings and results of the games are translated', () => {
+  const texts = games.flatMap(game => {
+    const source = readFileSync(new URL(`features/perabel/games/${game}/${game}-game.tsx`, root), 'utf8');
+    return [...source.matchAll(/^ {2}"(.*[가-힣].*)",$/gm)].map(([, text]) => text);
+  });
+  assert.ok(texts.length > 40);
+  for (const options of Object.values(gameOptions.GAME_OPTIONS)) for (const option of options)
+    texts.push(option.label, ...(option.note ? [option.note] : []), ...(gameOptions.isSwitch(option) ? [] : Array.from(option.choices, ([, name]) => name)));
+  texts.push(...games.map(type => catalog.gameDetails(type).label), '10라운드를 모두 마쳤어요.', '30점에 먼저 도착했어요.', '3판을 모두 마쳤어요.');
+  for (const text of texts) for (const locale of ['en', 'ja']) assert.doesNotMatch(translate(locale, text), /[가-힣]/, text);
+  assert.equal(translate('en', '30점에 먼저 도착했어요.'), 'First to reach 30 points.');
+  assert.equal(translate('ko', '개 (윷)'), '개');
+});
