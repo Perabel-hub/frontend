@@ -159,3 +159,12 @@ test("all duel games preserve empty seats and swap occupied seats", () => {
     assert.deepEqual(plain(projectRoleMove(filled, move).players), ["b", "a"]);
   }
 });
+
+test("a bot that makes room for a spectator is gone, and the move still completes", async () => {
+  const state = createRoleMoveController();
+  state.move(room({ players: ["a", "bot:1"] }), "c", "player", async () => {}, undefined, "bot:1");
+  await tick();
+  assert.ok(state.getSnapshot().move);
+  state.sync(room({ players: ["a", "c"], spectatorIds: [] }), true);
+  assert.equal(state.getSnapshot().notice, "자리를 맞바꿨어요.");
+});
