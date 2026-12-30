@@ -6,6 +6,8 @@ import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
 
 type Props = {
+  /** Everything, or only one half of it. */
+  part?: "actions" | "rest";
   room: GameRoom;
   game: GomokuView;
   viewerId: string;
@@ -20,6 +22,7 @@ type Props = {
 };
 
 export function GomokuActions({
+  part,
   room,
   game,
   viewerId,
@@ -35,7 +38,7 @@ export function GomokuActions({
   const { finished, canUndo, canReturn: canReturnToRoom } = permissions;
   const undoDisabled = !canUndo;
   return (
-    <MatchMenu room={room} view3d={view3d} apart showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
+    <MatchMenu room={room} view3d={view3d} apart part={part} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
       options={
         <label className="gm-display-toggle">

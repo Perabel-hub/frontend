@@ -15,18 +15,20 @@ type Props = {
   view3d: View3D;
   /** The 3D settings have a button of their own on this page. */
   apart?: boolean;
+  /** Only what the players do, or only the rest, when a page shows them in different places. */
+  part?: "actions" | "rest";
   showReturn: boolean;
   canReturn: boolean;
   onReturn: () => void;
 };
 
-export function MatchMenu({ room, children, options, view3d, apart, showReturn, canReturn, onReturn }: Props) {
+export function MatchMenu({ room, children, options, view3d, apart, part, showReturn, canReturn, onReturn }: Props) {
   const t = useTranslation();
   return (
     <section className="gm-menu-controls" aria-label={t("대국 메뉴")}>
-      <div className="gm-menu-heading">
+      {part !== "actions" && <div className="gm-menu-heading">
         <GameSpectators room={room} />
-      </div>
+      </div>}
       {!apart && <>
         <label className="gm-display-toggle" title={view3d.unavailable ? t("이 기기에서는 3D 보기를 사용할 수 없어요.") : undefined}>
           <span>3D</span>
@@ -36,9 +38,9 @@ export function MatchMenu({ room, children, options, view3d, apart, showReturn, 
         {view3d.enabled && <PlaceSetting view3d={view3d} />}
         {view3d.enabled && <GraphicsSetting view3d={view3d} />}
       </>}
-      {options}
-      <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>
-      {showReturn && (
+      {part !== "actions" && options}
+      {part !== "rest" && <nav className="gm-actions" aria-label={t("대국 조작")}>{children}</nav>}
+      {part !== "actions" && showReturn && (
         <div className="gm-return-area">
           <button type="button" className="gm-return-button" disabled={!canReturn}
             onClick={() => { if (canReturn) onReturn(); }}>
