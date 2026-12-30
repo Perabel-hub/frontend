@@ -291,13 +291,14 @@ try {
     assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
     assert.equal(await tilt(".board-table"), 0);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
+    // The players and the state of the match are things on the table; the same in words is there for a screen reader.
+    assert.equal(await evaluate("document.querySelector('.gm-match-overview').getBoundingClientRect().width <= 2 && document.querySelectorAll('.gm-match-overview .gm-player').length === 2"), true);
+    assert.equal(await evaluate("['sign','turn','card','clock'].every(name => [...document.querySelectorAll('.flat-desk [data-face=' + name + ']')].length === 1)"), true);
     if (mobile) {
       const fit = await evaluate("(() => { const rect=document.querySelector('.gm-place-button')?.getBoundingClientRect();return {viewport:innerHeight,page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:rect?.bottom,board:document.querySelector('.gm-board').getBoundingClientRect().width}; })()");
       assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.board >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
-      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=24"));
-      assert.equal(await evaluate("(() => { const panel=document.querySelector('.gm-match-overview'); const players=[...panel.querySelectorAll('.gm-player')].map(e=>e.getBoundingClientRect());const summary=panel.querySelector('.gm-board-footer').getBoundingClientRect();return players[1].x>players[0].x && summary.y>=players[0].bottom && panel.getBoundingClientRect().height<220 && getComputedStyle(panel).backgroundImage!=='none'; })()"), true, `compact framed overview at ${width}`);
+      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=18"));
+      assert.equal(await evaluate("(() => { const desk=document.querySelector('.flat-desk'), box=desk.getBoundingClientRect(), board=document.querySelector('.board-table').getBoundingClientRect();return box.height>0 && box.height<220 && box.right<=innerWidth && (box.bottom<=board.top+1 || box.right<=board.left+1) && desk.scrollWidth<=desk.clientWidth+1; })()"), true, `things beside the board at ${width}`);
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
@@ -573,7 +574,7 @@ try {
         return { bottom: (place?.getBoundingClientRect() ?? board).bottom, top: board.top,
           width: board.width, page: document.documentElement.scrollHeight,
           scroll: panel.scrollHeight-panel.clientHeight,
-          sides: [...document.querySelectorAll('.gm-stone-name')].every(e=>e.offsetWidth > 0) };
+          sides: document.querySelector('.flat-desk [data-face=card]').offsetWidth > 0 };
       })()`);
       assert.ok(layout.width > 145 && layout.sides && layout.top >= 0 && layout.bottom <= height+1 &&
         layout.page <= height+1 && layout.scroll <= 1, `${type} ${width}x${height}: ${JSON.stringify(layout)}`);

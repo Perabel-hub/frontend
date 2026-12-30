@@ -15,19 +15,16 @@
 .board-table::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border: 2px solid #7fd0a0;
-  border-radius: 4px;
+  inset: -3px;
+  border: 3px solid #4f9f72;
+  border-radius: 6px;
   opacity: 0;
   pointer-events: none;
   transition: opacity .22s;
 }
 :is(.board-match, .gm-game)[data-turn="mine"] .board-table::after {
   opacity: .85;
-  box-shadow: 0 0 0 3px #78a38922, 0 0 20px #78a38955;
-  animation: gm-own-turn-glow 2.8s ease-in-out infinite;
 }
-@keyframes gm-own-turn-glow { 50% { box-shadow: 0 0 0 3px #78a38933, 0 0 26px #78a38966; } }
 .board-coordinate-files, .board-coordinate-ranks {
   position: absolute;
   display: grid;
@@ -39,6 +36,7 @@
 .board-coordinate-files { inset: auto var(--margin-x) 0; height: var(--margin-y); }
 .board-coordinate-ranks { inset: var(--margin-y) auto var(--margin-y) 0; width: var(--margin-x); }
 .board-coordinate-files span, .board-coordinate-ranks span { display: grid; place-items: center; }
+.board-coordinate-ranks { letter-spacing: -.08em; }
 .board-surface {
   position: absolute;
   inset: var(--margin-y) var(--margin-x);
@@ -98,7 +96,7 @@
   background: #ffcf4a73;
   pointer-events: none;
 }
-.stone-board .board-cell[data-last=true]::after, .gm-last-dot {
+.stone-board .board-cell[data-last=true]::after {
   inset: 28%;
   background: radial-gradient(closest-side, transparent 63%, #ff5b35 67% 96%, transparent);
   box-shadow: none;
@@ -136,4 +134,4 @@
 }
 @keyframes board-hint { from { opacity: .4; transform: scale(.65); } }
 @keyframes board-settle { from { transform: translateY(-7%) scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .board-table::after { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .board-table::after { transition: none; } }

@@ -3,7 +3,7 @@ import { BookOpen, Coffee, House, RectangleHorizontal, RotateCcw, Wine } from "l
 import { useTranslation } from "@/features/i18n/language-provider";
 import { placeNames, places } from "@/features/perabel/games/table/places";
 import { RoundMenu } from "@/features/perabel/shared/round-menu";
-import { GraphicsSetting } from "@/features/perabel/shared/graphics-setting";
+import { BrightnessSetting, GraphicsSetting } from "@/features/perabel/shared/graphics-setting";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table/places.css";
 import "@/features/perabel/shared/view-3d-menu.css";
@@ -43,6 +43,7 @@ export function View3DMenu({ view3d, onReset, onOpen }: { view3d: View3D; onRese
         <span>{t("화면 원위치")}</span>
         <kbd>{t("스페이스바")}</kbd>
       </button>
+      <BrightnessSetting view3d={view3d} />
       <GraphicsSetting view3d={view3d} />
       <span className="view-3d-heading">{t("배경")}</span>
       <PlaceSetting view3d={view3d} />

@@ -13,20 +13,21 @@
   padding: 8px 0 max(10px, env(safe-area-inset-bottom));
   color: var(--text);
 }
-.bottom-bar .gm-place-button { width: min(100%, 520px); }
+.bottom-bar .gm-place-button { flex: 1 1 0; width: auto; min-width: 0; max-width: 520px; padding-inline: 8px; white-space: nowrap; }
 .bottom-bar > :is(.primary-button, .secondary-button) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; }
 .bottom-bar > p { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.4; text-align: center; color: var(--text-secondary); word-break: keep-all; }
+@media (min-width: 901px) { .bottom-space[data-bare], .bottom-bar[data-bare] { display: none !important; } }
 /* In 3D the bar stands in the middle of the table, beside the chat. */
 @media (min-width: 901px) {
   .gm-room-page[data-desk] > .bottom-bar { left: calc((100% - var(--chat, 0px)) / 2); width: min(720px, calc(100% - var(--chat, 0px) - 32px)); translate: -50% 0; }
 }
 .gm-room-page:has(.bottom-bar) .table-room { bottom: calc(var(--foot, 60px) + 4px); }
-.gm-room-page[data-desk] > .bottom-bar:not(.table-actions) > p { padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 86%, transparent); flex-basis: auto; }
+.gm-room-page > .bottom-bar:not(.table-actions) > p { padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 86%, transparent); flex-basis: auto; }
 /* A phone on its side is low, so the bar takes the right edge instead. */
 @media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
   .bottom-space { width: clamp(110px, 20vw, 170px); height: auto; align-self: end; }
   .gm-room-page > .bottom-bar { flex-direction: column; align-items: stretch; }
-  .bottom-bar .gm-place-button { flex-wrap: wrap; width: 100%; padding-inline: 6px; }
+  .bottom-bar .gm-place-button { flex: none; flex-wrap: wrap; width: 100%; padding-inline: 6px; }
   .gm-room-page .gm-game .gm-main:has(.bottom-space) { --gm-placement-room: 38px; flex-direction: row; gap: 12px; }
   .gm-room-page .gm-game .gm-main:has(.bottom-space) .gm-board-scroll { flex: 0 1 auto; margin-block: auto; }
   .gm-room-page:has(.bottom-bar) .table-room { right: calc(var(--bar-width, 130px) + 16px); bottom: 0; }

@@ -7,10 +7,14 @@ const key = "perabel:view-3d";
 const oldKeys = ["perabel:3d", "perabel:go-3d"];
 const placeKey = "perabel:3d-place";
 const qualityKey = "perabel:3d-quality";
+const brightKey = "perabel:brightness";
 const changed = "perabel:3d-change";
 let current: boolean | null | undefined;
 let around: Place | undefined;
 let detail: Quality | undefined;
+let light: number | undefined;
+/** How bright the table may be made, in per cent. */
+export const brightness = { least: 40, most: 115, usual: 100, step: 5 };
 function read() {
   if (current === undefined) {
     let saved: string | null = null;
@@ -38,6 +42,15 @@ function readQuality() {
   }
   return detail;
 }
+function readBrightness() {
+  if (light === undefined) {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(brightKey); } catch { /* The usual brightness is used instead. */ }
+    const value = Number(saved ?? NaN);
+    light = value >= brightness.least && value <= brightness.most ? value : brightness.usual;
+  }
+  return light;
+}
 function save(name: string, value: string) {
   try { localStorage.setItem(name, value); } catch { /* Private browsing keeps the choice for this visit. */ }
   window.dispatchEvent(new Event(changed));
@@ -53,12 +66,14 @@ export function useView3D() {
   const chosen = useSyncExternalStore(subscribe, () => read() ?? true, () => false);
   const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
   const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
+  const bright = useSyncExternalStore(subscribe, readBrightness, () => brightness.usual);
   const [unavailable, setUnavailable] = useState(false);
   return {
     enabled: chosen && !unavailable,
     unavailable,
     place,
     quality,
+    bright,
     markUnavailable: () => setUnavailable(true),
     toggle(next: boolean) {
       current = next;
@@ -71,6 +86,10 @@ export function useView3D() {
     draw(next: Quality) {
       detail = next;
       save(qualityKey, next);
+    },
+    shine(next: number) {
+      light = next;
+      save(brightKey, String(next));
     },
   };
 }

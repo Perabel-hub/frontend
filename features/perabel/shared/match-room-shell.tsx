@@ -8,9 +8,11 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { MatchActions, MenuActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchMenu } from "@/features/perabel/shared/match-menu";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
+import { FlatDesk } from "@/features/perabel/games/table/flat-desk";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/gomoku/gomoku.css";
@@ -19,18 +21,21 @@ import "@/features/perabel/shared/match-room-shell.css";
 type Props = {
   room: GameRoom;
   game: BoardView | TableGameView;
-  /** The players and the state of the match. In 3D the same things lie on the table. */
+  /** The players and the state of the match for a screen reader. They are seen as things beside the game. */
   overview: ReactNode;
   children: ReactNode;
   onResign?: () => Promise<unknown>;
   canResign?: boolean;
   resignNote?: string;
-  menuActions: ReactNode;
+  /** What a player can ask for, offered in the menu and beside the board. Resigning is always the last one. */
+  actions?: MatchAction[];
+  /** Further buttons of the menu. */
+  menuActions?: ReactNode;
   view3d: View3D;
   desk: Desk;
 };
 
-export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", menuActions, view3d, desk }: Props) {
+export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", actions = [], menuActions, view3d, desk }: Props) {
   const t = useTranslation();
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
@@ -49,20 +54,22 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
       setPanel(null);
     } catch { /* The shared room alert displays command failures. */ }
   }
+  const all: MatchAction[] = onResign ? [...actions, { kind: "resign", label: t("기권"), disabled: !canResign, onPress: () => setPanel("resign") }] : actions;
   const menu = (
     <MatchMenu room={room} showReturn={finished || host} canReturn={canReturn}
       onReturn={() => { if (finished) void returnToRoom(); else setPanel("return"); }}>
       {menuActions}
-      {onResign && <button type="button" className="gm-surrender" disabled={!canResign} onClick={() => setPanel("resign")}><Flag size={21} aria-hidden="true" /><span>{t("기권")}</span></button>}
+      <MenuActions actions={all} />
     </MatchMenu>
   );
-  return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
+  return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}><MatchActions value={all}>
     <section className="gm-game" data-game={room.gameType}>
       <MatchTools room={room} players={game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
       <aside className="gm-controls" aria-label={t("대국 정보")}>
-        <header className="gm-controls-heading"><h2>{room.name}</h2></header>
-        <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>{overview}</div>
+        <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}><h2>{room.name}</h2>{overview}</div>
+        <FlatDesk desk={desk} />
       </aside>
+      <QuickActions place="side" />
       <div className="board-stage">{children}</div>
       {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
         <p>{t("진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.")}</p>
@@ -74,5 +81,5 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
       </GameDialog>}
       {(!connected || (paused && !finished)) && <ReconnectDialog room={room} game={game} status={status} name={name} />}
     </section>
-  </RoomIdentity>;
+  </MatchActions></RoomIdentity>;
 }

@@ -29,6 +29,8 @@ function harness(touch = true) {
   const dependencies = {
     "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
+      createContext: () => ({ Provider: "match-actions" }),
+      useContext: () => [],
       useState: (initial) => {
         const i = cursor++, bucket = activeStates;
         if (!(i in bucket)) bucket[i] = typeof initial === "function" ? initial() : initial;
@@ -86,6 +88,8 @@ function harness(touch = true) {
     "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
+    "@/features/perabel/shared/match-actions.css": {},
+    "@/features/perabel/games/table/flat-desk": { FlatDesk: "flat-desk" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
@@ -114,6 +118,8 @@ function harness(touch = true) {
     return exports;
   }
   dependencies["@/features/perabel/games/table/desk"] = loadModule("../table/desk.ts");
+  dependencies["@/features/perabel/games/board/win-timing"] = loadModule("../board/win-timing.ts");
+  const { MenuActions } = dependencies["@/features/perabel/shared/match-actions"] = loadModule("../../shared/match-actions.tsx");
   dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
@@ -125,6 +131,7 @@ function harness(touch = true) {
   let tree, parent;
   function all(node, predicate) {
     if (!node || typeof node !== "object") return [];
+    if (node.type === MenuActions) return MenuActions(node.props).flatMap(child => all(child, predicate));
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap((child) => all(child, predicate))];
   }
   function render(change = {}, options = {}) {
@@ -359,7 +366,7 @@ test("disabled takebacks remain visible and only enabled takebacks can submit a 
   action().props.onClick(); await Promise.resolve();
   assert.deepEqual(h.commands, [["undo", "game", 1, "request"]]);
   h.render({}, { connection: { viewerId: "watcher" } });
-  assert.equal(action().props.disabled, true);
+  assert.equal(action(), undefined);
 });
 
 test("return is hidden for guests and only the host can stop an active game", async () => {
@@ -386,13 +393,16 @@ test("finished games allow guests to return and the game menu has no leave-room 
   assert.deepEqual(h.commands, [["return"]]);
 });
 
-test("takeback, draw and resignation are in the menu and not in the left player panel", () => {
+test("takeback, draw and resignation are in the menu, beside the board and not in the left player panel", () => {
   const h = harness(false);
   h.render({ allowUndo: true });
-  const names = node => !node || typeof node !== "object" ? [] : [node.props?.className, ...[node.props?.children].flat(Infinity).flatMap(names)];
+  const names = node => !node || typeof node !== "object" ? [] : node.type?.name === "MenuActions" ? node.type(node.props).flatMap(names) : [node.props?.className, ...[node.props?.children].flat(Infinity).flatMap(names)];
   const actions = ["gm-undo", "gm-draw", "gm-surrender"], menu = names(h.gameNode(node => node.type === "round-menu" && node.props.label === "메뉴"));
   const panel = names(h.gameNode(node => node.props?.className === "gm-controls"));
   for (const action of actions) { assert.ok(menu.includes(action), action); assert.ok(!panel.includes(action), action); }
+  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.map(action => action.kind).join(), "undo,draw,resign");
+  h.render({}, { connection: { viewerId: "watcher" } });
+  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.length, 0);
 });
 
 test("the mobile header shows the room title and the menu reserves both player profiles", () => {

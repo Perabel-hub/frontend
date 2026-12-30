@@ -12,6 +12,7 @@ import { BoardView } from "@/features/perabel/games/board/board-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
+import { answersAt, GomokuWin } from "@/features/perabel/games/gomoku/gomoku-win";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
 type GomokuBoardProps = {
@@ -86,8 +87,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   const winLine = useMemo(() => {
     if (game.phase !== "finished" || !game.winnerId || winningCells.size < 5) return null;
     // The engine reports a straight contiguous run, but the move index is first in its array.
-    const ordered = [...winningCells].sort((a, b) => a - b);
-    return { first: ordered[0], last: ordered.at(-1)!, ordered };
+    return [...winningCells].sort((a, b) => a - b);
   }, [game.phase, game.winnerId, winningCells]);
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
@@ -150,7 +150,7 @@ export const GomokuBoard = memo(function GomokuBoard({
             selected,
             forbidden: [...forbidden],
             numbers: numbers ? moveNumbers : undefined,
-            winning: winLine?.ordered,
+            winning: winLine ?? undefined,
           },
           describe,
           // Gomoku stones are placed only by pointer, as on the flat board.
@@ -261,6 +261,8 @@ export const GomokuBoard = memo(function GomokuBoard({
                           className="gm-stone"
                           data-stone={stone}
                           data-winning={winningCells.has(index)}
+                          data-last={lastIndex === index && !winLine}
+                          style={winLine && winningCells.has(index) ? answersAt(winLine.indexOf(index)) : undefined}
                           initial={
                             reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
                           }
@@ -271,11 +273,9 @@ export const GomokuBoard = memo(function GomokuBoard({
                             damping: 23,
                           }}
                         >
-                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" style={{ animationDelay: `${winLine.ordered.indexOf(index) * 75}ms` }} aria-hidden="true" />}
+                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" aria-hidden="true" />}
                           {numbers ? (
                             <span className="gm-move-number">{move}</span>
-                          ) : lastIndex === index ? (
-                            <span className="gm-last-dot" />
                           ) : null}
                         </motion.span>
                       ) : forbidden.has(index) ? (
@@ -293,12 +293,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                     </button>
                   );
                 })}
-                {winLine && (
-                  <svg className="gm-winning-line" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-                    <line x1={winLine.first % size + .5} y1={Math.floor(winLine.first / size) + .5}
-                      x2={winLine.last % size + .5} y2={Math.floor(winLine.last / size) + .5} pathLength={1} />
-                  </svg>
-                )}
+                {winLine && <GomokuWin size={size} row={winLine} celebrating={celebrating} />}
               </div>
               <div
                 className="board-coordinate-files"
@@ -312,9 +307,9 @@ export const GomokuBoard = memo(function GomokuBoard({
             </div>
         </BoardView>
       </div>
-      {confirmPlacement && showPlacement && (
+      {showPlacement && (
         <BottomBar label={t("착수 확인")}>
-          <button
+          {confirmPlacement && <button
             type="button"
             className="gm-place-button"
             disabled={selected === null}
@@ -325,7 +320,7 @@ export const GomokuBoard = memo(function GomokuBoard({
           >
             <Check size={18} />
             {placeLabel}
-          </button>
+          </button>}
         </BottomBar>
       )}
     </div>

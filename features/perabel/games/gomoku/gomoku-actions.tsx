@@ -1,36 +1,32 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { Flag, Undo2, Handshake } from "lucide-react";
 import { MatchMenu } from "@/features/perabel/shared/match-menu";
-import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import { MenuActions, type MatchAction } from "@/features/perabel/shared/match-actions";
+import type { GameRoom } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
 
 type Props = {
   room: GameRoom;
-  game: GomokuView;
   viewerId: string;
   permissions: GomokuPermissions;
   numbers: boolean;
   onNumbersChange: (numbers: boolean) => void;
   openPanel: (panel: GomokuPanel) => void;
   returnToRoom: () => Promise<void>;
-  undo: (action: "request" | "accept" | "reject") => Promise<void>;
-  draw: (action: "request" | "accept" | "reject") => Promise<void>;
+  actions: MatchAction[];
 };
 
 export function GomokuActions({
   room,
-  game,
   viewerId,
   permissions,
   numbers,
   onNumbersChange,
   openPanel,
   returnToRoom,
-  undo, draw
+  actions,
 }: Props) {
   const t = useTranslation();
-  const { finished, canUndo, canReturn: canReturnToRoom } = permissions;
-  const undoDisabled = !canUndo;
+  const { finished, canReturn: canReturnToRoom } = permissions;
   return (
     <MatchMenu room={room} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
@@ -42,29 +38,7 @@ export function GomokuActions({
         </label>
       }
     >
-      <button
-        className="gm-undo"
-        aria-label={t("무르기 요청")}
-        disabled={undoDisabled}
-        title={!game.allowUndo ? t("이 방은 무르기를 허용하지 않습니다.") : t("상대에게 무르기를 요청합니다.")}
-        onClick={() => { if (!undoDisabled) void undo("request"); }}
-      >
-        <Undo2 size={21} />
-        <span>{game.undoRequest?.playerId === viewerId ? t("요청 중") : t("무르기 요청")}</span>
-      </button>
-      <button className="gm-draw" title={game.drawLocked?.includes(viewerId) ? t("한 수를 더 둔 뒤 다시 요청할 수 있어요.") : undefined} aria-label={t("무승부 요청")} disabled={!permissions.canDraw} onClick={() => void draw("request")}>
-        <Handshake size={21} />
-        <span>{game.drawRequest?.playerId === viewerId ? t("요청 중") : t("무승부 요청")}</span>
-      </button>
-      <button
-        className="gm-surrender"
-        aria-label={t("대국 포기")}
-        disabled={!permissions.canResign}
-        onClick={() => openPanel("resign")}
-      >
-        <Flag size={21} />
-        <span>{t("기권")}</span>
-      </button>
+      <MenuActions actions={actions} />
     </MatchMenu>
   );
 }

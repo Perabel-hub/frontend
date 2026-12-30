@@ -54,7 +54,7 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       if (!code || hidden.has(i)) return [];
       // A piece in hand is held a little above its square.
       const lifted = !placing && selected === i ? cell * 0.16 : 0;
-      return [{ code, pose: { at: point(i, pieces.lift + lifted) }, off: !!taken?.includes(i) }];
+      return [{ code, pose: { at: point(i, pieces.lift + lifted + marks.lift(i)) }, off: !!taken?.includes(i) }];
     });
     placed.lay(items.filter(item => !item.off));
     dead?.lay(items.filter(item => item.off));
@@ -117,7 +117,7 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       const same = before && before.moves === next.moves && before.board.every((code, i) => code === next.board[i]) &&
         String(before.dead) === String(next.dead) && String(before.captures) === String(next.captures);
       if (!before || before.own !== next.own) beside.seat(next.own ?? 0);
-      if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], reducedMotion || !before ? null : DROP_MS);
+      if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], !reducedMotion && !!before);
       // Becoming able to move, or picking a piece up, never interrupts a stone in the air.
       if (same) {
         drawPieces();
@@ -137,7 +137,12 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
         drawMarks();
       }
     },
-    step: marks.step,
+    step(now) {
+      const moving = marks.step(now);
+      // The stones of a won row jump off the board one after another.
+      if (state?.winning?.length && moving && !motion.busy) drawPieces();
+      return moving;
+    },
     settle,
     refocus: drawMarks,
     active: () => !!state?.canPlace,

@@ -135,10 +135,26 @@ test('a rejected or unanswered draw offer stays locked for its player until anot
     assert.equal(types.isBoardView(g),true);
     assert.equal(types.isBoardView({...g,drawLocked:['stranger']}),false);
     assert.equal(types.isBoardView({...g,drawRequest:{playerId:'a',moveNumber:0,requestId:'r'}}),true);
-    const button = viewer => harness(g,viewer).all(n=>n.type==='match-room-shell')[0].props.menuActions.props.children.find(n=>n?.props?.className==='gm-draw');
-    assert.equal(button('a').props.disabled,true);
-    assert.equal(button('b').props.disabled,false);
+    const button = viewer => harness(g,viewer).all(n=>n.type==='match-room-shell')[0].props.actions.find(action=>action.kind==='draw');
+    assert.equal(button('a').disabled,true);
+    assert.equal(button('b').disabled,false);
   }
+});
+test('only Go offers to stop and count, and only once a stone was played', () => {
+  const offers = (g,viewer='a') => harness(g,viewer).all(n=>n.type==='match-room-shell')[0].props.actions;
+  assert.equal(offers(state('chess')).some(action=>action.kind==='score'),false);
+  const g=state('go');
+  assert.equal(offers(g).find(action=>action.kind==='score').disabled,true);
+  assert.equal(offers(g,'watcher').length,0);
+  const asked={playerId:'a',moveNumber:0,requestId:'r',kind:'score'};
+  assert.equal(types.isBoardView({...g,drawRequest:asked}),true);
+  assert.equal(types.isBoardView({...g,drawRequest:{...asked,kind:'other'}}),false);
+  assert.equal(types.isBoardView({...state('chess'),drawRequest:asked}),false);
+  g.drawRequest=asked;
+  const waiting=offers(g);
+  assert.equal(waiting.find(action=>action.kind==='score').asked,true);
+  assert.equal(waiting.find(action=>action.kind==='draw').asked,false);
+  assert.equal(harness(g,'b').all(n=>n.type==='dialog')[0].props.title,'계가 요청');
 });
 test('janggi setup disables moves and submits the selected formation', async () => {
   const g=state('janggi');g.phase='setup';g.setupReady=[];g.legalMoves=[];

@@ -21,6 +21,8 @@ function harness({ host = true, finished = false, pending = false, status = 'con
     '@/features/perabel/shared/game-catalog': { gameDetails: () => ({ label: '체스' }) },
     '@/features/perabel/shared/types': { memberName: (_room, id) => id },
     '@/features/perabel/room/room-profile': { RoomIdentity: 'identity', RoomAvatar: 'avatar', useRoomProfile: () => ({ profile: { name: 'a' } }) },
+    '@/features/perabel/shared/match-actions': { MatchActions: 'match-actions', MenuActions: 'menu-actions', QuickActions: 'quick-actions' },
+    '@/features/perabel/games/table/flat-desk': { FlatDesk: 'flat-desk' },
     '@/features/perabel/shared/match-tools': { MatchTools: 'match-tools' },
     '@/features/perabel/shared/reconnect-dialog': { ReconnectDialog: 'reconnect' },
     '@/features/perabel/shared/game-dialog': { GameDialog: 'dialog' },
@@ -75,6 +77,16 @@ test('match menu retains spectators and omits history and both settings', () => 
   const h = harness();
   assert.equal(h.all(n => n.type === 'spectators').length, 1);
   assert.equal(h.all(n => n.type === 'button' && [n.props.children].flat().some(c => ['착수 기록','방 설정','게임 설정'].includes(c?.props?.children))).length, 0);
+});
+
+test('the same actions are in the menu and beside the board, with resigning last', () => {
+  const h = harness();
+  const kinds = type => h.all(n => n.type === type)[0].props[type === 'menu-actions' ? 'actions' : 'value'].map(action => action.kind).join();
+  assert.equal(kinds('match-actions'), '');
+  h.props.actions = [{ kind: 'undo' }, { kind: 'draw' }]; h.props.canResign = true; h.props.onResign = () => { h.calls.push('resign'); }; h.render();
+  assert.equal(kinds('menu-actions'), 'undo,draw,resign');
+  assert.equal(kinds('match-actions'), 'undo,draw,resign');
+  assert.equal(h.all(n => n.type === 'quick-actions').length, 1);
 });
 
 test('losing the server stops every game with a popup, and a match that is over only while the server is away', () => {
