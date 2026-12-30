@@ -13,6 +13,9 @@ import "@/features/perabel/solo/blocks/block-game.css";
 const KEYS: Record<string, BlockAction> = {
   ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down", ArrowUp: "turn", Space: "drop", KeyC: "hold",
 };
+/** Typing and dialogs, such as the profile editor in the header, keep their own keys. */
+const busyElsewhere = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
 /** Time to slide a block after it touches down. */
 const GROUND_DELAY = 450;
 
@@ -41,7 +44,8 @@ function Preview({ kind }: { kind: number | null | undefined }) {
 function Pad({ label, repeat = false, disabled, onPress, children }: { label: string; repeat?: boolean; disabled: boolean; onPress: () => void; children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stop = () => clearTimeout(timer.current);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Pausing disables the button under the finger, which then never reports its release.
+  useEffect(() => () => clearTimeout(timer.current), [disabled]);
   return (
     <button type="button" aria-label={label} disabled={disabled}
       onPointerDown={event => {
@@ -86,7 +90,7 @@ export function BlockGame() {
   useEffect(() => {
     if (phase === "ready" || state.over) return;
     function press(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || busyElsewhere(event.target)) return;
       if (event.code === "KeyP" || event.code === "Escape") {
         if (!event.repeat) setPhase(running ? "paused" : "playing");
         return;
@@ -99,11 +103,14 @@ export function BlockGame() {
     }
     const pause = () => { if (running) setPhase("paused"); };
     const hidden = () => { if (document.hidden) pause(); };
+    const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) pause(); };
     window.addEventListener("keydown", press);
+    document.addEventListener("focusin", focus);
     window.addEventListener("blur", pause);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("keydown", press);
+      document.removeEventListener("focusin", focus);
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", hidden);
     };
