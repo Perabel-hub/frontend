@@ -12,7 +12,7 @@ function harness(filename, component, props, extra = {}) {
   const stub = () => null;
   const connection = { viewerId: "a", pending: false, status: "connected", room: { roomCode: "ROOM01", status: "watting", players: ["a", "b"] } };
   const client = { create: async input => { calls.push(input); return { roomCode: "NEW001" }; }, leave: async () => { calls.push("leave"); if (failure) throw new Error("offline"); } };
-  const dependencies = { "@/features/perabel/shared/game-catalog": catalog, "@/features/perabel/shared/types": types, "@/features/perabel/shared/game-options": gameOptions,
+  const dependencies = { "@/features/perabel/shared/game-categories": { GameCategories: "categories" }, "@/features/perabel/shared/game-catalog": catalog, "@/features/perabel/shared/types": types, "@/features/perabel/shared/game-options": gameOptions,
     "@/features/perabel/room/game-option-fields": { GameOptionFields: stub },
     react: { useId: () => "capacity", useRef: current => ({ current }),
       useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial; return [states[index], value => { states[index] = value; }]; },
@@ -55,7 +55,12 @@ test("room creation contains only name, game and optional password, and reserves
   assert.equal(h.find(node => node.props?.id === "pb-room-password").props.value, "");
   assert.equal(h.find(node => node.props?.id === "pb-room-password").props.required, undefined);
   assert.equal(h.find(node => node.type === "input" && node.props.type === "checkbox"), undefined);
-  assert.equal(h.all(node => node.type === "input" && node.props.type === "radio").length, 13);
+  const picker = h.find(node => node.type === "categories");
+  assert.equal(picker.props.selected, "gomoku");
+  for (const group of catalog.GAME_CATEGORIES) {
+    const grid = picker.props.children(group.games);
+    assert.deepEqual(Array.from(grid.props.children, label => label.props.children[0].props.value), Array.from(group.games));
+  }
   h.find(node => node.props?.id === "pb-room-name").props.onChange({ target: { value: "우리 방" } }); h.render();
   await h.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(h.calls[0].name, "우리 방");

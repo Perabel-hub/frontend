@@ -22,7 +22,7 @@ const names: Record<string, string> = {
   Comma: ",", Period: ".", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'", Minus: "-", Equal: "=", Backquote: "`", BracketLeft: "[", BracketRight: "]",
 };
 export const keyName = (code: string) => names[code] ?? code.replace(/^(Key|Digit)/, "");
-export const bindable = (code: string) => code !== "KeyP" && (Object.hasOwn(names, code) ||
+export const bindable = (code: string) => code !== "KeyR" && (Object.hasOwn(names, code) ||
   /^(Key[A-Z]|Digit\d|Space|Enter|Backspace|Home|End|PageUp|PageDown|Insert|Delete|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter))$/.test(code));
 
 export function bind(keys: Controls["keys"], action: BlockAction, code: string) {
@@ -36,6 +36,9 @@ export function readControls(): Controls {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (!saved) return defaults;
+    // Older settings allowed R and reserved P.
+    const restart = actions.find(name => saved.keys[name] === "KeyR");
+    if (restart) saved.keys[restart] = "KeyP";
     const keys = actions.map(name => saved.keys[name]);
     if (!keys.every(code => typeof code === "string" && bindable(code)) || new Set(keys).size !== actions.length) return defaults;
     for (const [name, { min, max, step }] of Object.entries(sliders)) {

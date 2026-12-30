@@ -93,12 +93,12 @@ test('blocks: inverse and half turns work for all shapes, including at the floor
   }
 });
 
-test('blocks: bindings swap without losing an action and pause keys stay reserved', () => {
+test('blocks: bindings swap without losing an action and the restart key stays reserved', () => {
   const keys = controls.bind(controls.defaults.keys, 'drop', 'KeyC');
   assert.equal(keys.hold, 'Space');
   assert.equal(keys.drop, 'KeyC');
   assert.equal(new Set(Object.values(keys)).size, 8);
-  for (const code of ['KeyP', 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
+  for (const code of ['KeyR', 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
   for (const code of [...Object.values(keys), 'ShiftLeft', 'KeyX']) assert.equal(controls.bindable(code), true);
 });
 
@@ -179,4 +179,32 @@ test('rps: a change of map or window brings everyone back inside', () => {
   assert.ok(field.units.every(one => outside(field, one) < field.radius));
   rps.resizeField(field, 390, 780);
   assert.ok(field.units.every(one => outside(field, one) < field.radius));
+});
+
+test('blocks: timed modes win at the target and stop accepting moves at the deadline', () => {
+  for (const [mode, target, limit] of [['sprint', 40, 180], ['marathon', 100, 480]]) {
+    const start = at(['###....###'], { kind: 1, turn: 0, x: 3, y: -1 }, { lines: target - 1, mode });
+    const win = blocks.play(blocks.advanceClock(start, limit - 1), 'drop');
+    assert.equal(win.over, true);
+    assert.equal(win.lines, target);
+    assert.equal(blocks.advanceClock(win, limit), win);
+    const timeout = blocks.advanceClock(start, limit);
+    assert.equal(timeout.over, true);
+    assert.equal(blocks.play(timeout, 'drop'), timeout);
+    assert.equal(timeout.lines, target - 1);
+  }
+});
+
+test('blocks: rising rows have one hole, push grounded pieces and catch up after delayed ticks', () => {
+  const start = blocks.newGame(15, 'rising');
+  assert.equal(blocks.advanceClock(start, 4).board, start.board);
+  const first = blocks.advanceClock({ ...start, piece: blocks.landing(start) }, 5);
+  assert.equal(first.piece.y, blocks.landing(start).y - 1);
+  assert.equal(first.board.slice(-COLUMNS).filter(x => x === 0).length, 1);
+  const later = blocks.advanceClock(first, 15);
+  assert.equal(later.board.filter(Boolean).length, 27);
+  assert.equal(later.lines, 0);
+  assert.equal(blocks.advanceClock(later, 1000).over, true);
+  const classic = blocks.newGame(15);
+  assert.equal(blocks.advanceClock(classic, 500), classic);
 });

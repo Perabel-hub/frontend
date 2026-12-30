@@ -357,7 +357,8 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "가장 먼저 반대편에 도착했어요.":["Reached the other side first.","最初に反対側へ到着しました。"],
 // Settings and lobby
 "카드":["Cards","カード"],
-"주사위 · 타일 · 파티":["Dice, tiles and party","サイコロ・牌・パーティー"],
+"타일":["Tiles","タイル"],
+"파티":["Party","パーティー"],
 "사용":["On","あり"],
 "사용 안 함":["Off","なし"],
 "기본":["Standard","標準"],

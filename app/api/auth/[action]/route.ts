@@ -101,7 +101,7 @@ export async function GET(request: Request, context: RouteContext<"/api/auth/[ac
 
 export async function POST(request: Request, context: RouteContext<"/api/auth/[action]">) {
   const { action } = await context.params;
-  if (!["logout", "token", "profile"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
+  if (!["logout", "token", "profile", "block-controls"].includes(action)) return json({ message: "지원하지 않는 요청입니다." }, 404);
   // Every browser mutation must originate from this app, including token issuance.
   const expectedOrigin = localOrigin(request) || new URL(process.env.APP_ORIGIN || request.url).origin;
   if (request.headers.get("origin") !== expectedOrigin || request.headers.get("sec-fetch-site") === "cross-site")
@@ -110,6 +110,14 @@ export async function POST(request: Request, context: RouteContext<"/api/auth/[a
   const refreshToken = jar.get(refreshCookie)?.value;
   if (!refreshToken) return action === "logout" ? json(signedOut) : json({ message: "로그인이 필요합니다." }, 401);
   try {
+    if (action === "block-controls") {
+      const input = await request.json().catch(() => null);
+      if (typeof input?.userId !== "string") return json({}, 400);
+      const response = await backend(action, { refreshToken, userId: input.userId, controls: input.controls });
+      if (!response.ok) return json({}, response.status);
+      const { controls } = await response.json();
+      return json({ controls });
+    }
     let nickname: string | undefined;
     let bio: string | undefined;
     let photo: string | undefined;

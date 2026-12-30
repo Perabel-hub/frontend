@@ -1,8 +1,10 @@
 "use client";
+import { useAuthSession } from "@/features/auth/use-auth-session";
+import { useRouter } from "next/navigation";
 import { memo, useEffect, useState, type CSSProperties } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, ArrowDownUp, ChevronDown,
-  Pause, Play, Repeat2, RotateCcw, RotateCw, Settings2,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, ChevronDown,
+  DoorOpen, Play, Repeat2, RotateCcw, RotateCw, Settings2,
 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PlayPage } from "@/features/perabel/shared/play-page";
@@ -10,14 +12,14 @@ import { saveBlockBest, useBlockBest } from "@/features/perabel/solo/blocks/bloc
 import { labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
 import {
-  BLOCK_COLORS, COLUMNS, PREVIEWS, ROWS, landing, pieceCells, shapeCells, type BlockAction, type BlockState,
+  modes, riseInterval, type Mode, BLOCK_COLORS, COLUMNS, PREVIEWS, ROWS, landing, pieceCells, shapeCells, type BlockAction, type BlockState,
 } from "@/features/perabel/solo/blocks/block-engine";
 import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/solo/blocks/block-game.css";
 
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
-  counter: RotateCcw, turn: RotateCw, flip: ArrowDownUp, hold: Repeat2 };
-const padOrder: BlockAction[] = ["hold", "counter", "turn", "flip", "left", "down", "right", "drop"];
+  counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
+const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "left", "down", "right", "drop"];
 const sample = ["4000000000", "4440000005", "0220000055", "6220300775", "6613334770", "0611144440"].join("");
 const tint = (kind: number) => ({ "--tile": BLOCK_COLORS[kind - 1] } as CSSProperties);
 
@@ -81,16 +83,24 @@ const ImpactFX = memo(function ImpactFX({ impact }: { impact: Impact }) {
 });
 
 export function BlockGame() {
+  const { userId } = useAuthSession();
+  return <BlockSession key={userId} userId={userId} />;
+}
+
+function BlockSession({ userId }: { userId: string | null }) {
   const t = useTranslation();
-  const { state, phase, setPhase, running, impact, start, press, release, sound } = useBlockGame();
+  const { state, ready, running, impact, start, press, release, sound, settings: preferences } = useBlockGame(userId);
   const [settings, setSettings] = useState(false);
   const best = useBlockBest();
-  const ready = phase === "ready";
-  useEffect(() => { if (state.over) saveBlockBest(state.score); }, [state.over, state.score]);
-
-  const paused = phase === "paused";
-  const title = ready ? "블록 쌓기" : state.over ? "게임 종료" : "일시 정지";
-  const togglePause = () => setPhase(running ? "paused" : "playing");
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("classic");
+  const { target, limit } = modes[ready ? mode : state.mode];
+  const rising = (ready ? mode : state.mode) === "rising";
+  const seconds = rising ? riseInterval - state.elapsed % riseInterval : limit - state.elapsed;
+  const title = target && state.lines >= target ? "목표 달성" : limit && !seconds ? "시간 초과" : "게임 종료";
+  useEffect(() => {
+    if (state.over && state.mode === "classic") saveBlockBest(state.score);
+  }, [state.over, state.mode, state.score]);
 
   return (
     <PlayPage title="블록 쌓기" back="/solo" className="block-page">
@@ -107,12 +117,15 @@ export function BlockGame() {
           {!running && (
             <div className="block-cover" role="status" data-ready={ready}>
               {ready && <div className="block-emblem" aria-hidden="true"><Preview kind={3} gold /></div>}
-              <strong>{t(title)}</strong>
+              {state.over && <strong>{t(title)}</strong>}
+              <select aria-label={t("게임 모드")} value={mode} onChange={event => setMode(event.target.value as Mode)}>
+                {Object.entries(modes).map(([id, item]) => <option key={id} value={id}>{t(item.label)}</option>)}
+              </select>
               {state.over && <p>{t("점수")} <b>{state.score.toLocaleString()}</b></p>}
-              {state.over && state.score > 0 && state.score >= best && <p>{t("최고 기록이에요!")}</p>}
-              <button type="button" onClick={start}>
-                {ready ? <Play size={17} fill="currentColor" /> : <RotateCcw size={17} />}
-                {t(ready ? "시작하기" : "다시 시작하기")}
+              {state.over && state.mode === "classic" && state.score > 0 && state.score >= best && <p>{t("최고 기록이에요!")}</p>}
+              <button type="button" onClick={() => start(mode)}>
+                {ready || mode !== state.mode ? <Play size={17} fill="currentColor" /> : <RotateCcw size={17} />}
+                {t(ready || mode !== state.mode ? "시작하기" : "다시 시작하기")}
               </button>
             </div>
           )}
@@ -125,15 +138,19 @@ export function BlockGame() {
         </div>
         <dl className="block-card block-score">
           <div><dt>{t("점수")}</dt><dd>{state.score.toLocaleString()}</dd></div>
-          <div><dt>{t("지운 줄")}</dt><dd>{state.lines}</dd></div>
+          <div><dt>{t("지운 줄")}</dt><dd>{state.lines}{target ? "/" + target : ""}</dd></div>
+          {(rising || limit > 0) && <div><dt>{t(rising ? "다음 상승" : "남은 시간")}</dt>
+            <dd>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</dd></div>}
         </dl>
         <div className="block-tools">
-          <button type="button" aria-label={t("게임 설정")} onClick={() => { if (running) setPhase("paused"); setSettings(true); }}>
+          <button type="button" aria-label={t("게임 설정")} onClick={() => setSettings(true)}>
             <Settings2 size={18} /><span>{t("게임 설정")}</span>
           </button>
-          <button type="button" aria-label={t("일시 정지")} aria-pressed={paused}
-            disabled={ready || state.over} onClick={togglePause}>
-            <Pause size={16} /><span>{t("일시 정지")}</span><kbd>P</kbd>
+          <button type="button" aria-label={t("방로비로")} onClick={() => router.push("/")}>
+            <DoorOpen size={18} /><span>{t("방로비로")}</span>
+          </button>
+          <button type="button" aria-label={t("재시작")} aria-keyshortcuts="R" disabled={ready} onClick={() => { setMode(state.mode); start(state.mode); }}>
+            <RotateCcw size={16} /><span>{t("재시작")}</span><kbd>R</kbd>
           </button>
         </div>
         <div className="block-pads">
@@ -150,12 +167,12 @@ export function BlockGame() {
               onClick={event => {
                 if (event.detail === 0) { press("pad", action); release("pad"); }
               }}>
-              {action === "flip" ? "180°" : <Icon size={21} />}
+              <Icon size={21} />
             </button>;
           })}
         </div>
       </div>
-      {settings && <BlockSettings close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume); }} />}
+      {settings && <BlockSettings settings={preferences} key={preferences.status} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume); }} />}
     </PlayPage>
   );
 }
