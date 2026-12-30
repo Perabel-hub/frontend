@@ -20,6 +20,8 @@ export type MaintenanceMode = 'unknown' | 'normal' | 'draining' | 'maintenance';
 export type GameSnapshot = {
   maintenanceMode: MaintenanceMode;
   maintenanceRedirect: boolean;
+  /** The code of a room that the viewer wanted to enter and that no longer exists. */
+  goneRoom: string | null;
   rooms: GameRoom[];
   room: GameRoom | null;
   viewerId: string;
@@ -39,6 +41,12 @@ class RequestRejected extends Error {
     super(message);
   }
 }
+/** The server removes a room once its last member has been away for a minute. */
+class RoomGone extends Error {
+  constructor() {
+    super("참가자가 모두 나가서 사라진 방이에요.");
+  }
+}
 const RETRY_DELAY = 2_000;
 
 export function createGameClient(providedSocket?: Socket, initiallyAuthenticated = true) {
@@ -47,6 +55,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   let snapshot: Snapshot = {
     maintenanceMode: 'unknown',
     maintenanceRedirect: false,
+    goneRoom: null,
     rooms: [],
     room: null,
     viewerId: "",
@@ -66,6 +75,8 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   let listVersion = 0;
   let connectionVersion = 0;
   let desiredRoomCode: string | null = null;
+  /** Lets the viewer back into a private room after a long absence; never leaves this page. */
+  let desiredPassword: string | undefined;
   let leaveRequest: Promise<void> | null = null;
   let connectionErrorShown = false;
   const closedRooms = new Set<string>();
@@ -118,6 +129,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         "success" in response &&
         response.success === false
       ) {
+        if (event === "room:join" && "message" in response && response.message === "Room not found") throw new RoomGone();
         throw new RequestRejected(
           "message" in response && typeof response.message === "string"
             ? response.message
@@ -271,6 +283,9 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         await request("room:join", {
           roomCode,
           ...(password !== undefined ? { password } : {}),
+        }).catch((cause) => {
+          if (cause instanceof RoomGone) update({ goneRoom: roomCode });
+          throw cause;
         }),
       );
       if (room.roomCode !== roomCode) {
@@ -278,6 +293,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       }
 
       desiredRoomCode = room.roomCode;
+      desiredPassword = password;
       update({ room });
       return room;
     });
@@ -302,6 +318,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     void (async () => {
       let recovered: GameRoom | null = null;
       let recoveryError = "";
+      let goneRoom: string | null = null;
       try {
         const response = await requestWhenAvailable("room:recover");
         if (
@@ -318,17 +335,18 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       if (!recovered && desiredRoomCode) {
         const code = desiredRoomCode;
         try {
-          recovered = readRoom(await requestWhenAvailable("room:join", { roomCode: code }));
+          recovered = readRoom(await requestWhenAvailable("room:join", { roomCode: code, ...(desiredPassword !== undefined ? { password: desiredPassword } : {}) }));
           if (recovered.roomCode !== code) throw new Error("입장한 방 정보를 확인해 주세요.");
         } catch (cause) {
           recovered = null;
+          if (cause instanceof RoomGone) goneRoom = code;
           recoveryError = cause instanceof Error ? cause.message : "방에 다시 입장하지 못했어요.";
         }
       }
       if (!active || version !== connectionVersion) return;
       if (recovered && (closedRooms.has(recovered.roomCode) || snapshot.maintenanceMode === 'maintenance')) recovered = null;
       desiredRoomCode = recovered?.roomCode ?? null;
-      update({ status: "connected", room: recovered, viewerId: socket.id ?? "" });
+      update({ status: "connected", room: recovered, viewerId: socket.id ?? "", ...(goneRoom ? { goneRoom } : {}) });
       void refresh();
       if (recoveryError) update({ error: recoveryError });
     })();
@@ -490,6 +508,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         }
         const room = readRoom(await request("room:create", settings));
         desiredRoomCode = room.roomCode;
+        desiredPassword = settings.password;
         update({ room });
         return room;
       });

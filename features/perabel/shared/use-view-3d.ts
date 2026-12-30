@@ -13,8 +13,12 @@ let current: boolean | null | undefined;
 let around: Place | undefined;
 let detail: Quality | undefined;
 let light: number | undefined;
-/** How bright the table may be made, in per cent. */
-export const brightness = { least: 40, most: 115, usual: 100, step: 5 };
+/** How bright the table may be made, in per cent of the picture itself. */
+export const brightness = { least: 40, most: 115, usual: 100 };
+const range = brightness.most - brightness.least;
+/** Players see this range as 0 to 100 per cent. The saved value stays the real one. */
+export const shownBrightness = (bright: number) => Math.round((bright - brightness.least) / range * 100);
+export const realBrightness = (shown: number) => brightness.least + shown / 100 * range;
 function read() {
   if (current === undefined) {
     let saved: string | null = null;

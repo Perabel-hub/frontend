@@ -46,9 +46,9 @@ function store(saved = {}, small = false) {
   const listeners = [];
   const react = { useState: value => [value, () => {}], useSyncExternalStore: (_, get) => get() };
   const localStorage = { getItem: name => saved[name] ?? null, setItem: (name, value) => { saved[name] = value; } };
-  const { useView3D } = load('shared/use-view-3d.ts', { react, '@/features/perabel/games/table/places': placeList, '@/features/perabel/games/table/graphics': levels },
+  const { useView3D, ...levelsOfLight } = load('shared/use-view-3d.ts', { react, '@/features/perabel/games/table/places': placeList, '@/features/perabel/games/table/graphics': levels },
     { localStorage, matchMedia: () => ({ matches: small }), Event: class {}, window: { dispatchEvent: event => listeners.push(event) } });
-  return { useView3D, saved, listeners };
+  return { useView3D, ...levelsOfLight, saved, listeners };
 }
 
 test('the chosen place is kept on this device, and an unknown one falls back to the first', () => {
@@ -77,4 +77,12 @@ test('a higher level never takes an effect away, and the lowest one has none', (
     assert.ok(Number(low[name]) <= Number(medium[name]) && Number(medium[name]) <= Number(high[name]), name);
     if (typeof high[name] === 'boolean') assert.deepEqual([low[name], high[name]], [false, true], name);
   }
+});
+
+test('brightness is shown as 0 to 100 per cent, and what was saved before looks the same', () => {
+  const { shownBrightness, realBrightness, useView3D, brightness } = store({ 'perabel:brightness': '60' });
+  assert.equal(useView3D().bright, 60);
+  assert.deepEqual([brightness.least, brightness.usual, brightness.most].map(shownBrightness), [0, 80, 100]);
+  assert.deepEqual([0, 80, 100].map(realBrightness), [40, 100, 115]);
+  for (let shown = 0; shown <= 100; shown++) assert.equal(shownBrightness(realBrightness(shown)), shown);
 });

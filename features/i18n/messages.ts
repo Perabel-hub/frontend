@@ -298,6 +298,7 @@ const messages: Record<string, readonly [string,string]> = {
 "관리자 페이지":["Admin","管理者ページ"],
 "입장하기":["Enter","入室"],
 "입장 중":["Joining","入室中"],
+"참가자가 모두 나가서 사라진 방이에요.":["Everyone left, so this room is gone.","全員が退出したため、この部屋はなくなりました。"],
 "방에 입장하지 못했어요":["Could not enter room","入室できませんでした"],
 "다시 연결":["Reconnect","再接続"],
 "서버 연결이 끊어졌어요.":["Server disconnected.","サーバーとの接続が切れました。"],

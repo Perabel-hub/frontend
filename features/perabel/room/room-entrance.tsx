@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Check, LoaderCircle } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
+import { holdFront } from "@/features/perabel/shared/front-layer";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { memberName, type GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/room/room-entrance.css";
@@ -64,14 +65,16 @@ export const useEntrance = () => useContext(EntranceContext);
 
 /** Two wooden doors with the game and its players on them. */
 export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewerId: string; phase: EntrancePhase }) {
-  const t = useTranslation(), { profile } = useRoomProfile();
+  const t = useTranslation(), { profile } = useRoomProfile(), doors = useRef<HTMLDivElement>(null);
+  // A dialog of the game that opens meanwhile is seen once the doors are open.
+  useEffect(() => doors.current ? holdFront(doors.current) : undefined, []);
   const type = room.gameType ?? "gomoku";
   const players = room.gomoku?.players ?? room.boardGame?.players ?? room.tableGame?.players ?? room.players;
   const duel = players.length === 2, loading = room.loading?.playerIds ?? [];
   const late = players.filter((id) => loading.includes(id) && id !== viewerId);
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
-      <div className="room-entrance" data-phase={phase} role="status">
+      <div ref={doors} popover="manual" className="room-entrance" data-phase={phase} role="status">
         <div className="room-entrance-door" aria-hidden="true" />
         <div className="room-entrance-door" aria-hidden="true" />
         <div className="room-entrance-stage">

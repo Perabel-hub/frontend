@@ -1,5 +1,5 @@
 /* The doors move with transforms only, so they stay smooth while the table behind them is being built. */
-.room-entrance { position: fixed; z-index: 70; inset: 0; overflow: hidden; color: #fff3dc; }
+.room-entrance { position: fixed; z-index: 70; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff3dc; background: none; }
 .room-entrance-door {
   position: absolute;
   inset: 0 50% 0 0;
