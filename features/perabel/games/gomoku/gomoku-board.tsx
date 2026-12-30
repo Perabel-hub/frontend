@@ -1,5 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
@@ -9,6 +9,7 @@ import {
 } from "@/features/perabel/games/gomoku/gomoku-format";
 
 import { BoardView } from "@/features/perabel/games/board/board-view";
+import type { Desk } from "@/features/perabel/games/table/desk";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
@@ -17,6 +18,10 @@ type GomokuBoardProps = {
   canPlay: boolean;
   numbers: boolean;
   view3d: View3D;
+  /** Where the confirm button lies while the board is in 3D. */
+  desk: Desk;
+  onReview: (() => void) | null;
+  canReview: boolean;
   ownSide: number;
   celebrating?: boolean;
   confirmPlacement: boolean;
@@ -31,6 +36,9 @@ export const GomokuBoard = memo(function GomokuBoard({
   canPlay,
   numbers,
   view3d,
+  desk,
+  onReview,
+  canReview,
   ownSide,
   celebrating = false,
   confirmPlacement,
@@ -125,6 +133,17 @@ export const GomokuBoard = memo(function GomokuBoard({
         : { index, gameId: game.id, moveNumber: game.moves.length },
     );
   }
+  const placeLabel = selected === null ? t("착수") : `${coordinate(selected % size, Math.floor(selected / size))} ${t("착수")}`;
+  function place() {
+    if (selected === null) return;
+    void onMove(selected).then(() => setCandidate(null)).catch(() => {});
+  }
+  useEffect(() => {
+    desk.put({
+      main: onReview ? { id: "review", label: t("대기실로 돌아가기"), icon: "leave", tone: "main", disabled: !canReview, press: onReview }
+        : confirmPlacement && showPlacement ? { id: "place", label: placeLabel, icon: "place", tone: "main", disabled: selected === null, press: place } : null,
+    });
+  });
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
@@ -148,6 +167,7 @@ export const GomokuBoard = memo(function GomokuBoard({
           describe,
           // Gomoku stones are placed only by pointer, as on the flat board.
           keyboard: false,
+          desk,
           onPick: choose,
         }}>
             <div className="board-table">
@@ -313,16 +333,11 @@ export const GomokuBoard = memo(function GomokuBoard({
             disabled={selected === null}
             onClick={(event) => {
               if (event?.detail === 0) return;
-              if (selected === null) return;
-              void onMove(selected)
-                .then(() => setCandidate(null))
-                .catch(() => {});
+              place();
             }}
           >
             <Check size={18} />
-            {selected === null
-              ? t("착수")
-              : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
+            {placeLabel}
           </button>
         </div>
       )}

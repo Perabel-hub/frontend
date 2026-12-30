@@ -76,6 +76,8 @@ function harness(touch = true) {
     "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
+    "@/features/perabel/shared/view-3d-menu": { View3DMenu: "view-3d-menu", PlaceSetting: stub },
+    "@/features/perabel/room/side-chat": { SideChat: "side-chat" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
@@ -108,6 +110,7 @@ function harness(touch = true) {
     );
     return exports;
   }
+  dependencies["@/features/perabel/games/table/desk"] = loadModule("../table/desk.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];

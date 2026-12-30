@@ -4,6 +4,7 @@ import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-gam
 import type { Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf, type Kind, type Surface } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Part } from "@/features/perabel/games/table/stage/models";
+import { leaf } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 
 const { PI } = Math;
@@ -28,19 +29,6 @@ export function facing({ kind, turn = 0, lean = 0, down, face }: Thing) {
   if (lean) made.multiply(turned(x, lean * PI / 180));
   if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
   return down ? made.multiply(over) : made;
-}
-
-/** A flat shape with rounded corners that shows a whole picture. */
-export function leaf(w: number, d: number, r: number) {
-  const shape = new THREE.Shape(), a = w / 2, b = d / 2;
-  shape.moveTo(-a + r, -b);
-  shape.lineTo(a - r, -b); shape.absarc(a - r, -b + r, r, -PI / 2, 0, false);
-  shape.lineTo(a, b - r); shape.absarc(a - r, b - r, r, 0, PI / 2, false);
-  shape.lineTo(-a + r, b); shape.absarc(-a + r, b - r, r, PI / 2, PI, false);
-  shape.lineTo(-a, -b + r); shape.absarc(-a + r, -b + r, r, PI, PI * 1.5, false);
-  const made = new THREE.ShapeGeometry(shape, 6), uv = made.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / d + 0.5);
-  return made.rotateX(-PI / 2);
 }
 
 /** Builds the parts of things and keeps them, so that a hundred cards share a few shapes and pictures. */

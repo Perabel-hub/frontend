@@ -35,7 +35,7 @@ export function GomokuActions({
   const { finished, canUndo, canReturn: canReturnToRoom } = permissions;
   const undoDisabled = !canUndo;
   return (
-    <MatchMenu room={room} view3d={view3d} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
+    <MatchMenu room={room} view3d={view3d} apart showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
       options={
         <label className="gm-display-toggle">

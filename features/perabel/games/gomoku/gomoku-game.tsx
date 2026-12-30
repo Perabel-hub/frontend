@@ -1,16 +1,19 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Ellipsis } from "lucide-react";
 import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-provider";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
-import { RoomChat } from "@/features/perabel/room/room-chat";
+import { SideChat } from "@/features/perabel/room/side-chat";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
+import { View3DMenu } from "@/features/perabel/shared/view-3d-menu";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { createDesk, type DeskButton } from "@/features/perabel/games/table/desk";
+import { GomokuDesk } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { GomokuPlayerPanel } from "@/features/perabel/games/gomoku/gomoku-player-panel";
 import { GomokuSummary } from "@/features/perabel/games/gomoku/gomoku-summary";
@@ -55,7 +58,10 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
   const [resultDismissed, setResultDismissed] = useState(false);
   const confirmPlacement = useTouchDevice();
-  const view3d = useView3D();
+  // Gomoku is the first game played in 3D unless the player chose otherwise.
+  const view3d = useView3D(true);
+  const [desk] = useState(createDesk);
+  const controls = useRef<HTMLElement>(null);
   const paused = Object.keys(room.disconnected ?? {}).length > 0;
   const turnExpired = useGomokuTurnExpired(game, paused);
   const permissions = gomokuPermissions(room, game, viewerId, status, pending, turnExpired);
@@ -85,6 +91,15 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     setDrawer(null);
     setPanel(next);
   }
+  const canLeave = permissions.finished || room.hostId === viewerId;
+  const deskButtons: DeskButton[] = [
+    { id: "undo", icon: "undo", label: game.undoRequest?.playerId === viewerId ? t("요청 중") : t("무르기"), disabled: !permissions.canUndo, press: () => void undo("request") },
+    { id: "draw", icon: "draw", label: game.drawRequest?.playerId === viewerId ? t("요청 중") : t("무승부"), disabled: !permissions.canDraw, press: () => void draw("request") },
+    { id: "resign", icon: "resign", label: t("기권"), tone: "danger", disabled: !permissions.canResign, press: () => openPanel("resign") },
+    { id: "numbers", icon: "numbers", label: t("수순"), half: true, minor: true, on: numbers, press: () => setNumbers(!numbers) },
+    { id: "watch", icon: "watch", label: `${t("관전")} ${room.spectatorIds?.length ?? 0}`, half: true, minor: true, press: () => controls.current?.querySelector<HTMLButtonElement>(".game-spectators-button")?.click() },
+    ...canLeave ? [{ id: "leave", icon: "leave" as const, label: t("대기실로"), minor: true, disabled: !permissions.canReturn, press: () => { if (permissions.finished) void returnToRoom(); else openPanel("return"); } }] : [],
+  ];
   const actions = <GomokuActions
     room={room}
     game={game}
@@ -102,6 +117,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     <RoomIdentity value={identity}>
       <motion.section
         className="gm-game"
+        data-has-desk
         data-my-turn={permissions.myTurn && status === "connected"}
         data-turn={permissions.finished ? "finished" : permissions.connectionBlocked ? "paused" : permissions.spectator ? "spectating" : permissions.myTurn ? "mine" : "opponent"}
         initial={reduced ? false : { opacity: 0 }}
@@ -110,6 +126,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         <header className="gm-mobile-header">
           <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
           <nav className="gm-mobile-toolbar" aria-label={t("오목 도구")}>
+          <View3DMenu view3d={view3d} onReset={desk.resetView} onOpen={closeMenu} />
           <MobileRoomChat room={room} onOpen={closeMenu} />
 
             <button
@@ -124,7 +141,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
             </button>
           </nav>
         </header>
-        <aside className="gm-controls" aria-label={t("대국 정보와 메뉴")}>
+        <aside ref={controls} className="gm-controls" aria-label={t("대국 정보와 메뉴")}>
           <header className="gm-controls-heading">
             <h2>{room.name}</h2>
           </header>
@@ -139,6 +156,9 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           canPlay={permissions.canPlay}
           numbers={numbers}
           view3d={view3d}
+          desk={desk}
+          onReview={permissions.finished && resultDismissed ? () => void returnToRoom() : null}
+          canReview={permissions.canReturn}
           ownSide={game.players.indexOf(viewerId)}
           celebrating={celebrating}
           confirmPlacement={confirmPlacement}
@@ -149,9 +169,11 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           )}
           onMove={placeStone}
         />
-        <aside className="gm-sidebar">
-          <RoomChat room={room} />
-        </aside>
+        <SideChat room={room} glass={view3d.enabled}>
+          <View3DMenu view3d={view3d} onReset={desk.resetView} />
+        </SideChat>
+        {/* Also there in 2D: it measures the play time from when the match arrived. */}
+        <GomokuDesk desk={desk} room={room} game={game} viewerId={viewerId} profile={profile} connected={status === "connected"} buttons={deskButtons} />
         {drawer && (!permissions.finished || resultDismissed) && <RoomDrawer id="gm-menu-drawer" title={t("더보기")} showHeading={false} onClose={closeMenu}>
           <div className="gm-drawer-menu">
             <div className="gm-drawer-room"><strong>{room.name}</strong></div>

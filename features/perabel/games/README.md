@@ -46,7 +46,7 @@
 2. `<Table3D build state …>`를 감싼 컴포넌트를 만들고 `next/dynamic`으로 불러온다(`board-3d.tsx`, `lazy-board-3d.tsx`). `build`는 `useCallback`으로 유지한다. three.js는 3D를 켤 때만 내려받아야 한다.
 3. 2D 화면을 `<TableView across down Table scene>`으로 감싼다. `across`와 `down`은 `frame`의 가로·세로와 비율이 같아야 한다. 3D는 바로 위에서 2D와 겹쳐 본 모습에서 시작해 기울어진다.
 
-1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 3D에서 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `match-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
+1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 3D에서 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `view-3d-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
 
 ### 그래픽 효과
 
@@ -59,3 +59,13 @@
 새 물건의 재질은 `madeOf(material, "wood", { … })`로 종류만 적는다. 단계에 맞는 효과는 `surfaces.ts`가 붙인다. `mirror`는 위를 보는 평평한 면에만, `scatter`는 조개·상아처럼 빛이 스며드는 재질에만 쓴다. `toneMapped: false`인 표시는 색 보정 단계에서도 원래 색에 가깝게 보이며 반사에는 나오지 않는다. 화면이 멈춰 있을 때는 마지막 그림 위에 파티클만 다시 그리고, 움직임이 계속 느리면 해상도를 스스로 낮춘다. 움직임 줄이기를 켠 기기에서는 모션 블러를 끄고 파티클을 멈춘다. three.js를 올린 뒤에는 `tests/table-stage.test.mjs`로 셰이더를 고치는 자리가 그대로인지 확인한다.
 
 게임 전용 스타일은 각 게임 폴더에 둔다. 여러 게임의 동작을 수정할 때는 `npm test`와 `npm run test:gomoku:browser`로 입력, 재접속, 종료 및 모바일 화면을 확인한다.
+
+### 책상 위의 게임 화면 (`table/desk.ts`)
+
+오목은 3D에서 방 제목, 플레이어, 진행 상황과 버튼을 HTML 패널 대신 책상 위의 물건으로 보여 준다. 다른 게임은 아직 기존 패널을 쓴다.
+
+- 게임 화면은 `createDesk()`로 만든 `desk`에 `put`으로 내용을 쓰고 `TableView`의 3D 장면에 넘긴다(`gomoku-desk.tsx`). 시계가 매초 바뀌어도 판은 다시 그리지 않는다.
+- 자리는 `stage/desk-places.ts`가 정한다. 넓은 화면은 판의 오른쪽에 안내판, 왼쪽에 버튼을 놓고, 세로 폰은 판의 뒤쪽과 앞쪽에 놓는다.
+- 게임 화면에 `data-has-desk`를 붙이면 원래 패널은 자리를 지킨 채 흐려진다. 키보드로 들어가면 다시 보인다.
+- `shared/view-3d-menu.tsx`는 둥근 3D 버튼과 설정 팝업, `room/side-chat.tsx`는 오른쪽에 붙는 반투명 채팅창이다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
+- `useView3D(true)`인 게임은 플레이어가 아직 고르지 않았을 때 3D로 시작한다.

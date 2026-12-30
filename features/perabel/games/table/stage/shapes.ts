@@ -48,3 +48,15 @@ export function slab(w: number, d: number, thick: number, corner: number, bevel 
   for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 24, (at.getZ(i) + at.getY(i)) / 24);
   return made;
 }
+/** A flat shape with rounded corners that shows a whole picture. */
+export function leaf(w: number, d: number, r: number) {
+  const { PI } = Math, shape = new THREE.Shape(), a = w / 2, b = d / 2;
+  shape.moveTo(-a + r, -b);
+  shape.lineTo(a - r, -b); shape.absarc(a - r, -b + r, r, -PI / 2, 0, false);
+  shape.lineTo(a, b - r); shape.absarc(a - r, b - r, r, 0, PI / 2, false);
+  shape.lineTo(-a + r, b); shape.absarc(-a + r, b - r, r, PI / 2, PI, false);
+  shape.lineTo(-a, -b + r); shape.absarc(-a + r, -b + r, r, PI, PI * 1.5, false);
+  const made = new THREE.ShapeGeometry(shape, 6), uv = made.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / d + 0.5);
+  return made.rotateX(-PI / 2);
+}

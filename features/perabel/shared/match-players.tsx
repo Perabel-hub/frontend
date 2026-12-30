@@ -14,24 +14,24 @@ type Props = {
   remaining: number;
 };
 
+/** What a player is doing at the moment. */
+export function matchStatus({ game, room, viewerId, connected }: Pick<Props, "game" | "room" | "viewerId" | "connected">, id: string) {
+  if (game.phase === "finished") return game.winnerId === id ? "승리" : game.winnerId ? "패배" : "무승부";
+  if (room.disconnected?.[id]) return "연결 끊김";
+  if (!connected || Object.keys(room.disconnected ?? {}).length > 0) return "재접속 대기";
+  if (game.phase === "setup") return game.setupReady?.includes(id) ? "준비 완료" : "포진 선택 중";
+  if (game.phase === "scoring") return game.scoringApproved?.includes(id) ? "동의 완료" : "계가 중";
+  if (game.turnId !== id) return "대기 중";
+  if (!game.players.includes(viewerId)) return "진행 중";
+  if (game.drawRequest || game.undoRequest) return "응답 대기";
+  if (room.gameType === "janggi" && "check" in game && game.check) return "장군";
+  return id === viewerId ? "내 차례" : "상대 차례";
+}
+
 export function MatchPlayers({ game, room, viewerId, ownName, connected, labels, seconds, remaining }: Props) {
   const t = useTranslation();
   const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
   const playing = game.phase === "playing";
-  const spectator = !game.players.includes(viewerId);
-  const type = room.gameType;
-  function status(id: string) {
-    if (game.phase === "finished") return game.winnerId === id ? "승리" : game.winnerId ? "패배" : "무승부";
-    if (room.disconnected?.[id]) return "연결 끊김";
-    if (paused) return "재접속 대기";
-    if (game.phase === "setup") return game.setupReady?.includes(id) ? "준비 완료" : "포진 선택 중";
-    if (game.phase === "scoring") return game.scoringApproved?.includes(id) ? "동의 완료" : "계가 중";
-    if (game.turnId !== id) return "대기 중";
-    if (spectator) return "진행 중";
-    if (game.drawRequest || game.undoRequest) return "응답 대기";
-    if (type === "janggi" && "check" in game && game.check) return "장군";
-    return id === viewerId ? "내 차례" : "상대 차례";
-  }
   return <div className="gm-players">
     {game.players.map((id, i) => {
       const active = playing && !paused && game.turnId === id;
@@ -55,7 +55,7 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
             {seconds ? formatGomokuClock(time) : "∞"}
           </span>
         </div>}
-        <small className="gm-turn-status" aria-live="polite">{t(status(id))}</small>
+        <small className="gm-turn-status" aria-live="polite">{t(matchStatus({ game, room, viewerId, connected }, id))}</small>
         {playing && seconds > 0 && <span className="gm-time-track" data-active={active} data-urgent={urgent}>
           <span style={{ width: `${(time / seconds) * 100}%` }} />
         </span>}

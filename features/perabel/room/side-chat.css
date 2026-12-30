@@ -1,0 +1,72 @@
+/* The 3D settings sit on the corner of the chat, or beside it when it clings to the edge. */
+.gm-room-page .gm-sidebar { position: relative; }
+.gm-room-page .gm-sidebar > .view-3d-menu { position: absolute; z-index: 5; top: 6px; right: 8px; }
+.gm-room-page .gm-sidebar[data-glass="false"] > .view-3d-menu .view-3d-button { width: 40px; height: 40px; font-size: 13px; }
+
+@media (min-width: 901px) {
+  .gm-room-page .gm-game > .gm-sidebar[data-glass="true"] {
+    --chat: 300px;
+    position: fixed;
+    z-index: 10;
+    top: 64px;
+    right: 0;
+    bottom: 0;
+    width: var(--chat);
+    contain: none;
+    pointer-events: none;
+  }
+  .gm-room-page .gm-sidebar[data-glass="true"][data-open="false"] { --chat: 0px; }
+  .gm-room-page .gm-game .gm-sidebar[data-glass="true"] > .room-chat {
+    width: 300px;
+    flex: none;
+    border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: none;
+    pointer-events: auto;
+    transition: transform .3s ease, visibility 0s;
+  }
+  .gm-room-page .gm-game .gm-sidebar[data-glass="true"][data-open="false"] > .room-chat {
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform .3s ease, visibility 0s .3s;
+  }
+  .gm-room-page .gm-sidebar[data-glass="true"] :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
+  .gm-room-page .gm-sidebar[data-glass="true"] > .view-3d-menu { top: 16px; right: calc(var(--chat) + 16px); pointer-events: auto; }
+  .gm-room-page .gm-game .side-chat-tab {
+    position: absolute;
+    top: 76px;
+    right: var(--chat);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 76px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
+    border-right: 0;
+    border-radius: 14px 0 0 14px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: blur(14px);
+    color: var(--text);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .gm-room-page .side-chat-tab b {
+    position: absolute;
+    top: 6px;
+    left: 4px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #c4483e;
+    color: #fff8ec;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .gm-room-page:has(.gm-sidebar[data-glass="true"][data-open="true"]) .table-room { right: 300px; }
+}
+@media (max-width: 900px) { .side-chat-tab { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .gm-sidebar > .room-chat { transition: none !important; } }
