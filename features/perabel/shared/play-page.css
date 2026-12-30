@@ -1,0 +1,14 @@
+body .pb-lobby-shell .pb-page.pb-lobby.play-page { padding-top: 16px; padding-bottom: 28px; }
+.play-heading { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 14px; }
+.play-heading a { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 44px; color: var(--action); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+body .pb-lobby-shell .pb-lobby .play-heading h1 { margin: 0; font-size: 22px; text-align: center; }
+.play-panel { border: 1px solid #e0dccf; border-radius: 18px; background: var(--surface); }
+.play-page .primary-button, .play-page .secondary-button { padding: 10px 18px; border-radius: 11px; white-space: nowrap; cursor: pointer; }
+.play-page .primary-button { border: 1px solid var(--action); background: var(--action); }
+.play-page .secondary-button { background: var(--surface-subtle); color: var(--text); }
+@media (max-width: 650px) {
+  body .pb-lobby-shell .pb-page.pb-lobby.play-page { padding-top: 6px; padding-bottom: 14px; }
+  .play-heading { margin-bottom: 6px; gap: 8px; }
+  .play-heading a { font-size: 13px; }
+  body .pb-lobby-shell .pb-lobby .play-heading h1 { font-size: 18px; }
+}

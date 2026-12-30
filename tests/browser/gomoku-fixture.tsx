@@ -16,6 +16,7 @@ import { RoomLounge } from "@/features/perabel/room/room-lounge";
 import { GoogleLoginButton } from "@/features/auth/google-login-button";
 import { useState } from "react";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
+import { LobbyShell } from "@/features/perabel/lobby/lobby-shell";
 import { PerabelLobby } from "@/features/perabel/lobby/perabel-lobby";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -144,13 +145,13 @@ function Fixture() {
   const { room } = useGameClient();
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   if (mode === 'privacy' || mode === 'terms') return <><PolicyPage kind={mode} /><SiteFooter /></>;
-  if (mode === 'locale') return <div data-lobby><PerabelLobby /></div>;
+  if (mode === 'locale') return <div data-lobby><LobbyShell><PerabelLobby /></LobbyShell></div>;
   if (mode === 'google') return <LoginProbe />;
   if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
   </main>;
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
-  if (!room) return <div data-lobby><PerabelLobby /></div>;
+  if (!room) return <div data-lobby><LobbyShell><PerabelLobby /></LobbyShell></div>;
   return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page gm-room-page`}>
     <PerabelHeader roomCode={room.roomCode} />
     {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}

@@ -15,7 +15,8 @@ function RouteMotion({ root }: { root: RefObject<HTMLDivElement | null> }) {
   const pathname = usePathname();
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const page = root.current?.querySelector("main");
+    // The lobby keeps its menu still and moves only the part that changed.
+    const page = root.current?.querySelector("[data-route-panel]") ?? root.current?.querySelector("main");
     const animation = page
       ? animate(page, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32, ease: "easeOut" })
       : undefined;
