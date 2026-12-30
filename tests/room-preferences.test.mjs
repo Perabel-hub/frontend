@@ -31,7 +31,7 @@ function harness(filename, component, props, extra = {}) {
     "@/features/auth/account-profile": {},
     "@/features/perabel/shared/game-dialog": { GameDialog: "dialog", WarningDialog: "warning-dialog" },
     "@/features/perabel/room/turn-time-slider": { TurnTimeSlider: "time-slider" },
-    "@/features/perabel/room/room-lounge.css": {}, "@/features/perabel/shared/perabel-header.css": {},
+    "@/features/perabel/room/room-lounge.css": {}, "@/features/perabel/shared/game-dialog.css": {}, "@/features/perabel/shared/perabel-header.css": {},
   };
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${filename}`, import.meta.url), "utf8"), {

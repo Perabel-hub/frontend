@@ -2,6 +2,7 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type PointerEvent, type ReactNode } from "react";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
+import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { SkipForward, Undo2, Handshake } from "lucide-react";
@@ -68,7 +69,8 @@ type Props = {
   info?: ReactNode;
 
   dialog?: ReactNode;
-  scoreSuffix?: string;
+  /** How the points in the result were counted. */
+  scoreNote?: string;
   passLabel?: string;
 };
 
@@ -87,7 +89,7 @@ export function BoardMatch({
   info,
 
   dialog,
-  scoreSuffix,
+  scoreNote,
   passLabel = "한 수 쉼",
 }: Props) {
   const t = useTranslation();
@@ -167,7 +169,7 @@ export function BoardMatch({
         data-overhead={overhead}
         data-turn={turnState}
       >
-        {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
+        {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog icon={undo ? <Undo2 /> : <Handshake />} title={undo ? t("무르기 요청") : t("무승부 요청")} onClose={() => { if (canAct) void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId}); }}><p>{undo ? t("상대방이 마지막 착수의 무르기를 요청했어요.") : t("상대방이 무승부를 요청했어요.")}</p><div className="dialog-actions"><button className="secondary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoReject" : "drawReject", requestId:agreement.requestId})}>{t("거절")}</button><button className="primary-button" disabled={!canAct} onClick={() => void move({action:undo ? "undoAccept" : "drawAccept", requestId:agreement.requestId})}>{t("수락")}</button></div></GameDialog>}
         {dialog}
         <div className="board-match-main">
           <BoardPlace view3d={view3d} scene={{
@@ -287,14 +289,12 @@ export function BoardMatch({
           viewerId={viewerId}
           canReturn={!pending && status === "connected"}
           onReturn={client.returnToRoom}
+          playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)}
+          moves={g.moves.length}
+          scores={g.score}
+          notes={labels.map((label) => t(label))}
         >
-          {g.score && (
-            <div className="game-result-summary">
-              {t("흑")} {g.score[0]} · {t("백")} {g.score[1]}
-              {scoreSuffix}
-              <br />{t("총")} {g.moves.length}{t("수")}
-            </div>
-          )}
+          {g.score && scoreNote && <small className="game-result-note">{t(scoreNote)}</small>}
         </GameResultDialog>
       </section>
     </MatchRoomShell>

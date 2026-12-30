@@ -262,6 +262,7 @@ export function RoomProfileMenu({
       </div>
       {draft && (
         <GameDialog
+          icon={<UserRound />}
           title={t("내정보")}
           onClose={() => {
             if (!saving && !reading) reset(null);

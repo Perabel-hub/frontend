@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type ReactNode } from "react";
-import { Flag } from "lucide-react";
+import { DoorOpen, Flag } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 import { memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
@@ -64,11 +64,11 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>{overview}</div>
       </aside>
       <div className="board-stage">{children}</div>
-      {panel === "return" && !finished && <GameDialog title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
+      {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
         <p>{t("진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.")}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canReturn} onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button></div>
       </GameDialog>}
-      {panel === "resign" && !finished && <GameDialog title={t("기권하시겠어요?")} onClose={() => setPanel(null)}>
+      {panel === "resign" && !finished && <GameDialog icon={<Flag />} tone="danger" title={t("기권하시겠어요?")} onClose={() => setPanel(null)}>
         <p>{t(resignNote)}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canResign} onClick={() => { if (canResign && onResign) void onResign().then(() => setPanel(null)).catch(() => {}); }}>{t("기권하기")}</button></div>
       </GameDialog>}

@@ -1,4 +1,5 @@
 "use client";
+import { Crown } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { BoardMatch } from "@/features/perabel/games/board/board-match";
 import { useBoardMatch, type BoardGameProps } from "@/features/perabel/games/board/use-board-match";
@@ -58,6 +59,7 @@ export function ChessGame(props: BoardGameProps) {
         promotion.move === g.moves.length &&
         canMove && (
           <GameDialog
+            icon={<Crown />}
             title={t("승격할 기물 선택")}
             onClose={() => setPromotion(null)}
           >

@@ -187,6 +187,7 @@ const messages: Record<string, readonly [string,string]> = {
 "/2 준비 완료":["/2 ready","/2 準備完了"],
 "승격할 기물 선택":["Choose promotion","昇格する駒を選択"],
 "승리":["Win","勝利"],
+"집계에 덤이 포함되었어요.":["Komi is included in the score.","コミを含む集計です。"],
 "승리!":["Victory!","勝利！"],
 "패배":["Defeat","敗北"],
 "무승부":["Draw","引き分け"],

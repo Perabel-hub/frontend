@@ -1,4 +1,4 @@
-/* History, results, and reconnect dialogs. */
+/* History and reconnect dialogs. */
 
 .gm-moves {
   max-height: 55dvh;
@@ -34,113 +34,6 @@
   text-align: center;
   color: #8993a1;
 }
-.gm-result-content {
-  position: relative;
-  text-align: center;
-  padding: 14px 0 6px;
-}
-.gm-result-icon {
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 26px;
-  margin: 0 auto 22px;
-  background: #f3f5f8;
-  color: #8c98aa;
-}
-.gm-result.is-win .gm-result-icon {
-  background: #edf3ff;
-  color: #2563eb;
-}
-.gm-result h3 {
-  font-size: 38px;
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  margin-bottom: 10px;
-}
-.gm-result-content > small {
-  display: block;
-  font-size: 11px;
-  color: #8d96a3;
-  margin-top: 18px;
-}
-.gm-confetti {
-  position: absolute;
-  top: 56px;
-  left: 50%;
-  pointer-events: none;
-}
-.gm-confetti i {
-  position: absolute;
-  display: block;
-  width: 7px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--confetti-color);
-}
-@media (max-width: 600px) {
-  .gm-result-icon {
-    width: 68px;
-    height: 68px;
-    margin-bottom: 16px;
-  }
-  .gm-result h3 {
-    font-size: 32px;
-  }
-}
-@media (max-height: 520px) and (min-width: 480px) {
-  .gm-result-content {
-    padding: 0;
-  }
-  .gm-result-icon {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 8px;
-    border-radius: 15px;
-  }
-  .gm-result-icon svg {
-    width: 26px;
-    height: 26px;
-  }
-  .gm-result h3 {
-    font-size: 28px;
-    margin-bottom: 4px;
-  }
-}
-.gm-result {
-  overflow-x: hidden;
-}
-.gm-room-page .game-dialog {
-  background: var(--wood-panel);
-  color: var(--text);
-  border-color: var(--line);
-  box-shadow:
-    0 25px 100px #293d3526;
-}
-.gm-room-page .game-dialog::backdrop {
-  background: var(--overlay);
-}
-.gm-room-page .game-dialog p {
-  color: var(--text-secondary);
-}
-.gm-room-page .game-dialog .icon-button,
-.gm-room-page .game-dialog .secondary-button {
-  background: var(--surface-subtle);
-  border-color: var(--line);
-  color: var(--text);
-}
-.gm-room-page .game-dialog .primary-button {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--on-action);
-}
-.gm-room-page .gm-result-icon,
-.gm-room-page .gm-result.is-win .gm-result-icon {
-  background: var(--action-soft);
-  color: var(--action);
-}
-.gm-room-page .gm-result-content > small,
 .gm-room-page .gm-moves li > span {
   color: var(--text-muted);
 }
@@ -150,29 +43,16 @@
 .gm-room-page .gm-moves small {
   color: var(--action);
 }
-.gm-room-page .game-dialog .game-dialog-heading h2,
-.gm-room-page .game-dialog h3 {
-  color: var(--text);
-  text-shadow: none;
-}
 .gm-reconnect-dialog {
   text-align: center;
 }
-.gm-reconnect-dialog .game-dialog-heading {
-  text-align: left;
-  margin-bottom: 12px;
-}
-.gm-reconnect-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin: 8px auto 18px;
-  border: 1px solid var(--wood-line);
-  border-radius: 20px;
-  background: #eaba7812;
-  color: var(--wood-gold);
-}
+.gm-reconnect-dialog .game-dialog-heading h2 { text-align: center; }
+.gm-reconnect-icon { position: relative; display: grid; place-items: center; width: 72px; height: 72px; margin: 4px auto 18px; }
+.gm-reconnect-icon .game-dialog-icon { width: 60px; height: 60px; }
+.gm-reconnect-icon .game-dialog-icon svg { width: 27px; height: 27px; }
+.gm-reconnect-icon::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 25%, var(--brass)); mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px)); animation: gm-reconnect-turn 1.5s linear infinite; }
+@keyframes gm-reconnect-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .gm-reconnect-icon::before { animation: none; } }
 .gm-room-page .gm-reconnect-dialog .gm-reconnect-description {
   color: var(--wood-ink);
   overflow-wrap: anywhere;
@@ -192,16 +72,4 @@
 }
 .gm-reconnect-countdown span {
   font-size: 13px;
-}
-
-@media (max-height: 520px) {
-  .gm-room-page .game-dialog:is(.game-result, .gm-result) { padding: 10px 16px 12px; }
-  .gm-room-page :is(.game-result, .gm-result) .game-dialog-heading { margin-bottom: 0; }
-  .gm-room-page :is(.game-result, .gm-result) h3 { margin: 0 0 4px; font-size: 24px; }
-  .gm-room-page :is(.game-result, .gm-result) p { margin: 0 auto; line-height: 1.5; }
-  .gm-room-page :is(.game-result, .gm-result) .dialog-actions { margin-top: 12px; }
-  .gm-room-page .game-result-summary { padding: 6px; margin: 8px 0 0; line-height: 1.45; }
-  .gm-room-page .game-result-eyebrow { display: none; }
-  .gm-room-page :is(.game-result-medal, .gm-result-icon) { width: 38px; height: 38px; margin: 0 auto 6px; }
-  .gm-room-page :is(.game-result-medal, .gm-result-icon) svg { width: 24px; height: 24px; }
 }

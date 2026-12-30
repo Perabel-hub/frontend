@@ -83,6 +83,7 @@ function harness(touch = true) {
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
+    "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},

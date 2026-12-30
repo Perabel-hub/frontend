@@ -24,7 +24,6 @@ type GomokuBoardProps = {
   celebrating?: boolean;
   confirmPlacement: boolean;
   showPlacement: boolean;
-  reviewAction?: React.ReactNode;
   onMove: (index: number) => Promise<unknown>;
 };
 
@@ -39,7 +38,6 @@ export const GomokuBoard = memo(function GomokuBoard({
   celebrating = false,
   confirmPlacement,
   showPlacement,
-  reviewAction,
   onMove,
 }: GomokuBoardProps) {
   const t = useTranslation();
@@ -314,7 +312,6 @@ export const GomokuBoard = memo(function GomokuBoard({
             </div>
         </BoardView>
       </div>
-      {reviewAction && <BottomBar>{reviewAction}</BottomBar>}
       {confirmPlacement && showPlacement && (
         <BottomBar label={t("착수 확인")}>
           <button

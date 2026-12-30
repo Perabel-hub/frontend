@@ -107,10 +107,6 @@
 .tg-info dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tg-info [data-urgent="true"] { background: var(--danger-soft); color: var(--danger); }
 
-.tg-ranking { display: grid; gap: 4px; width: min(100%, 300px); margin: 4px auto 0; padding: 0; list-style: none; }
-.tg-ranking li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-radius: 10px; background: var(--surface-subtle, #f8f6f0); font-size: 14px; }
-.tg-ranking li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tg-ranking li[data-winner="true"] { background: var(--action-soft, #edf2e9); font-weight: 750; }
 .table-rules ul { display: grid; gap: 9px; margin: 0; padding-left: 18px; list-style: disc; font-size: 14px; line-height: 1.6; text-align: left; word-break: keep-all; }
 .tg-sheet { max-width: 100%; overflow-x: auto; }
 .tg-sheet table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

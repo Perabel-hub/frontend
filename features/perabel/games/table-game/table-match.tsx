@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { BookOpenText } from "lucide-react";
+import { Award, BookOpenText } from "lucide-react";
 import { FlatTable } from "@/features/perabel/games/table-game/flat-table";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { Art } from "@/features/perabel/games/table-game/paint";
@@ -8,6 +8,7 @@ import { TablePlayers } from "@/features/perabel/games/table-game/table-players"
 import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk } from "@/features/perabel/games/table/desk";
+import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
@@ -43,7 +44,7 @@ type Props = {
 
 /** One game on the shared table: players, table in 2D or 3D, controls, rules and results. */
 export function TableMatch({ match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
-  const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, name, seats } = match;
+  const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
   const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
@@ -52,7 +53,6 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
   const choosing = active || (!!open && ready);
   const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
-  const ranked = [...seats].sort((a, b) => g.scores[b] - g.scores[a]);
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
       overview={<TablePlayers match={match} note={note} info={info} points={points} desk={desk} />}
@@ -75,18 +75,16 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
         </BottomBar>}
-        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" onClose={() => setSeen(here)}>
+        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
         </GameDialog>}
-        {reading && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" onClose={() => setReading(false)}>
+        {reading && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
           <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
         </GameDialog>}
         <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected} players={g.players} winnerIds={g.winnerIds}
-          result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}>
-          <ol className="tg-ranking">
-            {ranked.map((seat) => <li key={seat} data-winner={g.winnerIds.includes(g.players[seat])}><span>{name(seat)}</span>{points && <strong>{g.scores[seat].toLocaleString()}</strong>}</li>)}
-          </ol>
+          result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}
+          playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)} scores={points ? g.scores : undefined} notes={note && seats.map(note)}>
           {summary}
         </GameResultDialog>
       </section>
