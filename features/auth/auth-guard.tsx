@@ -10,7 +10,9 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const publicPage =
-    pathname === "/" || /^\/perabel(?:\/(?:lobby|robby))?$/.test(pathname);
+    pathname === "/" ||
+    /^\/(?:solo|simulation)(?:\/|$)/.test(pathname) ||
+    /^\/perabel(?:\/(?:lobby|robby))?$/.test(pathname);
   useEffect(() => {
     if (!publicPage && ready && !authenticated)
       router.replace(

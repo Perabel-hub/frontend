@@ -35,10 +35,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Pages that work without the game server, so its connection never interrupts them. */
+const standalonePage = (pathname: string) => pathname === "/admin" || /^\/(?:solo|simulation)(?:\/|$)/.test(pathname);
+
 function GameWarnings() {
   const { error, errorVersion } = useGameClient();
   const pathname = usePathname();
-  if (!error || pathname === "/admin") return null;
+  if (!error || standalonePage(pathname)) return null;
   return <WarningDialog key={errorVersion ?? error} message={error} />;
 }
 
@@ -59,14 +62,14 @@ export function GameConnection({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const destination = room ? roomDestination(room, viewerId) : null;
-  const adminPage = pathname === '/admin';
+  const standalone = standalonePage(pathname);
   const roomPath = /^\/(?:perabel\/)?rooms\//.test(pathname) || /^\/perabel\/[A-Z0-9]{6}$/i.test(pathname);
   const sendToLobby = roomPath && !room && (maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
   useEffect(() => {
     if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
-    else if (!adminPage && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
-  }, [replaced, status, destination, pathname, router, adminPage, sendToLobby]);
-  if (adminPage || guest) return children;
+    else if (!standalone && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
+  }, [replaced, status, destination, pathname, router, standalone, sendToLobby]);
+  if (standalone || guest) return children;
   if (replaced) {
     return (
       <main className="pb-connection-ended">

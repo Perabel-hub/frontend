@@ -1,4 +1,5 @@
 import { gameMessages } from "@/features/i18n/game-messages";
+import { playMessages } from "@/features/i18n/play-messages";
 import type { Locale } from "@/features/i18n/locale";
 
 // Korean source labels are stable message IDs. Never translate names, chat,
@@ -317,7 +318,7 @@ const messages: Record<string, readonly [string,string]> = {
 };
 /** Where one Korean word means different things, the message id says which one. */
 const korean: Record<string, string> = { "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판" };
-const all = { ...gameMessages, ...messages };
+const all = { ...gameMessages, ...playMessages, ...messages };
 export function translate(locale: Locale, key: string): string {
   if (locale === "ko") return Object.hasOwn(korean, key) ? korean[key] : key;
   const at = locale === "en" ? 0 : 1;

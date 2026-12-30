@@ -1,0 +1,54 @@
+.block-game {
+  /* The board keeps its 10:18 shape and always fits the height of the screen. */
+  --board: min(400px, calc((100dvh - 230px) * .5555));
+  display: grid; grid-template-columns: 150px var(--board) 150px; grid-template-areas: "hold board next" "score board next" "pause board next" "keys keys keys";
+  grid-template-rows: auto auto 1fr auto; justify-content: center; gap: 14px 18px;
+}
+.block-frame { grid-area: board; position: relative; align-self: start; padding: 8px; border-radius: 16px; background: linear-gradient(140deg, #8a6340, #6a472b); box-shadow: 0 14px 30px -16px #3a261488; }
+.block-board { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(18, 1fr); gap: 1px; aspect-ratio: 10 / 18; overflow: hidden; border-radius: 9px; background: #2c2118; }
+.block-board i { min-width: 0; min-height: 0; border-radius: 3px; background-color: #392c21; }
+.block-board i[data-block] { background-image: repeating-linear-gradient(3deg, #0000 0 4px, #0000000d 4px 5px); box-shadow: inset 0 2px #ffffff40, inset 0 -2px #00000030; }
+.block-board i[data-ghost] { background-color: #4a3b2d; box-shadow: inset 0 0 0 1.5px #b79a72; }
+.block-cover { position: absolute; inset: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 9px; background: #21180fd9; color: #fbf3e2; text-align: center; word-break: keep-all; }
+.block-cover strong { font-size: 24px; letter-spacing: -.03em; }
+.block-cover p { margin: 0; font-size: 14px; line-height: 1.6; }
+.block-cover b { font-size: 20px; }
+.block-cover button { margin-top: 8px; }
+.block-side { align-self: start; padding: 12px 14px 16px; }
+body .pb-lobby-shell .pb-lobby .block-side h2 { margin: 0 0 8px; color: var(--text-secondary); font-size: 13px; }
+.block-side svg { display: block; width: 100%; max-width: 104px; margin: 0 auto; }
+.block-side svg + svg { margin-top: 16px; }
+.block-hold { grid-area: hold; }
+.block-next { grid-area: next; }
+.block-score { grid-area: score; display: grid; gap: 10px; margin: 0; padding: 14px; }
+.block-score div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.block-score dt { color: var(--text-secondary); font-size: 12px; }
+.block-score dd { margin: 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.block-pause { grid-area: pause; }
+.block-pause button { width: 100%; }
+.block-pause button:disabled { opacity: .5; cursor: default; }
+.block-keys { grid-area: keys; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; }
+.block-keys kbd { display: inline-block; min-width: 24px; margin-right: 3px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font: inherit; text-align: center; }
+.block-pads { display: none; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .block-game {
+    --board: min(calc(100vw - 112px), 400px, calc((100dvh - 264px) * .5555));
+    grid-template-columns: var(--board) 74px; grid-template-areas: "score score" "board hold" "board next" "board pause" "pads pads";
+    grid-template-rows: auto auto auto 1fr auto; gap: 8px;
+  }
+  .block-score { grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 8px 14px; border-radius: 12px; }
+  .block-score div { display: grid; }
+  .block-score dt { font-size: 11px; }
+  .block-score dd { font-size: 15px; }
+  .block-side { padding: 8px; border-radius: 12px; }
+  .block-frame { padding: 5px; border-radius: 12px; }
+  .block-cover { inset: 5px; }
+  .block-pause button { padding: 8px 4px; }
+  .block-pause span { display: none; }
+  .block-keys { display: none; }
+  .block-pads { grid-area: pads; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .block-pads button { display: grid; place-items: center; min-height: 56px; border: 1px solid var(--line-strong); border-radius: 13px; background: var(--surface); color: var(--action); touch-action: none; -webkit-touch-callout: none; }
+  .block-pads button:active { background: var(--action-soft); }
+  .block-pads button:disabled { opacity: .5; }
+}

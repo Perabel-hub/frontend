@@ -20,7 +20,7 @@ function load(name) {
 const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'dixit', 'quoridor'];
 const { ACROSS, DEEP, handPlaces, seatPlace, trickPlace } = load(`${shared}things`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
-const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts') });
+const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
 
 test('hands, names and played cards stay on the table however many there are', () => {
   for (let count = 1; count <= 14; count++) for (const { x, z } of handPlaces(count, 1.3, 1.82)) {
