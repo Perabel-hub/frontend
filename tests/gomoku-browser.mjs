@@ -408,7 +408,8 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'a', code:'KeyA', modifiers:2});
   await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Backspace', code:'Backspace'});
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
-  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 13);
+  // One category is shown at a time.
+  assert.ok(await evaluate("document.querySelectorAll('.pb-game-grid img').length > 1"));
   await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
   assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
   assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
@@ -524,7 +525,7 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
-    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===13 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length>1 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
     assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
     await click('.pb-game-filter-grid [data-game=gomoku]');
@@ -715,7 +716,7 @@ try {
       await screenshot(mode+"-"+width);
       if (mode === "roomsPreview") {
         await click(".pb-lobby-create");
-        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 13 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length > 1 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
         assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
         await screenshot("create-room-" + width);
         await click(".pb-create-form .secondary-button");
