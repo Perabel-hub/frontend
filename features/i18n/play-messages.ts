@@ -8,6 +8,7 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "방에서 함께 한 판":["Play in a room","ルームで一緒に一局"],
 "누가 살아남을까":["Who will survive?","生き残るのは誰？"],
 // Block game
+"다시 시작하기":["Restart","再スタート"],
 "왼쪽 이동":["Move left","左に移動"],
 "오른쪽 이동":["Move right","右に移動"],
 "소프트 드롭":["Soft drop","ソフトドロップ"],
