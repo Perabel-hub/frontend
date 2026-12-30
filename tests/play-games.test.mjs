@@ -5,6 +5,7 @@ import ts from 'typescript';
 // A real module instead of a vm context, where the long simulations would run many times slower.
 const load = file => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'));
 const blocks = await load('../features/perabel/solo/blocks/block-engine.ts');
+const controls = await load('../features/perabel/solo/blocks/block-controls.ts');
 const rps = await load('../features/perabel/simulation/rps/rps-engine.ts');
 const { COLUMNS, ROWS } = blocks;
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -39,6 +40,7 @@ test('blocks: a drop clears full rows, scores by level and moves the rest down',
   const state = at(['#.........', '########..', '########..'], { kind: 2, turn: 0, x: 8, y: 0 }, { lines: 10 });
   const next = blocks.play(state, 'drop');
   assert.equal(next.lines, 12);
+  assert.deepEqual(next.cleared, [ROWS - 2, ROWS - 1]);
   assert.equal(next.score, 300 * 2 + 16 * 2);
   assert.equal(next.landed, 1);
   assert.deepEqual(plain(next.board.map((cell, i) => cell ? i : -1).filter(i => i >= 0)), [(ROWS - 1) * COLUMNS]);
@@ -55,6 +57,70 @@ test('blocks: hold works once per block and a full board ends the game', () => {
   assert.equal(game.over, true);
   for (const action of ['left', 'turn', 'down', 'drop', 'hold']) assert.equal(blocks.play(game, action), game);
   assert.equal(blocks.fall(game), game);
+});
+
+test('blocks: five previews stay in order across bag boundaries and holds', () => {
+  let game = blocks.newGame(42);
+  for (let i = 0; i < 40; i++) {
+    const preview = game.queue.slice(0, 5);
+    assert.equal(preview.length, 5);
+    if (i % 3 === 0) {
+      const empty = game.held === null;
+      game = blocks.play(game, 'hold');
+      if (!empty) assert.deepEqual(game.queue.slice(0, 5), preview);
+      else assert.equal(game.piece.kind, preview[0]);
+    }
+    const expected = game.queue.slice(0, 5);
+    game = { ...blocks.play(game, 'drop'), board: Array(COLUMNS * ROWS).fill(0) };
+    assert.deepEqual([game.piece.kind, ...game.queue.slice(0, 4)], expected);
+  }
+});
+
+test('blocks: inverse and half turns work for all shapes, including at the floor', () => {
+  for (let kind = 1; kind <= 7; kind++) {
+    const game = at([], { kind, turn: 0, x: 3, y: 5 });
+    const left = blocks.play(game, 'counter');
+    assert.equal(left.piece.turn, 3);
+    assert.deepEqual(blocks.play(left, 'turn').piece, game.piece);
+    assert.equal(blocks.play(game, 'flip').piece.turn, 2);
+    assert.deepEqual(blocks.play(blocks.play(game, 'flip'), 'flip').piece, game.piece);
+    const grounded = { ...game, piece: blocks.landing(game) };
+    for (const action of ['turn', 'counter', 'flip']) {
+      const next = blocks.play(grounded, action);
+      assert.notEqual(next, grounded);
+      assert.ok(blocks.pieceCells(next.piece).every(([, y]) => y < ROWS));
+    }
+  }
+});
+
+test('blocks: bindings swap without losing an action and pause keys stay reserved', () => {
+  const keys = controls.bind(controls.defaults.keys, 'drop', 'KeyC');
+  assert.equal(keys.hold, 'Space');
+  assert.equal(keys.drop, 'KeyC');
+  assert.equal(new Set(Object.values(keys)).size, 8);
+  for (const code of ['KeyP', 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
+  for (const code of [...Object.values(keys), 'ShiftLeft', 'KeyX']) assert.equal(controls.bindable(code), true);
+});
+
+test('blocks: independent DAS, ARR and soft drop clocks catch up and stop on release', () => {
+  const input = controls.createRepeater(), moves = [];
+  const config = { ...controls.defaults, das: 100, arr: 20, speed: 20 };
+  const move = (action, n) => moves.push([action, n]);
+  input.press('key', 'left', 0, config, move);
+  input.press('touch', 'down', 0, config, move);
+  input.tick(99, config, move);
+  assert.deepEqual(moves.splice(0), [['left', 1], ['down', 1], ['down', 1]]);
+  input.tick(100, config, move);
+  input.tick(149, config, move);
+  assert.deepEqual(moves.splice(0), [['left', 1], ['down', 1], ['left', 2]]);
+  input.release('touch', 149, config, move);
+  input.press('other', 'right', 150, config, move);
+  input.tick(249, config, move);
+  input.release('other', 250, config, move);
+  input.tick(350, { ...config, arr: 0 }, move);
+  input.reset();
+  input.tick(500, config, move);
+  assert.deepEqual(moves, [['right', 1], ['left', 1], ['left', Infinity]]);
 });
 
 function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
