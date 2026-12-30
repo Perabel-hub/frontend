@@ -28,6 +28,17 @@ export function matchStatus({ game, room, viewerId, connected }: Pick<Props, "ga
   return id === viewerId ? "내 차례" : "상대 차례";
 }
 
+/** What is happening in the whole match, and who it is about. */
+export function matchTurn(match: Pick<Props, "game" | "room" | "viewerId" | "connected">): { id: string | null; text: string } {
+  const { game, room, viewerId } = match, about = (id: string) => ({ id, text: matchStatus(match, id) });
+  if (game.phase === "finished") return game.winnerId ? about(game.winnerId) : { id: null, text: "무승부" };
+  const gone = game.players.find(id => room.disconnected?.[id]);
+  if (gone) return about(gone);
+  if (game.phase === "playing") return about(game.turnId);
+  if (game.players.includes(viewerId)) return about(viewerId);
+  return { id: null, text: game.phase === "setup" ? "포진 선택 중" : "계가 중" };
+}
+
 /** The stones a player has taken or has on the board. */
 export function playerTally(game: BoardView, i: number, t: (text: string) => string) {
   if (game.type === "go") return `${t("잡은 돌")} ${game.captures[i]}`;

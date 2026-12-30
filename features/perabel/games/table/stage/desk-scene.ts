@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { DeskState } from "@/features/perabel/games/table/desk";
-import { createClock, createCounter, createNote, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
+import { createClock, createCounter, createNote, createSign, createTimer, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
 import { deskPlaces, type Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { paintCard } from "@/features/perabel/games/table/stage/desk-paint";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
@@ -22,13 +22,16 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   const pictures = new Map<string, HTMLImageElement | null>();
   let state: DeskState | null = null, aspect = 1.6, tall: boolean | null = null, gone = false;
   let card: { paint: () => void; look: string } | null = null;
-  let things: { clock: ReturnType<typeof createClock>; counter: ReturnType<typeof createCounter>; note: ReturnType<typeof createNote> } | null = null;
+  let things: {
+    sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer>; clock: ReturnType<typeof createClock>;
+    counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote>;
+  } | null = null;
 
   /** A picture that keeps itself readable in a dim place. */
-  const face: MakeFace = (w, d, scale, draw) => {
+  const face: MakeFace = (w, d, scale, draw, glow = 0.1) => {
     const { context, texture } = sheet(Math.round(w * scale), Math.round(d * scale));
     texture.anisotropy = anisotropy;
-    const material = madeOf(new THREE.MeshStandardMaterial({ map: texture, color: 0xd2cec6, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.1, roughness: 0.95 }), "paper", { depth: 0.4 });
+    const material = madeOf(new THREE.MeshStandardMaterial({ map: texture, color: 0xd2cec6, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: glow, roughness: 0.95 }), "paper", { depth: 0.4 });
     return { material, paint() { context.clearRect(0, 0, context.canvas.width, context.canvas.height); draw(context); texture.needsUpdate = true; } };
   };
   function photo(url: string) {
@@ -63,30 +66,36 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     });
     all.clear();
   }
+  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter);
   function build() {
     clear();
-    const places = deskPlaces(across, deep, aspect, aside), { x, z, w, d, tall } = places.card;
+    const places = where(), { x, z, w, d, tall } = places.card;
     // A wooden stand that is a little higher at the back
     const foot = Math.cos(CARD_LEAN) * d, high = 0.24 + Math.tan(CARD_LEAN) * (foot + 0.24);
     const side = new THREE.Shape([[0, 0], [foot + 0.24, 0], [foot + 0.24, high], [0, 0.24]].map(([a, b]) => new THREE.Vector2(a, b)));
     const stand = new THREE.ExtrudeGeometry(side, { depth: w + 0.24, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
     stand.translate(-(foot + 0.24) / 2, 0, -(w + 0.24) / 2).rotateY(Math.PI / 2);
     put(all, stand, walnut, [x, 0, z]);
-    const { material, paint } = face(w, d, tall ? 190 : 150, c => { if (state) paintCard(c, state, tall, photo); });
+    const { material, paint } = face(w, d, tall ? 190 : 150, c => { if (state) paintCard(c, state.players, tall, photo); });
     const paper = put(all, leaf(w, d, 0.16), material, [x, (0.24 + high) / 2 + 0.09 / Math.cos(CARD_LEAN), z], { x: CARD_LEAN });
     paper.castShadow = false;
     card = { paint, look: "" };
     const kit = { face, wood: walnut, brass, dark };
-    things = { clock: createClock(all, places.clock, kit), counter: createCounter(all, places.counter, kit, reducedMotion), note: createNote(all, places.note, kit) };
+    things = {
+      sign: createSign(all, places.sign, kit), timer: createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
+      counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: createNote(all, places.note, kit),
+    };
   }
   return {
     update(next: DeskState) {
       state = next;
       if (tall !== aspect > 1.2) { tall = aspect > 1.2; build(); }
-      const look = JSON.stringify([next.title, next.players]);
+      const look = JSON.stringify(next.players);
       if (card && card.look !== look) { card.look = look; card.paint(); }
+      things?.sign.show(next.title);
+      things?.timer.show(next.turn);
       things?.clock.show(next.clock);
-      things?.counter.show(next.counter);
+      if (next.counter) things?.counter?.show(next.counter);
       things?.note.show(next.note);
       invalidate();
     },
@@ -95,17 +104,17 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       aspect = next;
       if (!state) return [];
       this.update(state);
-      const { card, clock, counter, note } = deskPlaces(across, deep, aspect, aside), high = ground + 0.5;
-      const points = [card, clock, counter, note].flatMap(({ x, z, w, d }) =>
+      const places = where(), high = ground + 0.5;
+      const points = Object.values(places).filter(spot => spot !== null).flatMap(({ x, z, w, d }) =>
         [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), high, z + b * (d / 2 + 0.2)))));
       // A narrow picture has room for what the game keeps in front of itself.
-      if (!card.tall) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
+      if (!places.card.tall) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
       return points;
     },
     /** Whether the pointer is on anything that lies here, so that nothing behind it is meant. */
     covers: ({ ray }: Pointer) => ray.intersectObjects(all.children, true).length > 0,
     /** Moves the counter, and returns whether it is still moving. */
-    step: (now: number) => things?.counter.step(now) ?? false,
+    step: (now: number) => things?.counter?.step(now) ?? false,
     dispose() {
       gone = true;
       clear();

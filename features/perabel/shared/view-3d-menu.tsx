@@ -35,7 +35,7 @@ export function View3DMenu({ view3d, onReset, onOpen }: { view3d: View3D; onRese
     <RoundMenu label={t("3D 설정")} face="3D" className="view-3d-menu" on={view3d.enabled} onOpen={onOpen}>
       <label className="gm-display-toggle" title={view3d.unavailable ? t("이 기기에서는 3D 보기를 사용할 수 없어요.") : undefined}>
         <span>{t("3D 보기")}</span>
-        <input type="checkbox" role="switch" checked={view3d.enabled} disabled={view3d.unavailable}
+        <input type="checkbox" role="switch" data-closes checked={view3d.enabled} disabled={view3d.unavailable}
           onChange={(event) => view3d.toggle(event.target.checked)} />
       </label>
       <button type="button" className="view-3d-reset" disabled={!view3d.enabled} onClick={onReset}>

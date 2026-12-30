@@ -251,7 +251,7 @@ test('the notebook on the table shows the last move the way the player sees the 
       react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useEffect:run=>run()},'react/jsx-runtime':jsx,'lucide-react':{Target:'icon'},
       '@/features/perabel/shared/types':types,'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>now},
       '@/features/perabel/games/gomoku/gomoku-clock':load('../features/perabel/games/gomoku/gomoku-clock.ts'),'@/features/perabel/games/gomoku/gomoku-format':load('../features/perabel/games/gomoku/gomoku-format.ts'),
-      '@/features/perabel/shared/match-players':{MatchPlayers:'players',matchStatus:()=>'',playerTally:()=>''},'@/features/perabel/room/room-profile':{useRoomProfile:()=>({profile:{name:'me',photo:''}})},
+      '@/features/perabel/shared/match-players':{MatchPlayers:'players',matchTurn:()=>({id:'b',text:'상대 차례'}),playerTally:()=>''},'@/features/perabel/room/room-profile':{useRoomProfile:()=>({profile:{name:'me',photo:''}})},
     });
     const clock=GoMatchOverview({game:g,room:{name:'room',players:['a','b'],memberProfiles:{}},viewerId:'a',connected:true,labels:['백','흑'],flipped,desk:{put:next=>{written=next;}}});
     clock.type(clock.props);return JSON.parse(JSON.stringify(written));
@@ -259,6 +259,7 @@ test('the notebook on the table shows the last move the way the player sees the 
   const seen=put(false),turned=put(true);
   assert.deepEqual([seen.note.board.from,seen.note.board.at,seen.note.board.tone],[[4,6],[4,4],'w']);
   assert.deepEqual([turned.note.board.from,turned.note.board.at],[[3,1],[3,3]]);
-  assert.deepEqual(seen.players.map(p=>[p.value,p.active]),[['1:00',false],['0:45',true]]);
+  assert.deepEqual(seen.players.map(p=>[p.value,p.active]),[['',false],['',true]]);
+  assert.deepEqual([seen.turn.text,seen.turn.time,seen.turn.left,seen.turn.mine,seen.turn.urgent],['상대 차례','0:45',.75,false,false]);
   assert.equal(seen.counter.text,'1');
 });

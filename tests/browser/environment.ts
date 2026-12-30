@@ -8,4 +8,4 @@ let session: TestSession = { authenticated: true, ready: true, userId: 'a', nick
 export function setTestSession(value: Partial<TestSession>) { session = { ...session, ...value }; authListeners.forEach(listener => listener()); }
 export const useAuthSession = () => useSyncExternalStore(listener => { authListeners.add(listener); return () => authListeners.delete(listener); }, () => session, () => session);
 function navigate(path: string) { document.body.dataset.route = path; }
-export const useRouter = () => ({ replace: navigate, push: navigate });
+export const useRouter = () => ({ replace: navigate, push: navigate, prefetch() {} });

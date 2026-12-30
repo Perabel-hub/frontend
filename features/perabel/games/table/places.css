@@ -186,7 +186,6 @@ body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: colo
 .gm-room-page .gm-graphics { display: grid; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); animation: gm-places-in .3s ease-out; }
 .gm-room-page .gm-graphics > span { font-weight: 700; color: var(--text); }
 .gm-room-page .gm-graphics > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.gm-room-page .gm-graphics p { margin: 0; font-size: 11px; line-height: 1.45; color: var(--text-muted); }
 .gm-room-page .gm-graphics button {
   min-width: 0;
   min-height: 34px;

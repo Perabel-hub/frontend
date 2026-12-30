@@ -7,21 +7,30 @@ export type DeskPlayer = {
   tone: string;
   /** The side of the player, or what the game says about them. */
   side: string;
-  status: string;
-  /** The large number of a player: the time that is left, or the points. */
+  /** The points, or nothing for a game without them. */
   value: string;
-  /** How much of the time for this turn is left, from 0 to 1, or null when it is shown elsewhere. */
-  left: number | null;
+  /** Whether everyone waits for this player. */
   active: boolean;
+};
+/** The turn timer: what is happening, who it is about and how long they still have. */
+export type DeskTurn = {
+  text: string;
+  who: string;
+  time: string;
+  /** How much of the time for this turn is left, from 0 to 1. The ring is full without a limit. */
+  left: number;
+  mine: boolean;
   urgent: boolean;
 };
 export type DeskState = {
+  /** The name of the room, written on a small blackboard. */
   title: string;
   players: DeskPlayer[];
-  /** The desk clock, which shows how long the match has taken. `seconds` is null until the server has said so. */
-  clock: { label: string; text: string; seconds: number | null };
-  /** The counter with three cards. They fall over when `flips` is set and the text changes. */
-  counter: { label: string; text: string; flips: boolean; urgent?: boolean };
+  turn: DeskTurn;
+  /** The clock with lit digits, which shows how long the match has taken. */
+  clock: { label: string; text: string };
+  /** The counter with three cards, which fall over when the number changes. Games without moves to count have none. */
+  counter: { label: string; text: string } | null;
   /** The notebook: the last move on a small board, or a few lines about the round. */
   note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] };
 };
@@ -41,7 +50,7 @@ export type DeskBoard = {
  */
 export function createDesk() {
   let state: DeskState = {
-    title: "", players: [], clock: { label: "", text: "", seconds: null }, counter: { label: "", text: "", flips: false }, note: { label: "", text: "", board: null, lines: [] },
+    title: "", players: [], turn: { text: "", who: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] },
   };
   const listeners = new Set<() => void>();
   let looks: (() => void) | null = null;

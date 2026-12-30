@@ -4,6 +4,8 @@ import * as THREE from "three";
 const RISE_MS = 1050;
 const FIELD_OF_VIEW = 30;
 const TILT = THREE.MathUtils.degToRad(10);
+/** Which part of the way the view goes in one frame: quickly after the hand, slowly when the player arrives. */
+const FOLLOW = 0.16, ARRIVE = 0.05;
 
 /** The part of the table that must stay in sight, centred at the origin with its surface at y = 0. */
 export type Frame = {
@@ -48,7 +50,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
   /** Seen from here, straight above, the frame covers the flat table exactly. */
   const overhead = deep / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) + 0.2;
   const varnish = new Map<THREE.MeshPhysicalMaterial, { roughness: number; clearcoat: number }>();
-  let budget = pixels;
+  let budget = pixels, pace = FOLLOW;
   let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1 };
   const centre = new THREE.Vector3(0, -0.2, 0);
 
@@ -142,8 +144,9 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       for (const key of ["azimuth", "polar", "zoom"] as const) {
         const gap = goal[key] - view[key];
         if (Math.abs(gap) < 0.0004 || reducedMotion) view[key] = goal[key];
-        else { view[key] += gap * 0.16; moving = true; }
+        else { view[key] += gap * pace; moving = true; }
       }
+      if (!moving) pace = FOLLOW;
       if (seat !== wanted) {
         const keys = ["distance", "x", "y"] as const, near = keys.every(key => Math.abs(wanted[key] - seat[key]) < 0.02);
         const { lerp } = THREE.MathUtils;
@@ -173,12 +176,21 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       return false;
     },
     get angle() { return { ...goal }; },
+    /** Starts further away and to the side, and glides to the player's place. Returns whether it moves. */
+    arrive() {
+      if (reducedMotion || rise !== 1) return false;
+      Object.assign(goal, HOME);
+      Object.assign(view, { azimuth: -0.55, polar: HOME.polar + 0.6, zoom: 0.62 });
+      pace = ARRIVE;
+      return true;
+    },
     turn(azimuth: number, polar: number) {
+      pace = FOLLOW;
       goal.azimuth = azimuth;
       goal.polar = clamp(polar, 0.05, 1.25);
     },
-    zoom(next: number) { goal.zoom = clamp(next, 0.7, 2.6); },
-    reset() { Object.assign(goal, HOME, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); },
+    zoom(next: number) { pace = FOLLOW; goal.zoom = clamp(next, 0.7, 2.6); },
+    reset() { pace = FOLLOW; Object.assign(goal, HOME, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); },
   };
 }
 export type View = ReturnType<typeof createView>;

@@ -15,16 +15,18 @@ function load(path, dependencies = {}, globals = {}) {
 }
 const { createDesk } = load("games/table/desk.ts");
 const { deskPlaces } = load("games/table/stage/desk-places.ts");
-// What the games keep beside themselves: a bowl, a bowl and its lid, captured pieces, nothing
+// What the games keep beside themselves: a bowl, a bowl and its lid, captured pieces, nothing. Only the last ones have no counter.
 const asides = { gomoku: { reach: 2.75, clear: -2.2 }, go: { reach: 2.75, clear: 0.28 }, chess: { reach: 2.25 }, cards: { reach: 0 } };
 const edges = spot => ({ left: spot.x - spot.w / 2, right: spot.x + spot.w / 2, far: spot.z - spot.d / 2, near: spot.z + spot.d / 2 });
 const apart = (a, b) => a.right <= b.left + 1e-6 || b.right <= a.left + 1e-6 || a.near <= b.far + 1e-6 || b.near <= a.far + 1e-6;
+const things = places => Object.values(places).filter(Boolean);
 
 for (const [name, aspect] of [["a computer", 1.6], ["a phone held upright", 0.6], ["a phone on its side", 2.1]]) {
   test(`on ${name} nothing on the table covers the board or anything else`, () => {
     for (const [game, aside] of Object.entries(asides)) for (const deep of [10, 11]) {
-      const { card, clock, counter, note } = deskPlaces(10, deep, aspect, aside), board = edges({ x: 0, z: 0, w: 10, d: deep });
-      const spots = [card, clock, counter, note].map(edges), taken = [board];
+      const places = deskPlaces(10, deep, aspect, aside, game !== "cards"), board = edges({ x: 0, z: 0, w: 10, d: deep });
+      assert.equal(things(places).length, game === "cards" ? 5 : 6);
+      const spots = things(places).map(edges), taken = [board];
       if (aside.clear !== undefined) taken.push({ left: -4.6, right: aside.clear, far: -deep / 2 - aside.reach, near: -deep / 2 });
       else if (aside.reach && aspect < 1) taken.push({ left: -5, right: 5, far: -deep / 2 - aside.reach, near: -deep / 2 });
       for (const spot of spots) for (const other of taken) assert.ok(apart(spot, other), `${name} ${game}`);
@@ -33,12 +35,12 @@ for (const [name, aspect] of [["a computer", 1.6], ["a phone held upright", 0.6]
   });
 }
 
-test("a wide table has the card on the right and the clock on the left, a narrow one everything behind", () => {
-  for (const aside of Object.values(asides)) {
-    const wide = deskPlaces(10, 10, 1.6, aside), narrow = deskPlaces(10, 10, 0.6, aside);
-    assert.ok(wide.card.x > 5 && wide.card.tall && wide.clock.x < -5);
+test("a wide table has the players and the timer on the right and the clock on the left, a narrow one everything behind", () => {
+  for (const [game, aside] of Object.entries(asides)) {
+    const wide = deskPlaces(10, 10, 1.6, aside, game !== "cards"), narrow = deskPlaces(10, 10, 0.6, aside, game !== "cards");
+    assert.ok(wide.card.x > 5 && wide.card.tall && wide.timer.x > 5 && wide.clock.x < -5 && wide.sign.x < -5);
     assert.ok(!narrow.card.tall);
-    for (const spot of [narrow.card, narrow.clock, narrow.counter, narrow.note]) assert.ok(spot.z < -5 && Math.abs(spot.x) + spot.w / 2 <= 5.01);
+    for (const spot of things(narrow)) assert.ok(spot.z < -5 && Math.abs(spot.x) + spot.w / 2 <= 5.01, game);
   }
 });
 
@@ -110,19 +112,36 @@ function table(options = {}) {
       grain: () => new THREE.Texture(), sheet: () => ({ context: { canvas: {}, clearRect() {} }, texture: new THREE.Texture() }),
     },
   }, globals).createDeskScene({ scene, ground: 0, across: 10, deep: 10, aside: { reach: 0 }, anisotropy: 1, reducedMotion: true, invalidate() {}, ...options });
-  const state = { title: "", players: [], clock: { label: "", text: "00:00", seconds: 0 }, counter: { label: "", text: "0", flips: true }, note: { label: "", text: "", board: null, lines: [] } };
+  const turn = { text: "", who: "", time: "1:00", left: 1, mine: false, urgent: false };
+  const state = { title: "", players: [], turn, clock: { label: "", text: "00:00" }, counter: { label: "", text: "0" }, note: { label: "", text: "", board: null, lines: [] } };
   return { desk, painted, state };
 }
 
-test("the clock, the counter and the notebook are painted again only when they change", () => {
-  const { desk, painted, state } = table();
+test("everything on the table is painted again only when it changes", () => {
+  const { desk, painted, state } = table(), names = () => painted.splice(0).map(([name]) => name);
   desk.update(state);
-  painted.length = 0;
+  names();
   desk.update({ ...state });
-  assert.deepEqual(painted, []);
-  desk.update({ ...state, clock: { label: "", text: "00:01", seconds: 1 } });
-  assert.deepEqual(painted.map(([name]) => name), ["paintDial"]);
-  painted.length = 0;
-  desk.update({ ...state, clock: { label: "", text: "00:01", seconds: 1 }, counter: { label: "", text: "12", flips: true } });
+  assert.deepEqual(names(), []);
+  desk.update({ ...state, clock: { label: "", text: "00:01" } });
+  assert.deepEqual(names(), ["paintDigits"]);
+  const now = { ...state, clock: { label: "", text: "00:01" } };
+  desk.update({ ...now, turn: { ...state.turn, time: "0:59", left: 0.98 } });
+  assert.deepEqual(names(), ["paintTimer", "paintTurn"]);
+  desk.update({ ...now, turn: { ...state.turn, time: "0:59", left: 0.98 }, title: "room" });
+  assert.deepEqual(names(), ["paintBoard"]);
+  desk.update({ ...now, turn: { ...state.turn, time: "0:59", left: 0.98 }, title: "room", counter: { label: "", text: "12" } });
   assert.deepEqual(painted.filter((_, i) => i % 2 === 0).map(([, digit]) => digit), [" ", "1", "2"]);
+});
+
+test("a game without moves to count gets no counter", () => {
+  const { desk, painted, state } = table();
+  desk.update({ ...state, counter: null });
+  assert.ok(!painted.some(([name]) => name === "paintDigit"));
+});
+
+test("a long room name is cut at the space nearest to its middle", () => {
+  const { halves } = load("games/table/stage/desk-paint.ts", { "@/features/perabel/games/table/stage/textures": {} });
+  assert.deepEqual([...halves("주말 저녁 오목 한 판")], ["주말 저녁", "오목 한 판"]);
+  assert.deepEqual([...halves("가나다라마바사아")], ["가나다라", "마바사아"]);
 });

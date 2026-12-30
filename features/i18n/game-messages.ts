@@ -1,6 +1,7 @@
 /** Texts of the games on the shared table and of the room settings. `{n}` stands for a number that the text is shown with. */
 export const gameMessages: Record<string, readonly [string, string]> = {
 // Shared table
+"라운드 종료":["Round over","ラウンド終了"],
 "다음 라운드":["Next round","次のラウンド"],
 "다른 참가자를 기다리는 중":["Waiting for others","他の参加者を待っています"],
 "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요.":["If you resign, your seat plays automatically and you cannot return to this match.","投了すると残りは自動で進行し、この対局には戻れません。"],

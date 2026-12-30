@@ -10,7 +10,7 @@ type Props = {
   /** Fills the button, for something that is switched on. */
   on?: boolean;
   onOpen?: () => void;
-  /** A press on a button inside `data-closes` also closes the panel. */
+  /** A press on a button inside `data-closes`, or on a switch marked with it, also closes the panel. */
   children: ReactNode;
 };
 
@@ -38,7 +38,13 @@ export function RoundMenu({ label, face, className, on = false, onOpen, children
         aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>{face}</button>
       {open && <div id={id} className="round-panel" role="group" aria-label={label}
-        onClick={(event) => { if ((event.target as Element).closest("[data-closes] button")) setOpen(false); }}>
+        onClick={(event) => {
+          const target = event.target as Element;
+          if (!target.closest("[data-closes] button, input[data-closes]")) return;
+          setOpen(false);
+          // The switch leaves the page with the panel, so the keyboard goes back to the round button.
+          if (target.matches("input")) button.current?.focus();
+        }}>
         {children}
       </div>}
     </div>

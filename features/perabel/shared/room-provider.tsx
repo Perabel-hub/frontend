@@ -3,10 +3,12 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useReducedMotion } from "motion/react";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 import { useAuthSession } from '@/features/auth/use-auth-session';
+import { EntranceContext, RoomEntrance, useRoomEntrance } from "@/features/perabel/room/room-entrance";
 import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export const GameContext = createContext<GameClient | null>(null);
@@ -65,10 +67,14 @@ export function GameConnection({ children }: { children: ReactNode }) {
   const standalone = standalonePage(pathname);
   const roomPath = /^\/(?:perabel\/)?rooms\//.test(pathname) || /^\/perabel\/[A-Z0-9]{6}$/i.test(pathname);
   const sendToLobby = roomPath && !room && (maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
+  const entrance = useRoomEntrance(!room || !destination || !roomPath ? "none" : destination.endsWith("/game") ? "game" : "lounge", useReducedMotion() ?? false);
+  const closing = entrance.phase === "closing";
   useEffect(() => {
-    if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
+    // The doors close over the waiting room first; its page is replaced behind them.
+    if (closing && destination) router.prefetch(destination);
+    else if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
     else if (!standalone && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
-  }, [replaced, status, destination, pathname, router, standalone, sendToLobby]);
+  }, [replaced, status, destination, pathname, router, standalone, sendToLobby, closing]);
   if (standalone || guest) return children;
   if (replaced) {
     return (
@@ -101,7 +107,12 @@ export function GameConnection({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return children;
+  return (
+    <EntranceContext value={entrance}>
+      {children}
+      {room && entrance.phase && <RoomEntrance room={room} viewerId={viewerId} phase={entrance.phase} />}
+    </EntranceContext>
+  );
 }
 
 /** Commands do not need a subscription to the changing room snapshot. */
