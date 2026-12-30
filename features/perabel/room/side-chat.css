@@ -1,17 +1,18 @@
+/* How much of the window the open chat takes. Everything beside it follows this one length, so that all of it moves together. */
+@property --chat { syntax: "<length>"; inherits: true; initial-value: 0px; }
 /* The chat of a page whose table fills the whole window. It is glass over whatever lies behind it. */
 @media (min-width: 901px) {
   .gm-room-page .gm-game > .side-chat {
-    --chat: 300px;
     position: fixed;
     z-index: 10;
     top: 64px;
     right: 0;
     bottom: 0;
-    width: var(--chat);
+    width: 300px;
     contain: none;
     pointer-events: none;
   }
-  .gm-room-page .side-chat[data-open="false"] { --chat: 0px; }
+  .gm-room-page:has(.side-chat[data-open="true"]) { --chat: 300px; }
   .gm-room-page .gm-game .side-chat > .room-chat {
     width: 300px;
     flex: none;
@@ -22,12 +23,12 @@
     backdrop-filter: blur(14px) saturate(1.2);
     box-shadow: none;
     pointer-events: auto;
-    transition: transform .3s ease, visibility 0s;
+    transform: translateX(calc(300px - var(--chat)));
+    transition: visibility 0s;
   }
   .gm-room-page .gm-game .side-chat[data-open="false"] > .room-chat {
-    transform: translateX(100%);
     visibility: hidden;
-    transition: transform .3s ease, visibility 0s .3s;
+    transition: visibility 0s .5s;
   }
   .gm-room-page .side-chat :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
   .gm-room-page .side-tools { position: absolute; z-index: 5; top: 16px; right: calc(var(--chat) + 16px); display: flex; gap: 8px; pointer-events: auto; }
@@ -62,17 +63,7 @@
     line-height: 18px;
     text-align: center;
   }
-  .gm-room-page:has(.side-chat[data-open="true"]) .table-room { right: 300px; }
-  /* The flat board keeps clear of the chat and of the round buttons beside it. */
-  .gm-room-page .gm-game:has(> .side-chat) {
-    --beside: 132px;
-    width: 100%;
-    grid-template-columns: clamp(216px, 22vw, 248px) minmax(0, calc(var(--match-height) + 12px));
-    grid-template-areas: ". board" "controls board" ". board";
-    justify-content: center;
-    padding-right: var(--beside);
-  }
-  .gm-room-page .gm-game:has(> .side-chat[data-open="true"]) { --beside: 432px; }
+  .gm-room-page .table-room { right: var(--chat); }
 }
 @media (max-width: 900px) { .side-chat-tab, .side-tools { display: none; } }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .room-chat { transition: none !important; } }

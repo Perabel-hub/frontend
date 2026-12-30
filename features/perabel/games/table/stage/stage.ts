@@ -181,8 +181,10 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     if (view.ease()) view.fit();
   }
   function fit() {
-    if (!view.fit()) return;
-    paint();
+    const change = view.fit();
+    if (!change) return;
+    // An emptied picture would flash, and while the table lies flat it has to stay exactly over the one in the page.
+    if (change === "emptied" || view.stand < 1) paint();
     invalidate();
   }
   function render(now: number) {

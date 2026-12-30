@@ -16,6 +16,7 @@
   color: var(--wood-ink);
 }
 .board-match:has(.bottom-space) { --reserved: calc(var(--foot, 60px) + 16px); }
+@media (min-width: 901px) { .board-match:has(.bottom-space[data-bare]) { --reserved: 0px; } }
 @media (max-width: 900px) {
   .gm-room-page .board-stage { align-items: start; padding: 8px 6px 0; }
   /* The empty place of the bottom bar lies at the very bottom, where the bar is. */

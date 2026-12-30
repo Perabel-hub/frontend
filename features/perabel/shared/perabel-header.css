@@ -256,8 +256,6 @@ body.perabel-wood .perabel-header.lounge-header {
 .perabel-header .perabel-login:hover { background: var(--action-soft); }
 .lounge-admin-link { display: block; padding: 12px; color: var(--action); font-size: 13px; text-decoration: none; }
 @media (min-width: 901px) {
-  body.perabel-wood .gm-room-page .gm-game { width: min(var(--perabel-content-width), 100%); --gm-outer-padding: var(--perabel-page-gutter); --gm-wing-width: clamp(248px, 20vw, 290px); }
-
   body.perabel-wood .pb-game-page > .pk-game.pk-immersive { width: min(var(--perabel-content-width), 100%); margin-inline: auto; padding-inline: var(--perabel-page-gutter); }
   body.perabel-wood .room-lounge .lounge-content { width: min(var(--perabel-content-width), 100%); max-width: none; margin-inline: auto; padding-inline: var(--perabel-page-gutter); }
 }

@@ -1,0 +1,53 @@
+"use client";
+import { createContext, useContext } from "react";
+import { Calculator, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
+import { useTranslation } from "@/features/i18n/language-provider";
+import "@/features/perabel/shared/match-actions.css";
+
+const looks = {
+  undo: { icon: Undo2, className: "gm-undo", short: "무르기" },
+  pass: { icon: SkipForward, className: "gm-pass", short: "패스" },
+  draw: { icon: Handshake, className: "gm-draw", short: "무승부" },
+  score: { icon: Calculator, className: "gm-score", short: "계가" },
+  resign: { icon: Flag, className: "gm-surrender", short: "기권" },
+};
+/** Something a player can ask for or do besides playing a move. */
+export type MatchAction = {
+  kind: keyof typeof looks;
+  /** What the menu calls it, already translated. */
+  label: string;
+  /** The player asked and waits for an answer. */
+  asked?: boolean;
+  disabled: boolean;
+  title?: string;
+  onPress: () => void;
+};
+
+const Actions = createContext<MatchAction[]>([]);
+/** Hands the actions of a match to the bar at the bottom of a phone. */
+export const MatchActions = Actions.Provider;
+
+/** The actions as they stand in the menu. */
+export function MenuActions({ actions }: { actions: MatchAction[] }) {
+  const t = useTranslation();
+  return actions.map(({ kind, label, asked, disabled, title, onPress }) => {
+    const { icon: Icon, className } = looks[kind];
+    return <button key={kind} type="button" className={className} disabled={disabled} title={title} onClick={onPress}>
+      <Icon size={21} aria-hidden="true" /><span>{asked ? t("응답 대기") : label}</span>
+    </button>;
+  });
+}
+
+/** The same actions within reach while playing: below the things beside the board, or on a phone in the bottom bar. */
+export function QuickActions({ place }: { place: "side" | "bar" }) {
+  const t = useTranslation(), actions = useContext(Actions);
+  if (!actions.length) return null;
+  return <nav className="quick-actions" data-place={place} aria-label={t("대국 조작")}>
+    {actions.map(({ kind, label, asked, disabled, title, onPress }) => {
+      const { icon: Icon, short } = looks[kind];
+      return <button key={kind} type="button" data-kind={kind} data-asked={asked} disabled={disabled} title={title ?? label} aria-label={label} onClick={onPress}>
+        <Icon size={18} aria-hidden="true" /><span>{t(asked ? "대기 중" : short)}</span>
+      </button>;
+    })}
+  </nav>;
+}

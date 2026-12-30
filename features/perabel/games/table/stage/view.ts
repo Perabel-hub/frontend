@@ -45,7 +45,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
   const goal = { ...HOME }, view = { ...HOME };
   /** How far away the player sits, and how the picture is moved so that everything lies in the middle of its room. */
   let seat = { distance: 26, x: 0, y: 0 }, wanted = seat;
-  let fitted = "", canvasSize = "";
+  let fitted = "", drawn = "", framed: { size: string; around: string } | null = null;
   let rise = start, open = rise === 1, clock = 0;
   /** Seen from here, straight above, the frame covers the flat table exactly. */
   const overhead = deep / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) + 0.2;
@@ -93,23 +93,30 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
     /**
      * The frame fills the slot in the page layout exactly where the flat table would be,
      * and the same camera is then widened until the picture covers the whole canvas.
-     * Returns whether anything had moved.
+     * Returns whether anything had moved, and whether the picture was emptied and has to be drawn at once.
      */
-    fit() {
+    fit(): "moved" | "emptied" | null {
       const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect(), free = room.getBoundingClientRect();
-      if (!full.width || !full.height || !box.width || !box.height || !free.width || !free.height) return false;
+      if (!full.width || !full.height || !box.width || !box.height || !free.width || !free.height) return null;
       const left = full.left - box.left, above = full.top - box.top;
       const key = [full.width, full.height, box.width, box.height, left, above, free.left, free.top, free.width, free.height, devicePixelRatio].map(Math.round).join();
-      if (key === fitted) return false;
+      if (key === fitted) return null;
       fitted = key;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.max(budget < pixels ? 0.6 : 1, Math.sqrt(budget / (full.width * full.height)))));
-      renderer.setSize(full.width, full.height, false);
+      const ratio = Math.min(devicePixelRatio, 2, Math.max(budget < pixels ? 0.6 : 1, Math.sqrt(budget / (full.width * full.height))));
+      const size = [full.width, full.height].map(Math.round).join(), emptied = drawn !== `${size} ${ratio}`;
+      if (emptied) {
+        drawn = `${size} ${ratio}`;
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(full.width, full.height, false);
+      }
       camera.clearViewOffset();
       camera.aspect = box.width / box.height;
       camera.updateProjectionMatrix();
       const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(z => [tall, -thick].map(y => new THREE.Vector3(x * (across / 2), y, z * (deep / 2)))));
       corners.push(...beside(free.width / free.height));
-      const before = seat;
+      // What is seen now, told from the new place of the slot
+      const grown = box.height / place.height;
+      const gliding = seat !== wanted, before = { distance: seat.distance * grown, x: box.width / 2 - left - (place.width / 2 - place.left - seat.x), y: box.height / 2 - above - (place.height / 2 - place.above - seat.y) };
       /** The edges of everything in the pixels of the slot, seen from this far away. */
       const spread = (distance: number) => {
         seat = { distance, x: 0, y: 0 };
@@ -129,12 +136,13 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
         y: (edge.top + edge.bottom) / 2 - (free.top - box.top + free.height / 2),
       };
       place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height };
-      // Opening the chat slides the table aside; a new window size is taken over at once.
-      const size = [full.width, full.height].map(Math.round).join();
-      seat = canvasSize === size && rise === 1 && !reducedMotion ? before : wanted;
+      // The chat glides by itself, so the table keeps up with it. When something else needs room or the things
+      // beside the game are laid out differently, the table glides; a new window size is taken over at once.
+      const around = [free.left, free.top, free.height, corners.length].map(Math.round).join();
+      seat = rise === 1 && !reducedMotion && framed?.size === size && (gliding || framed.around !== around) ? before : wanted;
       // Until things lie beside the game, nothing has been in its final place yet.
-      canvasSize = corners.length === 8 ? "" : size;
-      return true;
+      framed = corners.length === 8 ? null : { size, around };
+      return emptied ? "emptied" : "moved";
     },
     /** How many pixels one unit covers at a distance of one unit, on a canvas this high. */
     reach: (height: number) => height * camera.projectionMatrix.elements[5] / 2,

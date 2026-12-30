@@ -15,8 +15,10 @@ type Props = {
 
 /** A board with half a cell of margin all round, flat or in 3D. */
 export function BoardView({ view3d, scene, children }: Props) {
+  // The longer side of every board is ten units on the 3D table.
+  const across = scene.width + 1, down = scene.height + 1;
   return (
-    <TableView view3d={view3d} game={scene.game} across={scene.width + 1} down={scene.height + 1} Table={Board3D} scene={scene}>
+    <TableView view3d={view3d} game={scene.game} across={across} down={down} units={10 * across / Math.max(across, down)} Table={Board3D} scene={scene}>
       {children}
     </TableView>
   );

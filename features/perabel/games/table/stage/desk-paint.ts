@@ -1,5 +1,5 @@
 import type { DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
-import { seeded } from "@/features/perabel/games/table/stage/textures";
+import { seeded } from "@/features/perabel/games/table/stage/seeded";
 
 const INK = "#1f130b", SOFT = "#5a4433", LINE = "#d9c7a8", WARM = "#8a3a10", RED = "#a51f10";
 
@@ -78,9 +78,11 @@ function portrait(c: CanvasRenderingContext2D, { photo, active }: DeskPlayer, i:
   c.strokeStyle = active ? "#b8661f" : "#cdb48c"; c.lineWidth = r * 0.077; c.stroke();
 }
 
-/** The card with the players. `tall` is a card that shows any number of them below each other. */
-export function paintCard(c: CanvasRenderingContext2D, players: DeskPlayer[], tall: boolean, photos: Photos) {
-  const { width: w, height: h } = c.canvas, many = players.length > 2, pad = 26, gap = many ? 12 : 16;
+/** The card with the players. `tall` is a card that shows any number of them below each other, and `scale` shrinks all lines and edges. */
+export function paintCard(c: CanvasRenderingContext2D, players: DeskPlayer[], tall: boolean, photos: Photos, scale = 1) {
+  const w = c.canvas.width / scale, h = c.canvas.height / scale, many = players.length > 2, pad = 26, gap = many ? 12 : 16;
+  c.save();
+  c.scale(scale, scale);
   c.fillStyle = "#fbf3e1";
   c.fillRect(0, 0, w, h);
   const across = many ? tall ? 1 : Math.ceil(players.length / (players.length > 3 ? 2 : 1)) : w > h * 3 ? players.length : 1, down = Math.ceil(players.length / Math.max(1, across));
@@ -109,6 +111,7 @@ export function paintCard(c: CanvasRenderingContext2D, players: DeskPlayer[], ta
       write(side, text + small * 1.15, low, small, SOFT, 650, "left", room - small * 1.15);
     }
   });
+  c.restore();
 }
 
 /** The name of the room in chalk, on one line or two. */
@@ -190,8 +193,8 @@ export function paintTurn(c: CanvasRenderingContext2D, { text, who, time, mine, 
 
 /** The bars of a lit digit: top, upper right, lower right, bottom, lower left, upper left, middle. */
 const BARS: Record<string, string> = { 0: "1111110", 1: "0110000", 2: "1101101", 3: "1111001", 4: "0110011", 5: "1011011", 6: "1011111", 7: "1110000", 8: "1111111", 9: "1111011", "–": "0000001" };
-/** The front of the clock: lit digits on dark glass, and a small name below them. */
-export function paintDigits(c: CanvasRenderingContext2D, { label, text }: DeskState["clock"]) {
+/** The front of the clock: lit digits on dark glass, and a small name below them. `halo` is the light around the digits. */
+export function paintDigits(c: CanvasRenderingContext2D, { label, text }: DeskState["clock"], halo = true) {
   const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h * 3.2;
   c.fillStyle = "#17100b";
   c.fillRect(0, 0, w, h);
@@ -204,7 +207,7 @@ export function paintDigits(c: CanvasRenderingContext2D, { label, text }: DeskSt
   c.lineCap = "round";
   [...text].forEach((letter, i) => {
     const wide = high * 0.4, l = x + (sizes[i] * high - wide) / 2, r = l + wide, m = top + high / 2, b = top + high, cut = thick * 0.75;
-    const lit = (on: boolean) => { c.strokeStyle = c.fillStyle = on ? "#ffc46b" : "#2b1f15"; c.shadowColor = "#ff9a2e"; c.shadowBlur = on ? high * 0.14 : 0; };
+    const lit = (on: boolean) => { c.strokeStyle = c.fillStyle = on ? "#ffc46b" : "#2b1f15"; c.shadowColor = "#ff9a2e"; c.shadowBlur = on && halo ? high * 0.14 : 0; };
     if (letter === ":") {
       lit(true);
       for (const at of [0.33, 0.67]) { c.beginPath(); c.arc(l + wide / 2, top + high * at, thick * 0.72, 0, 7); c.fill(); }
@@ -230,7 +233,7 @@ export function paintDigit(c: CanvasRenderingContext2D, digit: string) {
   for (const [at, color] of [[0, "#3a3029"], [0.5, "#241c17"], [0.5, "#352b24"], [1, "#2a211b"]] as const) shade.addColorStop(at, color);
   c.fillStyle = shade;
   c.fillRect(0, 0, w, h);
-  writer(c)(digit, w / 2, h * 0.53, h * 0.78, "#fff1d2", 800, "center");
+  writer(c)(digit, w / 2, h * 0.53, h * 0.78, "#fff1d2", 800, "center", w * 0.86);
 }
 export function paintPlate(c: CanvasRenderingContext2D, label: string) {
   const { width: w, height: h } = c.canvas;
@@ -246,7 +249,7 @@ export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lin
   c.fillRect(0, 0, w, h);
   if (!board) {
     write(label, w / 2, h * 0.15, h * (beside ? 0.13 : 0.085), SOFT, 700, "center", w * 0.9);
-    const step = Math.min(h * (beside ? 0.26 : 0.2), h * 0.72 / Math.max(1, lines.length)), size = step * (beside ? 0.6 : 0.48);
+    const step = Math.min(h * (beside ? 0.36 : 0.2), h * 0.72 / Math.max(1, lines.length)), size = step * (beside ? 0.6 : 0.48);
     lines.forEach(([name, value], i) => {
       const y = h * 0.25 + step * (i + 0.5);
       c.strokeStyle = "#d9e2ea"; c.lineWidth = 2;

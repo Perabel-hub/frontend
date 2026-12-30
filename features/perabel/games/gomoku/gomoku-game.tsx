@@ -6,10 +6,13 @@ import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
+import { MatchActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
 import { memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { winTiming } from "@/features/perabel/games/board/win-timing";
 import { createDesk } from "@/features/perabel/games/table/desk";
+import { FlatDesk } from "@/features/perabel/games/table/flat-desk";
 import { GomokuDesk } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { GomokuPlayerPanel } from "@/features/perabel/games/gomoku/gomoku-player-panel";
@@ -47,7 +50,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     game.winningCells.length >= 5 && revealedResult !== game.id;
   useEffect(() => {
     if (!celebrating) return;
-    const timeout = setTimeout(() => setRevealedResult(game.id), 1650);
+    const timeout = setTimeout(() => setRevealedResult(game.id), winTiming.result);
     return () => clearTimeout(timeout);
   }, [celebrating, game.id]);
   const numbers = !celebrating && (sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished");
@@ -80,20 +83,25 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   }
   const size = game.size ?? 15;
   const placeStone = useCallback((index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length), [client, game.id, game.moves.length, size]);
+  const actions: MatchAction[] = permissions.spectator ? [] : [
+    { kind: "undo", label: t("무르기 요청"), asked: game.undoRequest?.playerId === viewerId, disabled: !permissions.canUndo,
+      title: !game.allowUndo ? t("이 방은 무르기를 허용하지 않습니다.") : t("상대에게 무르기를 요청합니다."), onPress: () => void undo("request") },
+    { kind: "draw", label: t("무승부 요청"), asked: game.drawRequest?.playerId === viewerId, disabled: !permissions.canDraw,
+      title: game.drawLocked?.includes(viewerId) ? t("한 수를 더 둔 뒤 다시 요청할 수 있어요.") : undefined, onPress: () => void draw("request") },
+    { kind: "resign", label: t("기권"), disabled: !permissions.canResign, onPress: () => setPanel("resign") },
+  ];
   const menu = <GomokuActions
     room={room}
-    game={game}
     viewerId={viewerId}
     permissions={permissions}
     numbers={numbers}
     onNumbersChange={setNumbers}
     openPanel={setPanel}
-    undo={undo}
-    draw={draw}
+    actions={actions}
     returnToRoom={returnToRoom}
   />;
   return (
-    <RoomIdentity value={identity}>
+    <RoomIdentity value={identity}><MatchActions value={actions}>
       <motion.section
         className="gm-game"
         data-my-turn={permissions.myTurn && status === "connected"}
@@ -103,14 +111,14 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
       >
         <MatchTools room={room} players={game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
         <aside className="gm-controls" aria-label={t("대국 정보")}>
-          <header className="gm-controls-heading">
-            <h2>{room.name}</h2>
-          </header>
           <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>
+            <h2>{room.name}</h2>
             <GomokuPlayerPanel room={room} game={game} viewerId={viewerId} ownName={profile.name} status={status} />
             <GomokuSummary game={game} />
           </div>
+          <FlatDesk desk={desk} />
         </aside>
+        <QuickActions place="side" />
         <GomokuBoard
           game={game}
           canPlay={permissions.canPlay}
@@ -123,7 +131,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           showPlacement={!permissions.spectator && !permissions.finished}
           onMove={placeStone}
         />
-        {/* Also there in 2D: it measures the play time from when the match arrived. */}
         <GomokuDesk desk={desk} room={room} game={game} viewerId={viewerId} profile={profile} connected={status === "connected"} />
         <GomokuDialogs
           game={game}
@@ -154,6 +161,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         />
         {(permissions.connectionBlocked || status !== "connected") && <ReconnectDialog room={room} game={game} status={status} name={name} />}
       </motion.section>
-    </RoomIdentity>
+    </MatchActions></RoomIdentity>
   );
 });

@@ -64,7 +64,7 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
       </>}>
       <section className="table-match" data-game={g.type} data-turn={active ? "mine" : undefined}>
         <div className="table-place">
-          <TableView view3d={view3d} game={g.type} across={ACROSS} down={DEEP} Table={Things3D}
+          <TableView view3d={view3d} game={g.type} across={ACROSS} down={DEEP} units={ACROSS} Table={Things3D}
             scene={{ art, ground, things, active: choosing, label, onPick: pick, desk }}>
             <FlatTable art={art} ground={ground} things={things} active={choosing} label={label} onPick={pick} />
           </TableView>
