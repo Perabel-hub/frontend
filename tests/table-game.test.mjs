@@ -30,10 +30,18 @@ test('the hand of the viewer fits into the page, and a finger finds every card',
       assert.ok(Math.abs(x) + layout.width / 2 <= room / 2 + 1, `${i} of ${count} in ${room}`);
       const next = layout.places[i + 1], seen = next?.row === row ? next.x - x : layout.width;
       assert.ok(seen >= 18, `${seen} of card ${i} of ${count} in ${room}`);
-      assert.equal(handIndex(layout, x - layout.width / 2 + Math.min(seen, layout.width) / 2, 0, row), i);
+      assert.equal(handIndex(layout, x - layout.width / 2 + Math.min(seen, layout.width) / 2, 0, { row }), i);
     });
   }
   assert.equal(handIndex(handLayout(0, 400, 1.4), 0, 0), null);
+  // The window cuts off the lower part of the hand, and the edge between two rows moves with it.
+  const two = handLayout(14, 374, 1.4), front = two.places.findIndex(({ row }) => row === 1);
+  assert.ok(front > 0);
+  for (const shown of [0.86, 0.93, 1]) {
+    const edge = two.tall * shown + two.height * (1 - shown) - two.height;
+    assert.equal(two.places[handIndex(two, 0, edge + 0.5, { shown })].row, 1);
+    assert.equal(two.places[handIndex(two, 0, edge - 0.5, { shown })].row, 0);
+  }
 });
 
 test('names and played cards stay on the table, and nobody sees the cards of the others', () => {
