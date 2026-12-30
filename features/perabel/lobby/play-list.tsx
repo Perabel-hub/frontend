@@ -1,9 +1,11 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { BLOCK_COLORS } from "@/features/perabel/solo/blocks/block-engine";
-import { KindShape } from "@/features/perabel/simulation/rps/rps-art";
+import { KINDS } from "@/features/perabel/simulation/rps/rps-engine";
+import { kindPortrait } from "@/features/perabel/simulation/rps/rps-art";
 
 function BlocksPicture() {
   const cells = [[2, 0, 6], [2, 1, 6], [3, 1, 6], [3, 2, 6], [0, 3, 4], [0, 4, 4], [1, 4, 4], [2, 4, 4], [4, 3, 2], [4, 4, 2], [0, 5, 1], [1, 5, 1], [3, 5, 5], [4, 5, 5]];
@@ -15,14 +17,7 @@ function BlocksPicture() {
   );
 }
 function RpsPicture() {
-  return (
-    <svg viewBox="0 0 96 96" aria-hidden="true">
-      <rect width="96" height="96" fill="#dfe6d3" />
-      <g transform="translate(6 8)"><KindShape kind={0} /></g>
-      <g transform="translate(54 20)"><KindShape kind={1} /></g>
-      <g transform="translate(26 54)"><KindShape kind={2} /></g>
-    </svg>
-  );
+  return <span className="play-list-rps">{KINDS.map(kind => <Image key={kind} src={kindPortrait(kind)} alt="" width={64} height={64} unoptimized draggable={false} />)}</span>;
 }
 
 const MENUS = {

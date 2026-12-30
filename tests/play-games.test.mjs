@@ -58,31 +58,59 @@ test('blocks: hold works once per block and a full board ends the game', () => {
 });
 
 function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+const settings = (more = {}) => ({ each: 40, rule: 'convert', movement: 'chase', shape: 'full', ...more });
+const unit = (kind, x, y, heading = 0) => ({ kind, x, y, heading, pace: 1, changed: -Infinity });
+/** How far a unit reaches past the edge of its map. */
+function outside(field, { x, y }) {
+  if (field.shape === 'circle') { const circle = rps.circleOf(field.width, field.height); return Math.hypot(x - circle.x, y - circle.y) - circle.r; }
+  return Math.max(-x, -y, x - field.width, y - field.height);
+}
 test('rps: rock beats scissors, scissors beat paper and paper beats rock', () => {
   const [rock, paper, scissors] = [0, 1, 2];
   for (const [winner, loser] of [[rock, scissors], [scissors, paper], [paper, rock]]) {
     assert.equal(rps.beats(winner, loser), true); assert.equal(rps.beats(loser, winner), false); assert.equal(rps.beats(winner, winner), false);
     for (const rule of ['convert', 'remove']) {
-      const field = rps.createField(400, 300, 1, rule, seeded(1));
-      field.units = [{ kind: loser, x: 100, y: 100, heading: 0, pace: 1 }, { kind: winner, x: 102, y: 100, heading: 0, pace: 1 }];
+      const field = rps.createField(400, 500, settings({ each: 1, rule }), seeded(1));
+      field.units = [unit(loser, 200, 200), unit(winner, 202, 200)];
       rps.step(field, seeded(1));
       assert.equal(rps.survivor(field), winner);
       assert.equal(field.units.length, rule === 'convert' ? 2 : 1);
+      assert.deepEqual([field.meetings.length, field.meetings[0].winner, field.meetings[0].loser], [1, winner, loser]);
     }
   }
 });
-test('rps: every contest stays inside the field and ends with one kind', () => {
-  for (const rule of ['convert', 'remove']) {
-    for (const [width, height, each] of [[1300, 560, 40], [340, 330, 40], [1300, 560, 5], [340, 330, 100]]) {
-      for (let seed = 1; seed <= 3; seed++) {
-        const random = seeded(seed), field = rps.createField(width, height, each, rule, random);
-        assert.deepEqual(plain(rps.tally(field)), [each, each, each]);
-        while (rps.survivor(field) === null && field.steps < 60 * 300) rps.step(field, random);
-        assert.notEqual(rps.survivor(field), null, `${rule} ${width}x${height} ${each} seed ${seed}`);
-        assert.ok(field.units.every(({ x, y }) => x > -field.radius && y > -field.radius && x < width + field.radius && y < height + field.radius));
-        if (rule === 'convert') assert.equal(field.units.length, each * 3);
-        if (process.env.RPS_LOG) console.log(rule, width, each, seed, 'winner', rps.survivor(field), 'seconds', Math.round(field.steps / 60));
+test('rps: every movement, map and rule stays inside and ends with one kind', () => {
+  for (const movement of ['chase', 'bounce', 'wander', 'flock']) for (const shape of ['full', 'circle']) for (const rule of ['convert', 'remove']) {
+    for (const [width, height, each] of [[1440, 900, 40], [390, 780, 40], [1920, 1080, 5]]) for (let seed = 1; seed <= 2; seed++) {
+      const random = seeded(seed), field = rps.createField(width, height, settings({ each, rule, movement, shape }), random);
+      const name = `${movement} ${shape} ${rule} ${width}x${height} ${each} seed ${seed}`;
+      assert.deepEqual(plain(rps.tally(field)), [each, each, each]);
+      while (rps.survivor(field) === null && field.steps < 60 * 300) {
+        rps.step(field, random);
+        field.meetings.length = 0;
+        if (field.steps % 60 === 0) assert.ok(field.units.every(one => outside(field, one) < field.radius), name);
       }
+      assert.notEqual(rps.survivor(field), null, name);
+      if (rule === 'convert') assert.equal(field.units.length, each * 3);
+      if (process.env.RPS_LOG) console.log(name, 'winner', rps.survivor(field), 'seconds', Math.round(field.steps / 60));
     }
   }
+});
+test('rps: bouncing units fly straight and turn back at the edge of both maps', () => {
+  for (const shape of ['full', 'circle']) {
+    const field = rps.createField(900, 900, settings({ each: 1, movement: 'bounce', shape }), seeded(1));
+    const y = rps.circleOf(900, 900).y;
+    field.units = [unit(0, 450, y)];
+    rps.step(field); assert.equal(field.units[0].heading, 0); assert.equal(field.units[0].y, y);
+    while (field.units[0].heading === 0 && field.steps < 1000) rps.step(field);
+    assert.ok(Math.cos(field.units[0].heading) < -.999, shape);
+  }
+});
+test('rps: a change of map or window brings everyone back inside', () => {
+  const random = seeded(4), field = rps.createField(1440, 900, settings({ movement: 'wander' }), random);
+  field.shape = 'circle';
+  for (let i = 0; i < 300; i++) rps.step(field, random);
+  assert.ok(field.units.every(one => outside(field, one) < field.radius));
+  rps.resizeField(field, 390, 780);
+  assert.ok(field.units.every(one => outside(field, one) < field.radius));
 });
