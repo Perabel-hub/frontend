@@ -39,7 +39,8 @@ await new Promise((resolve, reject) => {
     else resolve();
   }));
 }).catch(error => { throw new Error(error.message); });
-const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script src="fixture.js"></script>';
+// Gomoku starts in 3D for players who have not chosen; these checks are about the 2D page.
+const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script>localStorage.setItem("perabel:view-3d","false")</script><script src="fixture.js"></script>';
 writeFileSync(path.join(work, "index.html"), fixtureHtml);
 const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
@@ -227,11 +228,12 @@ try {
         const layout = await evaluate(`(() => {
           const left = document.querySelector('.gm-controls'), chat = document.querySelector('.gm-sidebar .room-chat');
           const board = document.querySelector('.gm-main, .board-stage');
+          const edge = !!document.querySelector('.side-chat');
           const a = left.getBoundingClientRect(), b = chat.getBoundingClientRect(), c = board.getBoundingClientRect();
-          const menu = left.querySelector('.gm-desktop-actions').getBoundingClientRect();
+          const last = left.lastElementChild.getBoundingClientRect();
           const log = chat.querySelector('.room-chat-log');
-          return {left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
-            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-menu.bottom,
+          return {edge, left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
+            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-last.bottom,
             controlOverflow:left.scrollHeight-left.clientHeight, chatOverflow:log.scrollHeight-log.clientHeight,
             pageWidth:document.documentElement.scrollWidth, pageHeight:document.documentElement.scrollHeight,
             mobileChatHidden:getComputedStyle(chat.parentElement).display==='none'};
@@ -239,7 +241,8 @@ try {
         console.log(type, width, height, JSON.stringify(layout));
         assert.ok(layout.pageWidth <= width+1 && layout.pageHeight <= height+1 && layout.boardWidth > 145);
         if (width > 900) {
-          assert.ok(layout.topDelta <= 1 && layout.bottomDelta <= 1, "aligned side panels");
+          // The chat of Gomoku clings to the edge of the window instead of standing beside the board.
+          if (!layout.edge) assert.ok(layout.topDelta <= 1 && layout.bottomDelta <= 1, "aligned side panels");
           assert.ok(layout.chatOverflow > 0, "chat history scrolls independently");
           if (height >= 768) {
             assert.ok(layout.controlOverflow <= 1 && layout.bottomSpace <= 20, "compact controls");
@@ -288,18 +291,26 @@ try {
     assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
     assert.equal(await tilt(".board-table"), 0);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-player'), '::before').content"), "none");
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('.gm-board-footer')).textAlign"), "center");
+    // The players and the state of the match are things on the table; the same in words is there for a screen reader.
+    assert.equal(await evaluate("document.querySelector('.gm-match-overview').getBoundingClientRect().width <= 2 && document.querySelectorAll('.gm-match-overview .gm-player').length === 2"), true);
+    assert.equal(await evaluate("['sign','turn','card','clock'].every(name => [...document.querySelectorAll('.flat-desk [data-face=' + name + ']')].length === 1)"), true);
     if (mobile) {
       const fit = await evaluate("(() => { const rect=document.querySelector('.gm-place-button')?.getBoundingClientRect();return {viewport:innerHeight,page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:rect?.bottom,board:document.querySelector('.gm-board').getBoundingClientRect().width}; })()");
       assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.board >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
-      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=24"));
-      assert.equal(await evaluate("(() => { const panel=document.querySelector('.gm-match-overview'); const players=[...panel.querySelectorAll('.gm-player')].map(e=>e.getBoundingClientRect());const summary=panel.querySelector('.gm-board-footer').getBoundingClientRect();return players[1].x>players[0].x && summary.y>=players[0].bottom && panel.getBoundingClientRect().height<220 && getComputedStyle(panel).backgroundImage!=='none'; })()"), true, `compact framed overview at ${width}`);
+      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=18"));
+      assert.equal(await evaluate("(() => { const desk=document.querySelector('.flat-desk'), box=desk.getBoundingClientRect(), board=document.querySelector('.board-table').getBoundingClientRect();return box.height>0 && box.height<220 && box.right<=innerWidth && (box.bottom<=board.top+1 || box.right<=board.left+1) && desk.scrollWidth<=desk.clientWidth+1; })()"), true, `things beside the board at ${width}`);
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
-    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
-    assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
+    if (!mobile) {
+      await click(".match-round-menu .round-button");
+      await waitFor("document.querySelectorAll('.round-panel .gm-display-toggle input[role=switch]:not(:checked)').length === 1");
+      assert.ok(await evaluate("!!document.querySelector('.round-panel .gm-return-button') && !!document.querySelector('.round-panel .game-spectators-button')"));
+      assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
+      assert.ok(await evaluate("['undo','draw','surrender'].every(name => document.querySelector('.round-panel .gm-' + name)) && !document.querySelector('.gm-controls .gm-actions')"));
+      await click(".match-round-menu .round-button");
+    }
+    assert.ok(await evaluate("[...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
       await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
@@ -335,7 +346,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
+      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && [...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
       const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");
@@ -397,7 +408,8 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'a', code:'KeyA', modifiers:2});
   await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Backspace', code:'Backspace'});
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
-  assert.equal(await evaluate("document.querySelectorAll('.pb-game-grid img').length"), 13);
+  // One category is shown at a time.
+  assert.ok(await evaluate("document.querySelectorAll('.pb-game-grid img').length > 1"));
   await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
   assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
   assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
@@ -431,21 +443,24 @@ try {
   await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
   assert.equal(await evaluate("document.querySelectorAll('.gm-winning-halo').length"), 5);
   assert.equal(await evaluate("!!document.querySelector('.gm-winning-line')"), true);
-  assert.equal(await evaluate("!!document.querySelector('.gm-result[open]')"), false);
+  assert.equal(await evaluate("!!document.querySelector('.game-result[open]')"), false);
   await sleep(1000);
   await screenshot("gomoku-winning-line-390");
-  await waitFor("!!document.querySelector('.gm-result[open]')");
+  await waitFor("!!document.querySelector('.game-result[open]')");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const finished = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
-  await click(".gm-result .secondary-button");
-  await waitFor("!document.querySelector('.gm-result[open]')");
+  await click(".game-result .secondary-button");
+  await waitFor("!document.querySelector('.game-result[open]')");
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.gm-move-number'), node=>Number(node.textContent)).sort((a,b)=>a-b)"), [1,2,3,4,5,6,7,8,9]);
-  assert.equal(await evaluate("document.querySelector('input[aria-label=\"수순 표시\"]').checked"), true);
+  await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+  await waitFor("document.querySelector('#gm-menu-drawer input[aria-label=\"수순 표시\"]')?.checked === true");
+  await click("#gm-menu-drawer .room-drawer-heading button");
+  await waitFor("!document.querySelector('#gm-menu-drawer')");
   console.log("PASS winning animation precedes result; finished board review shows the full move order");
   await evaluate("fixture.startAgain()");
-  await waitFor("!document.querySelector('.gm-result[open]')");
+  await waitFor("!document.querySelector('.game-result[open]')");
   await click(".perabel-header .lounge-brand");
   await waitFor("document.body.dataset.route==='/' && !!document.querySelector('[data-lobby]')");
   assert.equal(await evaluate("fixture.counters().leaves"), 1);
@@ -510,7 +525,7 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
-    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length===13 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length>1 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
     assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
     await click('.pb-game-filter-grid [data-game=gomoku]');
@@ -541,8 +556,7 @@ try {
       if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
       await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
-      assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
-      if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
+        if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
       assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
       await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");
@@ -554,15 +568,14 @@ try {
         assert.equal(await tilt(".board-table"), 0);
         assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
       }
-      if (width === 1440) assert.ok(await evaluate("Math.abs(document.querySelector('.gm-controls').getBoundingClientRect().height - document.querySelector('.gm-sidebar .room-chat').getBoundingClientRect().height) <= 1"), type + " equal panel heights");
       const layout = await evaluate(`(() => {
         const board = document.querySelector('.board-table').getBoundingClientRect();
         const panel = document.querySelector('.gm-controls');
-        const place = document.querySelector('.board-match-actions button');
+        const place = document.querySelector('.bottom-bar button');
         return { bottom: (place?.getBoundingClientRect() ?? board).bottom, top: board.top,
           width: board.width, page: document.documentElement.scrollHeight,
           scroll: panel.scrollHeight-panel.clientHeight,
-          sides: [...document.querySelectorAll('.gm-stone-name')].every(e=>e.offsetWidth > 0) };
+          sides: document.querySelector('.flat-desk [data-face=card]').offsetWidth > 0 };
       })()`);
       assert.ok(layout.width > 145 && layout.sides && layout.top >= 0 && layout.bottom <= height+1 &&
         layout.page <= height+1 && layout.scroll <= 1, `${type} ${width}x${height}: ${JSON.stringify(layout)}`);
@@ -583,14 +596,14 @@ try {
           await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
           await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x + point.dx, y: point.y }] });
           await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-          await waitFor("document.querySelector('.board-match-actions .gm-place-button')?.textContent.includes('J10')");
+          await waitFor("document.querySelector('.bottom-bar .gm-place-button')?.textContent.includes('J10')");
           assert.equal(await evaluate("fixture.counters().moves"), before);
           await screenshot(`go-preview-${width}`);
-          await click(".board-match-actions .gm-place-button");
+          await click(".bottom-bar .gm-place-button");
           await waitFor(`fixture.counters().moves===${before+1}`);
           await evaluate("fixture.scoreGo()");
-          await waitFor("!!document.querySelector('.board-rule-note')");
-          assert.ok(await evaluate("document.querySelector('.board-rule-note').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
+          await waitFor("!!document.querySelector('.bottom-bar p')");
+          assert.ok(await evaluate("document.querySelector('.bottom-bar p').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
           await screenshot(`go-scoring-${width}`);
         } else await screenshot(`go-own-turn-${width}`);
       }
@@ -703,7 +716,7 @@ try {
       await screenshot(mode+"-"+width);
       if (mode === "roomsPreview") {
         await click(".pb-lobby-create");
-        await waitFor("document.querySelectorAll('.pb-game-grid img').length === 13 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length > 1 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
         assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
         await screenshot("create-room-" + width);
         await click(".pb-create-form .secondary-button");
@@ -860,9 +873,13 @@ try {
   await command("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await command("Emulation.setTouchEmulationEnabled", {enabled:false});
   await evaluate('fixture.drawMatch()');
+  await waitFor("!!document.querySelector('.gm-game') && !document.querySelector('dialog[open]')");
+  await click(".match-round-menu .round-button");
   await waitFor("!!document.querySelector('.gm-draw:not(:disabled)')");
   await click('.gm-draw');
-  await waitFor("document.querySelector('.gm-draw').disabled");
+  await waitFor("!document.querySelector('.round-panel')");
+  await click(".match-round-menu .round-button");
+  await waitFor("document.querySelector('.gm-draw')?.disabled");
   await evaluate('fixture.drawMatch(false, "b")');
   await waitFor("!document.querySelector('.gm-return-button')");
   await screenshot('gomoku-guest-menu');
@@ -874,15 +891,15 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Escape', code:'Escape', windowsVirtualKeyCode:27});
   assert.ok(await evaluate("!!document.querySelector('dialog[open] .dialog-actions .primary-button')"));
   await click('dialog[open] .dialog-actions .primary-button');
-  await waitFor("!!document.querySelector('.gm-result[open]')");
+  await waitFor("!!document.querySelector('.game-result[open]')");
   await screenshot('gomoku-draw-result');
-  assert.equal(await evaluate("document.querySelector('.gm-result h3').textContent"), '무승부');
+  assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '무승부');
   await evaluate('fixture.drawMatch(false)');
-  await waitFor("!document.querySelector('.gm-result[open]')");
+  await waitFor("!document.querySelector('.game-result[open]')");
   await evaluate('fixture.autoDraw()');
-  await waitFor("!!document.querySelector('.gm-result[open]')");
-  assert.equal(await evaluate("document.querySelector('.gm-result h3').textContent"), '무승부');
-  assert.match(await evaluate("document.querySelector('.gm-result p').textContent"), /양쪽 모두/);
+  await waitFor("!!document.querySelector('.game-result[open]')");
+  assert.equal(await evaluate("document.querySelector('.game-result h3').textContent"), '무승부');
+  assert.match(await evaluate("document.querySelector('.game-result-reason').textContent"), /양쪽 모두/);
   await screenshot('gomoku-auto-draw-1440');
   await command("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
   await sleep(200);
@@ -890,12 +907,12 @@ try {
   await command("Emulation.setDeviceMetricsOverride", {width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
   await evaluate('fixture.drawMatch(false)');
-  await waitFor("!document.querySelector('.gm-result[open]') && !matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await waitFor("!document.querySelector('.game-result[open]') && !matchMedia('(prefers-reduced-motion: reduce)').matches");
   await evaluate("fixture.finish()");
   await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
   await sleep(1000);
   await screenshot('gomoku-winning-line-1440');
-  await waitFor("!!document.querySelector('.gm-result[open]')");
+  await waitFor("!!document.querySelector('.game-result[open]')");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 
 

@@ -1,6 +1,7 @@
 /** Texts of the games on the shared table and of the room settings. `{n}` stands for a number that the text is shown with. */
 export const gameMessages: Record<string, readonly [string, string]> = {
 // Shared table
+"라운드 종료":["Round over","ラウンド終了"],
 "다음 라운드":["Next round","次のラウンド"],
 "다른 참가자를 기다리는 중":["Waiting for others","他の参加者を待っています"],
 "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요.":["If you resign, your seat plays automatically and you cannot return to this match.","投了すると残りは自動で進行し、この対局には戻れません。"],
@@ -356,7 +357,8 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "가장 먼저 반대편에 도착했어요.":["Reached the other side first.","最初に反対側へ到着しました。"],
 // Settings and lobby
 "카드":["Cards","カード"],
-"주사위 · 타일 · 파티":["Dice, tiles and party","サイコロ・牌・パーティー"],
+"타일":["Tiles","タイル"],
+"파티":["Party","パーティー"],
 "사용":["On","あり"],
 "사용 안 함":["Off","なし"],
 "기본":["Standard","標準"],

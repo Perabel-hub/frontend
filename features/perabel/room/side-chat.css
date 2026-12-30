@@ -1,0 +1,69 @@
+/* How much of the window the open chat takes. Everything beside it follows this one length, so that all of it moves together. */
+@property --chat { syntax: "<length>"; inherits: true; initial-value: 0px; }
+/* The chat of a page whose table fills the whole window. It is glass over whatever lies behind it. */
+@media (min-width: 901px) {
+  .gm-room-page .gm-game > .side-chat {
+    position: fixed;
+    z-index: 10;
+    top: 64px;
+    right: 0;
+    bottom: 0;
+    width: 300px;
+    contain: none;
+    pointer-events: none;
+  }
+  .gm-room-page:has(.side-chat[data-open="true"]) { --chat: 300px; }
+  .gm-room-page .gm-game .side-chat > .room-chat {
+    width: 300px;
+    flex: none;
+    border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: none;
+    pointer-events: auto;
+    transform: translateX(calc(300px - var(--chat)));
+    transition: visibility 0s;
+  }
+  .gm-room-page .gm-game .side-chat[data-open="false"] > .room-chat {
+    visibility: hidden;
+    transition: visibility 0s .5s;
+  }
+  .gm-room-page .side-chat :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
+  .gm-room-page .side-tools { position: absolute; z-index: 5; top: 16px; right: calc(var(--chat) + 16px); display: flex; gap: 8px; pointer-events: auto; }
+  .gm-room-page .gm-game .side-chat-tab {
+    position: absolute;
+    top: 76px;
+    right: var(--chat);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 76px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
+    border-right: 0;
+    border-radius: 14px 0 0 14px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: blur(14px);
+    color: var(--text);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .gm-room-page .side-chat-tab b {
+    position: absolute;
+    top: 6px;
+    left: 4px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #c4483e;
+    color: #fff8ec;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .gm-room-page .table-room { right: var(--chat); }
+}
+@media (max-width: 900px) { .side-chat-tab, .side-tools { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .room-chat { transition: none !important; } }

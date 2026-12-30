@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { ActionKind } from "@/features/perabel/games/table/desk";
+import type { DeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import type { View } from "@/features/perabel/games/table/stage/view";
 
 const DRAG_THRESHOLD = 7;
@@ -24,19 +26,29 @@ type Options = {
   onCursor: (at: number) => void;
   onPick: (at: number) => void;
   onTurn: () => void;
+  onPress: (button: ActionKind) => void;
+  /** What lies on the table and hides what is behind it. */
+  desk: DeskScene;
 };
 
-/** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. */
-export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, onFocus, onCursor, onPick, onTurn }: Options) {
+/** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. The space bar belongs to the page. */
+export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, onFocus, onCursor, onPick, onTurn, onPress, desk }: Options) {
   const ray = new THREE.Raycaster(), position = new THREE.Vector2(), hit = new THREE.Vector3();
   const level = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const pointer: Pointer = { ray, at(y) { level.constant = -y; return ray.ray.intersectPlane(level, hit); } };
-  function find(event: PointerEvent) {
+  function aim(event: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
     position.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
     ray.setFromCamera(position, view.camera);
-    return pick(pointer);
   }
+  /** The button or the place under the pointer. */
+  function find(event: PointerEvent, playing = true) {
+    aim(event);
+    const thing = desk.at(pointer);
+    return { button: thing?.button ?? null, at: thing || !playing ? null : pick(pointer) };
+  }
+  let held: ActionKind | null = null;
+  const hold = (next: ActionKind | null) => { if (held !== next) desk.hold(held = next); };
 
   const pointers = new Map<number, { x: number; y: number }>();
   let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number } | null = null;
@@ -54,15 +66,18 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       canvas.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const { azimuth, polar, zoom } = view.angle;
-      if (pointers.size === 1) drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar };
-      else { drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
+      if (pointers.size === 1) {
+        drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar };
+        hold(find(event, false).button);
+      } else { hold(null); drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
     },
     pointermove(event: PointerEvent) {
       if (!pointers.has(event.pointerId)) {
         if (event.pointerType !== "mouse") return;
-        const over = active() ? find(event) : null;
-        canvas.dataset.over = String(over !== null);
-        setHover(over);
+        const { button, at } = find(event, active());
+        canvas.dataset.over = String(at !== null);
+        canvas.toggleAttribute("data-press", button !== null);
+        setHover(at);
         return;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -71,6 +86,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
         drag.moved = true;
+        hold(null);
         canvas.dataset.dragging = "true";
         if (focus.hover !== null) setHover(null);
         view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
@@ -79,10 +95,12 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
     },
     pointerup(event: PointerEvent) {
       const tapped = drag && !drag.moved && pointers.size === 1 && pointers.has(event.pointerId);
+      const pressed = held;
       release(event);
       if (!tapped) return;
-      const at = find(event);
-      if (at !== null) onPick(at);
+      const { button, at } = find(event);
+      if (button && button === pressed) onPress(button);
+      else if (at !== null && !pressed) onPick(at);
     },
     pointercancel: release,
     pointerleave() { if (!pointers.size) setHover(null); },
@@ -99,7 +117,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         focus.cursor = walk(focus.cursor, ...step);
         if (focus.cursor !== null) onCursor(focus.cursor);
         onFocus();
-      } else if ((event.key === "Enter" || event.key === " ") && focus.cursor !== null) onPick(focus.cursor);
+      } else if (event.key === "Enter" && focus.cursor !== null) onPick(focus.cursor);
       else return;
       event.preventDefault();
     },
@@ -110,6 +128,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
     if (pointers.size < 2) pinch = null;
     // Lifting one finger of a pinch must never play a piece or jerk the view.
     drag = null;
+    hold(null);
     if (!pointers.size) delete canvas.dataset.dragging;
   }
   for (const [name, listener] of Object.entries(events)) canvas.addEventListener(name, listener as EventListener, { passive: false });

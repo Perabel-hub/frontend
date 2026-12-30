@@ -27,8 +27,10 @@ function harness(touch = true) {
   const stub = () => null;
   const view3d = { enabled: false, unavailable: false, toggle: (next) => { view3d.enabled = next; } };
   const dependencies = {
-    "@/features/perabel/shared/types": { memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
+    "@/features/perabel/shared/types": { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
+      createContext: () => ({ Provider: "match-actions" }),
+      useContext: () => [],
       useState: (initial) => {
         const i = cursor++, bucket = activeStates;
         if (!(i in bucket)) bucket[i] = typeof initial === "function" ? initial() : initial;
@@ -72,14 +74,23 @@ function harness(touch = true) {
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
     "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
+    "@/features/perabel/shared/graphics-setting": { GraphicsSetting: stub },
     "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
+    "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
+    "@/features/perabel/shared/view-3d-menu": { View3DMenu: "view-3d-menu", PlaceSetting: stub },
+    "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
+    "@/features/perabel/room/side-chat": { SideChat: "side-chat" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/shared/game-spectators": { GameSpectators: stub },
     "@/features/perabel/shared/game-dialog": { GameDialog: stub },
+    "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
+    "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
+    "@/features/perabel/shared/match-actions.css": {},
+    "@/features/perabel/games/table/flat-desk": { FlatDesk: "flat-desk" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
@@ -107,15 +118,21 @@ function harness(touch = true) {
     );
     return exports;
   }
+  dependencies["@/features/perabel/games/table/desk"] = loadModule("../table/desk.ts");
+  dependencies["@/features/perabel/games/board/win-timing"] = loadModule("../board/win-timing.ts");
+  const { MenuActions } = dependencies["@/features/perabel/shared/match-actions"] = loadModule("../../shared/match-actions.tsx");
   dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
   const { GomokuBoard } = dependencies["@/features/perabel/games/gomoku/gomoku-board"];
   dependencies["@/features/perabel/shared/match-players"] = loadModule("../../shared/match-players.tsx");
   dependencies["@/features/perabel/shared/match-menu"] = loadModule("../../shared/match-menu.tsx");
+  dependencies["@/features/perabel/shared/match-tools"] = loadModule("../../shared/match-tools.tsx");
+  dependencies["@/features/perabel/shared/reconnect-dialog"] = loadModule("../../shared/reconnect-dialog.tsx");
   const exports = loadModule("gomoku-game.tsx");
   let tree, parent;
   function all(node, predicate) {
     if (!node || typeof node !== "object") return [];
+    if (node.type === MenuActions) return MenuActions(node.props).flatMap(child => all(child, predicate));
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap((child) => all(child, predicate))];
   }
   function render(change = {}, options = {}) {
@@ -127,7 +144,7 @@ function harness(touch = true) {
     function expand(node, key = "root") {
       if (!node || typeof node !== "object") return node;
       if (Array.isArray(node)) return node.map((child, i) => expand(child, key + ":" + i));
-      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || ["MatchPlayers", "MatchMenu"].includes(node.type.name))) {
+      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || ["MatchPlayers", "MatchMenu", "MatchTools", "ReconnectDialog"].includes(node.type.name))) {
         const componentKey = key + ":" + node.type.name;
         if (!componentStates.has(componentKey)) componentStates.set(componentKey, []);
         activeStates = componentStates.get(componentKey); cursor = 0;
@@ -322,13 +339,13 @@ test("opening the shared mobile chat closes the game menu", () => {
   const trigger = label => h.gameNode(node => node.type === "button" && node.props["aria-label"] === label);
   const drawer = () => h.gameNode(node => node.props?.id === "gm-menu-drawer" || node.props?.id === "gm-chat-drawer");
   assert.equal(drawer(), undefined);
-  trigger("더보기").props.onClick(); h.render();
+  trigger("메뉴").props.onClick(); h.render();
   assert.equal(drawer().props.id, "gm-menu-drawer");
   assert.equal(drawer().props.showHeading, false);
-  assert.equal(trigger("더보기").props["aria-expanded"], true);
+  assert.equal(trigger("메뉴").props["aria-expanded"], true);
   h.gameNode(node => node.type === "mobile-room-chat").props.onOpen(); h.render();
   assert.equal(drawer(), undefined);
-  assert.equal(trigger("더보기").props["aria-expanded"], false);
+  assert.equal(trigger("메뉴").props["aria-expanded"], false);
 });
 
 test("the takeback action explicitly says it sends a request", () => {
@@ -350,7 +367,7 @@ test("disabled takebacks remain visible and only enabled takebacks can submit a 
   action().props.onClick(); await Promise.resolve();
   assert.deepEqual(h.commands, [["undo", "game", 1, "request"]]);
   h.render({}, { connection: { viewerId: "watcher" } });
-  assert.equal(action().props.disabled, true);
+  assert.equal(action(), undefined);
 });
 
 test("return is hidden for guests and only the host can stop an active game", async () => {
@@ -377,23 +394,26 @@ test("finished games allow guests to return and the game menu has no leave-room 
   assert.deepEqual(h.commands, [["return"]]);
 });
 
-test("desktop actions stay inside the left player panel", () => {
+test("takeback, draw and resignation are in the menu, beside the board and not in the left player panel", () => {
   const h = harness(false);
   h.render({ allowUndo: true });
-  const game = h.gameNode(node => node.props?.className === "gm-game");
-  assert.equal(game.props.children.some(node => node?.props?.className === "gm-desktop-actions"), false);
-  const controls = h.gameNode(node => node.props?.className === "gm-controls");
-  assert.equal(controls.props.children.some(node => node?.props?.className === "gm-desktop-actions"), true);
+  const names = node => !node || typeof node !== "object" ? [] : node.type?.name === "MenuActions" ? node.type(node.props).flatMap(names) : [node.props?.className, ...[node.props?.children].flat(Infinity).flatMap(names)];
+  const actions = ["gm-undo", "gm-draw", "gm-surrender"], menu = names(h.gameNode(node => node.type === "round-menu" && node.props.label === "메뉴"));
+  const panel = names(h.gameNode(node => node.props?.className === "gm-controls"));
+  for (const action of actions) { assert.ok(menu.includes(action), action); assert.ok(!panel.includes(action), action); }
+  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.map(action => action.kind).join(), "undo,draw,resign");
+  h.render({}, { connection: { viewerId: "watcher" } });
+  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.length, 0);
 });
 
 test("the mobile header shows the room title and the menu reserves both player profiles", () => {
   const h = harness();
   h.render({}, { room: { name: "우리 오목방", memberProfiles: { b: { name: "상대방", photo: "" } } }, unread: 7 });
   assert.equal(h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children, "우리 오목방");
-  const more = h.gameNode(node => node.type === "button" && node.props["aria-label"] === "더보기");
+  const more = h.gameNode(node => node.type === "button" && node.props["aria-label"] === "메뉴");
   assert.equal(String(more.props.children.props["aria-hidden"]), "true");
   assert.equal(typeof more.props.children, "object");
-  h.gameNode(node => node.props?.["aria-label"] === "더보기").props.onClick();
+  h.gameNode(node => node.props?.["aria-label"] === "메뉴").props.onClick();
   h.render();
   const profiles = h.gameNode(node => node.props?.className === "gm-drawer-players").props.children;
   assert.deepEqual(profiles.map(node => node.props["data-player-id"]), ["a", "b"]);
@@ -413,7 +433,10 @@ test("reconnection blocks play with a modal until the server resumes or finishes
   assert.equal(popup(), undefined);
   h.render({}, { connection: { status: "reconnecting" } });
   assert.equal(popup().props.dismissible, false);
+  // A server that cannot be reached is told in the same way after the match.
   h.render({ phase: "finished" });
+  assert.equal(popup().props.title, "서버 연결");
+  h.render({}, { connection: { status: "connected" } });
   assert.equal(popup(), undefined);
 });
 

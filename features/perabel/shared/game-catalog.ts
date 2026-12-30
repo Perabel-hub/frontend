@@ -3,7 +3,9 @@ import { maxPlayers, playerCounts, type GameType } from '@/features/perabel/shar
 export const GAME_CATEGORIES: { id: string; label: string; games: readonly GameType[] }[] = [
     { id: 'classic', label: '클래식', games: ['gomoku', 'go', 'janggi', 'chess', 'othello', 'quoridor', 'yutnori'] },
     { id: 'cards', label: '카드', games: ['skullking', 'tichu', 'mighty'] },
-    { id: 'party', label: '주사위 · 타일 · 파티', games: ['yacht', 'mahjong', 'dixit'] },
+    { id: 'dice', label: '주사위', games: ['yacht'] },
+    { id: 'tiles', label: '타일', games: ['mahjong'] },
+    { id: 'party', label: '파티', games: ['dixit'] },
 ];
 export const GAME_TYPES: GameType[] = GAME_CATEGORIES.flatMap(category => category.games);
 export function gamePlayerCount(type: GameType) {

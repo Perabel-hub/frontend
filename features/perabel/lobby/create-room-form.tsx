@@ -1,11 +1,13 @@
 "use client";
 
+import { GameCategories } from "@/features/perabel/shared/game-categories";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { DoorOpen } from "lucide-react";
 import { minPlayers, type GameRoom, type GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import { GAME_CATEGORIES } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
+import "@/features/perabel/shared/game-dialog.css";
 
 export function CreateRoomForm({
   onClose,
@@ -36,6 +38,11 @@ export function CreateRoomForm({
     return () => element?.close();
   }, []);
 
+  function chooseGame(type: GameType) {
+    setGameType(type);
+    setCapacity(value => Math.max(value, minPlayers(type)));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -62,7 +69,10 @@ export function CreateRoomForm({
       }}
     >
       <form onSubmit={submit} className="pb-create-form">
-        <h2 id="pb-create-title" tabIndex={-1}>{t("새 게임방 만들기")}</h2>
+        <div className="game-dialog-heading" data-dismissible={false} data-icon>
+          <span className="game-dialog-icon" aria-hidden="true"><DoorOpen /></span>
+          <h2 id="pb-create-title" tabIndex={-1}>{t("새 게임방 만들기")}</h2>
+        </div>
         <label htmlFor="pb-room-name">{t("제목")}</label>
         <input
           id="pb-room-name"
@@ -97,20 +107,19 @@ export function CreateRoomForm({
           disabled={pending} onChange={(e) => setCapacity(Number(e.target.value))} />
         <fieldset className="pb-game-select" disabled={pending}>
           <legend>{t("게임 선택")}</legend>
-          {GAME_CATEGORIES.map(category => (
-            <section className="pb-game-category" key={category.id} aria-label={t(category.label)}>
-              <h3>{t(category.label)}</h3>
+          <GameCategories selected={gameType} onBrowse={chooseGame}>
+            {games => (
               <div className="pb-game-grid">
-                {category.games.map(type => (
+                {games.map(type => (
                   <label key={type} data-selected={gameType === type}>
                     <input type="radio" name="gameType" value={type}
-                      checked={gameType === type} onChange={() => { setGameType(type); setCapacity(value => Math.max(value, minPlayers(type))); }} />
+                      checked={gameType === type} onChange={() => chooseGame(type)} />
                     <GamePreview type={type} />
                   </label>
                 ))}
               </div>
-            </section>
-          ))}
+            )}
+          </GameCategories>
         </fieldset>
         <div className="pb-form-actions">
           <button

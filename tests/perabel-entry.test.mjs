@@ -35,6 +35,7 @@ function entryHarness(initial) {
     "@/features/perabel/shared/room-socket": {},
     "@/features/perabel/room/room-profile": {},
     "@/features/perabel/shared/room-destination": {},
+    "motion/react": { useReducedMotion: () => false }, "@/features/perabel/room/room-entrance": {},
     "next/navigation": {},
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/room-provider.tsx", import.meta.url), "utf8"), {

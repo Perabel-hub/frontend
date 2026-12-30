@@ -103,7 +103,8 @@ export interface BoardView {
   setupReady?: string[];
   /** Players who must take another turn before offering a draw again. */
   drawLocked?: string[];
-  drawRequest?: { playerId: string; moveNumber: number; requestId: string } | null;
+  /** An offer the opponent has to answer: a draw, or in Go to stop here and count. */
+  drawRequest?: { playerId: string; moveNumber: number; requestId: string; kind?: 'score' } | null;
   deadStones?: number[];
   scoringApproved?: string[];
 }
@@ -125,7 +126,7 @@ export function isBoardView(value: unknown): value is BoardView {
     Array.isArray(g.captures) && g.captures.length === 2 && g.captures.every(n => Number.isInteger(n) && n >= 0) &&
     (g.undoRequest == null || (g.phase === 'playing' && g.players.includes(g.undoRequest.playerId) && g.undoRequest.moveNumber === g.moves.length)) &&
     (g.setupReady === undefined || (g.type === 'janggi' && Array.isArray(g.setupReady) && new Set(g.setupReady).size === g.setupReady.length && g.setupReady.every(id => g.players.includes(id)))) &&
-    (g.drawRequest == null || (g.phase === 'playing' && g.players.includes(g.drawRequest.playerId) && g.drawRequest.moveNumber === g.moves.length && typeof g.drawRequest.requestId === 'string')) &&
+    (g.drawRequest == null || (g.phase === 'playing' && g.players.includes(g.drawRequest.playerId) && g.drawRequest.moveNumber === g.moves.length && typeof g.drawRequest.requestId === 'string' && (g.drawRequest.kind === undefined || (g.drawRequest.kind === 'score' && g.type === 'go')))) &&
     (g.drawLocked === undefined || (Array.isArray(g.drawLocked) && g.drawLocked.every(id => g.players.includes(id)))) &&
     (g.canUndo === undefined || typeof g.canUndo === 'boolean') &&
     (g.turnSeconds === undefined || (Number.isInteger(g.turnSeconds) && (g.turnSeconds === 0 || (g.turnSeconds >= 15 && g.turnSeconds <= 180)))) &&
@@ -307,6 +308,8 @@ export interface GameRoom {
   boardTurnSeconds?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
+  /** Players whose table is not on their screen yet, and until when the match waits for them. */
+  loading?: { playerIds: string[]; until: number };
   gomoku?: GomokuView | null;
   chat?: RoomMessage[];
   spectatorIds?: string[];
@@ -341,6 +344,9 @@ export type CreateRoomInput = RoomSettingsInput & {
 };
 export type ConnectionStatus =
   "connecting" | "connected" | "reconnecting" | "closed";
+
+/** Nobody can play and no clock runs: someone is away, or their table is still loading. */
+export const matchPaused = (room: Pick<GameRoom, "disconnected" | "loading">) => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0;
 
 export function isGameRoom(value: unknown): value is GameRoom {
   if (!value || typeof value !== "object") {
@@ -396,6 +402,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
                 room.spectatorIds.includes(id))) &&
             Number.isFinite(deadline),
         ))) &&
+    (room.loading === undefined ||
+      (Array.isArray(room.loading?.playerIds) && room.loading.playerIds.every((id) => typeof id === "string") && Number.isFinite(room.loading.until))) &&
     (room.chat === undefined ||
       (Array.isArray(room.chat) &&
         room.chat.length <= 100 &&

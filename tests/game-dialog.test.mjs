@@ -10,7 +10,7 @@ const dependencies = {
   react: { useEffect: stub, useRef: () => ({ current: null }) },
   "react/jsx-runtime": jsx,
   "motion/react": { motion: { div: "div" }, useReducedMotion: () => true },
-  "lucide-react": { X: stub },
+  "lucide-react": { X: stub, TriangleAlert: stub },
   "@/features/perabel/shared/game-dialog.css": {},
 };
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/game-dialog.tsx", import.meta.url), "utf8"), {
@@ -28,7 +28,7 @@ test("blocking reconnect dialogs prevent Escape and backdrop dismissal and omit 
   assert.equal(prevented, true);
   assert.equal(closed, 0);
   assert.equal(dialog.props.role, "alertdialog");
-  assert.equal(dialog.props.children.props.children[0].props.children[1], false);
+  assert.equal(dialog.props.children[1].props.children[0].props.children[2], false);
 });
 
 test("ordinary dialogs retain their Escape, backdrop and close-button behavior", () => {
@@ -39,7 +39,7 @@ test("ordinary dialogs retain their Escape, backdrop and close-button behavior",
   const outside = { target, currentTarget: target, clientX: 10, clientY: 10 };
   dialog.props.onPointerDownCapture(outside);
   dialog.props.onClick(outside);
-  dialog.props.children.props.children[0].props.children[1].props.onClick();
+  dialog.props.children[1].props.children[0].props.children[2].props.onClick();
   assert.equal(closed, 3);
 });
 
@@ -50,5 +50,18 @@ test("dragging from a field or dialog padding onto the backdrop preserves edits"
   for (const origin of [{}, target]) {
     props.onPointerDownCapture({ ...outside, target: origin, clientX: 60, clientY: 60 });
     props.onClick(outside);
+  }
+});
+
+test("a dialog that fills the window closes beside its card, not on it", () => {
+  let closed = 0;
+  const { props } = exports.GameDialog({ title: "게임 결과", onClose: () => closed++, scenery: "rays" });
+  const card = { getBoundingClientRect: () => ({ left: 50, top: 50, right: 250, bottom: 200 }) };
+  const target = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 300, bottom: 300 }), querySelector: () => card };
+  for (const [clientX, count] of [[100, 0], [10, 1]]) {
+    const press = { target, currentTarget: target, clientX, clientY: 100 };
+    props.onPointerDownCapture(press);
+    props.onClick(press);
+    assert.equal(closed, count);
   }
 });

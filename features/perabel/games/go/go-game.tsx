@@ -47,9 +47,15 @@ export function GoGame(props: BoardGameProps) {
     if (confirm && match.canMove) preview(i);
     else moves.click(i);
   }
+  const place = {
+    kind: "place" as const, disabled: selected === null,
+    label: selected === null ? t("착수") : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} ${t("착수")}`,
+    onPress: () => { if (selected !== null) void move({ to: selected }).then((done) => { if (done) setCandidate(null); }); },
+  };
   return (
     <BoardMatch
       match={match}
+      place={touch && match.player ? place : undefined}
       labels={["흑", "백"]}
       destinations={moves.destinations}
       click={click}
@@ -57,15 +63,12 @@ export function GoGame(props: BoardGameProps) {
       placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
       overhead
       passLabel={t("패스")}
-      scoreSuffix=" (덤 포함)"
+      scoreNote="집계에 덤이 포함되었어요."
       actions={
         confirm ? (
-          <button type="button" className="gm-place-button" disabled={selected === null}
-            onClick={async () => {
-              if (selected !== null && await move({ to: selected })) setCandidate(null);
-            }}>
+          <button type="button" className="gm-place-button" disabled={place.disabled} onClick={place.onPress}>
             <Check size={18} />
-            {selected === null ? t("착수") : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} 착수`}
+            {place.label}
           </button>
         ) : g.phase === "scoring" && match.player && (
           <>
@@ -88,20 +91,10 @@ export function GoGame(props: BoardGameProps) {
           </>
         )
       }
-      info={
-        <>
-          {g.score && g.phase === "scoring" && (
-            <p className="board-score">
-              면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집
-              포함
-            </p>
-          )}
-          {g.phase === "scoring" && (
-            <p className="board-rule-note">{t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
-            </p>
-          )}
-        </>
-      }
+      info={g.phase === "scoring" && <p>
+        {g.score && <>면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집 포함<br /></>}
+        {t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
+      </p>}
     >
       <BoardLines game={g}>
         {starPoints.flatMap((y) =>

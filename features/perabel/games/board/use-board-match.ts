@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { BoardView, GameRoom } from "@/features/perabel/shared/types";
+import { matchPaused, type BoardView, type GameRoom } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 export type BoardGameProps = { room: GameRoom; game: BoardView };
 export function useBoardMatch({ room, game: g }: BoardGameProps) {
@@ -7,7 +7,7 @@ export function useBoardMatch({ room, game: g }: BoardGameProps) {
   const [error, setError] = useState("");
   const ownSide = g.players.indexOf(viewerId),
     player = ownSide >= 0 && room.players.includes(viewerId);
-  const paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = matchPaused(room);
   const canMove =
     player &&
     g.phase === "playing" &&

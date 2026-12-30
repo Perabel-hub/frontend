@@ -1,4 +1,4 @@
-import type { ConnectionStatus, GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, type ConnectionStatus, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 
 export function gomokuPermissions(
   room: GameRoom,
@@ -9,7 +9,7 @@ export function gomokuPermissions(
   turnExpired: boolean,
 ) {
   const finished = game.phase === "finished";
-  const paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = matchPaused(room);
   const spectator = !game.players.includes(viewerId);
   const ready = status === "connected" && !pending && !paused;
   const playing = ready && !finished && !spectator;

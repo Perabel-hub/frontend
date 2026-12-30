@@ -4,6 +4,7 @@ import { createBoardMarks } from "@/features/perabel/games/board/scene/board-mar
 import { createSides } from "@/features/perabel/games/board/scene/board-sides";
 import { boardChange, type BoardChange, type SceneState } from "@/features/perabel/games/board/scene/scene-state";
 import { boardTop, type BoardFace } from "@/features/perabel/games/board/scene/scene-textures";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createPiles, faded, finishes, model } from "@/features/perabel/games/table/stage/models";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
@@ -21,10 +22,11 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
   const { game, width, height, placing, total, cell, across, deep, thickness, tallest, pieces, shown, point, nearest } = layout;
 
   const pale = game === "go" || game === "gomoku" || game === "janggi";
-  const side = new THREE.MeshStandardMaterial({ map: pale ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 });
+  const side = madeOf(new THREE.MeshStandardMaterial({ map: pale ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const topTexture = boardTop(face, stage.wait());
   topTexture.anisotropy = stage.anisotropy;
-  const top = new THREE.MeshStandardMaterial({ map: topTexture, roughness: 0.78 });
+  const top = madeOf(new THREE.MeshStandardMaterial({ map: topTexture, roughness: game === "othello" ? 0.9 : 0.62 }), game === "othello" ? "cloth" : "wood",
+    { depth: 0.7, engraved: 0.3, mirror: game === "othello" ? 0 : game === "chess" ? 0.5 : 0.25 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(across, thickness, deep), [side, side, top, side, side, side]);
   board.position.y = -thickness / 2;
   board.castShadow = board.receiveShadow = true;
@@ -52,7 +54,7 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       if (!code || hidden.has(i)) return [];
       // A piece in hand is held a little above its square.
       const lifted = !placing && selected === i ? cell * 0.16 : 0;
-      return [{ code, pose: { at: point(i, pieces.lift + lifted) }, off: !!taken?.includes(i) }];
+      return [{ code, pose: { at: point(i, pieces.lift + lifted + marks.lift(i)) }, off: !!taken?.includes(i) }];
     });
     placed.lay(items.filter(item => !item.off));
     dead?.lay(items.filter(item => item.off));
@@ -105,7 +107,8 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
 
   return {
     // Tall pieces are seen from higher up, so that they do not hide the squares behind them.
-    frame: { across, deep, tall: tallest, thick: thickness, tilt: game === "chess" ? 0.66 : 0.8 },
+    frame: { across, deep, tall: tallest, thick: thickness, tilt: game === "chess" ? 0.5 : undefined },
+    aside: beside.aside,
     low: placing,
     update(next) {
       const before = state;
@@ -114,7 +117,7 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       const same = before && before.moves === next.moves && before.board.every((code, i) => code === next.board[i]) &&
         String(before.dead) === String(next.dead) && String(before.captures) === String(next.captures);
       if (!before || before.own !== next.own) beside.seat(next.own ?? 0);
-      if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], reducedMotion || !before ? null : DROP_MS);
+      if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], !reducedMotion && !!before);
       // Becoming able to move, or picking a piece up, never interrupts a stone in the air.
       if (same) {
         drawPieces();
@@ -134,7 +137,12 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
         drawMarks();
       }
     },
-    step: marks.step,
+    step(now) {
+      const moving = marks.step(now);
+      // The stones of a won row jump off the board one after another.
+      if (state?.winning?.length && moving && !motion.busy) drawPieces();
+      return moving;
+    },
     settle,
     refocus: drawMarks,
     active: () => !!state?.canPlace,

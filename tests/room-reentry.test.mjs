@@ -17,16 +17,16 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function harness(recover = () => ({ success: true, room: null })) {
   const handlers = new Map(), calls = [], refs = [], effects = [];
-  let cursor = 0, rejectJoin = false;
+  let cursor = 0, rejectJoin = false, payloads = [];
   const socket = {
     id: 'viewer', connected: false, active: true, io: { on() {} },
     on: (name, callback) => handlers.set(name, callback),
     timeout() { return this; },
     async emitWithAck(name, payload) {
-      calls.push(name);
+      calls.push(name); payloads.push(payload);
       if (name === 'room:recover') return recover();
       if (name === 'room:list') return [];
-      if (name === 'room:join') return rejectJoin ? { success: false, message: 'Room is full' } : {
+      if (name === 'room:join') return rejectJoin ? { success: false, message: rejectJoin === true ? 'Room is full' : rejectJoin } : {
         success: true, room: {
           id: 'room', roomCode: payload.roomCode, name: 'Room', hostId: 'viewer',
           players: ['viewer'], maxPlayer: 2, status: 'watting',
@@ -55,7 +55,7 @@ function harness(recover = () => ({ success: true, room: null })) {
   });
   client.start();
   return {
-    client, calls,
+    client, calls, payloads, socket,
     rejectJoin(value) { rejectJoin = value; },
     render() {
       cursor = 0;
@@ -128,4 +128,28 @@ test('a preserved lobby recovers current membership once without joining a secon
   room = null;
   await h.client.recoverLobbyRoom();
   assert.equal(h.client.getSnapshot().room, null);
+});
+
+test('a room that is gone is remembered, so that its page sends the viewer to the lobby', async () => {
+  const h = harness(); await tick(); h.rejectJoin('Room not found');
+  h.render(); await tick(); h.render(); await tick();
+  assert.equal(h.client.getSnapshot().goneRoom, 'ABC123');
+  assert.match(h.client.getSnapshot().error, /사라진 방/);
+  assert.equal(h.calls.filter(name => name === 'room:join').length, 1);
+  h.client.stop(); await tick();
+});
+
+test('coming back after a long absence enters a private room again, or reports once that it is gone', async () => {
+  const h = harness(); await tick();
+  await h.client.join('ABC123', 'secret');
+  h.socket.disconnect(); h.socket.connect(); await tick(); await tick();
+  assert.equal(h.payloads.filter(Boolean).at(-1).password, 'secret');
+  assert.equal(h.client.getSnapshot().room.roomCode, 'ABC123');
+  h.rejectJoin('Room not found'); h.socket.disconnect(); h.socket.connect(); await tick(); await tick();
+  const joins = h.calls.filter(name => name === 'room:join').length;
+  h.render(); await tick();
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().goneRoom, 'ABC123');
+  assert.equal(h.calls.filter(name => name === 'room:join').length, joins);
+  h.client.stop(); await tick();
 });

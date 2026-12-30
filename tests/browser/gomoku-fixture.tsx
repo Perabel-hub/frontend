@@ -16,6 +16,7 @@ import { RoomLounge } from "@/features/perabel/room/room-lounge";
 import { GoogleLoginButton } from "@/features/auth/google-login-button";
 import { useState } from "react";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
+import { LobbyShell } from "@/features/perabel/lobby/lobby-shell";
 import { PerabelLobby } from "@/features/perabel/lobby/perabel-lobby";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -43,7 +44,7 @@ const room: GameRoom = {
   memberProfiles: { a: { name: "나", photo: "" }, b: { name: "상대", photo: "" } }, gomoku: game,
   chat: Array.from({ length: 30 }, (_, i) => ({ id: `history-${i}`, playerId: "b", text: `이전 대화 ${i + 1}`, sentAt: now - (30 - i) * 1000 })),
 };
-let snapshot: GameSnapshot = { maintenanceMode: 'normal', maintenanceRedirect: false, room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
+let snapshot: GameSnapshot = { maintenanceMode: 'normal', maintenanceRedirect: false, goneRoom: null, room, rooms: [], viewerId: "a", status: "connected", loading: false, pending: false, replaced: false, error: "", chatOutbox: [] };
 const listeners = new Set<() => void>();
 let nextId = 0;
 let moves = 0;
@@ -144,13 +145,13 @@ function Fixture() {
   const { room } = useGameClient();
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   if (mode === 'privacy' || mode === 'terms') return <><PolicyPage kind={mode} /><SiteFooter /></>;
-  if (mode === 'locale') return <div data-lobby><PerabelLobby /></div>;
+  if (mode === 'locale') return <div data-lobby><LobbyShell><PerabelLobby /></LobbyShell></div>;
   if (mode === 'google') return <LoginProbe />;
   if (room && (room.status === "watting" || room.returnedIds?.includes("a"))) return <main className="pb-page pb-room-page arena-room">
     <RoomLounge room={room} leave={async () => { await client.leave(); }} onCopy={async () => {}} copyStatus="" />
   </main>;
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
-  if (!room) return <div data-lobby><PerabelLobby /></div>;
+  if (!room) return <div data-lobby><LobbyShell><PerabelLobby /></LobbyShell></div>;
   return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page gm-room-page`}>
     <PerabelHeader roomCode={room.roomCode} />
     {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}

@@ -2,6 +2,7 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
+import { useEntrance } from "@/features/perabel/room/room-entrance";
 import dynamic from "next/dynamic";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
@@ -78,6 +79,7 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
 
 export function PerabelRoom({
   roomCode,
+  game = false,
 }: {
   roomCode: string;
   game?: boolean;
@@ -90,6 +92,7 @@ export function PerabelRoom({
     error,
     pending,
     client,
+    goneRoom,
   } = useGameClient();
   const router = useRouter();
   const [copyStatus, setCopyStatus] = useState("");
@@ -105,11 +108,15 @@ export function PerabelRoom({
   }
   const roomPath = `/rooms/${encodeURIComponent(roomCode)}`;
   const connected = status === "connected";
+  // The page of a room that is gone is only on its way to the lobby.
+  const refused = !!error && goneRoom !== roomCode;
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   const TableGame = room?.tableGame && tableGames[room.tableGame.type];
-  const playing = room?.status === "playing" && !returned;
+  const { phase } = useEntrance();
+  // While the doors are in front, the waiting room stays until the page of the game takes its place.
+  const playing = room?.status === "playing" && !returned && (game || !phase);
   async function leave() {
     try {
       await client.leave();
@@ -137,7 +144,7 @@ export function PerabelRoom({
           }}
         />
       )}
-      {room && status !== "connected" && !(playing && room.gomoku?.phase === "playing") && (
+      {room && status !== "connected" && !(playing && (room.gomoku || room.boardGame || room.tableGame)) && (
         <div className="pb-reconnect-notice" role="status" aria-live="polite">
           <span className="pb-reconnect-dot" aria-hidden="true" />
           <span>{status === "closed" ? "연결이 끊겼어요. 판은 그대로 보관 중이에요." : "연결을 복구하고 있어요. 잠시만 기다려 주세요."}</span>
@@ -146,8 +153,8 @@ export function PerabelRoom({
       )}
       {!room ? (
         <section className="arena-missing">
-          <h1>{error ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
-          {connected && error && (
+          <h1>{refused ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
+          {connected && refused && (
             <form
               className="room-password-entry"
               onSubmit={(e) => {

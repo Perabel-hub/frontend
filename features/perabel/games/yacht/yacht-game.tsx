@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Dices, Table2 } from "lucide-react";
+import { ClipboardList, Dices, Table2 } from "lucide-react";
 import { felt, rounded, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
 import type { Thing } from "@/features/perabel/games/table-game/things";
@@ -118,6 +118,6 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
         </button>
         <button type="button" className="primary-button" disabled={!active || !line} onClick={record}>{line ? `${said(line)} +${v.preview[line]}` : t("점수 적기")}</button>
       </>} />
-    {sheet && <GameDialog title={t("점수표")} onClose={() => setSheet(false)}>{table}</GameDialog>}
+    {sheet && <GameDialog icon={<ClipboardList />} title={t("점수표")} onClose={() => setSheet(false)}>{table}</GameDialog>}
   </>;
 }

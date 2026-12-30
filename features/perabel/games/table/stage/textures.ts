@@ -1,3 +1,4 @@
+import { seeded } from "@/features/perabel/games/table/stage/seeded";
 import * as THREE from "three";
 
 export function sheet(width: number, height = width) {
@@ -27,7 +28,7 @@ export function woodGrain(base: string, dark: string, seed: number, lines: numbe
   return texture;
 }
 
-export const seeded = (seed: number) => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+export { seeded };
 
 export function grain(base: string, dark: string, repeat: number, seed = 7, lines = 260) {
   const texture = woodGrain(base, dark, seed, lines);

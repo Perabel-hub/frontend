@@ -6,19 +6,22 @@ import * as jsx from 'react/jsx-runtime';
 import ts from 'typescript';
 
 function harness(enabled) {
-  const view3d = { enabled, place: 'cafe', markUnavailable() { this.enabled = false; } };
-  const slots = [], style = {}, attributes = new Set(), page = { dataset: {} };
-  let leave, seen = '';
+  const view3d = { enabled, place: 'cafe', bright: 100, markUnavailable() { this.enabled = false; } };
+  const slots = [], style = {}, attributes = new Set(), pageStyle = {}, pageMarks = new Set(), page = { dataset: {}, style: { setProperty: (name, value) => { pageStyle[name] = value; } }, toggleAttribute: (name, on) => { pageMarks[on ? 'add' : 'delete'](name); }, removeAttribute: name => { pageMarks.delete(name); } };
+  const effects = [];
   const box = { closest: () => page, style: { setProperty: (name, value) => { style[name] = value; } }, toggleAttribute: (name, on) => (on ? attributes.add(name) : attributes.delete(name)) };
-  let cursor = 0, again = false, tree;
+  let cursor = 0, layout = 0, again = false, tree;
   const dependencies = {
     react: {
       useRef: () => ({ current: box }),
+      useEffect: effect => effect(),
       useLayoutEffect(effect, inputs) {
-        if (String(inputs) === seen) return;
-        seen = String(inputs);
-        leave?.();
-        leave = effect();
+        const known = effects[layout] ??= {};
+        layout++;
+        if (String(inputs) === known.inputs) return;
+        known.inputs = String(inputs);
+        known.leave?.();
+        known.leave = effect();
       },
       useState(initial) {
         const i = cursor++;
@@ -27,7 +30,10 @@ function harness(enabled) {
       },
     },
     'react/jsx-runtime': jsx,
+    '@/features/perabel/room/room-entrance': { useEntrance: () => ({ phase: null, onReady() {} }) },
     '@/features/perabel/games/table/table.css': {},
+    '@/features/perabel/games/table/flat-scene': { FlatScene: 'flat-scene' },
+    '@/features/perabel/games/table/table-loading': { TableLoading: 'loading' },
     '@/features/perabel/games/board/lazy-board-3d': { Board3D: 'board-3d' },
     '@/features/perabel/games/board/board-game.css': {},
   };
@@ -41,13 +47,13 @@ function harness(enabled) {
   const { TableView } = load('table/table-view.tsx');
   dependencies['@/features/perabel/games/table/table-view'] = { TableView };
   const { BoardView } = load('board/board-view.tsx');
-  function render() {
-    do { cursor = 0; again = false; tree = TableView(BoardView({ view3d, scene: { game: 'go', width: 19, height: 19 }, children: 'flat' }).props); } while (again);
-    const [flat, scene] = tree.props.children;
-    return { flat: !!flat, scene: scene ? scene.props : null, box: tree.props };
+  function render(desk) {
+    do { cursor = 0; layout = 0; again = false; tree = TableView(BoardView({ view3d, scene: { game: 'go', width: 19, height: 19, desk }, children: 'flat' }).props); } while (again);
+    const [top, flat, scene, loading] = tree.props.children;
+    return { top: !!top, flat: !!flat, loading: loading ? loading.props : null, scene: scene ? scene.props : null, box: tree.props };
   }
   const shown = () => { const { flat, scene } = render(); return { flat, scene }; };
-  return { view3d, style, attributes, page, render, shown };
+  return { view3d, style, attributes, page, pageStyle, pageMarks, render, shown };
 }
 
 test('both boards are on the page only while the board is standing up or lying down', () => {
@@ -85,13 +91,33 @@ test('without WebGL the flat board comes back', () => {
   assert.equal(h.style['--flat'], '1');
 });
 
-test('the room page wears the colours of the chosen place only in 3D', () => {
+test('the room page wears the colours of the chosen place, and in 2D its table is seen from above', () => {
   const h = harness(false);
-  h.render(); assert.equal('place' in h.page.dataset, false);
-  h.view3d.enabled = true; h.render(); assert.equal(h.page.dataset.place, 'cafe');
+  assert.equal(h.render().top, true); assert.equal(h.page.dataset.place, 'cafe');
+  h.view3d.enabled = true; h.render().scene.onSettled(true); assert.equal(h.render().top, false); assert.equal(h.page.dataset.place, 'cafe');
   h.view3d.place = 'study';
   assert.equal(h.render().scene.place, 'study'); assert.equal(h.page.dataset.place, 'study');
-  h.view3d.enabled = false; h.render(); assert.equal('place' in h.page.dataset, false);
+  h.view3d.enabled = false; assert.equal(h.render().top, true); assert.equal(h.page.dataset.place, 'study');
+});
+
+test('a shade makes the page darker, and only the table gets brighter than usual', () => {
+  const h = harness(false), marks = () => [...h.pageMarks].join();
+  h.render(); assert.equal(marks(), '');
+  h.view3d.bright = 60; h.render(); assert.equal(marks(), 'data-shaded'); assert.equal(h.pageStyle['--shade'], '0.4');
+  h.view3d.bright = 110; h.render(); assert.equal(marks(), 'data-shining'); assert.equal(h.pageStyle['--shine'], '1.1');
+});
+
+test('a table is covered until its first picture is complete, and only when it starts in 3D', () => {
+  const h = harness(true);
+  assert.equal(h.render({}).loading.done, false);
+  h.render({}).scene.onReady();
+  assert.equal(h.render({}).loading.done, true);
+  const flat = harness(false);
+  flat.render({}); flat.view3d.enabled = true;
+  assert.equal(flat.render({}).loading, null);
+  const broken = harness(true);
+  broken.render({}).scene.onUnavailable();
+  assert.equal(broken.render({}).loading.done, true);
 });
 
 test('a board hands its proportions and its scene to the shared table', () => {

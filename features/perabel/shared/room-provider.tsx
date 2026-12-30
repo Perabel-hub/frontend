@@ -3,10 +3,12 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useReducedMotion } from "motion/react";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 import { useAuthSession } from '@/features/auth/use-auth-session';
+import { EntranceContext, RoomEntrance, useRoomEntrance } from "@/features/perabel/room/room-entrance";
 import { WarningDialog } from "@/features/perabel/shared/game-dialog";
 
 export const GameContext = createContext<GameClient | null>(null);
@@ -35,10 +37,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Pages that work without the game server, so its connection never interrupts them. */
+const standalonePage = (pathname: string) => pathname === "/admin" || /^\/(?:solo|simulation)(?:\/|$)/.test(pathname);
+
 function GameWarnings() {
   const { error, errorVersion } = useGameClient();
   const pathname = usePathname();
-  if (!error || pathname === "/admin") return null;
+  if (!error || standalonePage(pathname)) return null;
   return <WarningDialog key={errorVersion ?? error} message={error} />;
 }
 
@@ -55,18 +60,31 @@ function RoomProfileSync() {
 
 export function GameConnection({ children }: { children: ReactNode }) {
   const t = useTranslation();
-  const { replaced, client, room, viewerId, status, guest, maintenanceMode, maintenanceRedirect } = useGameClient();
+  const { replaced, client, room, viewerId, status, guest, maintenanceMode, maintenanceRedirect, goneRoom } = useGameClient();
   const pathname = usePathname();
   const router = useRouter();
   const destination = room ? roomDestination(room, viewerId) : null;
-  const adminPage = pathname === '/admin';
+  const standalone = standalonePage(pathname);
   const roomPath = /^\/(?:perabel\/)?rooms\//.test(pathname) || /^\/perabel\/[A-Z0-9]{6}$/i.test(pathname);
-  const sendToLobby = roomPath && !room && (maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
+  const roomGone = !!goneRoom && pathname.toUpperCase().split("/").includes(goneRoom);
+  const sendToLobby = roomPath && !room && (roomGone || maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
+  const entrance = useRoomEntrance(!room || !destination || !roomPath ? "none" : destination.endsWith("/game") ? "game" : "lounge", useReducedMotion() ?? false,
+    // While someone is away, the page itself says so.
+    !!room?.loading && !Object.keys(room.disconnected ?? {}).length);
+  const gameId = room?.gomoku?.id ?? room?.boardGame?.id ?? room?.tableGame?.id;
+  const reports = entrance.loaded && status === "connected" && !!room?.loading?.playerIds.includes(viewerId);
   useEffect(() => {
-    if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
-    else if (!adminPage && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
-  }, [replaced, status, destination, pathname, router, adminPage, sendToLobby]);
-  if (adminPage || guest) return children;
+    // Without an answer the match starts by itself after a while.
+    if (reports && gameId) void client.gameLoaded(gameId).catch(() => {});
+  }, [reports, gameId, client]);
+  const closing = entrance.phase === "closing";
+  useEffect(() => {
+    // The doors close over the waiting room first; its page is replaced behind them.
+    if (closing && destination) router.prefetch(destination);
+    else if (sendToLobby) router.replace('/perabel/lobby', { scroll: false });
+    else if (!standalone && !replaced && status === "connected" && destination && pathname !== destination) router.replace(destination, { scroll: false });
+  }, [replaced, status, destination, pathname, router, standalone, sendToLobby, closing]);
+  if (standalone || guest) return children;
   if (replaced) {
     return (
       <main className="pb-connection-ended">
@@ -98,7 +116,12 @@ export function GameConnection({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return children;
+  return (
+    <EntranceContext value={entrance}>
+      {children}
+      {room && entrance.phase && <RoomEntrance room={room} viewerId={viewerId} phase={entrance.phase} />}
+    </EntranceContext>
+  );
 }
 
 /** Commands do not need a subscription to the changing room snapshot. */
@@ -126,7 +149,7 @@ export function useGameClient() {
 }
 
 export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {
-  const { client, status, viewerId, room, pending, guest, maintenanceMode } = useGameClient();
+  const { client, status, viewerId, room, pending, guest, maintenanceMode, goneRoom } = useGameClient();
   const attempted = useRef("");
   useEffect(() => {
     // Activity preserves refs when a route is hidden, but restarts its effects
@@ -138,7 +161,7 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     // Read the live pending flag too: Strict Mode can replay this effect with
     // the render snapshot captured before the first join started.
     if (guest || status !== "connected" || pending || client.getSnapshot().pending || maintenanceMode === "draining" || maintenanceMode === "maintenance") return;
-    if (room?.roomCode && room.roomCode !== roomCode) return;
+    if (goneRoom === roomCode || (room?.roomCode && room.roomCode !== roomCode)) return;
     if (room?.roomCode === roomCode) {
       attempted.current = key;
       return;
@@ -146,6 +169,6 @@ export function RoomEntry({ roomCode, children }: { roomCode: string; children: 
     if (attempted.current === key) return;
     attempted.current = key;
     void client.join(roomCode).catch(() => {});
-  }, [client, status, viewerId, roomCode, room?.roomCode, pending, guest, maintenanceMode]);
+  }, [client, status, viewerId, roomCode, room?.roomCode, pending, guest, maintenanceMode, goneRoom]);
   return children;
 }

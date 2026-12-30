@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { buildBoard } from "@/features/perabel/games/board/scene/board-scene";
 import type { SceneGame, SceneState } from "@/features/perabel/games/board/scene/scene-state";
+import type { Desk } from "@/features/perabel/games/table/desk";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 import { Table3D } from "@/features/perabel/games/table/table-3d";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
@@ -18,6 +19,8 @@ export type Board3DProps = {
   /** Names a place and what stands on it for a screen reader. */
   describe: (i: number) => string;
   keyboard?: boolean;
+  /** What lies on the table beside the board. */
+  desk: Desk;
   onPick: (i: number) => void;
 };
 

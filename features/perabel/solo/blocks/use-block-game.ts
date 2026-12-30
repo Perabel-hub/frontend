@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
+import { useControls } from "@/features/perabel/solo/blocks/block-settings";
+import { createSound } from "@/features/perabel/solo/blocks/block-sound";
+import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, newGame, play, type BlockAction, type Piece } from "@/features/perabel/solo/blocks/block-engine";
+
+const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
+const busyElsewhere = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
+export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
+
+export function useBlockGame(userId: string | null) {
+  const settings = useControls(userId);
+  const { controls } = settings;
+  const [state, setState] = useState(() => newGame(1));
+  // A frame can contain several moves before React paints the next board.
+  const game = useRef(state);
+  const [round, setRound] = useState(0);
+  const started = useRef(0);
+  const [impact, setImpact] = useState<Impact | null>(null);
+  const [sound] = useState(createSound);
+  const [input] = useState(createRepeater);
+  const running = round > 0 && !state.over;
+  const level = levelOf(state), grounded = isGrounded(state);
+
+  useEffect(() => {
+    if (round) return;
+    const frame = requestAnimationFrame(() => { setState(game.current = deal()); });
+    return () => cancelAnimationFrame(frame);
+  }, [round]);
+  useEffect(() => () => sound.dispose(), [sound]);
+
+  const start = useCallback((mode: Mode) => {
+    sound.unlock(controls.volume);
+    input.reset();
+    started.current = performance.now();
+    setState(game.current = round ? deal(mode) : { ...game.current, mode });
+    setImpact(null);
+    setRound(value => value + 1);
+  }, [controls.volume, input, round, sound]);
+
+  const syncClock = useCallback(() => {
+    const before = game.current;
+    const next = advanceClock(before, Math.floor((performance.now() - started.current) / 1000));
+    if (next !== before) {
+      setState(game.current = next);
+      if (next.over) sound.play("over", controls.volume);
+    }
+    return next;
+  }, [sound, controls.volume]);
+  useEffect(() => {
+    if (!running || state.mode === "classic") return;
+    const timer = setInterval(syncClock, 100);
+    return () => clearInterval(timer);
+  }, [running, state.mode, syncClock]);
+
+  const move = useCallback((action: BlockAction | "gravity", count = 1) => {
+    const before = syncClock();
+    let next = before;
+    for (let i = 0; i < count; i++) {
+      const moved = action === "gravity" ? fall(next) : play(next, action);
+      if (moved === next) break;
+      next = moved;
+    }
+    if (next === before) return;
+    game.current = next;
+    setState(next);
+    if (next.landed !== before.landed) {
+      const end = landing(before);
+      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop" });
+      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length);
+    } else if (action !== "gravity") sound.play(action, controls.volume);
+    if (next.over) sound.play("over", controls.volume);
+  }, [controls, sound, syncClock]);
+
+  // Lateral moves do not extend the lock delay.
+  useEffect(() => {
+    if (!running) return;
+    const delay = fallDelay(level);
+    const timer = setTimeout(() => {
+      move(!grounded && input.dropping ? "down" : "gravity");
+    }, grounded ? Math.max(450, delay) : delay);
+    return () => clearTimeout(timer);
+  }, [round, running, level, grounded, state.piece.y, state.landed, state.held, move, input]);
+
+  const press = useCallback((id: string, action: BlockAction) => {
+    if (!running) return;
+    sound.unlock(controls.volume);
+    input.press(id, action, performance.now(), controls, move);
+  }, [running, controls, input, sound, move]);
+  const release = useCallback((id: string) => {
+    input.release(id, performance.now(), controls, move);
+  }, [controls, input, move]);
+
+  useEffect(() => {
+    if (!round) return;
+    function keyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey || busyElsewhere(event.target)) return;
+      if (event.code === "KeyR") {
+        event.preventDefault();
+        if (!event.repeat) start(game.current.mode);
+        return;
+      }
+      const action = actions.find(name => controls.keys[name] === event.code);
+      if (!running || !action) return;
+      event.preventDefault();
+      if (!event.repeat) press(event.code, action);
+    }
+    const keyUp = (event: KeyboardEvent) => release(event.code);
+    const reset = () => input.reset();
+    const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) reset(); };
+    let frame = 0;
+    const tick = (now: number) => {
+      // Faster natural gravity already advances and scores soft drops.
+      input.tick(now, controls, move, fallDelay(levelOf(game.current)) > 1000 / controls.speed);
+      frame = requestAnimationFrame(tick);
+    };
+    if (running) frame = requestAnimationFrame(tick);
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    document.addEventListener("focusin", focus);
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      cancelAnimationFrame(frame);
+      input.reset();
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("keyup", keyUp);
+      document.removeEventListener("focusin", focus);
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+    };
+  }, [round, start, running, move, input, controls, press, release]);
+
+  return { state, ready: !round, running, impact, settings, start, press, release, sound };
+}

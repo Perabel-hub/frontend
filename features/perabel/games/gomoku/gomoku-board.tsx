@@ -1,5 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
@@ -9,7 +9,10 @@ import {
 } from "@/features/perabel/games/gomoku/gomoku-format";
 
 import { BoardView } from "@/features/perabel/games/board/board-view";
+import type { Desk } from "@/features/perabel/games/table/desk";
+import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
+import { answersAt, GomokuWin } from "@/features/perabel/games/gomoku/gomoku-win";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
 type GomokuBoardProps = {
@@ -17,11 +20,13 @@ type GomokuBoardProps = {
   canPlay: boolean;
   numbers: boolean;
   view3d: View3D;
+  desk: Desk;
   ownSide: number;
   celebrating?: boolean;
   confirmPlacement: boolean;
   showPlacement: boolean;
-  reviewAction?: React.ReactNode;
+  /** Hears which place waits to be confirmed. */
+  onChoose: (index: number | null) => void;
   onMove: (index: number) => Promise<unknown>;
 };
 
@@ -31,11 +36,12 @@ export const GomokuBoard = memo(function GomokuBoard({
   canPlay,
   numbers,
   view3d,
+  desk,
   ownSide,
   celebrating = false,
   confirmPlacement,
   showPlacement,
-  reviewAction,
+  onChoose,
   onMove,
 }: GomokuBoardProps) {
   const t = useTranslation();
@@ -70,6 +76,7 @@ export const GomokuBoard = memo(function GomokuBoard({
     !forbidden.has(candidate.index)
       ? candidate.index
       : null;
+  useEffect(() => { onChoose(selected); }, [onChoose, selected]);
   const moveNumbers = useMemo(() => {
     const numbers = Array<number>(size * size).fill(0);
     game.moves.forEach((move, index) => {
@@ -84,8 +91,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   const winLine = useMemo(() => {
     if (game.phase !== "finished" || !game.winnerId || winningCells.size < 5) return null;
     // The engine reports a straight contiguous run, but the move index is first in its array.
-    const ordered = [...winningCells].sort((a, b) => a - b);
-    return { first: ordered[0], last: ordered.at(-1)!, ordered };
+    return [...winningCells].sort((a, b) => a - b);
   }, [game.phase, game.winnerId, winningCells]);
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
@@ -125,6 +131,11 @@ export const GomokuBoard = memo(function GomokuBoard({
         : { index, gameId: game.id, moveNumber: game.moves.length },
     );
   }
+  const placeLabel = selected === null ? t("착수") : `${coordinate(selected % size, Math.floor(selected / size))} ${t("착수")}`;
+  function place() {
+    if (selected === null) return;
+    void onMove(selected).then(() => setCandidate(null)).catch(() => {});
+  }
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
@@ -143,11 +154,12 @@ export const GomokuBoard = memo(function GomokuBoard({
             selected,
             forbidden: [...forbidden],
             numbers: numbers ? moveNumbers : undefined,
-            winning: winLine?.ordered,
+            winning: winLine ?? undefined,
           },
           describe,
           // Gomoku stones are placed only by pointer, as on the flat board.
           keyboard: false,
+          desk,
           onPick: choose,
         }}>
             <div className="board-table">
@@ -253,6 +265,8 @@ export const GomokuBoard = memo(function GomokuBoard({
                           className="gm-stone"
                           data-stone={stone}
                           data-winning={winningCells.has(index)}
+                          data-last={lastIndex === index && !winLine}
+                          style={winLine && winningCells.has(index) ? answersAt(winLine.indexOf(index)) : undefined}
                           initial={
                             reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
                           }
@@ -263,11 +277,9 @@ export const GomokuBoard = memo(function GomokuBoard({
                             damping: 23,
                           }}
                         >
-                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" style={{ animationDelay: `${winLine.ordered.indexOf(index) * 75}ms` }} aria-hidden="true" />}
+                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" aria-hidden="true" />}
                           {numbers ? (
                             <span className="gm-move-number">{move}</span>
-                          ) : lastIndex === index ? (
-                            <span className="gm-last-dot" />
                           ) : null}
                         </motion.span>
                       ) : forbidden.has(index) ? (
@@ -285,12 +297,7 @@ export const GomokuBoard = memo(function GomokuBoard({
                     </button>
                   );
                 })}
-                {winLine && (
-                  <svg className="gm-winning-line" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-                    <line x1={winLine.first % size + .5} y1={Math.floor(winLine.first / size) + .5}
-                      x2={winLine.last % size + .5} y2={Math.floor(winLine.last / size) + .5} pathLength={1} />
-                  </svg>
-                )}
+                {winLine && <GomokuWin size={size} row={winLine} celebrating={celebrating} />}
               </div>
               <div
                 className="board-coordinate-files"
@@ -304,27 +311,21 @@ export const GomokuBoard = memo(function GomokuBoard({
             </div>
         </BoardView>
       </div>
-      {reviewAction && <div className="gm-placement">{reviewAction}</div>}
-      {confirmPlacement && showPlacement && (
-        <div className="gm-placement" aria-label={t("착수 확인")}>
-          <button
+      {showPlacement && (
+        <BottomBar label={t("착수 확인")} onDesk>
+          {confirmPlacement && <button
             type="button"
             className="gm-place-button"
             disabled={selected === null}
             onClick={(event) => {
               if (event?.detail === 0) return;
-              if (selected === null) return;
-              void onMove(selected)
-                .then(() => setCandidate(null))
-                .catch(() => {});
+              place();
             }}
           >
             <Check size={18} />
-            {selected === null
-              ? t("착수")
-              : `${coordinate(selected % size, Math.floor(selected / size))} 착수`}
-          </button>
-        </div>
+            {placeLabel}
+          </button>}
+        </BottomBar>
       )}
     </div>
   );

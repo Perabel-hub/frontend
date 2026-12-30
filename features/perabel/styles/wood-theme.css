@@ -86,12 +86,7 @@ body.perabel-wood .pb-page :is(input:not([type=checkbox]):not([type=radio]):not(
 body.perabel-wood .lounge-dialog :is(input,select) { color-scheme: light; color: var(--text); border-color: var(--line-strong); background: var(--surface-subtle); box-shadow: none; }
 body.perabel-wood input::placeholder { color: var(--text-muted); opacity: 1; }
 body.perabel-wood input:is([type=checkbox],[type=radio],[type=range]) { accent-color: var(--action); }
-body.perabel-wood :is(.pb-panel, .arena-panel, .pb-lobby-current, .lounge-people, .room-lounge .room-chat, .pb-create-dialog, .game-dialog, .auth-card) { background: var(--surface); border-color: var(--line); color: var(--text); box-shadow: 0 8px 32px #40452e08; }
-body.perabel-wood :is(.game-dialog,.pb-create-dialog)::backdrop { background: var(--overlay); backdrop-filter: blur(4px); }
-body.perabel-wood .game-dialog :is(.game-dialog-heading h2,h3) { color: var(--text); text-shadow: none; }
-body.perabel-wood .game-dialog p { color: var(--text-secondary); }
-body.perabel-wood .game-dialog .icon-button { width: 44px; height: 44px; color: var(--text-secondary); background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 12px; }
-body.perabel-wood .game-dialog .icon-button svg { display: block; }
+body.perabel-wood :is(.pb-panel, .arena-panel, .pb-lobby-current, .lounge-people, .room-lounge .room-chat, .auth-card) { background: var(--surface); border-color: var(--line); color: var(--text); box-shadow: 0 8px 32px #40452e08; }
 body.perabel-wood .game-spectators-list li { border-bottom-color: var(--line); }
 body.perabel-wood .game-spectator-identity strong { color: var(--text); }
 body.perabel-wood .game-spectators-list small { color: var(--action); }

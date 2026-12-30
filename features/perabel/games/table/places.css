@@ -1,4 +1,4 @@
-/* While the board is in 3D, the room page takes on the colours of the place around it.
+/* The room page takes on the colours of the place around it.
    The tokens are registered as colours, so that they fade together with the board. */
 @property --surface { syntax: "<color>"; inherits: true; initial-value: #fffefa; }
 @property --surface-subtle { syntax: "<color>"; inherits: true; initial-value: #f8f6f0; }
@@ -19,7 +19,7 @@
 @property --danger { syntax: "<color>"; inherits: true; initial-value: #b74534; }
 @property --danger-soft { syntax: "<color>"; inherits: true; initial-value: #fcf1ec; }
 
-.gm-room-page { transition: --surface .9s, --surface-subtle .9s, --surface-muted .9s, --line .9s, --line-strong .9s, --text .9s, --text-secondary .9s, --text-muted .9s, --action .9s, --action-hover .9s, --action-soft .9s, --on-action .9s, --action-line .9s, --accent-line .9s, --track .9s, --track-fill .9s, --danger .9s, --danger-soft .9s; }
+.gm-room-page { transition: --surface .9s, --surface-subtle .9s, --surface-muted .9s, --line .9s, --line-strong .9s, --text .9s, --text-secondary .9s, --text-muted .9s, --action .9s, --action-hover .9s, --action-soft .9s, --on-action .9s, --action-line .9s, --accent-line .9s, --track .9s, --track-fill .9s, --danger .9s, --danger-soft .9s, --chat .5s cubic-bezier(.3, .7, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .gm-room-page { transition: none; } }
 
 .pb-page.pb-room-page.pb-game-page.gm-room-page[data-place="cafe"] {
@@ -114,26 +114,41 @@
   --danger-soft: #46251f;
 }
 
+/* The bare table keeps the usual colours of the site. */
+.pb-page.pb-room-page.pb-game-page.gm-room-page[data-place="plain"] {
+  --scene: #dcd8cf;
+  color-scheme: light;
+  --surface: #fffefa;
+  --surface-subtle: #f8f6f0;
+  --surface-muted: #eeece4;
+  --line: #e6e3d9;
+  --line-strong: #d7d3c6;
+  --text: #293d35;
+  --text-secondary: #646d62;
+  --text-muted: #6a7165;
+  --action: #315c49;
+  --action-hover: #244b3a;
+  --action-soft: #edf2e9;
+  --on-action: #fffefa;
+  --action-line: #dce5d6;
+  --accent-line: #bccdb4;
+  --track: #e2e6da;
+  --track-fill: #638663;
+  --danger: #b74534;
+  --danger-soft: #fcf1ec;
+}
+
 body.perabel-wood .pb-page.gm-room-page[data-place] :is(.primary-button, .gm-place-button) { color: var(--on-action); }
 /* The colours already fade; a second fade on each button would trail behind. */
-.pb-page.gm-room-page :is(.gm-controls, .gm-sidebar, .room-drawer, .perabel-header) :is(button, summary, .gm-player) { transition: none; }
+.pb-page.gm-room-page :is(.quick-actions, .gm-sidebar, .room-drawer, .perabel-header) :is(button, summary) { transition: none; }
 
 /* The panels are glass over the room. */
-.gm-room-page[data-place] :is(.gm-controls, .gm-sidebar > .room-chat, .perabel-header),
+.gm-room-page[data-place] :is(.gm-sidebar > .room-chat, .perabel-header),
 body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: color-mix(in srgb, var(--surface) 88%, transparent); }
-.gm-room-page[data-place] .gm-match-overview { transition: background .6s; }
-@media (min-width: 901px) {
-  .gm-room-page[data-place] :is(.gm-controls, .gm-sidebar > .room-chat) { backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 14px 40px #0003; }
-}
-@media (max-width: 900px) {
-  .gm-room-page[data-place] .gm-controls { background: none; }
-  .gm-room-page[data-place] .gm-match-overview { background: color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: 0 6px 20px #0003; }
-}
 .gm-room-page:is([data-place="tavern"], [data-place="study"]) .perabel-brand-mark img { filter: brightness(0) invert(.9) sepia(.35); }
-.gm-room-page:is([data-place="tavern"], [data-place="study"]) .gm-stone-name[data-side="흑"] i { box-shadow: 0 0 0 1px #ffffff70; }
 .gm-room-page .gm-places {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
   margin-bottom: 8px;
   animation: gm-places-in .3s ease-out;
@@ -158,3 +173,22 @@ body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: colo
 .gm-room-page .gm-places button[aria-pressed="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); font-weight: 700; }
 @keyframes gm-places-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-places { animation: none; } }
+
+.gm-room-page .gm-graphics { display: grid; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); animation: gm-places-in .3s ease-out; }
+.gm-room-page .gm-graphics > span { font-weight: 700; color: var(--text); }
+.gm-room-page .gm-graphics > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.gm-room-page .gm-graphics button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.gm-room-page .gm-graphics button:hover { border-color: var(--accent-line); }
+.gm-room-page .gm-graphics button[aria-pressed="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); font-weight: 700; }
+@media (max-width: 760px) { .gm-room-page .gm-graphics button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-graphics { animation: none; } }

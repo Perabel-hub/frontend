@@ -69,3 +69,18 @@ test('piles take things of several kinds from one list and never overflow', () =
   const [ghost] = faded([part], 0.5);
   assert.equal(ghost.material.length, 2); assert.equal(ghost.material[0].opacity, 0.5); assert.equal(part.material[0].opacity, 1);
 });
+
+test('the effects still find their places in the shaders of three.js', () => {
+  // A replacement that finds nothing would quietly switch an effect off after an update.
+  const source = readFileSync(new URL('table/stage/effects/surfaces.ts', games), 'utf8');
+  const { physical, basic } = THREE.ShaderLib, shaders = [physical.vertexShader, physical.fragmentShader, basic.fragmentShader, THREE.ShaderChunk.lights_fragment_begin].join('\n');
+  const wanted = [...source.matchAll(/\.replace\("([^"]+)"/g)].map(([, text]) => text);
+  assert.ok(wanted.length >= 9);
+  for (const text of wanted) assert.ok(shaders.includes(text), text);
+});
+
+test('what a finish is made of stays with its see-through copy', () => {
+  const { madeOf, surfaceOf } = load('@/features/perabel/games/table/stage/effects/materials');
+  const [ghost] = faded([{ geometry: new THREE.BoxGeometry(), material: madeOf(new THREE.MeshStandardMaterial(), 'shell', { scatter: 0xff9c6a }) }], 0.4);
+  assert.deepEqual({ ...surfaceOf(ghost.material) }, { kind: 'shell', scatter: 0xff9c6a });
+});

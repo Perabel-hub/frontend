@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import type { Air } from "@/features/perabel/games/table/stage/effects/particles";
+import type { Beams, Grade } from "@/features/perabel/games/table/stage/effects/post";
+import type { SkyName } from "@/features/perabel/games/table/stage/effects/sky";
 import { type Place3, box, group, lathe, matte, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 
@@ -18,7 +21,14 @@ export type Setting = {
     rim: number; rimStrength: number;
     /** How strongly the room is mirrored in lacquer and stone. */
     mirror: number;
+    /** How large the lamp is. A large one gives softer shadows. */
+    size: number;
   };
+  /** What is outside, and how bright it is in this room. */
+  sky: { name: SkyName; strength: number };
+  air: Air;
+  beams: Beams;
+  grade: Grade;
 };
 
 let blot: THREE.CanvasTexture | undefined;

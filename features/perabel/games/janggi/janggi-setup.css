@@ -1,14 +1,11 @@
 .game-dialog.janggi-setup {
   width: min(680px, calc(100vw - 24px));
-  padding: clamp(14px, 4vw, 24px);
-  background: #fffcf6;
-  color: #273e32;
-  border: 1px solid #dfd7c5;
+  padding: clamp(16px, 4vw, 26px);
 }
 .janggi-setup .game-dialog-heading { margin-bottom: 4px; }
 .game-dialog.janggi-setup p { margin: 0; line-height: 1.55; word-break: keep-all; }
 .game-dialog.janggi-setup .formation-countdown {
-  color: #273e32;
+  color: var(--text);
   font-size: 22px;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
@@ -61,7 +58,7 @@
   border-radius: 12px;
   font-size: 14px;
 }
-.game-dialog.janggi-setup .formation-status { margin: 0 0 10px; color: #60695c; text-align: center; font-size: 13px; }
+.game-dialog.janggi-setup .formation-status { margin: 0 0 10px; color: var(--text-secondary); text-align: center; font-size: 13px; }
 
 @media (max-width: 520px) {
   .formation-choices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 10px 0; }
