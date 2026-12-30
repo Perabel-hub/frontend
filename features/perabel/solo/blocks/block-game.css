@@ -242,7 +242,7 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 @media (max-width: 760px), (pointer: coarse) {
   body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page { padding: 4px 12px 12px; }
   .block-game {
-    --board: min(400px, 100vw - 118px, max(158px, (100dvh - 352px) * .55556));
+    --board: min(400px, 100% - 95px, max(158px, (100dvh - 352px) * .55556));
     --edge: 6px;
     grid-template-columns: var(--board) 86px;
     grid-template-areas: "switch switch" "score score" "board hold" "board next" "board tools" "pads pads";
@@ -333,7 +333,7 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 }
 
 /* Arcade cabinet: perforated enamel, brushed rails and a recessed display. */
-body .pb-lobby-shell:has(.block-page) {
+body.perabel-wood .main-shell .pb-lobby-shell:has(.block-page) {
   background:
     radial-gradient(circle, #03061488 1px, transparent 1.5px) 0 0 / 5px 5px,
     radial-gradient(ellipse at 35% 0, #243161, transparent 64%),
