@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { paintGround, faceKey, type Art } from "@/features/perabel/games/table-game/paint";
-import { createShapes, facing, height, leaf } from "@/features/perabel/games/table-game/scene/shapes";
+import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
-import { slab } from "@/features/perabel/games/table/stage/shapes";
+import { leaf, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 

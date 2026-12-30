@@ -19,6 +19,10 @@ type Options = {
   frame: Frame;
   /** The element the frame is fitted into; the picture around it fills the whole canvas. */
   slot: HTMLElement;
+  /** Where the standing table is shown instead, when more than the frame has to stay in sight. */
+  room?: HTMLElement;
+  /** Those further points, for a room of these proportions. */
+  beside?: (aspect: number) => THREE.Vector3[];
   /** 0 starts the table lying flat, 1 standing in 3D. */
   rise: number;
   /** The most pixels to shade, so that a laptop does not have to fill a whole 4K screen twice over. */
@@ -31,22 +35,24 @@ type Options = {
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** The camera: it fits the frame into the page, stands up from the flat table and lets the player turn it. */
-export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, { frame, slot, rise: start, pixels, reducedMotion, onRise, onSettled }: Options) {
+export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, { frame, slot, room, beside, rise: start, pixels, reducedMotion, onRise, onSettled }: Options) {
   const { across, deep, tall, thick } = frame;
   const HOME = { azimuth: 0, polar: frame.tilt, zoom: 1 };
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
   const goal = { ...HOME }, view = { ...HOME };
-  let distance = 26, fitted = "";
+  /** How far away the player sits, and how the picture is moved so that everything lies in the middle of its room. */
+  let seat = { distance: 26, x: 0, y: 0 }, wanted = seat;
+  let fitted = "", canvasSize = "";
   let rise = start, open = rise === 1, clock = 0;
   /** Seen from here, straight above, the frame covers the flat table exactly. */
   const overhead = deep / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) + 0.2;
   const varnish = new Map<THREE.MeshPhysicalMaterial, { roughness: number; clearcoat: number }>();
   let budget = pixels;
-  let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1, shift: 0 };
+  let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1 };
   const centre = new THREE.Vector3(0, -0.2, 0);
 
   function aim({ azimuth, polar, zoom }: typeof HOME) {
-    const r = distance / zoom;
+    const r = seat.distance / zoom;
     camera.position.set(Math.sin(azimuth) * Math.sin(polar) * r, Math.cos(polar) * r, Math.cos(azimuth) * Math.sin(polar) * r).add(centre);
     camera.lookAt(centre);
     camera.updateMatrixWorld();
@@ -63,6 +69,8 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       fitted = "";
       return true;
     },
+    /** Something new has to stay in sight. */
+    refit() { fitted = ""; },
     /** Finishes that would mirror the lamp from straight above and wash the picture out. */
     calm(material: THREE.MeshStandardMaterial) {
       const finish = material as THREE.MeshPhysicalMaterial;
@@ -76,8 +84,8 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
         material.roughness = lerp(1, roughness, tilt);
         if (clearcoat) material.clearcoat = lerp(0.001, clearcoat, tilt);
       }
-      camera.setViewOffset(place.width, place.height, place.left, place.above - place.shift * tilt, place.fullWidth, place.fullHeight);
-      aim({ azimuth: lerp(turns, view.azimuth, tilt), polar: lerp(0.001, view.polar, tilt), zoom: distance / lerp(overhead, distance / view.zoom, tilt) });
+      camera.setViewOffset(place.width, place.height, place.left + seat.x * tilt, place.above + seat.y * tilt, place.fullWidth, place.fullHeight);
+      aim({ azimuth: lerp(turns, view.azimuth, tilt), polar: lerp(0.001, view.polar, tilt), zoom: seat.distance / lerp(overhead, seat.distance / view.zoom, tilt) });
     },
     /**
      * The frame fills the slot in the page layout exactly where the flat table would be,
@@ -85,10 +93,10 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
      * Returns whether anything had moved.
      */
     fit() {
-      const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect();
-      if (!full.width || !full.height || !box.width || !box.height) return false;
+      const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect(), free = room?.getBoundingClientRect() ?? box;
+      if (!full.width || !full.height || !box.width || !box.height || !free.width || !free.height) return false;
       const left = full.left - box.left, above = full.top - box.top;
-      const key = [full.width, full.height, box.width, box.height, left, above, devicePixelRatio].map(Math.round).join();
+      const key = [full.width, full.height, box.width, box.height, left, above, free.left, free.top, free.width, free.height, devicePixelRatio].map(Math.round).join();
       if (key === fitted) return false;
       fitted = key;
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.max(budget < pixels ? 0.6 : 1, Math.sqrt(budget / (full.width * full.height)))));
@@ -97,20 +105,32 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       camera.aspect = box.width / box.height;
       camera.updateProjectionMatrix();
       const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(z => [tall, -thick].map(y => new THREE.Vector3(x * (across / 2), y, z * (deep / 2)))));
-      const spread = () => {
+      corners.push(...beside?.(free.width / free.height) ?? []);
+      const before = seat;
+      /** The edges of everything in the pixels of the slot, seen from this far away. */
+      const spread = (distance: number) => {
+        seat = { distance, x: 0, y: 0 };
         aim(HOME);
-        const seen = corners.map(p => p.clone().project(camera));
-        return { x: Math.max(...seen.map(p => Math.abs(p.x))), low: Math.min(...seen.map(p => p.y)), high: Math.max(...seen.map(p => p.y)) };
+        const seen = corners.map(p => p.clone().project(camera)), x = seen.map(p => (p.x + 1) / 2 * box.width), y = seen.map(p => (1 - p.y) / 2 * box.height);
+        return { left: Math.min(...x), right: Math.max(...x), top: Math.min(...y), bottom: Math.max(...y) };
       };
       let near = 8, far = 90;
       for (let i = 0; i < 24; i++) {
-        distance = (near + far) / 2;
-        const { x, low, high } = spread();
-        if (x > 0.99 || high - low > 1.96) near = distance; else far = distance;
+        const middle = (near + far) / 2, { left, right, top, bottom } = spread(middle);
+        if (right - left > free.width * 0.99 || bottom - top > free.height * 0.98) near = middle; else far = middle;
       }
-      distance = far;
-      const { low, high } = spread();
-      place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height, shift: (low + high) / 2 * box.height / 2 };
+      const edge = spread(far);
+      wanted = {
+        distance: far,
+        x: (edge.left + edge.right) / 2 - (free.left - box.left + free.width / 2),
+        y: (edge.top + edge.bottom) / 2 - (free.top - box.top + free.height / 2),
+      };
+      place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height };
+      // Opening the chat slides the table aside; a new window size is taken over at once.
+      const size = [full.width, full.height].map(Math.round).join();
+      seat = room && canvasSize === size && rise === 1 && !reducedMotion ? before : wanted;
+      // Until things lie beside the game, nothing has been in its final place yet.
+      canvasSize = beside && corners.length === 8 ? "" : size;
       return true;
     },
     /** How many pixels one unit covers at a distance of one unit, on a canvas this high. */
@@ -122,6 +142,12 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
         const gap = goal[key] - view[key];
         if (Math.abs(gap) < 0.0004 || reducedMotion) view[key] = goal[key];
         else { view[key] += gap * 0.16; moving = true; }
+      }
+      if (seat !== wanted) {
+        const keys = ["distance", "x", "y"] as const, near = keys.every(key => Math.abs(wanted[key] - seat[key]) < 0.02);
+        const { lerp } = THREE.MathUtils;
+        seat = near ? wanted : { distance: lerp(seat.distance, wanted.distance, 0.16), x: lerp(seat.x, wanted.x, 0.16), y: lerp(seat.y, wanted.y, 0.16) };
+        moving = true;
       }
       const goalRise = Number(open), rising = rise !== goalRise;
       // The first frames prepare the picture, and a slow one must not make the table jump.

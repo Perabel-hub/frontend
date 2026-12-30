@@ -6,13 +6,15 @@ const key = "perabel:3d";
 const placeKey = "perabel:3d-place";
 const qualityKey = "perabel:3d-quality";
 const changed = "perabel:3d-change";
-let current: boolean | undefined;
+let current: boolean | null | undefined;
 let around: Place | undefined;
 let detail: Quality | undefined;
 function read() {
   if (current === undefined) {
     // Go had its own switch before every game shared this one.
-    try { current = (localStorage.getItem(key) ?? localStorage.getItem("perabel:go-3d")) === "true"; } catch { current = false; }
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(key) ?? localStorage.getItem("perabel:go-3d"); } catch { /* The usual view of the game is used instead. */ }
+    current = saved === null ? null : saved === "true";
   }
   return current;
 }
@@ -41,9 +43,10 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(changed, listener);
 }
 
-/** Each player chooses their own view and place for every game; they are never sent to the room. */
-export function useView3D() {
-  const chosen = useSyncExternalStore(subscribe, read, () => false);
+/** Each player chooses their own view and place for every game; they are never sent to the room.
+ *  `usual` is the view of a game for players who have not chosen one yet. */
+export function useView3D(usual = false) {
+  const chosen = useSyncExternalStore(subscribe, () => read() ?? usual, () => false);
   const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
   const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
   const [unavailable, setUnavailable] = useState(false);

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
+import type { DeskState } from "@/features/perabel/games/table/desk";
 import type { Place } from "@/features/perabel/games/table/places";
+import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost } from "@/features/perabel/games/table/stage/effects/post";
@@ -46,6 +48,8 @@ export type TableScene<State> = {
 };
 export type StageOptions = {
   slot: HTMLElement;
+  /** The part of the page for a table with things beside the game. Without it only the game is shown. */
+  room?: HTMLElement;
   place: Place;
   graphics: Graphics;
   reducedMotion: boolean;
@@ -54,6 +58,7 @@ export type StageOptions = {
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
   onPick: (at: number) => void;
+  onPress: (id: string) => void;
   onCursor: (at: number) => void;
   onLand: (light: boolean) => void;
 };
@@ -65,7 +70,7 @@ const SLOW_MS = 36, SLOW_TIMES = 14;
 
 /** One table in the place the player chose: light, camera, input and the drawing loop for any game. */
 export function createStage<State>(canvas: HTMLCanvasElement, options: StageOptions, build: (stage: Stage) => TableScene<State>) {
-  const { slot, graphics, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
+  const { slot, room, graphics, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
   // With effects the scene is smoothed before it reaches the screen.
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -78,7 +83,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const focus: Focus = { hover: null, cursor: null };
   const materials = new Set<THREE.Material>();
   let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true;
-  let before = 0, slow = 0;
+  let before = 0, slow = 0, deskShape = "";
   function invalidate() {
     stale = true;
     if (!frame && !disposed) frame = requestAnimationFrame(render);
@@ -93,7 +98,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       return () => { waiting--; invalidate(); };
     },
   });
-  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame });
+  const desk = room ? createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate }) : null;
+  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside: desk ? aspect => desk.arrange(aspect) : undefined });
   for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) view.calm(material);
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
@@ -173,7 +179,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   function fit() {
     if (!view.fit()) return;
     paint();
-    breathe();
+    if (room) invalidate();
+    else breathe();
   }
   function render(now: number) {
     frame = 0;
@@ -189,7 +196,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       motion.clear();
       game.settle();
     }
-    const busy = game.step?.(now) ?? false;
+    const pressing = desk?.step(now) ?? false, busy = (game.step?.(now) ?? false) || pressing;
     const going = moving || motion.busy || busy;
     pace(now, going);
     const smeared = paint(now);
@@ -201,10 +208,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onCursor,
     active: game.active, pick: game.pick, walk: game.walk, onFocus: game.refocus, onTurn: invalidate,
+    desk, onPress: options.onPress, keepSpace: !!room,
   });
   // The slot can move without changing size, for example when a notice appears above it.
   const observer = new ResizeObserver(fit);
-  for (const element of [canvas, slot, slot.closest(".gm-game")]) if (element) observer.observe(element);
+  for (const element of [canvas, slot, room, slot.closest(".gm-game")]) if (element) observer.observe(element);
   addEventListener("scroll", fit, { passive: true });
   options.onRise(options.rise);
 
@@ -212,6 +220,14 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     update(state: State) {
       fit();
       game.update(state);
+    },
+    /** What lies beside the game. A button that comes or goes may need another place to sit. */
+    furnish(state: DeskState) {
+      if (!desk) return;
+      const before = deskShape;
+      deskShape = [...state.buttons, state.main].map(each => each?.id).join();
+      desk.update(state);
+      if (before !== deskShape) { view.refit(); fit(); }
     },
     show(open: boolean) { if (view.show(open)) invalidate(); },
     /** Moves the table to another place; the old picture fades out over the new one. */
@@ -239,6 +255,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       observer.disconnect();
       removeEventListener("scroll", fit);
       quiet();
+      desk?.dispose();
       surroundings.dispose();
       particles?.dispose();
       mirrors?.dispose();

@@ -39,7 +39,8 @@ await new Promise((resolve, reject) => {
     else resolve();
   }));
 }).catch(error => { throw new Error(error.message); });
-const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script src="fixture.js"></script>';
+// Gomoku starts in 3D for players who have not chosen; these checks are about the 2D page.
+const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script>localStorage.setItem("perabel:3d","false")</script><script src="fixture.js"></script>';
 writeFileSync(path.join(work, "index.html"), fixtureHtml);
 const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
@@ -298,7 +299,7 @@ try {
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
-    assert.ok(await evaluate("!!document.querySelector('.gm-menu-controls .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
+    assert.ok(await evaluate("document.querySelectorAll('.gm-menu-controls .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && [...document.querySelectorAll('.view-3d-button')].some(button => button.checkVisibility())"));
     assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
@@ -335,7 +336,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("!!document.querySelector('#gm-menu-drawer .gm-display-toggle:has(input[role=switch]:not(:checked)) + .gm-display-toggle input[role=switch]:enabled')"));
+      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && [...document.querySelectorAll('.view-3d-button')].some(button => button.checkVisibility())"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
       const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");

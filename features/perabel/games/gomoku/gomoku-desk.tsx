@@ -1,0 +1,48 @@
+"use client";
+import { memo, useEffect, useState } from "react";
+import { useTranslation } from "@/features/i18n/language-provider";
+import type { Desk, DeskButton } from "@/features/perabel/games/table/desk";
+import { formatGomokuElapsed, gomokuClockOffset, gomokuElapsedMs, gomokuRemainingSeconds } from "@/features/perabel/games/gomoku/gomoku-clock";
+import { formatGomokuClock, gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
+import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
+import { matchStatus } from "@/features/perabel/shared/match-players";
+import type { RoomProfile } from "@/features/perabel/room/room-profile";
+import { memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+
+type Props = { desk: Desk; room: GameRoom; game: GomokuView; viewerId: string; profile: RoomProfile; connected: boolean; buttons: DeskButton[] };
+
+/** Writes the room, the players and the buttons of a match onto the 3D table. It shows nothing in the page itself. */
+export const GomokuDesk = memo(function GomokuDesk({ desk, room, game, viewerId, profile, connected, buttons }: Props) {
+  const t = useTranslation();
+  const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
+  const playing = game.phase === "playing", seconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
+  const now = useGomokuNow(playing && !paused && game.pausedAt == null);
+  const [received, setReceived] = useState({ at: game.serverNow, offset: gomokuClockOffset(game, now) });
+  if (received.at !== game.serverNow) setReceived({ at: game.serverNow, offset: gomokuClockOffset(game, Date.now()) });
+  const remaining = gomokuRemainingSeconds(game, seconds, now), elapsed = gomokuElapsedMs(game, now + received.offset);
+  const last = game.moves.at(-1), stones = [t("흑"), t("백")];
+  useEffect(() => {
+    desk.put({
+      title: room.name,
+      players: game.players.map((id, i) => {
+        const turn = game.turnId === id, active = playing && !paused && turn, time = turn ? remaining : seconds;
+        return {
+          name: memberName(room, id, viewerId, profile.name),
+          photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
+          stone: "bw"[i], side: stones[i],
+          status: t(matchStatus({ game, room, viewerId, connected }, id)),
+          clock: playing ? seconds ? formatGomokuClock(time) : "∞" : "",
+          left: playing && seconds ? time / seconds : null,
+          active, urgent: active && seconds > 0 && time <= 10,
+        };
+      }),
+      facts: [
+        { label: t("진행 수"), value: `${game.moves.length}${t("수")}` },
+        { label: t("마지막 착수"), value: last ? `${stones[last.stone - 1]} ${gomokuCoordinate(last.x, last.y, game.size ?? 15)}` : "–" },
+        { label: t("플레이 시간"), value: elapsed === null ? "–" : formatGomokuElapsed(elapsed) },
+      ],
+      buttons,
+    });
+  });
+  return null;
+});
