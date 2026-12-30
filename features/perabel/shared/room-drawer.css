@@ -37,7 +37,7 @@
 .room-drawer .room-drawer-heading h2 { margin: 0; font-size: 18px; color: var(--wood-ink); }
 .room-drawer-heading span { display: block; margin-top: 4px; font-size: 11px; color: var(--wood-muted); }
 .room-drawer-heading > button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--wood-line); border-radius: 12px; background: #ffffff08; color: var(--wood-ink); cursor: pointer; }
-.room-drawer-heading[data-compact="true"] { justify-content: flex-end; padding-bottom: 0; border-bottom: 0; }
+.room-drawer-name { flex: 1; min-width: 0; padding-left: 4px; overflow: hidden; font-size: 21px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .room-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }
 
 html:has(.room-drawer[open]) { overscroll-behavior: none; }

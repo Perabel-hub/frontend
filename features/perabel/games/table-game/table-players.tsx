@@ -40,14 +40,14 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
     const state = room.disconnected?.[id] ? "연결 끊김" : g.absent.includes(id) ? "자동 진행" : g.winnerIds.includes(id) ? "승리" : "";
     return { id, seat, active: match.turn(seat) && !paused, state: state && t(state), note: note?.(seat) ?? "", tone: seatColor(g.teams?.[seat] ?? seat) };
   });
-  const running = playing && !paused && connected, asked = seats.filter(match.turn), gone = seats.filter((seat) => room.disconnected?.[g.players[seat]]);
-  const [text, about] = !playing ? g.winnerIds.length ? ["승리", seats.filter((seat) => g.winnerIds.includes(g.players[seat]))] as const : ["무승부", []] as const
-    : gone.length ? ["연결 끊김", gone] as const
-    : !connected ? ["재접속 대기", []] as const
-    : room.loading ? ["준비 중", []] as const
-    : g.stage === "roundEnd" ? ["라운드 종료", []] as const
-    : mine ? ["내 차례", asked] as const
-    : [asked.length === 1 && player ? "상대 차례" : "진행 중", asked] as const;
+  const running = playing && !paused && connected, asked = seats.filter(match.turn), gone = seats.some((seat) => room.disconnected?.[g.players[seat]]);
+  const text = !playing ? g.winnerIds.length ? "승리" : "무승부"
+    : gone ? "연결 끊김"
+    : !connected ? "재접속 대기"
+    : room.loading ? "준비 중"
+    : g.stage === "roundEnd" ? "라운드 종료"
+    : mine ? "내 차례"
+    : asked.length === 1 && player ? "상대 차례" : "진행 중";
   useEffect(() => {
     desk.put({
       title: room.name,
@@ -59,7 +59,7 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
         value: points ? g.scores[seat].toLocaleString() : "",
       })),
       turn: {
-        text: t(text), who: about.length < seats.length ? about.map(name).join(", ") : "", time: playing ? left : "",
+        text: t(text), time: playing ? left : "",
         left: playing && g.turnSeconds && remaining !== null ? Math.min(1, remaining / g.turnSeconds) : 1,
         mine: mine && running, urgent,
       },

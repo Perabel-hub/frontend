@@ -74,7 +74,7 @@ test("the waiting-room lounge offers desktop chat and a mobile toolbar trigger",
     "@/features/perabel/room/mobile-room-chat": { MobileRoomChat: "mobile-room-chat" },
     "@/features/perabel/room/room-options": { RoomOptions: stub },
     "@/features/perabel/room/room-profile": { RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "me" } }) },
-    "@/features/perabel/shared/game-dialog": { GameDialog: stub },
+    "@/features/perabel/shared/game-dialog": { GameDialog: stub }, "@/features/perabel/shared/reconnect-dialog": { ConnectionDialog: stub },
     "@/features/perabel/shared/room-provider": { useGameClient: () => ({ viewerId: "me", status: "connected", client: {} }) },
     "@/features/perabel/room/room-lounge.css": {},
   });

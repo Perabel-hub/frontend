@@ -93,7 +93,7 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
 }
 /** Says whose turn it is while the viewer waits. */
 export function waiting({ room, game, t, paused, connected, turn, seats, name }: TableMatchState): string {
-  if (connected && room.loading) return t("모두 준비되면 함께 시작해요.");
+  if (connected && room.loading) return t("곧 시작해요.");
   if (!connected || paused) return t("참가자가 다시 연결되기를 기다리고 있어요.");
   const others = seats.filter(turn);
   if (others.length !== 1) return t(game.turnIds.length ? "다른 참가자를 기다리고 있어요." : "잠시만 기다려 주세요.");

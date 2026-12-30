@@ -10,14 +10,15 @@ export function RoomDrawer({
   id,
   onClose,
   children,
-  showHeading = true,
+  heading,
   bodyClassName = "",
 }: {
   title: string;
   id: string;
   onClose: () => void;
   children: ReactNode;
-  showHeading?: boolean;
+  /** Stands beside the button that closes the drawer, instead of the title and how to close it. */
+  heading?: string;
   bodyClassName?: string;
 }) {
   const t = useTranslation();
@@ -71,14 +72,14 @@ export function RoomDrawer({
     >
       <div className="room-drawer-surface" data-closing={closing}
         onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClose(); }}>
-        <header className="room-drawer-heading" data-compact={!showHeading}>
-          {showHeading ? <div className="room-drawer-drag">
+        <header className="room-drawer-heading" data-named={!!heading}>
+          {!heading ? <div className="room-drawer-drag">
             <ChevronRight size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
               <span>{t("오른쪽으로 밀어 닫기")}</span>
             </div>
-          </div> : <h2 id={`${id}-title`} className="sr-only">{title}</h2>}
+          </div> : <><h2 id={`${id}-title`} className="sr-only">{title}</h2><strong className="room-drawer-name" title={heading}>{heading}</strong></>}
           <button type="button" aria-label={`${title} · ${t("닫기")}`} autoFocus onClick={dismiss}><X size={20} /></button>
         </header>
         <div className={`room-drawer-body ${bodyClassName}`}>{children}</div>

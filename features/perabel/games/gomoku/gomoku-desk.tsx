@@ -31,7 +31,7 @@ export const GomokuDesk = memo(function GomokuDesk({ desk, room, game, viewerId,
         tone: "bw"[i], side: stones[i], value: "", active: running && game.turnId === id,
       })),
       turn: {
-        text: t(turn.text), who: turn.id ? memberName(room, turn.id, viewerId, profile.name) : "",
+        text: t(turn.text),
         time: playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
         left: playing && seconds ? remaining / seconds : 1,
         mine: running && game.turnId === viewerId, urgent: running && seconds > 0 && remaining <= 10,

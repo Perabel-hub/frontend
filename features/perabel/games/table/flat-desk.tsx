@@ -28,7 +28,7 @@ const paints = (photos: Photos): Record<string, Paint> => ({
 const looks: Record<string, (state: DeskState) => unknown> = {
   sign: ({ title }) => title,
   dial: ({ turn: { left, urgent } }) => [left, urgent],
-  turn: ({ turn: { text, who, time, mine, urgent } }) => [text, who, time, mine, urgent],
+  turn: ({ turn: { text, time, mine, urgent } }) => [text, time, mine, urgent],
   card: ({ players }) => players,
   clock: ({ clock }) => clock,
   plate: ({ counter }) => counter?.label,

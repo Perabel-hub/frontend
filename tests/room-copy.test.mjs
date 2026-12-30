@@ -18,7 +18,7 @@ function harness(fail = false) {
     "next/image": { default: "img" }, "next/link": { default: stub },
     "next/dynamic": { default: () => stub },
     "motion/react": { motion: { div: "div", section: "section", aside: "aside" }, useReducedMotion: () => true },
-    "lucide-react": { Copy: stub, LogOut: stub, Spade: stub },
+    "lucide-react": { LoaderCircle: stub, Copy: stub, LogOut: stub, Spade: stub },
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/components/ui/button": { Button: stub },
     "@/features/perabel/shared/perabel-header": { PerabelHeader: stub },
