@@ -2,41 +2,60 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
-import { fall, fallDelay, isGrounded, landing, levelOf, newGame, play, type BlockAction, type Piece } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, newGame, play, type BlockAction, type Piece } from "@/features/perabel/solo/blocks/block-engine";
 
-const deal = () => newGame(crypto.getRandomValues(new Uint32Array(1))[0]);
+const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
 export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
 
-export function useBlockGame() {
-  const controls = useControls();
+export function useBlockGame(userId: string | null) {
+  const settings = useControls(userId);
+  const { controls } = settings;
   const [state, setState] = useState(() => newGame(1));
   // A frame can contain several moves before React paints the next board.
   const game = useRef(state);
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused">("ready");
+  const [round, setRound] = useState(0);
+  const started = useRef(0);
   const [impact, setImpact] = useState<Impact | null>(null);
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
-  const running = phase === "playing" && !state.over;
+  const running = round > 0 && !state.over;
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
-    if (phase !== "ready") return;
+    if (round) return;
     const frame = requestAnimationFrame(() => { setState(game.current = deal()); });
     return () => cancelAnimationFrame(frame);
-  }, [phase]);
+  }, [round]);
   useEffect(() => () => sound.dispose(), [sound]);
 
-  function start() {
+  const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume);
     input.reset();
-    if (phase !== "ready") setState(game.current = deal());
+    started.current = performance.now();
+    setState(game.current = round ? deal(mode) : { ...game.current, mode });
     setImpact(null);
-    setPhase("playing");
-  }
-  const move = useCallback((action: BlockAction | "gravity", count = 1) => {
+    setRound(value => value + 1);
+  }, [controls.volume, input, round, sound]);
+
+  const syncClock = useCallback(() => {
     const before = game.current;
+    const next = advanceClock(before, Math.floor((performance.now() - started.current) / 1000));
+    if (next !== before) {
+      setState(game.current = next);
+      if (next.over) sound.play("over", controls.volume);
+    }
+    return next;
+  }, [sound, controls.volume]);
+  useEffect(() => {
+    if (!running || state.mode === "classic") return;
+    const timer = setInterval(syncClock, 100);
+    return () => clearInterval(timer);
+  }, [running, state.mode, syncClock]);
+
+  const move = useCallback((action: BlockAction | "gravity", count = 1) => {
+    const before = syncClock();
     let next = before;
     for (let i = 0; i < count; i++) {
       const moved = action === "gravity" ? fall(next) : play(next, action);
@@ -52,7 +71,7 @@ export function useBlockGame() {
       sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length);
     } else if (action !== "gravity") sound.play(action, controls.volume);
     if (next.over) sound.play("over", controls.volume);
-  }, [controls, sound]);
+  }, [controls, sound, syncClock]);
 
   // Lateral moves do not extend the lock delay.
   useEffect(() => {
@@ -62,7 +81,7 @@ export function useBlockGame() {
       move(!grounded && input.dropping ? "down" : "gravity");
     }, grounded ? Math.max(450, delay) : delay);
     return () => clearTimeout(timer);
-  }, [running, level, grounded, state.piece.y, state.landed, state.held, move, input]);
+  }, [round, running, level, grounded, state.piece.y, state.landed, state.held, move, input]);
 
   const press = useCallback((id: string, action: BlockAction) => {
     if (!running) return;
@@ -74,11 +93,12 @@ export function useBlockGame() {
   }, [controls, input, move]);
 
   useEffect(() => {
-    if (phase === "ready" || state.over) return;
+    if (!round) return;
     function keyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || busyElsewhere(event.target)) return;
-      if (event.code === "KeyP" || event.code === "Escape") {
-        if (!event.repeat) setPhase(running ? "paused" : "playing");
+      if (event.code === "KeyR") {
+        event.preventDefault();
+        if (!event.repeat) start(game.current.mode);
         return;
       }
       const action = actions.find(name => controls.keys[name] === event.code);
@@ -87,9 +107,8 @@ export function useBlockGame() {
       if (!event.repeat) press(event.code, action);
     }
     const keyUp = (event: KeyboardEvent) => release(event.code);
-    const pause = () => { if (running) setPhase("paused"); };
-    const hidden = () => { if (document.hidden) pause(); };
-    const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) pause(); };
+    const reset = () => input.reset();
+    const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) reset(); };
     let frame = 0;
     const tick = (now: number) => {
       // Faster natural gravity already advances and scores soft drops.
@@ -100,18 +119,18 @@ export function useBlockGame() {
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
     document.addEventListener("focusin", focus);
-    window.addEventListener("blur", pause);
-    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
     return () => {
       cancelAnimationFrame(frame);
       input.reset();
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       document.removeEventListener("focusin", focus);
-      window.removeEventListener("blur", pause);
-      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
     };
-  }, [phase, running, state.over, move, input, controls, press, release]);
+  }, [round, start, running, move, input, controls, press, release]);
 
-  return { state, phase, setPhase, running, impact, controls, start, press, release, sound };
+  return { state, ready: !round, running, impact, settings, start, press, release, sound };
 }

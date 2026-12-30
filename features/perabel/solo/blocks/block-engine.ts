@@ -2,7 +2,7 @@
 export const COLUMNS = 10;
 export const ROWS = 18;
 /** Wood and dye colors of the seven blocks, by block number minus one. */
-export const BLOCK_COLORS = ["#54c7cf", "#f1bd4f", "#ac8ce1", "#608ee1", "#ed9054", "#78bf81", "#e46d71"];
+export const BLOCK_COLORS = ["#54c7cf", "#f1bd4f", "#ac8ce1", "#608ee1", "#ed9054", "#78bf81", "#e46d71", "#8c9ea5"];
 export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
@@ -19,7 +19,17 @@ const SHAPES: readonly { size: number; cells: readonly Cell[] }[] = [
 ];
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
+export const modes = {
+  classic: { label: "무제한", target: 0, limit: 0 },
+  sprint: { label: "40줄 · 3분", target: 40, limit: 180 },
+  marathon: { label: "100줄 · 8분", target: 100, limit: 480 },
+  rising: { label: "상승 · 5초마다 한 줄", target: 0, limit: 0 },
+};
+export type Mode = keyof typeof modes;
+export const riseInterval = 5;
 export type BlockState = {
+  mode: Mode;
+  elapsed: number;
   /** 0 for an empty cell, otherwise the block number. */
   board: readonly number[];
   piece: Piece;
@@ -74,8 +84,8 @@ function enter(state: BlockState): BlockState {
   const piece = entering(queue[0]);
   return { ...state, queue: queue.slice(1), seed, piece, over: !fits(state.board, piece) };
 }
-export function newGame(seed: number): BlockState {
-  return enter({ board: Array(COLUMNS * ROWS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
+export function newGame(seed: number, mode: Mode = "classic"): BlockState {
+  return enter({ mode, elapsed: 0, board: Array(COLUMNS * ROWS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
@@ -105,7 +115,8 @@ function land(state: BlockState): BlockState {
     lines: state.lines + cleared.length,
     landed: state.landed + 1,
   };
-  return above ? { ...next, over: true } : enter(next);
+  const { target } = modes[state.mode];
+  return above || (target && next.lines >= target) ? { ...next, over: true } : enter(next);
 }
 
 /** One row down by itself. A block that can not fall any further lands. */
@@ -140,4 +151,23 @@ export function play(state: BlockState, action: BlockAction): BlockState {
   }
   const moved = { ...piece, x: piece.x + (action === "left" ? -1 : 1) };
   return fits(board, moved) ? { ...state, piece: moved } : state;
+}
+
+/** Catch up even after the browser throttles background timers. */
+export function advanceClock(state: BlockState, seconds: number): BlockState {
+  if (state.over || seconds <= state.elapsed || state.mode === "classic") return state;
+  const { limit } = modes[state.mode];
+  if (limit) return { ...state, elapsed: Math.min(seconds, limit), over: seconds >= limit };
+  let next = { ...state, elapsed: seconds };
+  for (let i = Math.floor(state.elapsed / riseInterval); i < Math.floor(seconds / riseInterval); i++) {
+    if (next.board.slice(0, COLUMNS).some(Boolean)) return { ...next, over: true };
+    const [value, seed] = random(next.seed);
+    const hole = Math.floor(value * COLUMNS);
+    const row = Array.from({ length: COLUMNS }, (_, x) => x === hole ? 0 : 8);
+    const board = [...next.board.slice(COLUMNS), ...row];
+    const piece = fits(board, next.piece) ? next.piece : { ...next.piece, y: next.piece.y - 1 };
+    if (pieceCells(piece).some(([, y]) => y < 0) && piece !== next.piece) return { ...next, over: true };
+    next = { ...next, board, seed, piece };
+  }
+  return next;
 }

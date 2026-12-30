@@ -1,4 +1,5 @@
 "use client";
+import { GameCategories } from "@/features/perabel/shared/game-categories";
 import { useTranslation } from "@/features/i18n/language-provider";
 import Image from "next/image";
 import { useState } from "react";
@@ -25,7 +26,7 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { maxPlayers, playerCounts, seatLimit, type GameRoom, type GameType } from "@/features/perabel/shared/types";
 import { GAME_OPTIONS, optionLabel } from "@/features/perabel/shared/game-options";
 import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
-import { GAME_CATEGORIES, gameDetails } from '@/features/perabel/shared/game-catalog';
+import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
 
@@ -234,32 +235,31 @@ export function RoomLounge({
             className="lounge-dialog"
           >
             <div className="lounge-game-list">
-              {GAME_CATEGORIES.map(category => (
-                <section className="lounge-game-category" key={category.id}>
-                  <h3>{t(category.label)}</h3>
+              <GameCategories selected={room.gameType ?? "all"}>
+                {games => (
                   <div className="lounge-game-grid">
-              {category.games.map((type) => (
-                <button
-                  key={type}
-                  className={type}
-                  disabled={disabled}
-                  aria-pressed={room.gameType === type}
-                  onClick={async () => {
-                    try {
-                      if (room.gameType !== type) await client.selectGame(type);
-                      setSelecting(false);
-                    } catch {}
-                  }}
-                >
-                  <GamePreview type={type} />
-                  {room.gameType === type && (
-                    <Check className="lounge-game-check" size={22} />
-                  )}
-                </button>
-              ))}
+                    {games.map((type) => (
+                      <button
+                        key={type}
+                        className={type}
+                        disabled={disabled}
+                        aria-pressed={room.gameType === type}
+                        onClick={async () => {
+                          try {
+                            if (room.gameType !== type) await client.selectGame(type);
+                            setSelecting(false);
+                          } catch {}
+                        }}
+                      >
+                        <GamePreview type={type} />
+                        {room.gameType === type && (
+                          <Check className="lounge-game-check" size={22} />
+                        )}
+                      </button>
+                    ))}
                   </div>
-                </section>
-              ))}
+                )}
+              </GameCategories>
             </div>
           </GameDialog>
         )}
