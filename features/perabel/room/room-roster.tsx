@@ -10,7 +10,7 @@ import {
   projectRoleMove,
   type RoomRole,
 } from "@/features/perabel/room/role-move";
-import { gomokuSeats, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
+import { gomokuSeats, isBot, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
@@ -62,9 +62,10 @@ function MemberCard({
   const settingsButton = useRef<HTMLButtonElement>(null);
   const host = room.hostId === viewerId;
   const spectator = !room.players.includes(id);
+  const bot = isBot(id);
   // Only the players are waited for, and only after a match: while the next one opens nobody is late.
   const finished = (room.gomoku ?? room.boardGame ?? room.tableGame)?.phase === "finished";
-  const awaitingReturn = room.status === "playing" && finished && !spectator && !room.returnedIds?.includes(id);
+  const awaitingReturn = room.status === "playing" && finished && !spectator && !bot && !room.returnedIds?.includes(id);
   const disabled = blocked || pending || status !== "connected";
   const name = memberName(room, id, viewerId, profile.name);
   const manage = host && id !== viewerId;
@@ -86,7 +87,7 @@ function MemberCard({
     if (!zone || !event.currentTarget.closest(".arena-roster")?.contains(zone)) return null;
     const member = hit?.closest<HTMLElement>("[data-player-id]"), other = member?.dataset.playerId;
     const free = (member?: string) => !member || (host && !room.disconnected?.[member] && !room.disconnected?.[id]);
-    if (zone.classList.contains("role-zone-spectators")) return spectator ? null : other && free(other) ? member! : zone;
+    if (zone.classList.contains("role-zone-spectators")) return spectator ? null : other && free(other) ? member! : bot ? null : zone;
     const seat = hit?.closest<HTMLElement>("[data-seat]");
     if (!seat) return spectator && canMove ? zone.querySelector<HTMLElement>(".arena-empty-seat") : null;
     return other !== id && free(other) && (other || !spectator || canMove) ? seat : null;
@@ -187,7 +188,7 @@ function MemberCard({
           }}>
           {!confirmation ? (
             <>
-              {canMove && (
+              {canMove && !bot && (
                 <button disabled={disabled} onClick={() => {
                   menu.current?.hidePopover();
                   onRoleChange(id, spectator ? "player" : "spectator");
@@ -197,11 +198,16 @@ function MemberCard({
                 </button>
               )}
               {manage && <>
-                <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
+                {!bot && <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
                   <Crown size={16} />{t("방장 넘기기")}
-                </button>
-                <button className="member-kick" disabled={disabled} onClick={() => setConfirmation("kick")}>
-                  <UserMinus size={16} />{t("강퇴")}
+                </button>}
+                <button className="member-kick" disabled={disabled} onClick={() => {
+                  // A bot can be added again at any time.
+                  if (!bot) return setConfirmation("kick");
+                  menu.current?.hidePopover();
+                  void client.kick(id).catch(() => {});
+                }}>
+                  <UserMinus size={16} />{bot ? t("봇 빼기") : t("강퇴")}
                 </button>
               </>}
             </>

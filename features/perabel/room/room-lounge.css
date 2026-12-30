@@ -1439,4 +1439,13 @@ body .lounge-dialog fieldset[data-readonly="true"] .gomoku-setting-switch input[
   .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) .arena-member-name strong { font-size: 13px; }
   .arena-room .room-lounge .arena-members[data-seats="8"] .arena-empty-seat > span:last-child { font-size: 11px; }
 }
+.lounge-player-footer .lounge-bots { flex: 0 0 100%; grid-column: 1 / -1; order: -2; }
+.lounge-bots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed #c9c3b2; border-radius: 12px; font-size: 13px; }
+.lounge-bots > span { margin-right: auto; font-weight: 700; color: var(--text-secondary, #6b7068); }
+.room-lounge .lounge-bots > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid #dedacf; border-radius: 11px; background: #f7f5ee; color: #25392f; font-weight: 700; white-space: nowrap; }
+.room-lounge .lounge-bots > button:hover:not(:disabled) { background: #ebece2; }
+@media (max-width: 560px) {
+  .lounge-bots > span { flex: 0 0 100%; }
+  .room-lounge .lounge-bots > button { flex: 1; padding-inline: 8px; }
+}
 .lounge-player-footer .lounge-start-note { flex: 0 0 100%; grid-column: 1 / -1; order: -1; }

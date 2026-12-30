@@ -1,4 +1,4 @@
-import { gomokuSeats, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
+import { gomokuSeats, isBot, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {
@@ -18,7 +18,8 @@ const hasRole = (room: GameRoom, id: string, role: RoomRole) =>
 const other = (role: RoomRole): RoomRole => role === "player" ? "spectator" : "player";
 const reached = (room: GameRoom, move: Move) =>
   move.swap
-    ? hasRole(room, move.playerId, move.role) && hasRole(room, move.swap, other(move.role))
+    // A bot that gives up its seat leaves the room.
+    ? hasRole(room, move.playerId, move.role) && (hasRole(room, move.swap, other(move.role)) || (isBot(move.swap) && !roomMembers(room).includes(move.swap)))
     : move.seat
     ? gomokuSeats(room)[move.seat - 1] === move.playerId
     : hasRole(room, move.playerId, move.role);
