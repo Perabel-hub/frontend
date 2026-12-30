@@ -1,4 +1,5 @@
 import type { DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
+import { seeded } from "@/features/perabel/games/table/stage/textures";
 
 const INK = "#1f130b", SOFT = "#5a4433", LINE = "#d9c7a8", WARM = "#8a3a10", RED = "#a51f10";
 
@@ -16,11 +17,14 @@ function round(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.roundRect(x, y, w, h, r);
 }
 
+/** Writes one line. A text that is too long gets smaller first, and only then loses its end. */
 const writer = (c: CanvasRenderingContext2D) => (text: string, x: number, y: number, size: number, color: string, weight = 700, align: CanvasTextAlign = "left", width = Infinity) => {
   c.font = `${weight} ${size}px ${family()}`;
   c.textBaseline = "middle";
   c.textAlign = align;
   c.fillStyle = color;
+  const wide = c.measureText(text).width;
+  if (wide > width) c.font = `${weight} ${size * Math.max(0.55, width / wide * 0.99)}px ${family()}`;
   c.fillText(shorten(c, text, width), x, y);
 };
 function pebble(c: CanvasRenderingContext2D, tone: string, x: number, y: number, r: number) {
@@ -74,93 +78,159 @@ function portrait(c: CanvasRenderingContext2D, { photo, active }: DeskPlayer, i:
   c.strokeStyle = active ? "#b8661f" : "#cdb48c"; c.lineWidth = r * 0.077; c.stroke();
 }
 
-/** The card with the room and the players. `tall` is a card higher than it is wide. */
-export function paintCard(c: CanvasRenderingContext2D, { title, players }: DeskState, tall: boolean, photos: Photos) {
-  const { width: w, height: h } = c.canvas, write = writer(c), pad = tall ? 54 : 36, many = players.length > 2;
+/** The card with the players. `tall` is a card that shows any number of them below each other. */
+export function paintCard(c: CanvasRenderingContext2D, players: DeskPlayer[], tall: boolean, photos: Photos) {
+  const { width: w, height: h } = c.canvas, many = players.length > 2, pad = 26, gap = many ? 12 : 16;
   c.fillStyle = "#fbf3e1";
   c.fillRect(0, 0, w, h);
-  c.strokeStyle = LINE;
-  c.lineWidth = 4;
-  round(c, 16, 16, w - 32, h - 32, 26);
-  c.stroke();
-  const head = tall ? 170 : 92, foot = tall ? 54 : 36;
-  write(title, w / 2, tall ? 100 : 58, tall ? 78 : 48, INK, 800, "center", w - pad * 2);
-  const across = tall ? 1 : players.length > 3 ? Math.ceil(players.length / 2) : players.length, down = Math.ceil(players.length / Math.max(1, across));
-  const gap = many ? 14 : tall ? 28 : 20, wide = (w - pad * 2 - gap * (across - 1)) / across, high = Math.min((h - head - foot - gap * (down - 1)) / down, many ? 190 : Infinity);
+  const across = many ? tall ? 1 : Math.ceil(players.length / (players.length > 3 ? 2 : 1)) : w > h * 3 ? players.length : 1, down = Math.ceil(players.length / Math.max(1, across));
+  const wide = (w - pad * 2 - gap * (across - 1)) / across, high = Math.min((h - pad * 2 - gap * (down - 1)) / down, many ? 190 : Infinity);
   players.forEach((player, i) => {
-    const x = pad + (i % across) * (wide + gap), y = head + Math.floor(i / across) * (high + gap);
+    const { name, tone, side, value, active } = player, x = pad + (i % across) * (wide + gap), y = pad + Math.floor(i / across) * (high + gap);
     round(c, x, y, wide, high, Math.min(26, high * 0.2));
-    c.fillStyle = player.active ? "#f7dba6" : "#f3e7cf";
+    c.fillStyle = active ? "#f7dba6" : "#f3e7cf";
     c.fill();
-    c.strokeStyle = player.active ? "#b8661f" : LINE;
-    c.lineWidth = player.active ? 8 : 3;
+    c.strokeStyle = active ? "#b8661f" : LINE;
+    c.lineWidth = active ? 8 : 3;
     c.stroke();
-    if (many) paintRow(c, player, i, x, y, wide, high, photos);
-    else paintSide(c, player, i, x, y, wide, high, tall, photos);
+    const write = writer(c), r = Math.min(high * 0.37, wide * 0.16), middle = y + high / 2, cx = x + high * 0.13 + r + (many ? 16 : 6), text = cx + r + 18, end = x + wide - 20;
+    portrait(c, player, i, cx, middle, r, photos);
+    const size = Math.min(76, high * 0.36, wide * 0.15), small = size * 0.7, low = middle + size * 0.66;
+    write(value, end, middle, size * 1.1, active ? WARM : SOFT, 800, "right", wide * 0.4);
+    const room = end - text - (value ? Math.min(wide * 0.4, c.measureText(value).width) + 12 : 0);
+    write(name, text, middle - (side ? size * 0.5 : 0), size, INK, 800, "left", room);
+    if (many) {
+      c.fillStyle = tone;
+      round(c, x + 12, y + high * 0.16, 9, high * 0.68, 4.5);
+      c.fill();
+      if (side) write(side, text, low, small, active ? WARM : SOFT, 650, "left", room);
+    } else if (side) {
+      pebble(c, tone, text + small * 0.42, low, small * 0.42);
+      write(side, text + small * 1.15, low, small, SOFT, 650, "left", room - small * 1.15);
+    }
   });
 }
-/** One of two players, with room for everything. */
-function paintSide(c: CanvasRenderingContext2D, player: DeskPlayer, i: number, x: number, y: number, wide: number, high: number, tall: boolean, photos: Photos) {
-  const { name, tone, side, status, value, left, active, urgent } = player, write = writer(c), inner = tall ? 32 : 20, end = x + wide - inner;
-  const r = tall ? 92 : 50, cx = x + inner + r, cy = y + (tall ? 128 : high * 0.35);
-  portrait(c, player, i, cx, cy, r, photos);
-  const text = cx + r + (tall ? 30 : 18), small = tall ? 48 : 34;
-  write(name, text, cy - small * 0.78, tall ? 72 : 46, INK, 800, "left", end - text);
-  pebble(c, tone, text + small * 0.42, cy + small * 0.8, small * 0.42);
-  write(side, text + small * 1.15, cy + small * 0.82, small, SOFT, 600, "left", end - text - small);
-  const low = y + high * (tall ? 0.77 : 0.76);
-  write(value, end, low, tall ? 116 : 62, urgent ? RED : active ? WARM : SOFT, 800, "right");
-  const taken = c.measureText(value).width;
-  write(status, x + inner, low, tall ? 56 : 36, active ? WARM : SOFT, 700, "left", wide - inner * 2 - taken - 14);
-  if (left === null) return;
-  const bar = y + high - (tall ? 28 : 18), long = wide - inner * 2, thick = tall ? 12 : 8;
-  round(c, x + inner, bar, long, thick, thick / 2);
-  c.fillStyle = "#dcc9a6"; c.fill();
-  if (active && left > 0) { round(c, x + inner, bar, Math.max(thick, long * left), thick, thick / 2); c.fillStyle = urgent ? RED : "#b8661f"; c.fill(); }
+
+/** The name of the room in chalk, on one line or two. */
+export function paintBoard(c: CanvasRenderingContext2D, title: string) {
+  const { width: w, height: h } = c.canvas, write = writer(c), random = seeded(29);
+  c.fillStyle = "#26352f";
+  c.fillRect(0, 0, w, h);
+  // What is left of earlier names
+  for (let i = 0; i < 26; i++) {
+    c.fillStyle = `rgba(235, 240, 232, ${0.008 + random() * 0.018})`;
+    c.beginPath();
+    c.ellipse(random() * w, random() * h, w * (0.05 + random() * 0.16), h * (0.03 + random() * 0.09), random() * 3, 0, 7);
+    c.fill();
+  }
+  const free = w * 0.88, most = Math.min(h * 0.5, w * 0.17);
+  const width = (text: string, size: number) => { c.font = `800 ${size}px ${family()}`; return c.measureText(text).width; };
+  let lines = [title], size = Math.min(most, most * free / Math.max(1, width(title, most)));
+  if (h > w * 0.4 && size < most * 0.75) {
+    lines = halves(title);
+    const longest = Math.max(...lines.map(line => width(line, most)));
+    size = Math.min(h * 0.29, most * free / Math.max(1, longest));
+  }
+  size = Math.max(size, h * 0.16);
+  lines.forEach((line, i) => write(line, w / 2, h * 0.51 + (i - (lines.length - 1) / 2) * size * 1.22, size, "#f2efe2", 800, "center", w * 0.92));
+  // The grain of the board shows through the chalk.
+  c.fillStyle = "rgba(38, 53, 47, 0.42)";
+  for (let i = 0; i < w * h / 260; i++) c.fillRect(random() * w, random() * h, 1 + random() * 2.4, 1 + random() * 1.4);
 }
-/** One of several players on a single line. */
-function paintRow(c: CanvasRenderingContext2D, player: DeskPlayer, i: number, x: number, y: number, wide: number, high: number, photos: Photos) {
-  const { name, tone, side, status, value, active } = player, write = writer(c), r = Math.min(high * 0.36, wide * 0.13), middle = y + high / 2, inner = high * 0.12;
-  c.fillStyle = tone;
-  round(c, x + inner * 0.8, y + high * 0.16, 9, high * 0.68, 4.5);
-  c.fill();
-  const cx = x + inner + 20 + r, text = cx + r + 16, end = x + wide - 18, below = status || side;
-  portrait(c, player, i, cx, middle, r, photos);
-  const size = Math.min(56, high * 0.42, wide * 0.13);
-  write(value, end, middle, size * 1.1, active ? WARM : SOFT, 800, "right", wide * 0.4);
-  const room = end - text - (value ? Math.min(wide * 0.4, c.measureText(value).width) + 12 : 0);
-  write(name, text, middle - (below ? size * 0.42 : 0), size, INK, 800, "left", room);
-  if (below) write(below, text, middle + size * 0.62, size * 0.7, active ? WARM : SOFT, 650, "left", room);
+/** Cuts a name in two about equal parts, at a space if there is one near the middle. */
+export function halves(text: string) {
+  const letters = [...text], middle = letters.length / 2;
+  const spaces = letters.flatMap((letter, i) => letter === " " ? [i] : []).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+  const at = spaces.length && Math.abs(spaces[0] - middle) <= letters.length / 4 ? spaces[0] : Math.ceil(middle);
+  return [letters.slice(0, at).join("").trim(), letters.slice(at).join("").trim()].filter(Boolean);
 }
 
-/** The dial of the desk clock. Its hands are real and lie on top of it. */
-export function paintDial(c: CanvasRenderingContext2D, { label, text }: DeskState["clock"]) {
-  const s = c.canvas.width, m = s / 2, write = writer(c);
+/** The ring that runs out while a player thinks. */
+export function paintTimer(c: CanvasRenderingContext2D, { left, urgent }: Pick<DeskState["turn"], "left" | "urgent">) {
+  const s = c.canvas.width, m = s / 2, top = -Math.PI / 2;
   c.fillStyle = "#fdf6e6";
   c.fillRect(0, 0, s, s);
-  for (let i = 0; i < 60; i++) {
-    const a = i * Math.PI / 30, five = i % 5 === 0;
-    c.strokeStyle = five ? INK : "#a08c74";
-    c.lineWidth = s * (five ? 0.016 : 0.006);
+  if (left > 0) {
     c.beginPath();
-    c.moveTo(m + Math.sin(a) * s * 0.465, m - Math.cos(a) * s * 0.465);
-    c.lineTo(m + Math.sin(a) * s * (five ? 0.41 : 0.435), m - Math.cos(a) * s * (five ? 0.41 : 0.435));
+    c.moveTo(m, m);
+    c.arc(m, m, s * 0.37, top, top + Math.min(1, left) * 2 * Math.PI);
+    c.closePath();
+    c.fillStyle = urgent ? "#d2321c" : "#e08a2e";
+    c.fill();
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, long = i % 3 === 0;
+    c.strokeStyle = long ? INK : "#a08c74";
+    c.lineWidth = s * (long ? 0.024 : 0.012);
+    c.beginPath();
+    c.moveTo(m + Math.sin(a) * s * 0.47, m - Math.cos(a) * s * 0.47);
+    c.lineTo(m + Math.sin(a) * s * 0.41, m - Math.cos(a) * s * 0.41);
     c.stroke();
   }
-  write(label, m, s * 0.83, s * 0.078, SOFT, 700, "center", s * 0.5);
-  round(c, s * 0.2, s * 0.57, s * 0.6, s * 0.2, s * 0.04);
-  c.fillStyle = "#2b1d14"; c.fill();
-  write(text, m, s * 0.675, s * (text.length > 5 ? 0.125 : 0.165), "#ffd890", 800, "center");
+}
+
+/** The plate beside the ring: whose turn it is and the time that is left. It lights up for the viewer. */
+export function paintTurn(c: CanvasRenderingContext2D, { text, who, time, mine, urgent }: Omit<DeskState["turn"], "left">) {
+  const { width: w, height: h } = c.canvas, write = writer(c), pad = h * 0.12, beside = w > h * 2.6;
+  c.fillStyle = mine ? urgent ? "#b3260f" : "#b8661f" : "#fbf3e1";
+  c.fillRect(0, 0, w, h);
+  const strong = mine ? "#fff8ea" : INK, soft = mine ? "#ffe6c2" : SOFT, count = !mine && urgent ? RED : strong;
+  if (beside) {
+    write(time, w - pad * 1.4, h * 0.52, h * 0.72, count, 800, "right", w * 0.46);
+    const room = w - pad * 3.6 - (time ? Math.min(w * 0.46, c.measureText(time).width) : 0);
+    write(text, pad * 1.4, h * (who ? 0.34 : 0.52), h * 0.38, strong, 800, "left", room);
+    if (who) write(who, pad * 1.4, h * 0.73, h * 0.24, soft, 650, "left", room);
+    return;
+  }
+  const middle = w / 2, free = w - pad * 2;
+  write(text, middle, h * (time ? 0.2 : 0.42), h * 0.24, strong, 800, "center", free);
+  if (who) write(who, middle, h * (time ? 0.41 : 0.68), h * 0.145, soft, 650, "center", free);
+  if (time) write(time, middle, h * 0.73, h * 0.44, count, 800, "center", free);
+}
+
+/** The bars of a lit digit: top, upper right, lower right, bottom, lower left, upper left, middle. */
+const BARS: Record<string, string> = { 0: "1111110", 1: "0110000", 2: "1101101", 3: "1111001", 4: "0110011", 5: "1011011", 6: "1011111", 7: "1110000", 8: "1111111", 9: "1111011", "–": "0000001" };
+/** The front of the clock: lit digits on dark glass, and a small name below them. */
+export function paintDigits(c: CanvasRenderingContext2D, { label, text }: DeskState["clock"]) {
+  const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h * 3.2;
+  c.fillStyle = "#17100b";
+  c.fillRect(0, 0, w, h);
+  const sizes = [...text].map(letter => letter === ":" ? 0.32 : 0.62), whole = sizes.reduce((sum, size) => sum + size, 0);
+  const free = beside ? w * 0.66 : w * 0.88, high = Math.min(h * (beside ? 0.68 : 0.58), free / Math.max(1, whole)), thick = high * 0.115;
+  const top = beside ? (h - high) / 2 : h * 0.13;
+  let x = beside ? w * 0.96 - whole * high : (w - whole * high) / 2;
+  if (beside) write(label, w * 0.05, h * 0.53, h * 0.26, "#c99a63", 700, "left", w * 0.92 - whole * high - w * 0.05);
+  else write(label, w / 2, h * 0.86, h * 0.15, "#c99a63", 700, "center", w * 0.9);
+  c.lineCap = "round";
+  [...text].forEach((letter, i) => {
+    const wide = high * 0.4, l = x + (sizes[i] * high - wide) / 2, r = l + wide, m = top + high / 2, b = top + high, cut = thick * 0.75;
+    const lit = (on: boolean) => { c.strokeStyle = c.fillStyle = on ? "#ffc46b" : "#2b1f15"; c.shadowColor = "#ff9a2e"; c.shadowBlur = on ? high * 0.14 : 0; };
+    if (letter === ":") {
+      lit(true);
+      for (const at of [0.33, 0.67]) { c.beginPath(); c.arc(l + wide / 2, top + high * at, thick * 0.72, 0, 7); c.fill(); }
+    } else {
+      const bars = [[l + cut, top, r - cut, top], [r, top + cut, r, m - cut], [r, m + cut, r, b - cut], [l + cut, b, r - cut, b], [l, m + cut, l, b - cut], [l, top + cut, l, m - cut], [l + cut, m, r - cut, m]];
+      c.lineWidth = thick;
+      // The bars that are off are painted first, so that they never lie over the light.
+      for (const on of [false, true]) bars.forEach(([ax, ay, bx, by], bar) => {
+        if ((BARS[letter]?.[bar] === "1") !== on) return;
+        lit(on);
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      });
+    }
+    x += sizes[i] * high;
+  });
+  c.shadowBlur = 0;
 }
 
 /** One card of the flip counter: cream on black with the fold across the middle. */
-export function paintDigit(c: CanvasRenderingContext2D, digit: string, urgent = false) {
+export function paintDigit(c: CanvasRenderingContext2D, digit: string) {
   const { width: w, height: h } = c.canvas;
   const shade = c.createLinearGradient(0, 0, 0, h);
   for (const [at, color] of [[0, "#3a3029"], [0.5, "#241c17"], [0.5, "#352b24"], [1, "#2a211b"]] as const) shade.addColorStop(at, color);
   c.fillStyle = shade;
   c.fillRect(0, 0, w, h);
-  writer(c)(digit, w / 2, h * 0.53, h * 0.78, urgent ? "#ff9d80" : "#fff1d2", 800, "center");
+  writer(c)(digit, w / 2, h * 0.53, h * 0.78, "#fff1d2", 800, "center");
 }
 export function paintPlate(c: CanvasRenderingContext2D, label: string) {
   const { width: w, height: h } = c.canvas;
@@ -171,7 +241,7 @@ export function paintPlate(c: CanvasRenderingContext2D, label: string) {
 
 /** The page of the notebook: where the last move went, on a small board and in words, or a few lines about the round. */
 export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lines }: DeskState["note"]) {
-  const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h;
+  const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h * 1.35;
   c.fillStyle = "#fffaf0";
   c.fillRect(0, 0, w, h);
   if (!board) {

@@ -14,6 +14,7 @@ function harness(enabled) {
   const dependencies = {
     react: {
       useRef: () => ({ current: box }),
+      useEffect: effect => effect(),
       useLayoutEffect(effect, inputs) {
         if (String(inputs) === seen) return;
         seen = String(inputs);
@@ -27,6 +28,7 @@ function harness(enabled) {
       },
     },
     'react/jsx-runtime': jsx,
+    '@/features/perabel/room/room-entrance': { useEntrance: () => ({ phase: null, onReady() {} }) },
     '@/features/perabel/games/table/table.css': {},
     '@/features/perabel/games/table/table-loading': { TableLoading: 'loading' },
     '@/features/perabel/games/board/lazy-board-3d': { Board3D: 'board-3d' },

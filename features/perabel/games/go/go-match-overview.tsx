@@ -4,7 +4,7 @@ import { Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import { formatGomokuClock } from "@/features/perabel/games/gomoku/gomoku-format";
-import { matchStatus, MatchPlayers, playerTally } from "@/features/perabel/shared/match-players";
+import { matchTurn, MatchPlayers, playerTally } from "@/features/perabel/shared/match-players";
 import { memberName, type BoardView, type GameRoom } from "@/features/perabel/shared/types";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
@@ -32,25 +32,26 @@ function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, 
     : `${g.board[last.to] === "b" ? t("흑") : t("백")} ${coordinate(last.to)}`;
   const elapsed = Math.max(0, (g.finishedAt ?? g.pausedAt ?? now) - g.startedAt - (g.pausedDurationMs ?? 0));
   const playing = g.phase === "playing", took = formatGomokuElapsed(g.phase === "setup" ? 0 : elapsed);
+  const turn = matchTurn({ game: g, room, viewerId, connected }), running = playing && connected && !paused;
   const spot = (i: number): [number, number] => { const at = flipped ? g.board.length - 1 - i : i; return [at % g.width, Math.floor(at / g.width)]; };
   const mover = last?.to === undefined ? "" : g.board[last.to];
   useEffect(() => {
     desk.put({
       title: room.name,
-      players: g.players.map((id, i) => {
-        const turn = g.turnId === id, active = playing && connected && !paused && turn, time = turn ? remaining : seconds, tally = playerTally(g, i, t);
-        return {
-          name: memberName(room, id, viewerId, ownName),
-          photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
-          tone: tones[g.type][i], side: [t(labels[i]), tally].filter(Boolean).join(" · "),
-          status: t(matchStatus({ game: g, room, viewerId, connected }, id)),
-          value: playing ? seconds ? formatGomokuClock(time) : "∞" : "",
-          left: playing && seconds ? time / seconds : null,
-          active, urgent: active && seconds > 0 && time <= 10,
-        };
-      }),
-      clock: { label: t("플레이 시간"), text: took, seconds: g.phase === "setup" ? 0 : Math.floor(elapsed / 1000) },
-      counter: { label: t("진행 수"), text: String(g.moves.length), flips: true },
+      players: g.players.map((id, i) => ({
+        name: memberName(room, id, viewerId, ownName),
+        photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
+        tone: tones[g.type][i], side: [t(labels[i]), playerTally(g, i, t)].filter(Boolean).join(" · "),
+        value: "", active: running && g.turnId === id,
+      })),
+      turn: {
+        text: t(turn.text), who: turn.id ? memberName(room, turn.id, viewerId, ownName) : "",
+        time: playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
+        left: playing && seconds ? remaining / seconds : 1,
+        mine: running && g.turnId === viewerId, urgent: running && seconds > 0 && remaining <= 10,
+      },
+      clock: { label: t("플레이 시간"), text: took },
+      counter: { label: t("진행 수"), text: String(g.moves.length) },
       note: {
         label: t("마지막 착수"), text: lastText, lines: [],
         board: {

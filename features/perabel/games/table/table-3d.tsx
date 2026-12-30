@@ -28,7 +28,7 @@ type Props<State> = Live3D & {
 };
 
 /** Lies over the flat table in the page and draws the 3D one behind the whole room. Load it with `next/dynamic`. */
-export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, sound = tap, onReady, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
+export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, arriving, sound = tap, onReady, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -122,6 +122,9 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     stage.current?.show(open);
   }, [open, slot, room, page, desk, build, keyboard, quality]);
 
+  useEffect(() => {
+    if (arriving) stage.current?.arrive();
+  }, [arriving]);
   useEffect(() => {
     if (around.current === place) return;
     around.current = place;

@@ -2,6 +2,7 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
+import { useEntrance } from "@/features/perabel/room/room-entrance";
 import dynamic from "next/dynamic";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
@@ -78,6 +79,7 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
 
 export function PerabelRoom({
   roomCode,
+  game = false,
 }: {
   roomCode: string;
   game?: boolean;
@@ -109,7 +111,9 @@ export function PerabelRoom({
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
   const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
   const TableGame = room?.tableGame && tableGames[room.tableGame.type];
-  const playing = room?.status === "playing" && !returned;
+  const { phase } = useEntrance();
+  // While the doors are in front, the waiting room stays until the page of the game takes its place.
+  const playing = room?.status === "playing" && !returned && (game || !phase);
   async function leave() {
     try {
       await client.leave();

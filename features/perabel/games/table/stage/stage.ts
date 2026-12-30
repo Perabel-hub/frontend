@@ -254,6 +254,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       invalidate();
       paint();
     },
+    /** Shows the way to the player's place. */
+    arrive() { if (view.arrive()) invalidate(); },
     resetView() { view.reset(); invalidate(); },
     dispose() {
       disposed = true;

@@ -26,7 +26,7 @@ export function TablePlayers(props: Props) {
 }
 function Players({ match, note, info = [], points = true, desk }: Props) {
   const t = useTranslation(), { profile } = useRoomProfile();
-  const { game: g, room, viewerId, paused, connected, seats, name } = match;
+  const { game: g, room, viewerId, paused, connected, seats, name, mine, player } = match;
   const playing = g.phase === "playing";
   const [offset] = useState(() => g.serverNow === undefined ? 0 : g.serverNow - Date.now());
   const now = useGomokuNow(connected && !paused && playing) + offset;
@@ -40,17 +40,30 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
     const state = room.disconnected?.[id] ? "연결 끊김" : g.absent.includes(id) ? "자동 진행" : g.winnerIds.includes(id) ? "승리" : "";
     return { id, seat, active: match.turn(seat) && !paused, state: state && t(state), note: note?.(seat) ?? "", tone: seatColor(g.teams?.[seat] ?? seat) };
   });
+  const running = playing && !paused && connected, asked = seats.filter(match.turn), gone = seats.filter((seat) => room.disconnected?.[g.players[seat]]);
+  const [text, about] = !playing ? g.winnerIds.length ? ["승리", seats.filter((seat) => g.winnerIds.includes(g.players[seat]))] as const : ["무승부", []] as const
+    : gone.length ? ["연결 끊김", gone] as const
+    : !connected ? ["재접속 대기", []] as const
+    : g.stage === "roundEnd" ? ["라운드 종료", []] as const
+    : mine ? ["내 차례", asked] as const
+    : [asked.length === 1 && player ? "상대 차례" : "진행 중", asked] as const;
   useEffect(() => {
     desk.put({
       title: room.name,
       players: seated.map(({ id, seat, active, state, note, tone }) => ({
-        name: name(seat), tone, side: note, active, urgent: false, left: null,
+        name: name(seat), tone, active,
         photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
-        status: state || (g.players.length > 2 || !playing ? "" : t(!active ? "대기 중" : id === viewerId ? "내 차례" : "상대 차례")),
+        // Only what sets one player apart stands here; whose turn it is stands on the timer.
+        side: state || note,
         value: points ? g.scores[seat].toLocaleString() : "",
       })),
-      clock: { label: t("플레이 시간"), text: formatGomokuElapsed(elapsed), seconds: Math.floor(elapsed / 1000) },
-      counter: { label: t("남은 시간"), text: !playing ? "–" : remaining === null ? left : String(remaining), flips: false, urgent },
+      turn: {
+        text: t(text), who: about.length < seats.length ? about.map(name).join(", ") : "", time: playing ? left : "",
+        left: playing && g.turnSeconds && remaining !== null ? Math.min(1, remaining / g.turnSeconds) : 1,
+        mine: mine && running, urgent,
+      },
+      clock: { label: t("플레이 시간"), text: formatGomokuElapsed(elapsed) },
+      counter: null,
       note: { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
         : [[t("차례"), seated.filter(({ active }) => active).map(({ seat }) => name(seat)).join(", ") || "–"]] },
     });

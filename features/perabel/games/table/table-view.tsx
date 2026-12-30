@@ -1,8 +1,9 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import type { Quality } from "@/features/perabel/games/table/graphics";
 import type { Place } from "@/features/perabel/games/table/places";
 import { TableLoading } from "@/features/perabel/games/table/table-loading";
+import { useEntrance } from "@/features/perabel/room/room-entrance";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table/table.css";
 
@@ -13,6 +14,8 @@ export type Live3D = {
   /** Whether the table should stand in 3D or lie flat again, and how it stands when it first appears. */
   open: boolean;
   raised: boolean;
+  /** The doors in front of the table open, and the player takes a seat. */
+  arriving: boolean;
   /** The first picture is complete. */
   onReady: () => void;
   /** From 0, lying exactly over the flat table, to 1, the finished 3D view. */
@@ -42,6 +45,8 @@ export function TableView<Scene extends object>({ view3d, game, across, down, Ta
   // A table that starts in 3D is covered by a loading screen until it is there.
   const [covered] = useState(enabled);
   const [ready, setReady] = useState(false);
+  const { phase, onReady } = useEntrance(), done = ready || !enabled;
+  useEffect(() => { onReady(done); }, [onReady, done]);
   if (arrived !== null && arrived !== enabled) setArrived(null);
 
   // The whole room page takes on the colours of the place while the table is in 3D.
@@ -60,9 +65,9 @@ export function TableView<Scene extends object>({ view3d, game, across, down, Ta
   return (
     <div ref={box} className="table-view" data-game={game} style={{ "--across": across, "--down": down } as CSSProperties}>
       {arrived !== true && <div className="table-flat">{children}</div>}
-      {arrived !== false && <Table {...scene} place={place} quality={quality} open={enabled} raised={arrived === true} onReady={() => setReady(true)} onRise={rise} onSettled={setArrived}
+      {arrived !== false && <Table {...scene} place={place} quality={quality} open={enabled} raised={arrived === true} arriving={phase === "opening"} onReady={() => setReady(true)} onRise={rise} onSettled={setArrived}
         onUnavailable={() => { rise(0); setArrived(false); setReady(true); view3d.markUnavailable(); }} />}
-      {covered && <TableLoading done={ready || !enabled} onSkip={() => view3d.toggle(false)} />}
+      {covered && <TableLoading done={done} onSkip={() => view3d.toggle(false)} />}
     </div>
   );
 }

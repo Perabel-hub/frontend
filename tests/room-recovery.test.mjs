@@ -13,16 +13,26 @@ function compile(file, dependencies) {
 const destinations = compile("../features/perabel/shared/room-destination.ts", {});
 function harness() {
   let state = { status: "connecting", room: null, viewerId: "me" }, pathname = "/";
-  const redirects = [];
-  const router = { replace: path => redirects.push(path) };
+  const redirects = [], scenes = [];
+  const router = { replace: path => redirects.push(path), prefetch: path => prefetched.push(path) }, prefetched = [];
+  let phase = null;
   const client = { subscribe() {}, getSnapshot: () => state, getServerSnapshot: () => state };
   const provider = compile("../features/perabel/shared/room-provider.tsx", {
     react: { createContext: () => ({}), useContext: () => client, useEffect: effect => effect(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
     "react/jsx-runtime": { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     "next/navigation": { usePathname: () => pathname, useRouter: () => router },
+    "motion/react": { useReducedMotion: () => false },
+    "@/features/perabel/room/room-entrance": { EntranceContext: "entrance", RoomEntrance: "doors", useRoomEntrance: scene => { scenes.push(scene); return { phase }; } },
     "@/features/perabel/shared/room-destination": destinations, "@/features/perabel/shared/room-socket": {},
   });
-  return { redirects, render(next, path = "/") { state = next; pathname = path; return provider.GameConnection({ children: "page content" }); } };
+  return {
+    redirects, prefetched, scenes,
+    render(next, path = "/", doors = null) {
+      state = next; pathname = path; phase = doors;
+      const page = provider.GameConnection({ children: "page content" });
+      return page.type === "entrance" ? page.props.children[1] ? "doors over " + page.props.children[0] : page.props.children[0] : page;
+    },
+  };
 }
 const room = { roomCode: "ABC123", status: "watting" };
 test("room recovery preserves the current page until the waiting room is ready", () => {
@@ -63,4 +73,16 @@ test("interrupted connections preserve every game's board on the current room ro
   for (const gameType of ['chess', 'janggi', 'go', 'othello']) {
     assert.equal(h.render({ ...state, room: { ...state.room, gameType, gomoku: null } }, "/rooms/ABC123/game"), "page content");
   }
+});
+
+test("the page of the game takes over only when the doors have closed over the waiting room", () => {
+  const h = harness(), waiting = { status: "connected", viewerId: "me", room }, state = { ...waiting, room: { ...room, status: "playing" } };
+  h.render(waiting, "/rooms/ABC123");
+  assert.equal(h.render(state, "/rooms/ABC123", "closing"), "doors over page content");
+  assert.deepEqual([h.redirects, h.prefetched], [[], ["/rooms/ABC123/game"]]);
+  h.render(state, "/rooms/ABC123", "closed");
+  assert.deepEqual(h.redirects, ["/rooms/ABC123/game"]);
+  assert.deepEqual(h.scenes, ["lounge", "game", "game"]);
+  h.render(state, "/");
+  assert.equal(h.scenes.at(-1), "none");
 });
