@@ -2,13 +2,14 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { Clock3, Unplug } from "lucide-react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { useGameActions } from "@/features/perabel/shared/room-provider";
-import type { ConnectionStatus, GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import type { ConnectionStatus, GameRoom } from "@/features/perabel/shared/types";
 import { gomokuReconnectDeadline } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 
-export function GomokuReconnectDialog({ room, game, status, name }: {
+/** Stops the match for everybody while the server or a player is away. */
+export function ReconnectDialog({ room, game, status, name }: {
   room: GameRoom;
-  game: GomokuView;
+  game: { players: string[]; phase: string };
   status: ConnectionStatus;
   name: (id: string) => string
 }) {

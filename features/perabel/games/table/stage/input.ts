@@ -25,15 +25,12 @@ type Options = {
   onCursor: (at: number) => void;
   onPick: (at: number) => void;
   onTurn: () => void;
-  /** The buttons that lie on the table, if there are any. */
-  desk?: DeskScene | null;
-  onPress?: (id: string) => void;
-  /** The space bar returns to the player's place and is not a way to play. */
-  keepSpace?: boolean;
+  /** What lies on the table and hides what is behind it. */
+  desk: DeskScene;
 };
 
-/** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. */
-export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, onFocus, onCursor, onPick, onTurn, desk, onPress, keepSpace }: Options) {
+/** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. The space bar belongs to the page. */
+export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, onFocus, onCursor, onPick, onTurn, desk }: Options) {
   const ray = new THREE.Raycaster(), position = new THREE.Vector2(), hit = new THREE.Vector3();
   const level = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const pointer: Pointer = { ray, at(y) { level.constant = -y; return ray.ray.intersectPlane(level, hit); } };
@@ -44,15 +41,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   }
   function find(event: PointerEvent) {
     aim(event);
-    return desk?.covers(pointer) ? null : pick(pointer);
-  }
-  function button(event: PointerEvent) {
-    if (!desk) return null;
-    aim(event);
-    const id = view.stand === 1 ? desk.find(pointer) : null;
-    canvas.toggleAttribute("data-press", id !== null && event.pointerType === "mouse");
-    desk.point(event.pointerType === "mouse" ? id : null);
-    return id;
+    return desk.covers(pointer) ? null : pick(pointer);
   }
 
   const pointers = new Map<number, { x: number; y: number }>();
@@ -77,7 +66,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
     pointermove(event: PointerEvent) {
       if (!pointers.has(event.pointerId)) {
         if (event.pointerType !== "mouse") return;
-        const over = button(event) === null && active() ? find(event) : null;
+        const over = active() ? find(event) : null;
         canvas.dataset.over = String(over !== null);
         setHover(over);
         return;
@@ -98,17 +87,11 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       const tapped = drag && !drag.moved && pointers.size === 1 && pointers.has(event.pointerId);
       release(event);
       if (!tapped) return;
-      const id = button(event);
-      if (id !== null) {
-        desk?.press(id);
-        onPress?.(id);
-        return;
-      }
       const at = find(event);
       if (at !== null) onPick(at);
     },
     pointercancel: release,
-    pointerleave() { if (!pointers.size) { setHover(null); desk?.point(null); } },
+    pointerleave() { if (!pointers.size) setHover(null); },
     wheel(event: WheelEvent) {
       event.preventDefault();
       view.zoom(view.angle.zoom * Math.exp(-event.deltaY * 0.001));
@@ -122,7 +105,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         focus.cursor = walk(focus.cursor, ...step);
         if (focus.cursor !== null) onCursor(focus.cursor);
         onFocus();
-      } else if ((event.key === "Enter" || (event.key === " " && !keepSpace)) && focus.cursor !== null) onPick(focus.cursor);
+      } else if (event.key === "Enter" && focus.cursor !== null) onPick(focus.cursor);
       else return;
       event.preventDefault();
     },

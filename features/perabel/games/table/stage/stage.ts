@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import type { DeskState } from "@/features/perabel/games/table/desk";
 import type { Place } from "@/features/perabel/games/table/places";
+import type { Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
@@ -33,6 +34,8 @@ export type Stage = {
 /** What a game puts on the table. It only draws the state it is given. */
 export type TableScene<State> = {
   frame: Frame;
+  /** What the game keeps behind and in front of its frame. */
+  aside?: Aside;
   /** Low pieces such as stones and cards need finer shadows and less light from the side. */
   low?: boolean;
   update: (state: State) => void;
@@ -48,8 +51,8 @@ export type TableScene<State> = {
 };
 export type StageOptions = {
   slot: HTMLElement;
-  /** The part of the page for a table with things beside the game. Without it only the game is shown. */
-  room?: HTMLElement;
+  /** The part of the page in which the game and the things beside it are shown. */
+  room: HTMLElement;
   place: Place;
   graphics: Graphics;
   reducedMotion: boolean;
@@ -60,13 +63,10 @@ export type StageOptions = {
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
   onPick: (at: number) => void;
-  onPress: (id: string) => void;
   onCursor: (at: number) => void;
   onLand: (light: boolean) => void;
 };
 
-/** A table with things beside the game starts almost straight above it, this far from the vertical. */
-const DESK_TILT = THREE.MathUtils.degToRad(10);
 /** Dust and steam move this often while nothing else does. */
 const DRIFT_MS = 33;
 /** A picture that takes longer than this, this many times in a row, asks too much of the device. */
@@ -86,8 +86,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const scene = new THREE.Scene(), motion = createMotion(scene);
   const focus: Focus = { hover: null, cursor: null };
   const materials = new Set<THREE.Material>();
-  let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true, ready = false;
-  let before = 0, slow = 0, deskShape = "";
+  let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true, ready = false, furnished = false;
+  let before = 0, slow = 0;
   function invalidate() {
     stale = true;
     if (!frame && !disposed) frame = requestAnimationFrame(render);
@@ -102,8 +102,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       return () => { waiting--; invalidate(); };
     },
   });
-  const desk = room ? createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate }) : null;
-  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: desk ? { ...game.frame, tilt: DESK_TILT } : game.frame, beside: desk ? aspect => desk.arrange(aspect) : undefined });
+  const desk = createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, aside: game.aside ?? { reach: 0 }, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate });
+  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside: aspect => desk.arrange(aspect) });
   for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) view.calm(material);
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
@@ -183,8 +183,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   function fit() {
     if (!view.fit()) return;
     paint();
-    if (room) invalidate();
-    else breathe();
+    invalidate();
   }
   function render(now: number) {
     frame = 0;
@@ -200,7 +199,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       motion.clear();
       game.settle();
     }
-    const pressing = desk?.step(now) ?? false, busy = (game.step?.(now) ?? false) || pressing;
+    const flipping = desk.step(now), busy = (game.step?.(now) ?? false) || flipping;
     const going = moving || motion.busy || busy;
     pace(now, going);
     const smeared = paint(now);
@@ -216,7 +215,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onCursor,
     active: game.active, pick: game.pick, walk: game.walk, onFocus: game.refocus, onTurn: invalidate,
-    desk, onPress: options.onPress, keepSpace: !!room,
+    desk,
   });
   // The slot can move without changing size, for example when a notice appears above it.
   const observer = new ResizeObserver(fit);
@@ -229,13 +228,13 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       fit();
       game.update(state);
     },
-    /** What lies beside the game. A button that comes or goes may need another place to sit. */
+    /** What lies beside the game. The first time, everything has to find its place. */
     furnish(state: DeskState) {
-      if (!desk) return;
-      const before = deskShape;
-      deskShape = [...state.buttons, state.main].map(each => each?.id).join();
       desk.update(state);
-      if (before !== deskShape) { view.refit(); fit(); }
+      if (furnished) return;
+      furnished = true;
+      view.refit();
+      fit();
     },
     show(open: boolean) { if (view.show(open)) invalidate(); },
     /** Moves the table to another place; the old picture fades out over the new one. */
@@ -263,7 +262,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       observer.disconnect();
       removeEventListener("scroll", fit);
       quiet();
-      desk?.dispose();
+      desk.dispose();
       surroundings.dispose();
       particles?.dispose();
       mirrors?.dispose();

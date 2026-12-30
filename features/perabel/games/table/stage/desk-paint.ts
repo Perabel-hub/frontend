@@ -1,12 +1,5 @@
-import type { DeskButton, DeskIcon, DeskState } from "@/features/perabel/games/table/desk";
+import type { DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
 
-const icons: Record<DeskIcon, string[]> = {
-  undo: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"],
-  draw: ["M4 9h16", "M4 15h16"],
-  resign: ["M5 22V4", "M5 4c5-3 8 3 14 0v10c-6 3-9-3-14 0"],
-  leave: ["M12 19l-7-7 7-7", "M19 12H5"],
-  place: ["M20 6 9 17l-5-5"],
-};
 const INK = "#1f130b", SOFT = "#5a4433", LINE = "#d9c7a8", WARM = "#8a3a10", RED = "#a51f10";
 
 export const family = () => getComputedStyle(document.body).fontFamily || "sans-serif";
@@ -23,32 +16,6 @@ function round(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.roundRect(x, y, w, h, r);
 }
 
-/** The cap of a button. It is painted again when its label changes or it can no longer be pressed. */
-export function paintButton(c: CanvasRenderingContext2D, { label, icon, tone, disabled }: DeskButton) {
-  const { width: w, height: h } = c.canvas, main = tone === "main";
-  c.fillStyle = main ? (disabled ? "#8d6d55" : "#9c4a20") : "#f5ead3";
-  c.fillRect(0, 0, w, h);
-  c.globalAlpha = disabled ? main ? 0.7 : 0.45 : 1;
-  c.strokeStyle = c.fillStyle = main ? "#fff6e6" : tone === "danger" ? RED : INK;
-  c.textBaseline = "middle";
-  c.textAlign = "left";
-  let size = h * 0.4;
-  const mark = h * 0.42, gap = h * 0.16;
-  c.font = `700 ${size}px ${family()}`;
-  const room = w - mark - gap - h * 0.4, long = c.measureText(label).width;
-  if (long > room) { size = Math.max(h * 0.2, size * room / long); c.font = `700 ${size}px ${family()}`; }
-  const text = shorten(c, label, room), wide = c.measureText(text).width, left = (w - wide - gap - mark) / 2;
-  c.save();
-  c.translate(left, (h - mark) / 2);
-  c.scale(mark / 24, mark / 24);
-  c.lineWidth = 2.4;
-  c.lineCap = c.lineJoin = "round";
-  for (const path of icons[icon]) c.stroke(new Path2D(path));
-  c.restore();
-  c.fillText(text, left + mark + gap, h / 2 + size * 0.04);
-  c.globalAlpha = 1;
-}
-
 const writer = (c: CanvasRenderingContext2D) => (text: string, x: number, y: number, size: number, color: string, weight = 700, align: CanvasTextAlign = "left", width = Infinity) => {
   c.font = `${weight} ${size}px ${family()}`;
   c.textBaseline = "middle";
@@ -56,16 +23,19 @@ const writer = (c: CanvasRenderingContext2D) => (text: string, x: number, y: num
   c.fillStyle = color;
   c.fillText(shorten(c, text, width), x, y);
 };
-function pebble(c: CanvasRenderingContext2D, stone: string, x: number, y: number, r: number) {
-  const shine = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r), dark = stone === "b";
-  shine.addColorStop(0, dark ? "#77706a" : "#ffffff");
-  shine.addColorStop(1, dark ? "#15120f" : "#d8d0c0");
+function pebble(c: CanvasRenderingContext2D, tone: string, x: number, y: number, r: number) {
   c.beginPath(); c.arc(x, y, r, 0, 7);
-  c.fillStyle = shine; c.fill();
+  if (tone === "b" || tone === "w") {
+    const shine = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r), dark = tone === "b";
+    shine.addColorStop(0, dark ? "#77706a" : "#ffffff");
+    shine.addColorStop(1, dark ? "#15120f" : "#d8d0c0");
+    c.fillStyle = shine;
+  } else c.fillStyle = tone;
+  c.fill();
   c.strokeStyle = "#5c4a3a"; c.lineWidth = Math.max(1.5, r * 0.07); c.stroke();
 }
 
-const skins = ["#dfd5ff", "#ffdbe8"];
+const skins = ["#dfd5ff", "#ffdbe8", "#d3ecdf", "#fde6b8"];
 /** The same face as `RoomAvatar` gives a player without a picture. */
 function paintFace(c: CanvasRenderingContext2D, i: number, x: number, y: number, r: number) {
   c.save();
@@ -91,9 +61,22 @@ function paintFace(c: CanvasRenderingContext2D, i: number, x: number, y: number,
   c.restore();
 }
 
+type Photos = (url: string) => CanvasImageSource | null;
+function portrait(c: CanvasRenderingContext2D, { photo, active }: DeskPlayer, i: number, x: number, y: number, r: number, photos: Photos) {
+  const picture = photo ? photos(photo) : null;
+  if (picture) {
+    c.save();
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+    c.drawImage(picture, x - r, y - r, r * 2, r * 2);
+    c.restore();
+  } else paintFace(c, i, x, y, r);
+  c.beginPath(); c.arc(x, y, r, 0, 7);
+  c.strokeStyle = active ? "#b8661f" : "#cdb48c"; c.lineWidth = r * 0.077; c.stroke();
+}
+
 /** The card with the room and the players. `tall` is a card higher than it is wide. */
-export function paintCard(c: CanvasRenderingContext2D, { title, players }: DeskState, tall: boolean, photo: (url: string) => CanvasImageSource | null) {
-  const { width: w, height: h } = c.canvas, write = writer(c), pad = tall ? 54 : 36;
+export function paintCard(c: CanvasRenderingContext2D, { title, players }: DeskState, tall: boolean, photos: Photos) {
+  const { width: w, height: h } = c.canvas, write = writer(c), pad = tall ? 54 : 36, many = players.length > 2;
   c.fillStyle = "#fbf3e1";
   c.fillRect(0, 0, w, h);
   c.strokeStyle = LINE;
@@ -102,39 +85,52 @@ export function paintCard(c: CanvasRenderingContext2D, { title, players }: DeskS
   c.stroke();
   const head = tall ? 170 : 92, foot = tall ? 54 : 36;
   write(title, w / 2, tall ? 100 : 58, tall ? 78 : 48, INK, 800, "center", w - pad * 2);
-  const across = tall ? 1 : players.length, down = tall ? players.length : 1, gap = tall ? 28 : 20;
-  const wide = (w - pad * 2 - gap * (across - 1)) / across, high = (h - head - foot - gap * (down - 1)) / down;
-  players.forEach(({ name, photo: url, stone, side, status, clock, left, active, urgent }, i) => {
-    const x = pad + (tall ? 0 : i * (wide + gap)), y = head + (tall ? i * (high + gap) : 0), inner = tall ? 32 : 20, end = x + wide - inner;
-    round(c, x, y, wide, high, 26);
-    c.fillStyle = active ? "#f7dba6" : "#f3e7cf";
+  const across = tall ? 1 : players.length > 3 ? Math.ceil(players.length / 2) : players.length, down = Math.ceil(players.length / Math.max(1, across));
+  const gap = many ? 14 : tall ? 28 : 20, wide = (w - pad * 2 - gap * (across - 1)) / across, high = Math.min((h - head - foot - gap * (down - 1)) / down, many ? 190 : Infinity);
+  players.forEach((player, i) => {
+    const x = pad + (i % across) * (wide + gap), y = head + Math.floor(i / across) * (high + gap);
+    round(c, x, y, wide, high, Math.min(26, high * 0.2));
+    c.fillStyle = player.active ? "#f7dba6" : "#f3e7cf";
     c.fill();
-    c.strokeStyle = active ? "#b8661f" : LINE;
-    c.lineWidth = active ? 8 : 3;
+    c.strokeStyle = player.active ? "#b8661f" : LINE;
+    c.lineWidth = player.active ? 8 : 3;
     c.stroke();
-    const r = tall ? 92 : 50, cx = x + inner + r, cy = y + (tall ? 128 : high * 0.35), picture = url ? photo(url) : null;
-    if (picture) {
-      c.save();
-      c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip();
-      c.drawImage(picture, cx - r, cy - r, r * 2, r * 2);
-      c.restore();
-    } else paintFace(c, i, cx, cy, r);
-    c.beginPath(); c.arc(cx, cy, r, 0, 7);
-    c.strokeStyle = active ? "#b8661f" : "#cdb48c"; c.lineWidth = tall ? 7 : 4; c.stroke();
-    const text = cx + r + (tall ? 30 : 18), small = tall ? 48 : 34;
-    write(name, text, cy - small * 0.78, tall ? 72 : 46, INK, 800, "left", end - text);
-    pebble(c, stone, text + small * 0.42, cy + small * 0.8, small * 0.42);
-    write(side, text + small * 1.15, cy + small * 0.82, small, SOFT, 600, "left", end - text - small);
-    const low = y + high * (tall ? 0.77 : 0.76);
-    write(clock, end, low, tall ? 116 : 62, urgent ? RED : active ? WARM : SOFT, 800, "right");
-    const taken = c.measureText(clock).width;
-    write(status, x + inner, low, tall ? 56 : 36, active ? WARM : SOFT, 700, "left", wide - inner * 2 - taken - 14);
-    if (left === null) return;
-    const bar = y + high - (tall ? 28 : 18), long = wide - inner * 2, thick = tall ? 12 : 8;
-    round(c, x + inner, bar, long, thick, thick / 2);
-    c.fillStyle = "#dcc9a6"; c.fill();
-    if (active && left > 0) { round(c, x + inner, bar, Math.max(thick, long * left), thick, thick / 2); c.fillStyle = urgent ? RED : "#b8661f"; c.fill(); }
+    if (many) paintRow(c, player, i, x, y, wide, high, photos);
+    else paintSide(c, player, i, x, y, wide, high, tall, photos);
   });
+}
+/** One of two players, with room for everything. */
+function paintSide(c: CanvasRenderingContext2D, player: DeskPlayer, i: number, x: number, y: number, wide: number, high: number, tall: boolean, photos: Photos) {
+  const { name, tone, side, status, value, left, active, urgent } = player, write = writer(c), inner = tall ? 32 : 20, end = x + wide - inner;
+  const r = tall ? 92 : 50, cx = x + inner + r, cy = y + (tall ? 128 : high * 0.35);
+  portrait(c, player, i, cx, cy, r, photos);
+  const text = cx + r + (tall ? 30 : 18), small = tall ? 48 : 34;
+  write(name, text, cy - small * 0.78, tall ? 72 : 46, INK, 800, "left", end - text);
+  pebble(c, tone, text + small * 0.42, cy + small * 0.8, small * 0.42);
+  write(side, text + small * 1.15, cy + small * 0.82, small, SOFT, 600, "left", end - text - small);
+  const low = y + high * (tall ? 0.77 : 0.76);
+  write(value, end, low, tall ? 116 : 62, urgent ? RED : active ? WARM : SOFT, 800, "right");
+  const taken = c.measureText(value).width;
+  write(status, x + inner, low, tall ? 56 : 36, active ? WARM : SOFT, 700, "left", wide - inner * 2 - taken - 14);
+  if (left === null) return;
+  const bar = y + high - (tall ? 28 : 18), long = wide - inner * 2, thick = tall ? 12 : 8;
+  round(c, x + inner, bar, long, thick, thick / 2);
+  c.fillStyle = "#dcc9a6"; c.fill();
+  if (active && left > 0) { round(c, x + inner, bar, Math.max(thick, long * left), thick, thick / 2); c.fillStyle = urgent ? RED : "#b8661f"; c.fill(); }
+}
+/** One of several players on a single line. */
+function paintRow(c: CanvasRenderingContext2D, player: DeskPlayer, i: number, x: number, y: number, wide: number, high: number, photos: Photos) {
+  const { name, tone, side, status, value, active } = player, write = writer(c), r = Math.min(high * 0.36, wide * 0.13), middle = y + high / 2, inner = high * 0.12;
+  c.fillStyle = tone;
+  round(c, x + inner * 0.8, y + high * 0.16, 9, high * 0.68, 4.5);
+  c.fill();
+  const cx = x + inner + 20 + r, text = cx + r + 16, end = x + wide - 18, below = status || side;
+  portrait(c, player, i, cx, middle, r, photos);
+  const size = Math.min(56, high * 0.42, wide * 0.13);
+  write(value, end, middle, size * 1.1, active ? WARM : SOFT, 800, "right", wide * 0.4);
+  const room = end - text - (value ? Math.min(wide * 0.4, c.measureText(value).width) + 12 : 0);
+  write(name, text, middle - (below ? size * 0.42 : 0), size, INK, 800, "left", room);
+  if (below) write(below, text, middle + size * 0.62, size * 0.7, active ? WARM : SOFT, 650, "left", room);
 }
 
 /** The dial of the desk clock. Its hands are real and lie on top of it. */
@@ -158,13 +154,13 @@ export function paintDial(c: CanvasRenderingContext2D, { label, text }: DeskStat
 }
 
 /** One card of the flip counter: cream on black with the fold across the middle. */
-export function paintDigit(c: CanvasRenderingContext2D, digit: string) {
+export function paintDigit(c: CanvasRenderingContext2D, digit: string, urgent = false) {
   const { width: w, height: h } = c.canvas;
   const shade = c.createLinearGradient(0, 0, 0, h);
   for (const [at, color] of [[0, "#3a3029"], [0.5, "#241c17"], [0.5, "#352b24"], [1, "#2a211b"]] as const) shade.addColorStop(at, color);
   c.fillStyle = shade;
   c.fillRect(0, 0, w, h);
-  writer(c)(digit, w / 2, h * 0.53, h * 0.78, "#fff1d2", 800, "center");
+  writer(c)(digit, w / 2, h * 0.53, h * 0.78, urgent ? "#ff9d80" : "#fff1d2", 800, "center");
 }
 export function paintPlate(c: CanvasRenderingContext2D, label: string) {
   const { width: w, height: h } = c.canvas;
@@ -173,33 +169,55 @@ export function paintPlate(c: CanvasRenderingContext2D, label: string) {
   writer(c)(label, w / 2, h * 0.53, h * 0.62, "#33200f", 800, "center", w * 0.9);
 }
 
-/** The page of the notebook: where the last stone was put, on a small board and in words. */
-export function paintNote(c: CanvasRenderingContext2D, { label, text, stone, at, size }: DeskState["last"]) {
+/** The page of the notebook: where the last move went, on a small board and in words, or a few lines about the round. */
+export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lines }: DeskState["note"]) {
   const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h;
   c.fillStyle = "#fffaf0";
   c.fillRect(0, 0, w, h);
-  const top = h * (beside ? 0.1 : 0.13), side = beside ? h * 0.82 : Math.min(w * 0.8, h * 0.56), x = beside ? h * 0.12 : (w - side) / 2, y = beside ? top : h * 0.25;
+  if (!board) {
+    write(label, w / 2, h * 0.15, h * (beside ? 0.13 : 0.085), SOFT, 700, "center", w * 0.9);
+    const step = Math.min(h * (beside ? 0.26 : 0.2), h * 0.72 / Math.max(1, lines.length)), size = step * (beside ? 0.6 : 0.48);
+    lines.forEach(([name, value], i) => {
+      const y = h * 0.25 + step * (i + 0.5);
+      c.strokeStyle = "#d9e2ea"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(w * 0.07, y + step * 0.44); c.lineTo(w * 0.93, y + step * 0.44); c.stroke();
+      write(value, w * 0.93, y, size, INK, 800, "right", w * 0.52);
+      write(name, w * 0.07, y, size * 0.8, SOFT, 700, "left", w * 0.84 - Math.min(w * 0.52, c.measureText(value).width));
+    });
+    return;
+  }
+  const { width, height, squares, tone, at, from } = board, rim = squares ? 0 : 1;
+  const room = beside ? h * 0.82 : Math.min(w * 0.8, h * 0.56), cell = room / (Math.max(width, height) + rim), wide = cell * (width + rim), high = cell * (height + rim);
+  const x = beside ? h * 0.12 : (w - wide) / 2, y = beside ? (h * 1.02 - high) / 2 : h * 0.25;
   if (!beside) write(label, w / 2, h * 0.17, h * 0.075, SOFT, 700, "center", w * 0.9);
   c.fillStyle = "#e9c88f";
-  c.fillRect(x, y, side, side);
-  const cell = side / (size + 1), line = (i: number) => (i + 1) * cell;
+  c.fillRect(x, y, wide, high);
   c.strokeStyle = "#9b7440";
   c.lineWidth = Math.max(1, cell * 0.08);
   c.beginPath();
-  for (let i = 0; i < size; i++) {
-    c.moveTo(x + line(0), y + line(i)); c.lineTo(x + line(size - 1), y + line(i));
-    c.moveTo(x + line(i), y + line(0)); c.lineTo(x + line(i), y + line(size - 1));
-  }
+  const start = squares ? 0 : cell, more = squares ? 1 : 0;
+  for (let i = 0; i < height + more; i++) { c.moveTo(x + start, y + start + i * cell); c.lineTo(x + wide - start, y + start + i * cell); }
+  for (let i = 0; i < width + more; i++) { c.moveTo(x + start + i * cell, y + start); c.lineTo(x + start + i * cell, y + high - start); }
   c.stroke();
+  const spot = ([column, row]: [number, number]) => [x + (column + (squares ? 0.5 : 1)) * cell, y + (row + (squares ? 0.5 : 1)) * cell];
   if (at) {
-    const px = x + line(at[0]), py = y + line(at[1]);
-    // Lines from the edges lead the eye to the place.
+    const [px, py] = spot(at);
     c.strokeStyle = "#c8431f"; c.lineWidth = Math.max(2, cell * 0.2);
-    c.beginPath(); c.moveTo(x, py); c.lineTo(x + side, py); c.moveTo(px, y); c.lineTo(px, y + side); c.stroke();
-    pebble(c, stone, px, py, cell * 1.05);
+    c.beginPath();
+    if (from) {
+      // A piece came from somewhere
+      const [fx, fy] = spot(from);
+      c.moveTo(fx, fy); c.lineTo(px, py); c.stroke();
+      c.beginPath(); c.arc(fx, fy, cell * 0.3, 0, 7); c.fillStyle = "#fffaf0"; c.fill();
+    } else {
+      // Lines from the edges lead the eye to the place.
+      c.moveTo(x, py); c.lineTo(x + wide, py); c.moveTo(px, y); c.lineTo(px, y + high);
+    }
+    c.stroke();
+    pebble(c, tone, px, py, cell * (squares ? 0.42 : Math.max(width, height) > 12 ? 1.05 : 0.5));
   }
   if (!beside) { write(text, w / 2, h * 0.9, h * 0.11, INK, 800, "center", w * 0.92); return; }
-  const middle = (x + side + w) / 2, room = w - x - side - h * 0.16;
-  write(label, middle, h * 0.33, h * 0.15, SOFT, 700, "center", room);
-  write(text, middle, h * 0.6, h * 0.24, INK, 800, "center", room);
+  const middle = (x + wide + w) / 2, free = w - x - wide - h * 0.16;
+  write(label, middle, h * 0.33, h * 0.15, SOFT, 700, "center", free);
+  write(text, middle, h * 0.6, h * 0.24, INK, 800, "center", free);
 }

@@ -7,7 +7,9 @@ import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
 import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
+import { createDesk } from "@/features/perabel/games/table/desk";
 import { TableView } from "@/features/perabel/games/table/table-view";
+import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
@@ -43,6 +45,7 @@ type Props = {
 export function TableMatch({ match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, name, seats } = match;
   const view3d = useView3D();
+  const [desk] = useState(createDesk);
   const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
@@ -51,8 +54,8 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   const ranked = [...seats].sort((a, b) => g.scores[b] - g.scores[a]);
   return (
-    <MatchRoomShell room={room} game={g} view3d={view3d} playerLabels={[]}
-      overview={<TablePlayers match={match} note={note} info={info} points={points} />}
+    <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
+      overview={<TablePlayers match={match} note={note} info={info} points={points} desk={desk} />}
       canResign={ready} onResign={player ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
       menuActions={<>
@@ -62,16 +65,16 @@ export function TableMatch({ match, art, ground, things, status, onPick, actions
       <section className="table-match" data-game={g.type} data-turn={active ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={DEEP} Table={Things3D}
-            scene={{ art, ground, things, active: choosing, label, onPick: pick }}>
+            scene={{ art, ground, things, active: choosing, label, onPick: pick, desk }}>
             <FlatTable art={art} ground={ground} things={things} active={choosing} label={label} onPick={pick} />
           </TableView>
         </div>
-        {g.phase === "playing" && <div className="table-actions">
+        {g.phase === "playing" && <BottomBar className="table-actions" mine={active}>
           <p role="status" aria-live="polite">{status}</p>
           <div className="table-buttons">{between
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
-        </div>}
+        </BottomBar>}
         {between && round && seen !== here && <GameDialog title={round.title} className="table-round" onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>

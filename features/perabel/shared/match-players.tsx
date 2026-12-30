@@ -28,6 +28,12 @@ export function matchStatus({ game, room, viewerId, connected }: Pick<Props, "ga
   return id === viewerId ? "내 차례" : "상대 차례";
 }
 
+/** The stones a player has taken or has on the board. */
+export function playerTally(game: BoardView, i: number, t: (text: string) => string) {
+  if (game.type === "go") return `${t("잡은 돌")} ${game.captures[i]}`;
+  return game.type === "othello" ? `${game.board.filter(p => p === (i ? "w" : "b")).length}${t("개")}` : "";
+}
+
 export function MatchPlayers({ game, room, viewerId, ownName, connected, labels, seconds, remaining }: Props) {
   const t = useTranslation();
   const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
@@ -38,8 +44,7 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
       const time = game.turnId === id ? remaining : seconds;
       const urgent = active && seconds > 0 && time <= 10;
       const name = memberName(room, id, viewerId, ownName);
-      const tally = "type" in game && game.type === "go" ? `${t("잡은 돌")} ${game.captures[i]}`
-        : "type" in game && game.type === "othello" ? `${game.board.filter(p => p === (i ? "w" : "b")).length}${t("개")}` : "";
+      const tally = "type" in game ? playerTally(game, i, t) : "";
       return <div key={id} className="gm-player" data-active={active} data-urgent={urgent}>
         <span className="gm-player-piece"><RoomAvatar id={id} number={i + 1} /></span>
         <div className="gm-player-identity">

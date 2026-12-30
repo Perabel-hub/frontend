@@ -3,6 +3,7 @@ import * as THREE from "three";
 /** Standing up from the flat table, or lying down again. */
 const RISE_MS = 1050;
 const FIELD_OF_VIEW = 30;
+const TILT = THREE.MathUtils.degToRad(10);
 
 /** The part of the table that must stay in sight, centred at the origin with its surface at y = 0. */
 export type Frame = {
@@ -12,17 +13,17 @@ export type Frame = {
   /** How far things reach above the surface, and how far the board under it stands off the table. */
   tall: number;
   thick: number;
-  /** The angle from which the player looks, 0 being straight above. */
-  tilt: number;
+  /** The angle from which the player looks, 0 being straight above. Without one it is almost that. */
+  tilt?: number;
 };
 type Options = {
   frame: Frame;
   /** The element the frame is fitted into; the picture around it fills the whole canvas. */
   slot: HTMLElement;
-  /** Where the standing table is shown instead, when more than the frame has to stay in sight. */
-  room?: HTMLElement;
-  /** Those further points, for a room of these proportions. */
-  beside?: (aspect: number) => THREE.Vector3[];
+  /** Where the standing table is shown instead. */
+  room: HTMLElement;
+  /** Further points that have to stay in sight there, for a room of these proportions. */
+  beside: (aspect: number) => THREE.Vector3[];
   /** 0 starts the table lying flat, 1 standing in 3D. */
   rise: number;
   /** The most pixels to shade, so that a laptop does not have to fill a whole 4K screen twice over. */
@@ -37,7 +38,7 @@ export const clamp = (value: number, low: number, high: number) => Math.min(high
 /** The camera: it fits the frame into the page, stands up from the flat table and lets the player turn it. */
 export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer, { frame, slot, room, beside, rise: start, pixels, reducedMotion, onRise, onSettled }: Options) {
   const { across, deep, tall, thick } = frame;
-  const HOME = { azimuth: 0, polar: frame.tilt, zoom: 1 };
+  const HOME = { azimuth: 0, polar: frame.tilt ?? TILT, zoom: 1 };
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
   const goal = { ...HOME }, view = { ...HOME };
   /** How far away the player sits, and how the picture is moved so that everything lies in the middle of its room. */
@@ -93,7 +94,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
      * Returns whether anything had moved.
      */
     fit() {
-      const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect(), free = room?.getBoundingClientRect() ?? box;
+      const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect(), free = room.getBoundingClientRect();
       if (!full.width || !full.height || !box.width || !box.height || !free.width || !free.height) return false;
       const left = full.left - box.left, above = full.top - box.top;
       const key = [full.width, full.height, box.width, box.height, left, above, free.left, free.top, free.width, free.height, devicePixelRatio].map(Math.round).join();
@@ -105,7 +106,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       camera.aspect = box.width / box.height;
       camera.updateProjectionMatrix();
       const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(z => [tall, -thick].map(y => new THREE.Vector3(x * (across / 2), y, z * (deep / 2)))));
-      corners.push(...beside?.(free.width / free.height) ?? []);
+      corners.push(...beside(free.width / free.height));
       const before = seat;
       /** The edges of everything in the pixels of the slot, seen from this far away. */
       const spread = (distance: number) => {
@@ -128,9 +129,9 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       place = { width: box.width, height: box.height, left, above, fullWidth: full.width, fullHeight: full.height };
       // Opening the chat slides the table aside; a new window size is taken over at once.
       const size = [full.width, full.height].map(Math.round).join();
-      seat = room && canvasSize === size && rise === 1 && !reducedMotion ? before : wanted;
+      seat = canvasSize === size && rise === 1 && !reducedMotion ? before : wanted;
       // Until things lie beside the game, nothing has been in its final place yet.
-      canvasSize = beside && corners.length === 8 ? "" : size;
+      canvasSize = corners.length === 8 ? "" : size;
       return true;
     },
     /** How many pixels one unit covers at a distance of one unit, on a canvas this high. */

@@ -137,7 +137,7 @@ export function PerabelRoom({
           }}
         />
       )}
-      {room && status !== "connected" && !(playing && room.gameType === "gomoku" && room.gomoku) && (
+      {room && status !== "connected" && !(playing && (room.gomoku || room.boardGame || room.tableGame)) && (
         <div className="pb-reconnect-notice" role="status" aria-live="polite">
           <span className="pb-reconnect-dot" aria-hidden="true" />
           <span>{status === "closed" ? "연결이 끊겼어요. 판은 그대로 보관 중이에요." : "연결을 복구하고 있어요. 잠시만 기다려 주세요."}</span>

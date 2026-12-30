@@ -10,7 +10,8 @@ type Props = {
   /** Fills the button, for something that is switched on. */
   on?: boolean;
   onOpen?: () => void;
-  children: ReactNode | ((close: () => void) => ReactNode);
+  /** A press on a button inside `data-closes` also closes the panel. */
+  children: ReactNode;
 };
 
 /** A round button over the table that opens a small panel below it. */
@@ -36,8 +37,9 @@ export function RoundMenu({ label, face, className, on = false, onOpen, children
       <button ref={button} type="button" className="round-button" data-on={on} aria-label={label} title={label}
         aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>{face}</button>
-      {open && <div id={id} className="round-panel" role="group" aria-label={label}>
-        {typeof children === "function" ? children(() => setOpen(false)) : children}
+      {open && <div id={id} className="round-panel" role="group" aria-label={label}
+        onClick={(event) => { if ((event.target as Element).closest("[data-closes] button")) setOpen(false); }}>
+        {children}
       </div>}
     </div>
   );

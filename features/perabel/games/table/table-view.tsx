@@ -13,9 +13,9 @@ export type Live3D = {
   /** Whether the table should stand in 3D or lie flat again, and how it stands when it first appears. */
   open: boolean;
   raised: boolean;
-  /** From 0, lying exactly over the flat table, to 1, the finished 3D view. */
   /** The first picture is complete. */
   onReady: () => void;
+  /** From 0, lying exactly over the flat table, to 1, the finished 3D view. */
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
   onUnavailable: () => void;
@@ -29,19 +29,18 @@ type Props<Scene extends object> = {
   /** The 3D table of the game, loaded with `next/dynamic`, and what it shows. */
   Table: ComponentType<Scene & Live3D>;
   scene: Scene;
-  /** Covers the page with a loading screen while a table that starts in 3D is on its way. */
-  loading?: boolean;
   /** The flat table. It fills the whole box. */
   children: ReactNode;
 };
 
 /** Holds the place of a table in the page and turns the flat one into the 3D one and back. */
-export function TableView<Scene extends object>({ view3d, game, across, down, Table, scene, loading = false, children }: Props<Scene>) {
+export function TableView<Scene extends object>({ view3d, game, across, down, Table, scene, children }: Props<Scene>) {
   const { enabled, place, quality } = view3d;
   const box = useRef<HTMLDivElement>(null);
   // Null while the table is on its way; only then are both on the page.
   const [arrived, setArrived] = useState<boolean | null>(enabled);
-  const [covered] = useState(loading && enabled);
+  // A table that starts in 3D is covered by a loading screen until it is there.
+  const [covered] = useState(enabled);
   const [ready, setReady] = useState(false);
   if (arrived !== null && arrived !== enabled) setArrived(null);
 

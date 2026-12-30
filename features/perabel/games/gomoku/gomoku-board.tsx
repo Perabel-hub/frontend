@@ -1,5 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
@@ -10,6 +10,7 @@ import {
 
 import { BoardView } from "@/features/perabel/games/board/board-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
+import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
@@ -18,10 +19,7 @@ type GomokuBoardProps = {
   canPlay: boolean;
   numbers: boolean;
   view3d: View3D;
-  /** Where the confirm button lies while the board is in 3D. */
   desk: Desk;
-  onReview: (() => void) | null;
-  canReview: boolean;
   ownSide: number;
   celebrating?: boolean;
   confirmPlacement: boolean;
@@ -37,8 +35,6 @@ export const GomokuBoard = memo(function GomokuBoard({
   numbers,
   view3d,
   desk,
-  onReview,
-  canReview,
   ownSide,
   celebrating = false,
   confirmPlacement,
@@ -138,12 +134,6 @@ export const GomokuBoard = memo(function GomokuBoard({
     if (selected === null) return;
     void onMove(selected).then(() => setCandidate(null)).catch(() => {});
   }
-  useEffect(() => {
-    desk.put({
-      main: onReview ? { id: "review", label: t("대기실로 돌아가기"), icon: "leave", tone: "main", disabled: !canReview, press: onReview }
-        : confirmPlacement && showPlacement ? { id: "place", label: placeLabel, icon: "place", tone: "main", disabled: selected === null, press: place } : null,
-    });
-  });
   return (
     <div className="gm-main">
       <div className="gm-board-scroll">
@@ -324,9 +314,9 @@ export const GomokuBoard = memo(function GomokuBoard({
             </div>
         </BoardView>
       </div>
-      {reviewAction && <div className="gm-placement">{reviewAction}</div>}
+      {reviewAction && <BottomBar>{reviewAction}</BottomBar>}
       {confirmPlacement && showPlacement && (
-        <div className="gm-placement" aria-label={t("착수 확인")}>
+        <BottomBar label={t("착수 확인")}>
           <button
             type="button"
             className="gm-place-button"
@@ -339,7 +329,7 @@ export const GomokuBoard = memo(function GomokuBoard({
             <Check size={18} />
             {placeLabel}
           </button>
-        </div>
+        </BottomBar>
       )}
     </div>
   );

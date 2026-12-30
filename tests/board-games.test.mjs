@@ -19,7 +19,7 @@ function harness(g=state(),viewerId='a') {
   const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
   const view3d={enabled:false,unavailable:false,toggle:next=>{view3d.enabled=next;},markUnavailable:()=>{view3d.unavailable=true;}};
-  const deps={'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
+  const deps={'@/features/perabel/games/table/desk':load('../features/perabel/games/table/desk.ts'),'@/features/perabel/shared/bottom-bar':{BottomBar:'bottom-bar'},'@/features/perabel/games/go/go-match-overview':{GoMatchOverview:'overview'},'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/board/piece-scene':{PieceScene:stub},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'},'@/features/perabel/games/board/board-game.css':{}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
@@ -241,4 +241,24 @@ test('picking a piece on the 3D table shows only its legal moves, and the second
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:52,to:44}]]);
   const other=harness(state('chess'),'b');other.view3d.toggle(true);other.render();
   assert.equal(other.all(n=>n.type==='board-view')[0].props.scene.flipped,true);
+});
+
+test('the notebook on the table shows the last move the way the player sees the board', () => {
+  const now=Date.now(),g=state('chess');Object.assign(g,{serverNow:now,turnSeconds:60,endsAt:now+44500,moves:[{from:52,to:36}],turnId:'b'});g.board[36]='P';
+  const put=flipped=>{
+    let written;
+    const {GoMatchOverview}=load('../features/perabel/games/go/go-match-overview.tsx',{
+      react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useEffect:run=>run()},'react/jsx-runtime':jsx,'lucide-react':{Target:'icon'},
+      '@/features/perabel/shared/types':types,'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>now},
+      '@/features/perabel/games/gomoku/gomoku-clock':load('../features/perabel/games/gomoku/gomoku-clock.ts'),'@/features/perabel/games/gomoku/gomoku-format':load('../features/perabel/games/gomoku/gomoku-format.ts'),
+      '@/features/perabel/shared/match-players':{MatchPlayers:'players',matchStatus:()=>'',playerTally:()=>''},'@/features/perabel/room/room-profile':{useRoomProfile:()=>({profile:{name:'me',photo:''}})},
+    });
+    const clock=GoMatchOverview({game:g,room:{name:'room',players:['a','b'],memberProfiles:{}},viewerId:'a',connected:true,labels:['백','흑'],flipped,desk:{put:next=>{written=next;}}});
+    clock.type(clock.props);return JSON.parse(JSON.stringify(written));
+  };
+  const seen=put(false),turned=put(true);
+  assert.deepEqual([seen.note.board.from,seen.note.board.at,seen.note.board.tone],[[4,6],[4,4],'w']);
+  assert.deepEqual([turned.note.board.from,turned.note.board.at],[[3,1],[3,3]]);
+  assert.deepEqual(seen.players.map(p=>[p.value,p.active]),[['1:00',false],['0:45',true]]);
+  assert.equal(seen.counter.text,'1');
 });

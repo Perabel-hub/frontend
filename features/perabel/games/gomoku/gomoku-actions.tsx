@@ -1,19 +1,15 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import { Flag, Undo2, Handshake } from "lucide-react";
 import { MatchMenu } from "@/features/perabel/shared/match-menu";
-import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import type { GameRoom, GomokuView } from "@/features/perabel/shared/types";
 import type { GomokuPanel, GomokuPermissions } from "@/features/perabel/games/gomoku/gomoku-permissions";
 
 type Props = {
-  /** Everything, or only one half of it. */
-  part?: "actions" | "rest";
   room: GameRoom;
   game: GomokuView;
   viewerId: string;
   permissions: GomokuPermissions;
   numbers: boolean;
-  view3d: View3D;
   onNumbersChange: (numbers: boolean) => void;
   openPanel: (panel: GomokuPanel) => void;
   returnToRoom: () => Promise<void>;
@@ -22,13 +18,11 @@ type Props = {
 };
 
 export function GomokuActions({
-  part,
   room,
   game,
   viewerId,
   permissions,
   numbers,
-  view3d,
   onNumbersChange,
   openPanel,
   returnToRoom,
@@ -38,7 +32,7 @@ export function GomokuActions({
   const { finished, canUndo, canReturn: canReturnToRoom } = permissions;
   const undoDisabled = !canUndo;
   return (
-    <MatchMenu room={room} view3d={view3d} apart part={part} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
+    <MatchMenu room={room} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
       options={
         <label className="gm-display-toggle">

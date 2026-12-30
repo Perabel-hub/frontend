@@ -117,10 +117,6 @@
   border-radius: 50%;
   background: #60a5fa;
 }
-.gm-placement {
-  display: flex;
-  margin: 12px 0 0 16px;
-}
 .gm-place-button {
   display: flex;
   align-items: center;
@@ -157,9 +153,6 @@
     width: min(100%, 500px);
     margin: 0 auto;
   }
-  .gm-placement {
-    margin-top: 6px;
-  }
 }
 .gm-board[data-touch="true"],
 .gm-board[data-touch="true"] .gm-cell {
@@ -180,9 +173,6 @@
   margin: 0 auto;
   padding: 0;
 }
-.gm-room-page .gm-placement {
-  margin: 34px 0 0;
-}
 @media (min-width: 761px) and (max-width: 1199px) {
   .gm-room-page .gm-main {
     padding-inline: 12px;
@@ -194,9 +184,6 @@
   }
   .gm-room-page .gm-board-scroll {
     width: 100%;
-  }
-  .gm-room-page .gm-placement {
-    margin-top: 28px;
   }
 }
 .pb-page .gm-cell:disabled { opacity: 1; filter: none; }
@@ -234,18 +221,14 @@
     min-height: 0;
     padding: 8px 6px 0;
   }
-  .gm-room-page .gm-main:has(.gm-placement) {
-    --gm-placement-room: 84px;
+  .gm-room-page .gm-main:has(.bottom-space) {
+    --gm-placement-room: calc(var(--foot, 60px) + 24px);
   }
   .gm-room-page .gm-board-scroll {
     flex: none;
     width: var(--gm-fitted-board);
     margin-inline: auto;
-  }
-  .gm-room-page .gm-placement {
-    flex: none;
-    width: var(--gm-fitted-board);
-    margin: 26px 0 0;
+    margin-bottom: auto;
   }
   .gm-room-page .gm-place-button { min-height: 44px; padding-block: 10px; font-size: 14px; }
 }

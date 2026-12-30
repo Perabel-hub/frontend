@@ -93,7 +93,7 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
   }
 
   return {
-    frame: { across: ACROSS, deep: DEEP, tall: 0.8, thick: THICK, tilt: 0.58 },
+    frame: { across: ACROSS, deep: DEEP, tall: 0.8, thick: THICK },
     low: true,
     update(next) {
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;

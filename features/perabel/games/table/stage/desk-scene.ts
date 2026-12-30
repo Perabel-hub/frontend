@@ -1,31 +1,27 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { DeskButton, DeskState } from "@/features/perabel/games/table/desk";
+import type { DeskState } from "@/features/perabel/games/table/desk";
 import { createClock, createCounter, createNote, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
-import { deskPlaces, type Spot } from "@/features/perabel/games/table/stage/desk-places";
-import { paintButton, paintCard } from "@/features/perabel/games/table/stage/desk-paint";
+import { deskPlaces, type Aside } from "@/features/perabel/games/table/stage/desk-places";
+import { paintCard } from "@/features/perabel/games/table/stage/desk-paint";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Pointer } from "@/features/perabel/games/table/stage/input";
 import { finish, leaf, put } from "@/features/perabel/games/table/stage/shapes";
 import { grain, sheet } from "@/features/perabel/games/table/stage/textures";
 
-const CAP = 0.36, PRESS_MS = 170, CARD_LEAN = 0.1;
-type Key = { button: DeskButton; look: string; spot: Spot; cap: THREE.Group; paint: () => void; pressed: number; y: number };
-type Options = { scene: THREE.Scene; ground: number; across: number; deep: number; anisotropy: number; reducedMotion: boolean; invalidate: () => void };
+const CARD_LEAN = 0.1;
+type Options = { scene: THREE.Scene; ground: number; across: number; deep: number; aside: Aside; anisotropy: number; reducedMotion: boolean; invalidate: () => void };
 
-/** What lies on the table beside the game: the players, the clock, the counter, the notebook and the buttons. */
-export function createDeskScene({ scene, ground, across, deep, anisotropy, reducedMotion, invalidate }: Options) {
+/** What lies on the table beside the game: the players, the clock, the counter and the notebook. */
+export function createDeskScene({ scene, ground, across, deep, aside, anisotropy, reducedMotion, invalidate }: Options) {
   const all = new THREE.Group();
   all.position.y = ground;
   scene.add(all);
   const walnut = madeOf(new THREE.MeshStandardMaterial({ map: grain("#5a341d", "#241006", 1, 17, 120), roughness: 0.5 }), "wood", { fine: 1.5 });
-  const ivory = madeOf(new THREE.MeshStandardMaterial({ color: 0xf2e6cd, roughness: 0.4 }), "shell", { scatter: 0xffa070 });
-  const amber = madeOf(new THREE.MeshStandardMaterial({ color: 0x9c4f27, roughness: 0.4 }), "wood");
   const brass = finish(0xc99a4a, 0.35, { metalness: 0.75 }), dark = finish(0x1d1713, 0.55);
-  const shared = [walnut, ivory, amber, brass, dark];
+  const shared = [walnut, brass, dark];
   const pictures = new Map<string, HTMLImageElement | null>();
-  let state: DeskState | null = null, aspect = 1.6, plan = "", hover: string | null = null, gone = false;
-  let keys: Key[] = [], card: { paint: () => void; look: string } | null = null;
+  let state: DeskState | null = null, aspect = 1.6, tall: boolean | null = null, gone = false;
+  let card: { paint: () => void; look: string } | null = null;
   let things: { clock: ReturnType<typeof createClock>; counter: ReturnType<typeof createCounter>; note: ReturnType<typeof createNote> } | null = null;
 
   /** A picture that keeps itself readable in a dim place. */
@@ -66,14 +62,10 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
       object.material.dispose();
     });
     all.clear();
-    keys = [];
   }
-  // A button only goes down when it is pressed; one that cannot be pressed is painted pale and stays where it is.
-  const level = ({ button, pressed }: Key, now: number) => now < pressed ? -0.2 : hover === button.id ? 0.05 : 0;
-
-  function build(next: DeskState) {
+  function build() {
     clear();
-    const places = deskPlaces(across, deep, aspect, next.buttons, next.main), { x, z, w, d, tall } = places.card;
+    const places = deskPlaces(across, deep, aspect, aside), { x, z, w, d, tall } = places.card;
     // A wooden stand that is a little higher at the back
     const foot = Math.cos(CARD_LEAN) * d, high = 0.24 + Math.tan(CARD_LEAN) * (foot + 0.24);
     const side = new THREE.Shape([[0, 0], [foot + 0.24, 0], [foot + 0.24, high], [0, 0.24]].map(([a, b]) => new THREE.Vector2(a, b)));
@@ -86,43 +78,16 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
     card = { paint, look: "" };
     const kit = { face, wood: walnut, brass, dark };
     things = { clock: createClock(all, places.clock, kit), counter: createCounter(all, places.counter, kit, reducedMotion), note: createNote(all, places.note, kit) };
-
-    for (const button of [...next.buttons, next.main]) {
-      const spot = button && places.buttons.get(button.id);
-      if (!spot) continue;
-      const socket = put(all, new RoundedBoxGeometry(spot.w + 0.16, 0.5, spot.d + 0.16, 3, 0.12), walnut, [spot.x, 0, spot.z]);
-      socket.name = button.id;
-      const cap = new THREE.Group();
-      put(cap, new RoundedBoxGeometry(spot.w, CAP, spot.d, 4, 0.13), button.tone === "main" ? amber : ivory).name = button.id;
-      const key: Key = { button, look: "", spot, cap, pressed: 0, y: 0, paint() {} };
-      const front = face(spot.w - 0.14, spot.d - 0.14, 130, c => paintButton(c, key.button));
-      const top = put(cap, leaf(spot.w - 0.14, spot.d - 0.14, 0.12), front.material, [0, CAP / 2 + 0.004, 0]);
-      top.castShadow = false;
-      top.name = button.id;
-      key.paint = front.paint;
-      cap.position.set(spot.x, 0.36, spot.z);
-      all.add(cap);
-      keys.push(key);
-    }
   }
   return {
     update(next: DeskState) {
       state = next;
-      const shape = JSON.stringify([aspect > 1.2, [...next.buttons, next.main].map(each => each && [each.id, each.tone === "main"])]);
-      if (shape !== plan) { plan = shape; build(next); }
+      if (tall !== aspect > 1.2) { tall = aspect > 1.2; build(); }
       const look = JSON.stringify([next.title, next.players]);
       if (card && card.look !== look) { card.look = look; card.paint(); }
       things?.clock.show(next.clock);
-      things?.counter.show(next.moves);
-      things?.note.show(next.last);
-      for (const key of keys) {
-        const button = [...next.buttons, next.main].find(each => each?.id === key.button.id);
-        if (!button) continue;
-        key.button = button;
-        const seen = JSON.stringify(button);
-        if (key.look !== seen) { key.look = seen; key.paint(); }
-      }
-      if (hover && keys.find(key => key.button.id === hover)?.button.disabled) hover = null;
+      things?.counter.show(next.counter);
+      things?.note.show(next.note);
       invalidate();
     },
     /** Lays everything out for a picture of these proportions and returns the points that have to stay in sight. */
@@ -130,35 +95,17 @@ export function createDeskScene({ scene, ground, across, deep, anisotropy, reduc
       aspect = next;
       if (!state) return [];
       this.update(state);
-      const { card, clock, counter, note, buttons } = deskPlaces(across, deep, aspect, state.buttons, state.main);
-      return [card, clock, counter, note, ...buttons.values()].flatMap(({ x, z, w, d }) =>
-        [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), ground + 0.5, z + b * (d / 2 + 0.2)))));
-    },
-    /** The button under the pointer that can be pressed. */
-    find({ ray }: Pointer) {
-      const [hit] = ray.intersectObjects(all.children, true), id = hit?.object.name;
-      return id && !keys.find(key => key.button.id === id)?.button.disabled ? id : null;
+      const { card, clock, counter, note } = deskPlaces(across, deep, aspect, aside), high = ground + 0.5;
+      const points = [card, clock, counter, note].flatMap(({ x, z, w, d }) =>
+        [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), high, z + b * (d / 2 + 0.2)))));
+      // A narrow picture has room for what the game keeps in front of itself.
+      if (!card.tall) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
+      return points;
     },
     /** Whether the pointer is on anything that lies here, so that nothing behind it is meant. */
     covers: ({ ray }: Pointer) => ray.intersectObjects(all.children, true).length > 0,
-    point(id: string | null) { if (hover !== id) { hover = id; invalidate(); } },
-    press(id: string) {
-      const key = keys.find(each => each.button.id === id);
-      if (key) key.pressed = performance.now() + PRESS_MS;
-      invalidate();
-    },
-    /** Moves the caps and the counter, and returns whether something is still moving. */
-    step(now: number) {
-      let moving = things?.counter.step(now) ?? false;
-      for (const key of keys) {
-        const goal = level(key, now), gap = goal - key.y;
-        if (Math.abs(gap) < 0.003 || reducedMotion) key.y = goal;
-        else { key.y += gap * 0.35; moving = true; }
-        if (now < key.pressed) moving = true;
-        key.cap.position.y = 0.36 + key.y;
-      }
-      return moving;
-    },
+    /** Moves the counter, and returns whether it is still moving. */
+    step: (now: number) => things?.counter.step(now) ?? false,
     dispose() {
       gone = true;
       clear();

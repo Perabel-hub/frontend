@@ -4,6 +4,7 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type ReactNode } from "react";
 import { Check, Eye, Flag, Trophy } from "lucide-react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { memberName, type GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/shared/game-result-dialog.css";
 
@@ -26,12 +27,12 @@ export function GameResultDialog({
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   if (!finished) return null;
   if (dismissedId === gameId) return (
-    <div className="game-result-review">
+    <BottomBar>
       <button type="button" className="gm-place-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로 돌아가기")}</button>
       <button type="button" className="secondary-button game-result-reopen" onClick={() => setDismissedId(null)}>
       <Trophy size={16} aria-hidden="true" /> {t("결과 다시 보기")}
       </button>
-    </div>
+    </BottomBar>
   );
 
   const spectator = !players.includes(viewerId);
