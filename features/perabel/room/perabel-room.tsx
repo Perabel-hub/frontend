@@ -6,6 +6,7 @@ import { useEntrance } from "@/features/perabel/room/room-entrance";
 import dynamic from "next/dynamic";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
@@ -144,16 +145,10 @@ export function PerabelRoom({
           }}
         />
       )}
-      {room && status !== "connected" && !(playing && (room.gomoku || room.boardGame || room.tableGame)) && (
-        <div className="pb-reconnect-notice" role="status" aria-live="polite">
-          <span className="pb-reconnect-dot" aria-hidden="true" />
-          <span>{status === "closed" ? "연결이 끊겼어요. 판은 그대로 보관 중이에요." : "연결을 복구하고 있어요. 잠시만 기다려 주세요."}</span>
-          {status === "closed" && <button className="secondary-button" onClick={client.reconnect}>{t("다시 연결")}</button>}
-        </div>
-      )}
       {!room ? (
-        <section className="arena-missing">
-          <h1>{refused ? t("방에 입장하지 못했어요") : t("입장 중")}</h1>
+        <section className="arena-missing" data-waiting={!refused}>
+          {!refused && <LoaderCircle className="arena-missing-spinner" size={44} aria-hidden="true" />}
+          <h1 role={refused ? undefined : "status"}>{refused ? t("방에 입장하지 못했어요") : connected ? t("입장 중") : t("서버에 다시 연결하고 있어요.")}</h1>
           {connected && refused && (
             <form
               className="room-password-entry"

@@ -45,7 +45,7 @@ function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, 
         value: "", active: running && g.turnId === id,
       })),
       turn: {
-        text: t(turn.text), who: turn.id ? memberName(room, turn.id, viewerId, ownName) : "",
+        text: t(turn.text),
         time: playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
         left: playing && seconds ? remaining / seconds : 1,
         mine: running && g.turnId === viewerId, urgent: running && seconds > 0 && remaining <= 10,

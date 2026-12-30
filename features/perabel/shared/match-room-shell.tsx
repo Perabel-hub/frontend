@@ -69,7 +69,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}><h2>{room.name}</h2>{overview}</div>
         <FlatDesk desk={desk} />
       </aside>
-      <QuickActions place="side" />
+      <QuickActions />
       <DeskActions desk={desk} actions={all} />
       <div className="board-stage">{children}</div>
       {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>

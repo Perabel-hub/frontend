@@ -167,6 +167,8 @@ try {
       assert.equal(await evaluate(`document.querySelector('#${id}').scrollLeft`), 0);
       assert.equal(await evaluate("window.scrollY"), scroll);
       await screenshot(name);
+      // The button stands still only once the drawer has come in.
+      await waitFor(`document.querySelector('#${id} .room-drawer-surface').getAnimations().every(({ playState }) => playState === 'finished')`);
       await click(`#${id} .room-drawer-heading button`);
       await waitFor(`!document.querySelector('#${id}')`);
     };
@@ -733,7 +735,7 @@ try {
   }
   await command("Emulation.setTouchEmulationEnabled", { enabled: false });
   await evaluate("fixture.returningLounge()");
-  await waitFor("document.querySelectorAll('.lounge-return-spinner').length === 2");
+  await waitFor("document.querySelectorAll('.lounge-return-spinner').length === 1");
   assert.ok(await evaluate("!document.querySelector('.room-return-wait') && document.querySelector('.lounge-start').disabled && document.querySelector('[data-player-id=b] .lounge-return-spinner') && !document.querySelector('[data-player-id=a] .lounge-return-spinner')"));
   for (const [width,height] of [[1440,960],[390,844]]) {
     await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
@@ -741,7 +743,7 @@ try {
     await screenshot("return-wait-"+width);
   }
   await evaluate("fixture.returningLounge(['a','b'])");
-  await waitFor("document.querySelectorAll('.lounge-return-spinner').length === 1 && !document.querySelector('[data-player-id=b] .lounge-return-spinner')");
+  await waitFor("!document.querySelector('.lounge-return-spinner')");
   await evaluate("fixture.returningLounge([],true)");
   await waitFor("!document.querySelector('.lounge-return-spinner') && !document.querySelector('.lounge-start').disabled");
   console.log("PASS individual return progress and start restriction");

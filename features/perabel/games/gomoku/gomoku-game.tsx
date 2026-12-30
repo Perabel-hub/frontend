@@ -123,7 +123,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           </div>
           <FlatDesk desk={desk} />
         </aside>
-        <QuickActions place="side" />
+        <QuickActions />
         <DeskActions desk={desk} actions={actions} />
         <GomokuBoard
           game={game}

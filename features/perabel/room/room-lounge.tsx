@@ -22,6 +22,7 @@ import { RoomChat } from "@/features/perabel/room/room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { ConnectionDialog } from "@/features/perabel/shared/reconnect-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { maxPlayers, playerCounts, seatLimit, type GameRoom, type GameType } from "@/features/perabel/shared/types";
 import { GAME_OPTIONS, optionLabel } from "@/features/perabel/shared/game-options";
@@ -201,7 +202,7 @@ export function RoomLounge({
                       !host ||
                       disabled ||
                       !enough ||
-                      Object.keys(room.disconnected ?? {}).length > 0
+                      room.players.some((id) => room.disconnected?.[id])
                     }
                     onClick={() => void client.startGame().catch(() => {})}
                   >
@@ -225,6 +226,7 @@ export function RoomLounge({
             </aside>
           </div>
         </motion.div>
+        {status !== "connected" && <ConnectionDialog status={status} />}
         {host && roomSettings && <RoomOptions room={room} mode="room" open hideTrigger onOpenChange={setRoomSettings} />}
         {settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
         {host && selecting && (

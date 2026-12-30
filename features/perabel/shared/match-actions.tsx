@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { Calculator, Check, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
+import { useNarrowScreen } from "@/features/perabel/shared/use-narrow-screen";
 import type { ActionKind, Desk } from "@/features/perabel/games/table/desk";
 import "@/features/perabel/shared/match-actions.css";
 
@@ -26,7 +27,7 @@ export type MatchAction = {
 };
 
 const Actions = createContext<MatchAction[]>([]);
-/** Hands the actions of a match to the bar at the bottom of a phone. */
+/** Hands the actions of a match to the buttons beside the flat board. */
 export const MatchActions = Actions.Provider;
 
 /** The actions as they stand in the menu. */
@@ -40,11 +41,11 @@ export function MenuActions({ actions }: { actions: MatchAction[] }) {
   });
 }
 
-/** The same actions as buttons that lie on the 3D table. It shows nothing in the page itself. */
+/** The same actions as buttons that lie on the 3D table. On a phone only the one that places a piece does; the others are in the menu. */
 export function DeskActions({ desk, actions }: { desk: Desk; actions: MatchAction[] }) {
-  const t = useTranslation();
+  const t = useTranslation(), narrow = useNarrowScreen();
   useEffect(() => {
-    desk.arm(actions.map(({ kind, label, asked, disabled }) => ({
+    desk.arm(actions.filter(({ kind }) => !narrow || kind === "place").map(({ kind, label, asked, disabled }) => ({
       kind, disabled, asked: !!asked, label: kind === "place" ? label : t(asked ? "대기 중" : looks[kind].short),
     })), (kind) => {
       const action = actions.find((each) => each.kind === kind);
@@ -54,11 +55,11 @@ export function DeskActions({ desk, actions }: { desk: Desk; actions: MatchActio
   return null;
 }
 
-/** The same actions within reach while the table lies flat: below the things beside the board, or on a phone in the bottom bar. */
-export function QuickActions({ place }: { place: "side" | "bar" }) {
+/** The same actions within reach while the table lies flat on a computer: below the things beside the board. */
+export function QuickActions() {
   const t = useTranslation(), actions = useContext(Actions).filter(({ kind }) => kind !== "place");
   if (!actions.length) return null;
-  return <nav className="quick-actions" data-place={place} aria-label={t("대국 조작")}>
+  return <nav className="quick-actions" aria-label={t("대국 조작")}>
     {actions.map(({ kind, label, asked, disabled, title, onPress }) => {
       const { icon: Icon, short } = looks[kind];
       return <button key={kind} type="button" data-kind={kind} data-asked={asked} disabled={disabled} title={title ?? label} aria-label={label} onClick={onPress}>

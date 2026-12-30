@@ -41,9 +41,8 @@ export function MatchTools({ room, players, name, view3d, desk, menu }: Props) {
       <View3DMenu view3d={view3d} onReset={desk.resetView} />
       <RoundMenu label={t("메뉴")} face={<Menu size={21} aria-hidden="true" />} className="match-round-menu">{menu}</RoundMenu>
     </SideChat>
-    {open && <RoomDrawer id="gm-menu-drawer" title={t("메뉴")} showHeading={false} onClose={close}>
+    {open && <RoomDrawer id="gm-menu-drawer" title={t("메뉴")} heading={room.name} onClose={close}>
       <div className="gm-drawer-menu" onClick={(event) => { if ((event.target as Element).closest("[data-closes] button")) close(); }}>
-        <div className="gm-drawer-room"><strong>{room.name}</strong></div>
         <ul className="gm-drawer-players" aria-label={t("대국 플레이어")}>
           {players.map((id, index) => <li key={id} data-player-id={id}><RoomAvatar id={id} number={index + 1} /><strong title={name(id)}>{name(id)}</strong></li>)}
         </ul>

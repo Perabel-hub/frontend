@@ -1,8 +1,9 @@
 "use client";
-import { cardBack, felt, icon, numberCard, paper, write, type Art } from "@/features/perabel/games/table-game/paint";
+import { useEffect } from "react";
+import { cardBack, felt, heroCard, icon, numberCard, type Art } from "@/features/perabel/games/table-game/paint";
 import type { Icon } from "@/features/perabel/games/table-game/icons";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { fan, handPlaces, namePlate, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type Play = { seat: number; card: number; as?: "pirate" | "escape" };
@@ -41,9 +42,9 @@ function special(card: number): Special {
 export const skullName = (card: number) => card < 56 ? `${SUITS[Math.floor(card / 14)].name} ${card % 14 + 1}` : special(card).name;
 
 export const skullArt: Art = {
-  ground: (c) => {
-    felt(c, "#2b4f69", "#132838", "#e2c07a40");
-    icon(c, "anchor", 500, 390, 250, { stroke: "#ffffff12", width: 1.4 });
+  ground: (c, _, height) => {
+    felt(c, "#2b4f69", "#132838", "#e2c07a40", height);
+    icon(c, "anchor", 500, height / 2, 250, { stroke: "#ffffff12", width: 1.4 });
   },
   face(c, face, height) {
     if (face === "back") return cardBack(c, height, "#1f2f3d", "#d9b466", "skull");
@@ -53,14 +54,11 @@ export const skullArt: Art = {
       return numberCard(c, height, String(card % 14 + 1), suit.color, (x, y, size) => icon(c, suit.icon, x, y, size, { stroke: suit.color, fill: `${suit.color}26` }), suit.paper);
     }
     const kind = special(card);
-    paper(c, height, "#f8ecd0", kind.color);
-    c.fillStyle = kind.color;
-    c.beginPath();
-    c.roundRect(6, 7, 88, 32, 6);
-    c.fill();
-    write(c, kind.name, 50, 24, 23, { color: "#fff8e6", max: 82 });
-    icon(c, kind.icon, 50, height * 0.63, 58, { stroke: kind.color, fill: `${kind.color}30`, width: 1.5 });
-    if (as) write(c, as === "pirate" ? "해적" : "도망", 50, height - 13, 17, { color: kind.color });
+    heroCard(c, height, {
+      name: as ? as === "pirate" ? "티그리스 · 해적" : "티그리스 · 도망" : kind.name, color: kind.color,
+      picture: (x, y, size, ink) => icon(c, kind.icon, x, y, size, { stroke: ink, fill: `${ink}30`, width: 1.4 }),
+      corner: (x, y, size, ink) => icon(c, kind.icon, x, y, size, { stroke: ink, width: 2 }),
+    });
   },
 };
 
@@ -69,43 +67,38 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   const { game: g, view: v, hand, t, active, mine, stage, picks, count, rel, seats, name } = match;
   const chosen = hand?.cards.includes(picks[0]) ? picks[0] : undefined;
   const bidding = stage === "bid";
+  // A server that still stops between two rounds is told to go on at once.
+  const { send } = match, between = stage === "roundEnd" && active;
+  useEffect(() => { if (between) void send({ type: "ready" }); }, [between, g.step]); // eslint-disable-line react-hooks/exhaustive-deps
   const things: Thing[] = [];
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(count, at), bid = v.bids[seat];
-    if (at || !hand) things.push(...fan(`back-${seat}`, v.counts[seat], [place[0], place[1] - 0.5]));
-    things.push(namePlate(seat, place, {
+    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    things.push(namePlate(seat, place.name, {
       title: name(seat), value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : "✓" : "" : `${v.won[seat]} / ${bid}`, active: match.turn(seat),
     }));
   }
   v.trick.forEach(({ seat, card, as }, i) => {
-    const [x, z] = trickPlace(count, rel(seat)), w = count > 6 ? 0.95 : 1.2;
-    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: seatPlace(count, rel(seat)), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}` });
+    const [x, z] = trickPlace(count, rel(seat)), w = count > 6 ? 1 : count > 4 ? 1.3 : 1.5;
+    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? seatPlace(count, rel(seat)).at : ownHand(), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}` });
   });
-  hand?.cards.forEach((card, i) => {
-    const may = hand.playable.includes(card);
-    things.push({
-      id: `card-${card}`, kind: "card", face: String(card), ...handPlaces(hand.cards.length, 1.3, 1.82)[i], w: 1.3, d: 1.82, from: [0, -1.6], lean: 12,
-      pick: stage === "play" && mine && may ? String(card) : undefined, selected: chosen === card, dim: stage === "play" && mine && !may, label: t(skullName(card)),
-    });
-  });
-  const play = (as?: "pirate" | "escape") => { if (chosen !== undefined) void match.send({ type: "play", card: chosen, ...(as ? { as } : {}) }); };
+  const cards = hand?.cards.map((card) => {
+    const may = hand.playable.includes(card), playing = stage === "play" && mine;
+    return { id: `card-${card}`, face: String(card), label: t(skullName(card)), pick: playing && may ? String(card) : undefined, selected: chosen === card, dim: playing && !may };
+  }) ?? [];
+  const play = (as?: "pirate" | "escape", card = chosen) => { if (card !== undefined) void match.send({ type: "play", card, ...(as ? { as } : {}) }); };
   function pick(value: string) {
     const card = Number(value);
     if (card === chosen && card !== TIGRESS) play();
     else match.choose([card]);
   }
-  const last = v.history.at(-1);
-  const status = bidding && mine ? t("이번 라운드에 몇 번 이길지 예상해 주세요.")
+  const status = bidding && mine ? `${v.round}${t("라운드")} · ${t("이번 라운드에 몇 번 이길지 예상해 주세요.")}`
     : bidding && hand && hand.bid !== null ? `${t("내 예상")} ${hand.bid} · ${t("다른 참가자를 기다리고 있어요.")}`
     : stage === "taken" ? v.taken === null || v.taken === undefined ? t("이번 판은 아무도 가져가지 않아요.") : `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
     : stage === "play" && mine ? t(chosen === TIGRESS ? "티그리스를 해적과 도망 중에서 골라 주세요." : "낼 카드를 선택해 주세요.") : waiting(match);
-  return <TableMatch match={match} art={skullArt} ground="sea" things={things} status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => { if (Number(value) === TIGRESS) match.choose([TIGRESS]); else play(undefined, Number(value)); } }} art={skullArt} ground="sea" things={things} status={status} onPick={pick} rules={RULES}
     info={[["라운드", `${v.round} / ${v.rounds}`]]}
     note={(seat) => v.bids[seat] === null || v.bids[seat] === undefined ? "" : `${t("예상")} ${v.bids[seat]} · ${t("승")} ${v.won[seat]}`}
-    round={last && { title: `${v.round}${t("라운드 결과")}`, body: <div className="tg-sheet"><table>
-      <thead><tr><th>{t("참가자")}</th><th>{t("예상")}</th><th>{t("승")}</th><th>{t("점수")}</th><th>{t("총점")}</th></tr></thead>
-      <tbody>{seats.map((seat) => <tr key={seat} data-strong={last[seat].bid === last[seat].won}><th>{name(seat)}</th><td>{last[seat].bid}</td><td>{last[seat].won}</td><td>{last[seat].points > 0 ? "+" : ""}{last[seat].points}</td><td>{g.scores[seat]}</td></tr>)}</tbody>
-    </table></div> }}
     actions={mine && (bidding
       ? Array.from({ length: v.cards + 1 }, (_, bid) => <button key={bid} type="button" className="secondary-button tg-number" disabled={!active} onClick={() => void match.send({ type: "bid", bid })}>{bid}</button>)
       : stage === "play" && (chosen === TIGRESS

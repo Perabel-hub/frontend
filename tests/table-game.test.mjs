@@ -18,19 +18,36 @@ function load(name) {
   return exports;
 }
 const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'dixit', 'quoridor'];
-const { ACROSS, DEEP, handPlaces, seatPlace, trickPlace } = load(`${shared}things`);
+const { ACROSS, CARD_TABLE, heldCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
 const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
 
-test('hands, names and played cards stay on the table however many there are', () => {
-  for (let count = 1; count <= 14; count++) for (const { x, z } of handPlaces(count, 1.3, 1.82)) {
-    assert.ok(Math.abs(x) + 0.65 <= ACROSS / 2, `card ${x} of ${count}`);
-    assert.ok(z + 0.91 <= DEEP / 2);
+test('the hand of the viewer fits into the page, and a finger finds every card', () => {
+  for (const room of [320, 374, 470, 720, 1000]) for (const flat of [false, true]) for (const short of [false, true]) for (let count = 1; count <= 14; count++) {
+    const layout = handLayout(count, room, flat ? 1.37 : 1.4, { flat, short, gaps: flat && count > 1 ? [count - 1] : [] });
+    assert.equal(layout.places.length, count);
+    layout.places.forEach(({ x, row }, i) => {
+      assert.ok(Math.abs(x) + layout.width / 2 <= room / 2 + 1, `${i} of ${count} in ${room}`);
+      const next = layout.places[i + 1], seen = next?.row === row ? next.x - x : layout.width;
+      assert.ok(seen >= 18, `${seen} of card ${i} of ${count} in ${room}`);
+      assert.equal(handIndex(layout, x - layout.width / 2 + Math.min(seen, layout.width) / 2, 0, row), i);
+    });
   }
+  assert.equal(handIndex(handLayout(0, 400, 1.4), 0, 0), null);
+});
+
+test('names and played cards stay on the table, and nobody sees the cards of the others', () => {
   for (let count = 2; count <= 8; count++) {
-    const names = Array.from({ length: count }, (_, rel) => seatPlace(count, rel));
-    assert.equal(new Set(names.map(String)).size, count);
-    for (const [x, z] of [...names, ...names.map((_, rel) => trickPlace(count, rel))]) assert.ok(Math.abs(x) < ACROSS / 2 && Math.abs(z) < DEEP / 2);
+    const seats = Array.from({ length: count }, (_, rel) => seatPlace(count, rel));
+    assert.equal(new Set(seats.map(({ name }) => String(name))).size, count);
+    for (const [x, z] of [...seats.map(({ name }) => name), ...seats.map((_, rel) => trickPlace(count, rel))]) assert.ok(Math.abs(x) < ACROSS / 2 && Math.abs(z) < CARD_TABLE.deep / 2);
+    for (const seat of seats.slice(1)) for (const card of heldCards('back', 13, seat)) {
+      assert.equal(card.face, 'back');
+      // The painted side looks away from the viewer, who sits at the near edge.
+      assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(facing(card)).z < 0, `seat of ${count}`);
+      const low = restingPose(card).at.y - 0.7;
+      assert.ok(low > -0.1 && low < 0.4);
+    }
   }
 });
 

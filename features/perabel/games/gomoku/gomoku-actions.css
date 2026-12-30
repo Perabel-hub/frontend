@@ -161,14 +161,6 @@
   display: grid;
   gap: 22px;
 }
-.gm-room-page .gm-drawer-room {
-  padding: 4px 4px 20px;
-  border-bottom: 1px solid var(--wood-line);
-}
-.gm-room-page .gm-drawer-room strong {
-  font-size: 23px;
-  overflow-wrap: anywhere;
-}
 .gm-room-page .gm-drawer-players {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

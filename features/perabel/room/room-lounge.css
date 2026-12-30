@@ -373,6 +373,9 @@
   outline: 2px dashed var(--action, #315c49);
   outline-offset: 2px;
 }
+/* Another member there changes places with the one that is dragged. */
+.room-lounge .arena-role-board [data-player-id][data-drop-target="true"] { background: color-mix(in srgb, var(--action, #315c49) 16%, transparent); }
+.room-lounge .arena-role-board [data-player-id][data-drop-target="true"] .lounge-avatar { transform: scale(1.08); transition: transform .16s ease-out; }
 .room-drag-preview {
   position: fixed;
   pointer-events: none;
@@ -380,7 +383,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  max-width: 220px;
+  max-width: min(360px, calc(100vw - 24px));
   padding: 8px 14px 8px 8px;
   background: #fffefa;
   border: 1px solid #9daf99;
@@ -392,7 +395,8 @@
   user-select: none;
 }
 .room-drag-preview .lounge-avatar { width: 32px; height: 32px; flex: none; }
-.room-drag-preview strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-drag-preview .room-drag-swap { flex: none; color: #a8693a; }
+.room-drag-preview strong { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .member-settings {
   display: grid;
   place-items: center;

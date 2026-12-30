@@ -199,7 +199,7 @@ const messages: Record<string, readonly [string,string]> = {
 "대국 결과":["Match result","対局結果"],
 "게임 결과":["Game result","ゲーム結果"],
 "판 살펴보기":["Review board","盤面を見る"],
-"불러오는 중":["Loading","読み込み中"],"함께 시작하기":["Starting together","一緒に開始"],"모두 준비되면 함께 시작해요.":["The game starts once everyone is ready.","全員の準備ができたら一緒に始まります。"],"다른 참가자의 화면을 기다리고 있어요.":["Waiting for the other players to load.","ほかの参加者の画面を待っています。"],
+"불러오는 중":["Loading","読み込み中"],"내 손패":["My hand","自分の手札"],"곧 시작해요.":["Starting in a moment.","まもなく始まります。"],"연결 복구 중":["Reconnecting","再接続中"],
 "킹 포획 · 승리":["King captured · victory","キング捕獲・勝利"],
 "궁 포획 · 승리":["King captured · victory","王の捕獲・勝利"],
 "기권 · 상대 승리":["Resignation · opponent wins","投了・相手の勝利"],
@@ -338,7 +338,7 @@ const messages: Record<string, readonly [string,string]> = {
 "총":["Total","合計"],
 };
 /** Where one Korean word means different things, the message id says which one. */
-const korean: Record<string, string> = { "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판" };
+const korean: Record<string, string> = { "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판", "포 (주사위)": "포" };
 const all = { ...gameMessages, ...playMessages, ...messages };
 export function translate(locale: Locale, key: string): string {
   if (locale === "ko") return Object.hasOwn(korean, key) ? korean[key] : key;
