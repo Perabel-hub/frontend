@@ -24,16 +24,18 @@ function entrance() {
   const { useRoomEntrance: run } = load("room/room-entrance.tsx", { react }, {
     performance: { now: () => now }, setTimeout: (run, wait) => { timers.set(++id, { run, at: now + wait }); return id; }, clearTimeout: old => timers.delete(old),
   });
-  let scene = "none", still = false, seen;
+  let scene = "none", still = false, waiting = false, seen;
   function render() {
     do {
-      do { cursor = 0; again = false; seen = run(scene, still); } while (again);
+      do { cursor = 0; again = false; seen = run(scene, still, waiting); } while (again);
       for (const effect of effects) if (effect?.next) { const { run, list } = effect.next; effect.next = null; effect.stop?.(); effect.list = list; effect.stop = run(); }
     } while (again);
     return seen.phase;
   }
   return {
     show(next, calm = false) { scene = next; still = calm; return render(); },
+    others(next) { waiting = next; return render(); },
+    loaded: () => seen.loaded,
     ready() { seen.onReady(true); return render(); },
     wait(ms) {
       const end = now + ms;
@@ -64,6 +66,31 @@ test("a table that is ready at once still leaves time to see the players", () =>
   h.show("lounge"); h.show("game"); h.wait(620); h.ready();
   assert.equal(h.wait(1200), "closed");
   assert.equal(h.wait(400), "opening");
+});
+
+test("the doors stay closed until the others are ready as well", () => {
+  const h = entrance();
+  h.show("lounge"); h.others(true); h.show("game"); h.wait(620);
+  assert.equal(h.loaded(), false);
+  h.ready();
+  // Nobody hears of it before everyone had time to see who plays.
+  assert.equal(h.wait(1000), "closed"); assert.equal(h.loaded(), false);
+  assert.equal(h.wait(600), "closed"); assert.equal(h.loaded(), true);
+  assert.equal(h.wait(15000), "closed");
+  h.others(false);
+  assert.equal(h.wait(1), "opening");
+  assert.equal(h.wait(1000), null);
+});
+
+test("a viewer whose own table is late sees its loading screen, and after a reload it is reported at once", () => {
+  const h = entrance();
+  h.show("lounge"); h.others(true); h.show("game");
+  assert.equal(h.wait(6700), "opening");
+  assert.equal(h.loaded(), false);
+  h.ready(); assert.equal(h.loaded(), true);
+  const reloaded = entrance();
+  reloaded.others(true); reloaded.show("none"); assert.equal(reloaded.show("game"), null);
+  reloaded.ready(); assert.equal(reloaded.loaded(), true);
 });
 
 test("a table that never arrives does not keep the doors closed", () => {

@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Crown, Eye, Trophy } from "lucide-react";
+import { Crown, Eye } from "lucide-react";
 import { formatGomokuElapsed } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -70,11 +70,8 @@ export function GameResultDialog({
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   if (!finished) return null;
   if (dismissedId === gameId) return (
-    <BottomBar>
+    <BottomBar className="after-match">
       <button type="button" className="gm-place-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로 돌아가기")}</button>
-      <button type="button" className="secondary-button game-result-reopen" onClick={() => setDismissedId(null)}>
-      <Trophy size={16} aria-hidden="true" /> {t("결과 다시 보기")}
-      </button>
     </BottomBar>
   );
 

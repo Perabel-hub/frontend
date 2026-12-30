@@ -1,5 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import type { GomokuView } from "@/features/perabel/shared/types";
@@ -25,6 +25,8 @@ type GomokuBoardProps = {
   celebrating?: boolean;
   confirmPlacement: boolean;
   showPlacement: boolean;
+  /** Hears which place waits to be confirmed. */
+  onChoose: (index: number | null) => void;
   onMove: (index: number) => Promise<unknown>;
 };
 
@@ -39,6 +41,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   celebrating = false,
   confirmPlacement,
   showPlacement,
+  onChoose,
   onMove,
 }: GomokuBoardProps) {
   const t = useTranslation();
@@ -73,6 +76,7 @@ export const GomokuBoard = memo(function GomokuBoard({
     !forbidden.has(candidate.index)
       ? candidate.index
       : null;
+  useEffect(() => { onChoose(selected); }, [onChoose, selected]);
   const moveNumbers = useMemo(() => {
     const numbers = Array<number>(size * size).fill(0);
     game.moves.forEach((move, index) => {
@@ -308,7 +312,7 @@ export const GomokuBoard = memo(function GomokuBoard({
         </BoardView>
       </div>
       {showPlacement && (
-        <BottomBar label={t("착수 확인")}>
+        <BottomBar label={t("착수 확인")} onDesk>
           {confirmPlacement && <button
             type="button"
             className="gm-place-button"

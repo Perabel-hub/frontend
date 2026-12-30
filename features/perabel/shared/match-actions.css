@@ -29,12 +29,11 @@
 .quick-actions button[data-kind="resign"] svg { color: #ff9c84; }
 .quick-actions[data-place="side"] { grid-area: quick; width: min(100%, 268px); margin-inline: auto; }
 .quick-actions[data-place="side"] button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* In 3D the board reaches further to the left, so they move into the corner. */
 .quick-actions[data-place="side"] { animation: quick-actions-in .35s ease-out; }
-.gm-room-page[data-desk] .quick-actions[data-place="side"] { position: fixed; z-index: 2; bottom: 16px; left: 16px; width: 188px; gap: 6px; animation-name: quick-actions-corner; }
-.gm-room-page[data-desk] .quick-actions[data-place="side"] button { min-height: 38px; font-size: 12px; }
+/* In 3D they lie on the table as real buttons. */
+.gm-room-page[data-desk] .quick-actions { visibility: hidden; }
+.gm-room-page[data-desk] > .bottom-bar:not([data-on-desk]) .quick-actions, .bottom-bar.after-match .quick-actions { display: none; }
 @keyframes quick-actions-in { from { opacity: 0; } }
-@keyframes quick-actions-corner { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .quick-actions[data-place="side"] { animation: none !important; } }
 @media (min-width: 901px) { .quick-actions[data-place="bar"] { display: none; } }
 @media (max-width: 900px) {

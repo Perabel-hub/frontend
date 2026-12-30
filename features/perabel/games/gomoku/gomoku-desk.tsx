@@ -7,14 +7,14 @@ import { formatGomokuClock, gomokuCoordinate } from "@/features/perabel/games/go
 import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import { matchTurn } from "@/features/perabel/shared/match-players";
 import type { RoomProfile } from "@/features/perabel/room/room-profile";
-import { memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 
 type Props = { desk: Desk; room: GameRoom; game: GomokuView; viewerId: string; profile: RoomProfile; connected: boolean };
 
 /** Writes the room, the players and the last move of a match onto the 3D table. It shows nothing in the page itself. */
 export const GomokuDesk = memo(function GomokuDesk({ desk, room, game, viewerId, profile, connected }: Props) {
   const t = useTranslation();
-  const paused = !connected || Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = !connected || matchPaused(room);
   const playing = game.phase === "playing", seconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
   const now = useGomokuNow(playing && !paused && game.pausedAt == null);
   const [received, setReceived] = useState({ at: game.serverNow, offset: gomokuClockOffset(game, now) });

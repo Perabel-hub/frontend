@@ -47,9 +47,15 @@ export function GoGame(props: BoardGameProps) {
     if (confirm && match.canMove) preview(i);
     else moves.click(i);
   }
+  const place = {
+    kind: "place" as const, disabled: selected === null,
+    label: selected === null ? t("착수") : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} ${t("착수")}`,
+    onPress: () => { if (selected !== null) void move({ to: selected }).then((done) => { if (done) setCandidate(null); }); },
+  };
   return (
     <BoardMatch
       match={match}
+      place={touch && match.player ? place : undefined}
       labels={["흑", "백"]}
       destinations={moves.destinations}
       click={click}
@@ -60,12 +66,9 @@ export function GoGame(props: BoardGameProps) {
       scoreNote="집계에 덤이 포함되었어요."
       actions={
         confirm ? (
-          <button type="button" className="gm-place-button" disabled={selected === null}
-            onClick={async () => {
-              if (selected !== null && await move({ to: selected })) setCandidate(null);
-            }}>
+          <button type="button" className="gm-place-button" disabled={place.disabled} onClick={place.onPress}>
             <Check size={18} />
-            {selected === null ? t("착수") : `${"ABCDEFGHJKLMNOPQRST"[selected % g.width]}${g.height - Math.floor(selected / g.width)} 착수`}
+            {place.label}
           </button>
         ) : g.phase === "scoring" && match.player && (
           <>

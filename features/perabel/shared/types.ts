@@ -308,6 +308,8 @@ export interface GameRoom {
   boardTurnSeconds?: number;
   hasPassword?: boolean;
   disconnected?: Record<string, number>;
+  /** Players whose table is not on their screen yet, and until when the match waits for them. */
+  loading?: { playerIds: string[]; until: number };
   gomoku?: GomokuView | null;
   chat?: RoomMessage[];
   spectatorIds?: string[];
@@ -342,6 +344,9 @@ export type CreateRoomInput = RoomSettingsInput & {
 };
 export type ConnectionStatus =
   "connecting" | "connected" | "reconnecting" | "closed";
+
+/** Nobody can play and no clock runs: someone is away, or their table is still loading. */
+export const matchPaused = (room: Pick<GameRoom, "disconnected" | "loading">) => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0;
 
 export function isGameRoom(value: unknown): value is GameRoom {
   if (!value || typeof value !== "object") {
@@ -397,6 +402,8 @@ export function isGameRoom(value: unknown): value is GameRoom {
                 room.spectatorIds.includes(id))) &&
             Number.isFinite(deadline),
         ))) &&
+    (room.loading === undefined ||
+      (Array.isArray(room.loading?.playerIds) && room.loading.playerIds.every((id) => typeof id === "string") && Number.isFinite(room.loading.until))) &&
     (room.chat === undefined ||
       (Array.isArray(room.chat) &&
         room.chat.length <= 100 &&

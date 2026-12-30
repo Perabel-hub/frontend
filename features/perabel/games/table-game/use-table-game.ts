@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
-import { memberName, type GameRoom, type TableGameView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type GameRoom, type TableGameView } from "@/features/perabel/shared/types";
 
 export type TableGameProps<View = unknown, Hand = unknown> = { room: GameRoom; game: TableGameView<View, Hand> };
 export type TableMove = { type: string; [key: string]: unknown };
@@ -13,7 +13,7 @@ export function useTableGame<View, Hand>({ room, game }: TableGameProps<View, Ha
   const { client, viewerId, pending, status } = useGameClient();
   const { profile } = useRoomProfile();
   const seat = game.players.indexOf(viewerId);
-  const connected = status === "connected", paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const connected = status === "connected", paused = matchPaused(room);
   const player = seat >= 0 && room.players.includes(viewerId) && !game.absent.includes(viewerId);
   const ready = player && game.phase === "playing" && connected && !paused && !pending;
   const mine = player && game.phase === "playing" && game.turnIds.includes(viewerId);

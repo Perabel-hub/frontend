@@ -73,6 +73,8 @@ type Props = {
   /** How the points in the result were counted. */
   scoreNote?: string;
   passLabel?: string;
+  /** Confirms the place that was chosen by touch. */
+  place?: MatchAction;
 };
 
 export function BoardMatch({
@@ -92,6 +94,7 @@ export function BoardMatch({
   dialog,
   scoreNote,
   passLabel = "한 수 쉼",
+  place,
 }: Props) {
   const t = useTranslation();
   const view3d = useView3D();
@@ -135,6 +138,7 @@ export function BoardMatch({
   const answer = (action: string) => { if (canAct) void move({ action, requestId: agreement?.requestId }); };
   const late = waited ? t("한 수를 더 둔 뒤 다시 요청할 수 있어요.") : undefined;
   const offers: MatchAction[] = [
+    ...(place ? [place] : []),
     { kind: "undo", label: t("무르기 요청"), asked: undo?.playerId === viewerId, disabled: !canAct || !g.canUndo || !!agreement, onPress: () => void move({ action: "undoRequest" }) },
     ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel), disabled: !canMove || !!agreement || !g.legalMoves.some(m => m.pass), onPress: () => void move({ pass: true }) }] : []),
     { kind: "draw", label: t("무승부 요청"), asked: !counting && draw?.playerId === viewerId, title: late, disabled: !canAct || !!agreement || !!waited, onPress: () => void move({ action: "drawRequest" }) },
@@ -292,7 +296,7 @@ export function BoardMatch({
               })}
             </div>
           </div></BoardPlace>
-          {(actions || info || player) && g.phase !== "finished" && <BottomBar>{(actions || info) && <>{info}{actions}</>}</BottomBar>}
+          {(actions || info || player) && g.phase !== "finished" && <BottomBar onDesk={!!place && g.phase === "playing"}>{(actions || info) && <>{info}{actions}</>}</BottomBar>}
         </div>
         <GameResultDialog
           gameId={g.id}

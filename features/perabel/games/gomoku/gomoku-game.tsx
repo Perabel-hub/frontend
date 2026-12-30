@@ -6,10 +6,10 @@ import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
-import { MatchActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
+import { DeskActions, MatchActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
-import { memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { winTiming } from "@/features/perabel/games/board/win-timing";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { FlatDesk } from "@/features/perabel/games/table/flat-desk";
@@ -18,6 +18,7 @@ import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { GomokuPlayerPanel } from "@/features/perabel/games/gomoku/gomoku-player-panel";
 import { GomokuSummary } from "@/features/perabel/games/gomoku/gomoku-summary";
 import { GomokuActions } from "@/features/perabel/games/gomoku/gomoku-actions";
+import { gomokuCoordinate } from "@/features/perabel/games/gomoku/gomoku-format";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 import { GomokuDialogs } from "@/features/perabel/games/gomoku/gomoku-dialogs";
@@ -59,7 +60,8 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const confirmPlacement = useTouchDevice();
   const view3d = useView3D();
   const [desk] = useState(createDesk);
-  const paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const paused = matchPaused(room);
   const turnExpired = useGomokuTurnExpired(game, paused);
   const permissions = gomokuPermissions(room, game, viewerId, status, pending, turnExpired);
   const identity = useMemo(() => ({ viewerId, profile, profiles: room.memberProfiles }), [viewerId, profile, room.memberProfiles]);
@@ -84,6 +86,9 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const size = game.size ?? 15;
   const placeStone = useCallback((index: number) => client.gomokuMove(game.id, index % size, Math.floor(index / size), game.moves.length), [client, game.id, game.moves.length, size]);
   const actions: MatchAction[] = permissions.spectator ? [] : [
+    // Touching the board only chooses a place, which this confirms.
+    ...(confirmPlacement ? [{ kind: "place" as const, label: chosen === null ? t("착수") : `${gomokuCoordinate(chosen % size, Math.floor(chosen / size), size)} ${t("착수")}`,
+      disabled: chosen === null || !permissions.canPlay, onPress: () => { if (chosen !== null) void placeStone(chosen).catch(() => {}); } }] : []),
     { kind: "undo", label: t("무르기 요청"), asked: game.undoRequest?.playerId === viewerId, disabled: !permissions.canUndo,
       title: !game.allowUndo ? t("이 방은 무르기를 허용하지 않습니다.") : t("상대에게 무르기를 요청합니다."), onPress: () => void undo("request") },
     { kind: "draw", label: t("무승부 요청"), asked: game.drawRequest?.playerId === viewerId, disabled: !permissions.canDraw,
@@ -119,6 +124,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           <FlatDesk desk={desk} />
         </aside>
         <QuickActions place="side" />
+        <DeskActions desk={desk} actions={actions} />
         <GomokuBoard
           game={game}
           canPlay={permissions.canPlay}
@@ -129,6 +135,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           celebrating={celebrating}
           confirmPlacement={confirmPlacement}
           showPlacement={!permissions.spectator && !permissions.finished}
+          onChoose={setChosen}
           onMove={placeStone}
         />
         <GomokuDesk desk={desk} room={room} game={game} viewerId={viewerId} profile={profile} connected={status === "connected"} />

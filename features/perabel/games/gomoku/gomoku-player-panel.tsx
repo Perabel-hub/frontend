@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { MatchPlayers } from "@/features/perabel/shared/match-players";
-import type { ConnectionStatus, GameRoom, GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, type ConnectionStatus, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { useGomokuClock } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 
 export const GomokuPlayerPanel = memo(function GomokuPlayerPanel({ room, game, viewerId, ownName, status }: Props) {
   const finished = game.phase === "finished";
-  const paused = Object.keys(room.disconnected ?? {}).length > 0;
+  const paused = matchPaused(room);
   const turnSeconds = game.turnSeconds ?? room.gomokuTurnSeconds ?? 60;
   const remaining = useGomokuClock(game, turnSeconds, !finished && !paused && status === "connected");
   return <MatchPlayers {...{ game, room, viewerId, ownName, remaining }}

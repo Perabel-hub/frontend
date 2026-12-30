@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
-import type { DeskState } from "@/features/perabel/games/table/desk";
+import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
 import type { Place } from "@/features/perabel/games/table/places";
 import type { Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
@@ -63,6 +63,8 @@ export type StageOptions = {
   onRise: (progress: number) => void;
   onSettled: (open: boolean) => void;
   onPick: (at: number) => void;
+  /** A button that lies on the table was pressed. */
+  onPress: (button: ActionKind) => void;
   onCursor: (at: number) => void;
   onLand: (light: boolean) => void;
 };
@@ -74,7 +76,7 @@ const SLOW_MS = 36, SLOW_TIMES = 14;
 
 /** One table in the place the player chose: light, camera, input and the drawing loop for any game. */
 export function createStage<State>(canvas: HTMLCanvasElement, options: StageOptions, build: (stage: Stage) => TableScene<State>) {
-  const { slot, room, graphics, reducedMotion, keyboard, onPick, onCursor, onLand } = options;
+  const { slot, room, graphics, reducedMotion, keyboard, onPick, onPress, onCursor, onLand } = options;
   // With effects the scene is smoothed before it reaches the screen.
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -124,6 +126,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const particles = graphics.particles && post ? createParticles(post.depth, () => view.reach(renderer.domElement.height)) : null;
   function enter(place: Place) {
     const { light, air, beams, grade } = surroundings.enter(place);
+    surroundings.makeRoom(desk.buttons());
     mirrors?.tidy();
     particles?.fill(air, -game.frame.thick, compact);
     post?.enter(grade, beams);
@@ -183,6 +186,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   function fit() {
     const change = view.fit();
     if (!change) return;
+    surroundings.makeRoom(desk.buttons());
     // An emptied picture would flash, and while the table lies flat it has to stay exactly over the one in the page.
     if (change === "emptied" || view.stand < 1) paint();
     invalidate();
@@ -215,7 +219,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   }
 
   const quiet = listen(canvas, {
-    view, focus, keyboard, onPick, onCursor,
+    view, focus, keyboard, onPick, onPress, onCursor,
     active: game.active, pick: game.pick, walk: game.walk, onFocus: game.refocus, onTurn: invalidate,
     desk,
   });
@@ -232,8 +236,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     },
     /** What lies beside the game. The first time, everything has to find its place. */
     furnish(state: DeskState) {
-      desk.update(state);
-      if (furnished) return;
+      if (!desk.update(state) && furnished) return;
       furnished = true;
       view.refit();
       fit();

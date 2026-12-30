@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { DeskState } from "@/features/perabel/games/table/desk";
+import type { DeskButton, DeskState } from "@/features/perabel/games/table/desk";
 import type { Spot } from "@/features/perabel/games/table/stage/desk-places";
-import { paintBoard, paintDigit, paintDigits, paintNote, paintPlate, paintTimer, paintTurn } from "@/features/perabel/games/table/stage/desk-paint";
-import { group, leaf, put, rod } from "@/features/perabel/games/table/stage/shapes";
+import { buttonColors, paintBoard, paintButton, paintDigit, paintDigits, paintNote, paintPlate, paintTimer, paintTurn } from "@/features/perabel/games/table/stage/desk-paint";
+import { finish, group, leaf, put, rod } from "@/features/perabel/games/table/stage/shapes";
 
 /** A surface that can be painted again. `scale` is how many pixels one unit gets, and `glow` how much it shines by itself. */
 export type Face = { material: THREE.Material; paint: () => void };
@@ -11,6 +11,10 @@ export type MakeFace = (w: number, d: number, scale: number, draw: (c: CanvasRen
 type Kit = { face: MakeFace; wood: THREE.Material; brass: THREE.Material; dark: THREE.Material };
 
 const FLIP_MS = 420, DIGITS = 3;
+/** A button goes down quickly, and rises or sinks slowly when it can be used or not. */
+const PRESS_MS = 90, WAKE_MS = 260;
+/** The buttons are out of use for a moment while each move is sent, which nobody should see. */
+const PATIENCE_MS = 220;
 
 /** Remembers what was painted, so that a thing is only painted again when it looks different. */
 function painted<T>(paint: () => void) {
@@ -152,6 +156,50 @@ export function createNote(root: THREE.Object3D, { x, z, w, d }: Spot, { face, w
       now = next;
       const seen = JSON.stringify(next);
       if (seen !== look) { look = seen; page.paint(); }
+    },
+  };
+}
+
+/** A button in its own wooden frame. It stands up while it can be used, lies low while it cannot, and goes down under the finger. */
+export function createButton(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass, dark }: Kit, first: DeskButton, reducedMotion: boolean) {
+  const all = group(root, [x, 0, z]), tall = 0.4;
+  put(all, new RoundedBoxGeometry(w, 0.3, d, 4, 0.1), wood, [0, 0.15, 0]);
+  put(all, new RoundedBoxGeometry(w - 0.12, 0.06, d - 0.12, 3, 0.03), first.kind === "place" ? brass : dark, [0, 0.29, 0]);
+  const cap = group(all, [0, 0, 0]), [color] = buttonColors(first.kind);
+  const body = finish(new THREE.Color(color).getHex(), 0.42, { clearcoat: 0.4, clearcoatRoughness: 0.35 });
+  put(cap, new RoundedBoxGeometry(w - 0.2, tall, d - 0.2, 5, 0.12), body);
+  const wide = w - 0.34, high = d - 0.34, front = face(wide, high, 170, c => paintButton(c, shown.now), 0.16);
+  put(cap, leaf(wide, high, 0.08), front.material, [0, tall / 2 + 0.006, 0]).castShadow = false;
+  all.traverse(object => { object.userData.button = first.kind; });
+  const shown = painted<Pick<DeskButton, "kind" | "label">>(() => front.paint());
+  const tops = [body, front.material as THREE.MeshStandardMaterial].map(material => ({ material, color: material.color.clone(), glow: material.emissiveIntensity }));
+  let usable = !first.disabled, held = false, awake = Number(usable), down = 0, since = -Infinity, clock = 0;
+  function pose() {
+    cap.position.y = 0.2 + awake * 0.17 - down * 0.15;
+    for (const { material, color, glow } of tops) {
+      material.color.copy(color).multiplyScalar(0.42 + awake * 0.58);
+      material.emissiveIntensity = glow * awake;
+    }
+  }
+  pose();
+  return {
+    kind: first.kind,
+    get usable() { return usable; },
+    show({ kind, label, disabled }: DeskButton, now = performance.now()) {
+      if (usable === disabled) { usable = !disabled; since = now; }
+      shown.show({ kind, label });
+    },
+    hold(next: boolean) { held = next; },
+    /** Returns whether it is still moving. */
+    step(now: number) {
+      const passed = clock ? Math.min(40, now - clock) : 16, up = Number(usable), under = Number(held && usable);
+      if (awake === up && down === under) { clock = 0; return false; }
+      clock = now;
+      const near = (from: number, to: number, ms: number) => reducedMotion ? to : from < to ? Math.min(to, from + passed / ms) : Math.max(to, from - passed / ms);
+      if (usable || now - since > PATIENCE_MS) awake = near(awake, up, WAKE_MS);
+      down = near(down, under, PRESS_MS);
+      pose();
+      return true;
     },
   };
 }

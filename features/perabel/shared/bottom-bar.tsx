@@ -7,12 +7,13 @@ import "@/features/perabel/shared/bottom-bar.css";
 /**
  * What the player presses to play, always at the bottom of the window and never on the board.
  * It leaves an empty place of its size where it was put, so that nothing lies under it.
+ * In 3D it is hidden when all it offers lies on the table as well (`onDesk`).
  * On a phone it also holds the actions of the match; without anything else to press it is only there for them.
  */
-export function BottomBar({ className = "", label, mine, children }: { className?: string; label?: string; mine?: boolean; children?: ReactNode }) {
+export function BottomBar({ className = "", label, mine, onDesk, children }: { className?: string; label?: string; mine?: boolean; onDesk?: boolean; children?: ReactNode }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const page = slot?.closest("main"), bare = children ? undefined : "";
+  const page = slot?.closest("main"), bare = children ? undefined : "", spare = onDesk || !children ? "" : undefined;
   useEffect(() => {
     const own = bar.current;
     if (!slot || !page || !own) return;
@@ -33,6 +34,6 @@ export function BottomBar({ className = "", label, mine, children }: { className
     };
   }, [slot, page]);
   return <div ref={setSlot} className="bottom-space" data-bare={bare}>
-    {page && createPortal(<div ref={bar} className={`bottom-bar ${className}`} role={label ? "group" : undefined} aria-label={label} data-turn={mine ? "mine" : undefined} data-bare={bare}><QuickActions place="bar" />{children}</div>, page)}
+    {page && createPortal(<div ref={bar} className={`bottom-bar ${className}`} role={label ? "group" : undefined} aria-label={label} data-turn={mine ? "mine" : undefined} data-bare={bare} data-on-desk={spare}><QuickActions place="bar" />{children}</div>, page)}
   </div>;
 }

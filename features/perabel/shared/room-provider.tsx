@@ -67,7 +67,15 @@ export function GameConnection({ children }: { children: ReactNode }) {
   const standalone = standalonePage(pathname);
   const roomPath = /^\/(?:perabel\/)?rooms\//.test(pathname) || /^\/perabel\/[A-Z0-9]{6}$/i.test(pathname);
   const sendToLobby = roomPath && !room && (maintenanceRedirect || maintenanceMode === 'maintenance' || (maintenanceMode === 'draining' && status === 'connected'));
-  const entrance = useRoomEntrance(!room || !destination || !roomPath ? "none" : destination.endsWith("/game") ? "game" : "lounge", useReducedMotion() ?? false);
+  const entrance = useRoomEntrance(!room || !destination || !roomPath ? "none" : destination.endsWith("/game") ? "game" : "lounge", useReducedMotion() ?? false,
+    // While someone is away, the page itself says so.
+    !!room?.loading && !Object.keys(room.disconnected ?? {}).length);
+  const gameId = room?.gomoku?.id ?? room?.boardGame?.id ?? room?.tableGame?.id;
+  const reports = entrance.loaded && status === "connected" && !!room?.loading?.playerIds.includes(viewerId);
+  useEffect(() => {
+    // Without an answer the match starts by itself after a while.
+    if (reports && gameId) void client.gameLoaded(gameId).catch(() => {});
+  }, [reports, gameId, client]);
   const closing = entrance.phase === "closing";
   useEffect(() => {
     // The doors close over the waiting room first; its page is replaced behind them.

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import type { Place } from "@/features/perabel/games/table/places";
 import { pane, paintSky } from "@/features/perabel/games/table/stage/effects/sky";
+import type { Spot } from "@/features/perabel/games/table/stage/desk-places";
 import { cafe } from "@/features/perabel/games/table/stage/places/cafe";
 import { hanok } from "@/features/perabel/games/table/stage/places/hanok";
 import { plain } from "@/features/perabel/games/table/stage/places/plain";
@@ -12,6 +13,8 @@ import type { Setting } from "@/features/perabel/games/table/stage/places/kit";
 const builders: Record<Place, () => Setting> = { cafe, tavern, hanok, study, plain };
 /** The room is drawn at half size, because it is out of focus anyway. */
 const SCALE = 0.5;
+/** Anything wider is the table itself or a mat on it. */
+const THING = 8;
 
 export function clear(root: THREE.Object3D) {
   root.traverse(object => {
@@ -86,6 +89,15 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       scene.environmentIntensity = setting.light.mirror;
       seen = "";
       return setting;
+    },
+    /** Takes away the cups and other things that would lie where the player has buttons. */
+    makeRoom(spots: Spot[]) {
+      const box = new THREE.Box3(), wide = new THREE.Vector3();
+      for (const thing of setting?.table.children ?? []) {
+        box.setFromObject(thing).getSize(wide);
+        thing.visible = Math.max(wide.x, wide.z) > THING || !spots.some(({ x, z, w, d }) =>
+          box.min.x < x + w / 2 && box.max.x > x - w / 2 && box.min.z < z + d / 2 && box.max.z > z - d / 2);
+      }
     },
     /** Pieces move far more often than the view, and then the room behind them is still right. */
     draw(camera: THREE.PerspectiveCamera) {
