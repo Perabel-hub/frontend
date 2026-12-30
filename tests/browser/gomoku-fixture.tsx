@@ -222,7 +222,7 @@ const fixture = {
   },
   setupJanggi(ready: string[] = []) {
     const g = snapshot.room!.boardGame!;
-    update({ room: { ...snapshot.room!, boardGame: { ...g, phase: 'setup', setupReady: ready, legalMoves: [], endsAt: undefined } } });
+    update({ room: { ...snapshot.room!, boardGame: { ...g, phase: 'setup', setupReady: ready, legalMoves: [], serverNow: Date.now(), endsAt: Date.now() + 42_000 } } });
   },
   scoreGo() {
     const g = snapshot.room!.boardGame!;
