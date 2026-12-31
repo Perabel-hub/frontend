@@ -41,7 +41,7 @@
 .board-stamp[data-game="go"] strong { padding: .34em .7em .42em; border-radius: 9em; color: #fff6e2; background: radial-gradient(circle at 30% 0, #6a655f, #17181b 58%); box-shadow: 0 .12em .4em #000b, 0 0 0 3px #ffcf5c; }
 .board-stamp[data-game="go"][data-kind="백"] strong { color: #1d1712; background: radial-gradient(circle at 30% 0, #fff, #efe4cd 70%); }
 
-.board-reasons, .go-count { align-self: end; margin: 12px; border: 1px solid #e9c98f4d; border-radius: 18px; background: #1d120be8; color: #fbeed6; box-shadow: 0 14px 40px #0009; animation: board-rise .32s ease-out both; }
+.board-reasons, .go-count { grid-area: 1/1; align-self: end; margin: 12px; border: 1px solid #e9c98f4d; border-radius: 18px; background: #1d120be8; color: #fbeed6; box-shadow: 0 14px 40px #0009; animation: board-rise .32s ease-out both; }
 .board-reasons { width: min(430px, calc(100% - 24px)); padding: 14px; }
 .board-reasons header { display: flex; align-items: center; gap: 9px; }
 .board-reasons header strong { color: #ff9168; font-size: 21px; font-weight: 900; white-space: nowrap; }
