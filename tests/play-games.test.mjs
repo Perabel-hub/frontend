@@ -351,3 +351,41 @@ test('tetris: techniques are called by name', () => {
   assert.equal(call({ kind: 3, mini: true }, 1).name, 'T스핀 미니 싱글');
   assert.equal(call({ kind: 7, mini: false }, 0).name, 'Z스핀');
 });
+const { createWobble } = await import(address(source('../features/perabel/solo/blocks/arcade/wobble.ts')));
+test('tetris: a blow makes jelly tremble through its neighbours, and then it lies still', () => {
+  const wobble = createWobble(4, 4, { fixed: true });
+  wobble.fill((column, row) => row > 1 && column < 3);
+  assert.equal(wobble.step(1 / 60), false);
+  wobble.push((column, row) => row === 2 && column < 2 ? [0, -10] : [0, 0]);
+  let far = 0, steps = 0;
+  while (wobble.step(1 / 60) && steps < 600) {
+    steps++;
+    far = Math.max(far, Math.abs(wobble.corners(2, 2, [])[1]));
+    const low = wobble.corners(0, 3, []), empty = wobble.corners(3, 0, []);
+    assert.deepEqual([low[5], low[7], low[4], ...empty].map(Math.abs), Array(11).fill(0), 'the floor, the wall and empty cells stay');
+  }
+  assert.ok(steps > 10 && steps < 300, `${steps} steps`);
+  assert.ok(far > .01);
+});
+const { createFluid } = await import(address(source('../features/perabel/solo/blocks/arcade/fluid.ts')));
+test('tetris: water falls, spreads over the ground without passing through it, and drains away', () => {
+  const fluid = createFluid(300, [0, -34, 0], (spot, at) => {
+    if (spot[at + 1] > 0) return false;
+    spot[at + 1] = 0;
+    return true;
+  });
+  fluid.pour(Array.from({ length: 400 }, (_, i) => ({ x: i % 10 * .3, y: 6 + Math.floor(i / 100) * .3, z: Math.floor(i / 10) % 10 * .3, vx: 0, vy: 0, vz: 0, color: [1, 1, 1], wait: 0 })));
+  assert.equal(fluid.count, 300, 'never more than there is room for');
+  let steps = 0, wide = 0;
+  while (fluid.step(1 / 60) && steps < 400) {
+    steps++;
+    const spots = fluid.spot.subarray(0, fluid.count * 3);
+    assert.ok(spots.every(Number.isFinite));
+    for (let i = 0; i < spots.length; i += 3) { assert.ok(spots[i + 1] >= -1); wide = Math.max(wide, Math.abs(spots[i] - 1.35)); }
+  }
+  assert.ok(steps > 40 && steps < 260, `${steps} steps`);
+  assert.ok(wide > 2.5 && wide < 40, `${wide} wide`);
+  fluid.pour([{ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, color: [1, 1, 1], wait: 0 }]);
+  fluid.dry();
+  assert.equal(fluid.step(1 / 60), false);
+});

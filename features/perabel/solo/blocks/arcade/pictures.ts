@@ -20,10 +20,10 @@ export function neonText(text: string, color: string, width = 1024, height = 256
 }
 
 /** The lit sign on top of the cabinet. */
-export function marquee(title: string, colors: readonly string[], ground: readonly string[]) {
+export function marquee(title: string, colors: readonly string[]) {
   return picture(1280, 208, c => {
     const back = c.createLinearGradient(0, 0, 1280, 208);
-    ground.forEach((color, at) => back.addColorStop(at / 2, color));
+    ["#160a4d", "#4a1487", "#0a2a72"].forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, 1280, 208);
     // Rays from behind the letters
     c.save(); c.translate(640, 150);
@@ -119,18 +119,14 @@ export function tile(steel: boolean) {
 }
 
 /** Printed art of the control panel and the sides. */
-export function panelArt(width: number, height: number, seed: number, ground: readonly string[] = ["#1c1560", "#2d1470", "#0b2f69"], shapes: readonly string[] = NEON, waves = false) {
+export function panelArt(width: number, height: number, seed: number) {
   return picture(width, height, c => {
     const random = seeded(seed), back = c.createLinearGradient(0, 0, width, height);
-    ground.forEach((color, at) => back.addColorStop(at / 2, color));
+    ["#1c1560", "#2d1470", "#0b2f69"].forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, width, height);
-    if (waves) for (let i = 0; i < 9; i++) {
-      c.strokeStyle = shapes[i % shapes.length]; c.globalAlpha = .35 + random() * .35; c.lineWidth = 6 + random() * 14; c.beginPath();
-      for (let x = -20; x <= width + 20; x += 8) c.lineTo(x, (i + .5) * height / 9 + Math.sin(x / width * Math.PI * 8 + i) * height * .035);
-      c.stroke();
-    } else for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26; i++) {
       const x = random() * width, high = 24 + random() * 120, tilt = high * .55;
-      c.fillStyle = shapes[i % shapes.length]; c.globalAlpha = .16 + random() * .3;
+      c.fillStyle = NEON[i % NEON.length]; c.globalAlpha = .16 + random() * .3;
       const y = random() * height, wide = 8 + random() * 30;
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + wide, y); c.lineTo(x + wide - tilt, y + high); c.lineTo(x - tilt, y + high); c.fill();
     }
@@ -203,7 +199,7 @@ export function attract() {
 
 export type Reading = { label: string; value: string; color: string; share?: number };
 /** Lit numbers beside the board. They are only drawn again when they change. */
-export function display(across: number, down: number, row: boolean) {
+export function display(across: number, down: number, row: boolean, ground = "#070a1f") {
   const width = Math.round(across * 64), height = Math.round(down * 64), { context: c, texture } = sheet(width, height);
   let shown = "";
   return {
@@ -213,7 +209,8 @@ export function display(across: number, down: number, row: boolean) {
       const next = JSON.stringify(readings);
       if (next === shown) return false;
       shown = next;
-      c.fillStyle = "#070a1f"; c.fillRect(0, 0, width, height);
+      c.clearRect(0, 0, width, height);
+      c.fillStyle = ground; c.fillRect(0, 0, width, height);
       c.fillStyle = "#ffffff05"; for (let y = 0; y < height; y += 6) c.fillRect(0, y, width, 2);
       const step = (row ? width : height) / readings.length;
       readings.forEach(({ label, value, color, share }, i) => {

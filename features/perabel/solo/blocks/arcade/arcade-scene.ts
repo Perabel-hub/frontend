@@ -8,13 +8,14 @@ import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
-import { createCabinet, LEAN, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import { createHall } from "@/features/perabel/solo/blocks/arcade/hall";
 import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
 import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
+import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
 import { createTiles, type Blocks, type Call } from "@/features/perabel/solo/blocks/arcade/tiles";
 
 export type ArcadeOptions = {
@@ -61,13 +62,14 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   lamp.shadow.radius = 3;
   scene.add(lamp, lamp.target);
 
-  let layout: Layout | null = null, cabinet: ReturnType<typeof createCabinet> | null = null, tiles: ReturnType<typeof createTiles> | null = null;
+  let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null;
   let last: { blocks: Blocks; readings: Reading[]; cover: Cover | null } | null = null;
   function build(next: Layout) {
+    tiles?.dispose();
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
-    cabinet = createCabinet(scene, next, words, skin);
-    tiles = createTiles(cabinet, next, reducedMotion, skin.wet);
+    cabinet = skin.wet ? createStand(scene, next, words, skin, effects) : createCabinet(scene, next, words, skin);
+    tiles = createTiles(scene, cabinet, next, reducedMotion, skin.wet, effects);
     if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.cover); }
   }
 
@@ -120,6 +122,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   }
   function draw() {
     look();
+    tiles?.prepare(renderer, camera);
     if (composer) composer.render(); else renderer.render(scene, camera);
   }
   function render(now: number) {
@@ -248,6 +251,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
       canvas.removeEventListener("wheel", wheel);
+      tiles?.dispose();
       clear(scene);
       mirror.dispose();
       composer?.passes.forEach(pass => pass.dispose());

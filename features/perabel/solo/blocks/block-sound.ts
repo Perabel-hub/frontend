@@ -55,8 +55,9 @@ export function createSound() {
         const hard = action === "drop";
         strike(215, 48, hard ? .23 : .14, hard ? .58 : .29);
         strike(930, 190, .065, hard ? .23 : .12, "triangle");
-        strike(336, 170, .09, .11, "triangle", .032);
-        if (cleared && wet) wash(.55 + cleared * .16);
+        // Jelly wobbles after it has landed.
+        if (wet) { strike(150, 330, .13, .24, "sine", .03); strike(290, 175, .16, .13, "sine", .13); } else strike(336, 170, .09, .11, "triangle", .032);
+        if (cleared && wet) wash(.8 + cleared * .28);
         else if (cleared) {
           strike(510 + cleared * 110, 1380, .24, .19, "triangle", .04);
           strike(1650, 1630, .3 + cleared * .07, .095, "sine", .07);
