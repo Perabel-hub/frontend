@@ -2,11 +2,19 @@ import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
-import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
-import { FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
+import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
 
-const WATER = FLOOR - 9;
+/** Height of the dry beach on which the board stands, and of the sea. */
+export const SAND = -13.2;
+const WATER = SAND - 1.5;
+/** The beach: level around the board, then down under the water in a wide bay. The shader of the water knows the same shape. */
+function beach(x: number, z: number) {
+  const t = Math.min(1, Math.max(0, (-20 - x * x * .003 + Math.sin(x * .06) * 2 - z) / 74)), down = t * t * (3 - 2 * t);
+  return SAND - 9 * down + Math.sin(x * .19 + z * .1) * Math.sin(z * .16 - x * .05) * .32 * Math.min(1, Math.hypot(x, z - 3) / 22) * (1 - down);
+}
+const beachShape = /* glsl */ `
+float beach(vec2 p) { return ${SAND.toFixed(1)} - 9.0 * smoothstep(0.0, 74.0, -20.0 - p.x * p.x * 0.003 + sin(p.x * 0.06) * 2.0 - p.y); }`;
 /** Where the sun stands in the sky; it glitters on the water below. */
 const SUN = new THREE.Vector3(.42, .5, -.76).normalize();
 const HAZE = 0xbfe6f2;
@@ -22,22 +30,22 @@ vec3 skyAt(vec3 way, vec3 sun) {
 function ocean() {
   const time = { value: 0 }, sun = { value: SUN };
   const water = new THREE.ShaderMaterial({
-    uniforms: { time, sun },
+    uniforms: { time, sun }, transparent: true,
     vertexShader: /* glsl */ `
       uniform float time; varying vec3 spot; varying vec3 lean;
       void main() {
         vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
-        float calm = 1.0 - smoothstep(200.0, 700.0, length(p.xz)); vec2 slope = vec2(0.0); float high = 0.0;
+        float calm = (1.0 - smoothstep(200.0, 700.0, length(p.xz))) * mix(0.09, 0.9, smoothstep(40.0, 260.0, length(p.xz))); vec2 slope = vec2(0.0); float high = 0.0;
         vec4 waves[4]; waves[0] = vec4(0.9, 0.45, 0.055, 1.5); waves[1] = vec4(-0.5, 0.86, 0.085, 0.9); waves[2] = vec4(0.2, 0.98, 0.15, 0.5); waves[3] = vec4(0.95, -0.3, 0.23, 0.28);
         for (int i = 0; i < 4; i++) {
           vec4 w = waves[i]; float turn = dot(p.xz, w.xy) * w.z + time * (0.75 + float(i) * 0.4);
           high += sin(turn) * w.w; slope += w.xy * w.z * w.w * cos(turn);
         }
-        p.y += high * calm; spot = p; lean = vec3(slope * calm, high * calm);
+        p.y += high * calm + sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1; spot = p; lean = vec3(slope * calm, high * calm);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float time; uniform vec3 sun; varying vec3 spot; varying vec3 lean; ${noise} ${skyColors}
+      uniform float time; uniform vec3 sun; varying vec3 spot; varying vec3 lean; ${noise} ${skyColors} ${beachShape}
       float ripple(vec2 p) { return noise3(vec3(p * 0.22 + time * 0.12, time * 0.35)) * 0.65 + noise3(vec3(p * 0.61 - time * 0.2, time * 0.6)) * 0.35; }
       void main() {
         vec3 to = cameraPosition - spot; float far = length(to); to /= far;
@@ -46,9 +54,9 @@ function ocean() {
         vec3 up = normalize(vec3(-lean.x - bend.x, 1.0, -lean.y - bend.y));
         float glance = 0.03 + 0.97 * pow(1.0 - max(dot(up, to), 0.0), 5.0);
         vec3 back = reflect(-to, up); back.y = abs(back.y);
-        // Shallow and green around the pier, deep blue further out
-        float shallow = exp(-length(spot.xz * vec2(1.0, 0.9)) * 0.0085);
-        vec3 body = mix(vec3(0.0, 0.17, 0.36), vec3(0.03, 0.62, 0.62), shallow) + vec3(0.02, 0.12, 0.11) * max(lean.z, 0.0);
+        // Clear and green over the sand, deep blue further out
+        float depth = max(0.0, spot.y - beach(spot.xz)), shallow = exp(-depth * 0.16) * exp(-max(0.0, -spot.z - 40.0) * 0.006);
+        vec3 body = mix(vec3(0.0, 0.2, 0.42), vec3(0.06, 0.7, 0.7), shallow) + vec3(0.02, 0.12, 0.11) * max(lean.z, 0.0);
         vec3 color = mix(body, skyAt(back, sun), min(glance, 0.75));
         float light = pow(max(dot(back, sun), 0.0), 240.0);
         color += vec3(1.0, 0.9, 0.7) * light * 1.3;
@@ -57,7 +65,12 @@ function ocean() {
         color += vec3(0.5, 0.9, 0.8) * net * shallow * 0.35;
         float foam = smoothstep(1.5, 2.9, lean.z + noise3(vec3(spot.xz * 0.5, time * 0.5)) * 1.3) * smoothstep(0.42, 0.66, noise3(vec3(spot.xz * 1.1, time * 0.7)));
         color = mix(color, vec3(0.92), foam * 0.75 * fine);
-        gl_FragColor = vec4(mix(color, vec3(0.52, 0.80, 0.90), smoothstep(260.0, 1250.0, far) * 0.85), 1.0);
+        // Low waves roll in and break into lace where the water ends.
+        float lace = noise3(vec3(spot.xz * 0.9, time * 0.5)), roll = sin(depth * 2.1 + time * 0.75 + noise3(vec3(spot.xz * 0.12, 1.0)) * 3.0);
+        float surf = smoothstep(0.55, 0.05, depth + lace * 0.45 - 0.2) + smoothstep(0.8, 1.0, roll) * smoothstep(5.5, 1.0, depth) * smoothstep(0.3, 0.6, lace);
+        color = mix(color, vec3(0.95), clamp(surf, 0.0, 0.92));
+        float solid = smoothstep(0.0, 0.16, depth) * clamp(0.42 + depth * 0.16 + surf, 0.0, 1.0);
+        gl_FragColor = vec4(mix(color, vec3(0.52, 0.80, 0.90), smoothstep(260.0, 1250.0, far) * 0.85), solid);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -98,58 +111,80 @@ function palm(parent: THREE.Object3D, at: Place3, high: number, lean: number, ba
   for (let i = 0; i < 4; i++) put(made, new THREE.SphereGeometry(high * .03, 10, 8), bark, [lean + Math.cos(i * 1.7) * high * .035, high * .975, Math.sin(i * 1.7) * high * .035]);
 }
 
-/** A pier in a warm sea: waves, clouds, an island with palms, a boat, gulls and now and then a dolphin. */
+/** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
 export function createSea(scene: THREE.Scene, detailed: boolean) {
   const { time, water, sky } = ocean(), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
   const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 260 : 150, detailed ? 260 : 150).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
+  surface.renderOrder = -1;
   // Most of the net of the surface lies near the player, where its waves are seen.
   const net = surface.geometry.getAttribute("position");
   for (let i = 0; i < net.count; i++) for (const axis of [0, 2]) { const at = net.getComponent(i, axis) / 1300; net.setComponent(i, axis, Math.sign(at) * Math.abs(at) ** 2.2 * 1300); }
   for (const each of [dome, surface]) { each.frustumCulled = false; each.userData.moves = true; }
 
-  // The pier
-  const boards = planks(["#c99a63", "#bd8c56", "#d3a773", "#b58350"], "#5b3a1f", 10, 1, 1, 14), wood = new THREE.MeshStandardMaterial({ map: boards, roughness: .8 }), post = matte(0x9b6b3d), rope = matte(0xe9d8b0);
-  put(sea, box(104, 2, 124), matte(0x8a5c33), [0, FLOOR - 1.2, 6]);
-  boards.repeat.set(1, 1.6);
-  put(sea, new THREE.PlaneGeometry(104, 124), wood, [0, FLOOR, 6], { x: -Math.PI / 2 });
-  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-    const z = -54 + i * 36, x = side * 50;
-    put(sea, rod(1.7, 34, 1.7, 14), post, [x, FLOOR - 1, z]);
-    put(sea, rod(1.95, 1, 1.95, 14), rope, [x, FLOOR + 12, z]);
-    put(sea, new THREE.TorusGeometry(2.3, .3, 6, 20), rope, [x, WATER + .5, z], { x: Math.PI / 2 });
-    if (i < 3) put(sea, tube([[x, FLOOR + 12, z], [x, FLOOR + 6.5, z + 18], [x, FLOOR + 12, z + 36]], .42), rope);
+  // Sand, dark where the waves have been
+  const grains = picture(512, 512, c => {
+    const random = seeded(31);
+    c.fillStyle = "#f3dcaa"; c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 15000; i++) { c.fillStyle = ["#fff3d255", "#c99d5e44", "#e8c98c66"][i % 3]; c.fillRect(random() * 512, random() * 512, 2, 2); }
+  });
+  grains.wrapS = grains.wrapT = THREE.RepeatWrapping;
+  grains.repeat.set(26, 12);
+  const ground = new THREE.PlaneGeometry(420, 190, 150, 110).rotateX(-Math.PI / 2).translate(0, 0, -35), lie = ground.getAttribute("position"), tint = new Float32Array(lie.count * 3);
+  for (let i = 0; i < lie.count; i++) {
+    const high = beach(lie.getX(i), lie.getZ(i)), damp = THREE.MathUtils.smoothstep(high, WATER + .2, WATER + 1.15);
+    lie.setY(i, high);
+    tint.set([.62 + .38 * damp, .55 + .45 * damp, .46 + .54 * damp], i * 3);
   }
-  for (let i = 0; i < 2; i++) put(sea, tube([[-50 + i * 74, FLOOR + 12, -54], [-38 + i * 74, FLOOR + 7, -54], [-26 + i * 76, FLOOR + 12, -54]], .42), rope);
-  for (const x of [-26, 26]) put(sea, rod(1.6, 14, 1.6, 14), post, [x, FLOOR + 6, -54]);
+  ground.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+  ground.computeVertexNormals();
+  put(sea, ground, matte(0xffffff, { map: grains, vertexColors: true })).userData.moves = true;
+  const sand = matte(0xf4dea6), bush = matte(0x3f9a4c), bark = matte(0x8d6a45), rock = matte(0x8f8a84), post = matte(0x9b6b3d);
+  const leaves = [0x3aa34a, 0x2c8a43, 0x57b552].map(color => matte(color, { side: THREE.DoubleSide }));
+  palm(sea, [-30, SAND, -20], 33, 7, bark, leaves, 4);
+  palm(sea, [-37, SAND, -27], 25, -4, bark, leaves, 9);
+  palm(sea, [39, SAND, -25], 30, -8, bark, leaves, 14);
 
   // Things for a day at the beach
   const white = finish(0xffffff, .4), coral = finish(0xff6b4a, .4), sun = finish(0xffcf3f, .4), aqua = finish(0x1fb8d0, .35);
-  const ball = picture(512, 256, c => ["#ffffff", "#ff6b4a", "#ffffff", "#ffcf3f", "#ffffff", "#1fb8d0"].forEach((color, i) => { c.fillStyle = color; c.fillRect(i * 86, 0, 87, 256); }));
-  shade(sea, -33, FLOOR + .2, 8, 20, 20, .55);
-  put(sea, new THREE.SphereGeometry(6, 32, 24), finish(0xffffff, .3, { map: ball, clearcoat: .6 }), [-33, FLOOR + 6, 8], { x: .5, z: .5 });
-  const buoy = group(sea, [-47.6, FLOOR + 9, -17]);
-  buoy.rotation.y = .5;
-  for (let i = 0; i < 8; i++) put(buoy, new THREE.TorusGeometry(5, 1.35, 12, 10, Math.PI / 4), i % 2 ? white : coral, [0, 0, 0], { z: i * Math.PI / 4 });
-  const board = group(sea, [36, FLOOR + 21, -24]);
-  board.rotation.set(-.12, -.35, .1);
-  put(board, new THREE.SphereGeometry(1, 28, 24).scale(5.6, 22, .9), aqua);
-  put(board, new THREE.SphereGeometry(1, 28, 24).scale(3.4, 20.6, .97), white);
-  put(board, box(.7, 41, 1.98), coral);
-  shade(sea, 36, FLOOR + .2, -22, 20, 14, .55);
-  const pail = group(sea, [31, FLOOR, 16]);
+  const stripes = picture(512, 256, c => ["#ffffff", "#ff6b4a", "#ffffff", "#ffcf3f", "#ffffff", "#1fb8d0"].forEach((color, i) => { c.fillStyle = color; c.fillRect(i * 86, 0, 87, 256); }));
+  shade(sea, -17.6, SAND + .2, -3.6, 7, 6, .5);
+  put(sea, new THREE.SphereGeometry(2.1, 32, 24), finish(0xffffff, .3, { map: stripes, clearcoat: .6 }), [-18, SAND + 2.05, -4], { x: .5, z: .5 });
+  const parasol = group(sea, [25, SAND, -13]);
+  parasol.rotation.set(.1, 0, .16);
+  shade(sea, 24, SAND + .2, -12, 17, 11, .5);
+  put(parasol, rod(.22, 13, .22, 12), white, [0, 6.2, 0]);
+  for (let i = 0; i < 12; i++) put(parasol, new THREE.ConeGeometry(6.6, 3.1, 3, 1, true, i * Math.PI / 6, Math.PI / 6), matte(i % 2 ? 0xffffff : 0xff6b4a, { side: THREE.DoubleSide }), [0, 12, 0]);
+  put(parasol, new THREE.SphereGeometry(.4, 12, 10), sun, [0, 13.7, 0]);
+  const towel = picture(256, 128, c => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#1fb8d0"; c.fillRect(i * 32, 0, 32, 128); } });
+  put(sea, new THREE.PlaneGeometry(8.5, 4.4).rotateX(-Math.PI / 2), matte(0xffffff, { map: towel }), [20.5, SAND + .2, -8], { y: -.25 });
+  const board = group(sea, [-23.5, SAND + 5.6, -13]);
+  board.rotation.set(-.1, .3, -.09);
+  put(board, new THREE.SphereGeometry(1, 28, 24).scale(1.75, 7, .3), aqua);
+  put(board, new THREE.SphereGeometry(1, 28, 24).scale(1.1, 6.5, .33), white);
+  put(board, box(.22, 12.8, .7), coral);
+  shade(sea, -23.5, SAND + .2, -12.4, 6, 4.4, .5);
+  const pail = group(sea, [15.6, SAND + .1, -.5]);
+  pail.scale.setScalar(.42);
   shade(pail, 0, .2, 0, 13, 13, .5);
   put(pail, lathe([[0, 0], [2.4, 0], [3.3, 5.6], [3.6, 5.7], [3.5, 6], [3, 5.8], [2.2, .4], [0, .4]], 28), coral);
   put(pail, tube([[-3.3, 5.6, 0], [-2.6, 9, 0], [0, 10.4, 0], [2.6, 9, 0], [3.3, 5.6, 0]], .2), white);
   put(pail, new THREE.SphereGeometry(2.9, 18, 10).scale(1, .5, 1), matte(0xf0d9a0), [0, 5.2, 0]);
-  for (const [x, z, material] of [[-24, 26, coral], [38, 6, sun]] as const) {
-    const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 1.1 : 2.8, a = i * Math.PI / 5; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
-    put(sea, new THREE.ExtrudeGeometry(star, { depth: .3, bevelSize: .3, bevelThickness: .3, bevelSegments: 2 }).rotateX(-Math.PI / 2), material, [x, FLOOR + .3, z], { y: x });
+  const castle = group(sea, [-14.5, SAND, -9.5]), packed = matte(0xe2c07f);
+  put(castle, box(5, 2, 4), packed, [0, 1, 0]);
+  for (const x of [-2.5, 2.5]) for (const z of [-2, 2]) {
+    put(castle, rod(1, 3.3, .85, 16), packed, [x, 1.6, z]);
+    put(castle, new THREE.ConeGeometry(1, 1.3, 16), packed, [x, 3.9, z]);
+  }
+  put(castle, rod(.06, 2.4, .06, 6), white, [0, 3.1, 0]);
+  put(castle, box(1.3, .8, .06), coral, [.65, 3.9, 0]);
+  shade(sea, -14.5, SAND + .2, -8.8, 10, 8, .5);
+  for (const [x, z, material] of [[-13, 1.5, coral], [18.5, 2.5, sun]] as const) {
+    const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .4 : 1, a = i * Math.PI / 5; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
+    put(sea, new THREE.ExtrudeGeometry(star, { depth: .1, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }).rotateX(-Math.PI / 2), material, [x, SAND + .2, z], { y: x });
   }
 
   // An island on the left, a rock with a lighthouse on the right
-  const sand = matte(0xf4dea6), bush = matte(0x3f9a4c), bark = matte(0x8d6a45), rock = matte(0x8f8a84);
-  const leaves = [0x3aa34a, 0x2c8a43, 0x57b552].map(color => matte(color, { side: THREE.DoubleSide }));
   const island = group(sea, [-235, WATER - 6, -330]);
   put(island, new THREE.SphereGeometry(1, 40, 16).scale(150, 19, 74), sand);
   for (const [x, y, z, r] of [[-40, 16, -12, 34], [8, 15, -22, 27], [44, 12, -14, 22]]) put(island, new THREE.IcosahedronGeometry(r, 3).scale(1, .58, .8), bush, [x, y, z]);

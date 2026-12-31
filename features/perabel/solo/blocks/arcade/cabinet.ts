@@ -15,13 +15,29 @@ export const LEAN = .15;
 export const DEPTH = 1.35;
 export type Words = { title: string; hold: string; next: string };
 
+/** What the board is built into. */
+export type Cabinet = {
+  body: THREE.Group;
+  /** The leaning front; its middle is the middle of the screen. */
+  face: THREE.Group;
+  score: ReturnType<typeof display>;
+  cover: ReturnType<typeof createCover>;
+  /** Its lights blaze up for a moment. */
+  blaze(): void;
+  /** Water has run down to the ground. */
+  soak(much: number): void;
+  press(action: BlockAction, down: boolean): void;
+  /** Moves the parts that follow the hands of the player. Returns whether they still move. */
+  step(passed: number): boolean;
+};
+
 /** The machine the player stands at. Its screen is a window into which the blocks fall. */
-export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, skin: Skin) {
+export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, skin: Skin): Cabinet {
   const { w, h } = layout, half = w / 2, top = h / 2, dip = Math.sin(LEAN) * top;
   const body = group(scene, [0, 0, 0]), face = group(body, [0, 0, 0]);
   face.rotation.x = -LEAN;
-  const shell = finish(skin.shell, .42, { clearcoat: .6, clearcoatRoughness: .3 }), dark = matte(skin.dark), chrome = finish(0xaab3c8, .42, { metalness: .95 });
-  const cyan = shine(skin.lights[0], 1.35), pink = shine(skin.lights[1], 1.9);
+  const shell = finish(0x15142e, .42, { clearcoat: .6, clearcoatRoughness: .3 }), dark = matte(0x070817), chrome = finish(0xaab3c8, .42, { metalness: .95 });
+  const cyan = shine(0x22c8ff, 1.35), pink = shine(0xff3fa8, 1.9);
 
   // The front, with a hole for every window
   const front = new THREE.Shape([[-half, -top], [half, -top], [half, top], [-half, top]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -51,8 +67,8 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
       put(face, box(wide / 2 + .1, thin, thin), right, [x + wide / 4 + .05, y + side * b, .3]);
     }
   };
-  const deepBlue = new THREE.MeshStandardMaterial({ color: skin.hollow, roughness: .7 });
-  hollow(layout.board, new THREE.MeshStandardMaterial({ map: well(COLUMNS, ROWS, skin.well), roughness: .55, emissive: skin.glow, emissiveIntensity: .5 }));
+  const deepBlue = new THREE.MeshStandardMaterial({ color: 0x0c1236, roughness: .7 });
+  hollow(layout.board, new THREE.MeshStandardMaterial({ map: well(COLUMNS, ROWS, skin.well), roughness: .55, emissive: 0x0b1a48, emissiveIntensity: .5 }));
   hollow(layout.hold, deepBlue);
   hollow(layout.next, deepBlue);
   const score = display(layout.score.w, layout.score.h, layout.row);
@@ -70,7 +86,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
 
   // Sides of printed wood with a strip of light along the edge
   const outline: [number, number][] = [[-25, FLOOR], [4, FLOOR], [4, -top - 7.4], [11.5, -top - 5.6], [11.5, -top - 3.4], [dip + 1.9, -top - .4], [-dip + 1.9, top + .3], [4.6, top + 1], [4.6, top + 5.6], [-25, top + 5.6]];
-  const printed = panelArt(512, 512, 91, skin.art, skin.shapes, skin.wet);
+  const printed = panelArt(512, 512, 91);
   printed.wrapS = printed.wrapT = THREE.RepeatWrapping;
   printed.repeat.set(.028, .028);
   const sides = profile(outline, .9), art = finish(0xffffff, .4, { map: printed, clearcoat: .5 });
@@ -84,7 +100,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   put(body, box(w, h + 5, 18), dark, [0, 0, -15.5]);
   // The sign, and the loudspeakers under it
   put(body, box(w, 4.7, 22), dark, [0, top + 3.2, -7.2]);
-  put(body, new THREE.PlaneGeometry(w - .5, (w - .5) * .1625), lit(marquee(words.title, BLOCK_COLORS, skin.wet ? skin.art : ["#160a4d", "#4a1487", "#0a2a72"]), 1.1), [0, top + 3.2, 3.95]).castShadow = false;
+  put(body, new THREE.PlaneGeometry(w - .5, (w - .5) * .1625), lit(marquee(words.title, BLOCK_COLORS), 1.1), [0, top + 3.2, 3.95]).castShadow = false;
   for (const y of [1, 5.4]) put(body, box(w, .3, .5), chrome, [0, top + y, 3.9]);
   put(body, box(w, .4, 6), shell, [0, top + .9, 1]);
   for (const side of [-1, 1]) for (let i = 0; i < 7; i++) put(body, box(3.8, .1, .12), dark, [side * half * .55, top + .68, -.6 + i * .6]);
@@ -93,7 +109,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   const panel = group(body, [0, -top - 2.6, 6.6]);
   panel.rotation.x = .3;
   put(panel, box(w, .9, 10.4), shell, [0, -.5, 0]);
-  const deskArt = panelArt(1024, 420, 44, skin.art, skin.shapes, skin.wet);
+  const deskArt = panelArt(1024, 420, 44);
   put(panel, new THREE.PlaneGeometry(w - .3, 10), finish(0xffffff, .35, { map: deskArt, clearcoat: .7 }), [0, .01, 0], { x: -Math.PI / 2 });
   put(body, box(w, 3.4, 9), dark, [0, -top - 5, 5.4]);
   put(body, box(w, 3, 5), dark, [0, -top - 1.4, .6]);
@@ -130,10 +146,9 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   const held = new Set<BlockAction>(), lean = { x: 0, z: 0 };
   return {
     body, face, score, cover,
-    /** The strips of light blaze up for a moment. */
     blaze() { flash = 1; },
+    soak() {},
     press(action: BlockAction, down: boolean) { if (down) held.add(action); else held.delete(action); },
-    /** Moves the stick and the buttons after the hands of the player. Returns whether they still move. */
     step(passed: number) {
       const side = Number(held.has("right")) - Number(held.has("left")), pull = Number(held.has("down"));
       const follow = 1 - Math.exp(-passed / 38);
@@ -158,4 +173,3 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
     },
   };
 }
-export type Cabinet = ReturnType<typeof createCabinet>;
