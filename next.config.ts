@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // Earlier addresses of the game, which may be in bookmarks and shared links.
+  async redirects() { return ["/solo/blocks", "/solo/tetris"].map(source => ({ source, destination: "/solo/petris", permanent: true })); },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

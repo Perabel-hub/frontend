@@ -1,4 +1,6 @@
 import { ICONS, type Icon } from "@/features/perabel/games/table-game/icons";
+import { photoOf } from "@/features/perabel/games/table/photos";
+import { portrait } from "@/features/perabel/games/table/stage/desk-paint";
 import type { PlateText, Thing } from "@/features/perabel/games/table-game/things";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -193,8 +195,8 @@ export function planksOf(c: Ctx, x: number, y: number, w: number, h: number, bas
   c.restore();
 }
 
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint }: PlateText, w: number, h: number) {
-  const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, 40);
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big }: PlateText, w: number, h: number) {
+  const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
     c.fillStyle = active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee";
@@ -206,8 +208,9 @@ function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, fain
     rounded(c, 8, h * 0.2, 6, h * 0.6, 3);
     c.fill();
   }
-  const ink = bare ? "#fff5dc" : faint ? "#5d5a50" : "#25302a", pad = bare ? 6 : 24;
-  if (value === undefined && !sub && !bare) return write(c, title, w / 2 + 6, line, size, { color: ink, max: w - 36 });
+  const ink = bare ? "#fff5dc" : faint ? "#5d5a50" : "#25302a", r = h * 0.36, pad = face ? 30 + r * 2 : bare ? 6 : 24;
+  if (face) portrait(c, { photo: face.photo, active: false }, face.seat, 20 + r, h / 2, r, photoOf);
+  if (value === undefined && !sub && !bare && !face) return write(c, title, w / 2 + 6, line, size, { color: ink, max: w - 36 });
   c.font = `800 ${size}px ${SANS}`;
   const room = value === undefined ? 0 : c.measureText(value).width + 12;
   if (value === undefined && bare) write(c, title, w / 2, line, size, { color: ink, max: w - 12 });

@@ -15,6 +15,10 @@ export type PlateText = {
   /** Without a background, for writing straight on the table. */
   bare?: boolean;
   faint?: boolean;
+  /** The picture of a player at its left edge: the seat, and the key of a photo that has been loaded. */
+  face?: { seat: number; photo: string };
+  /** Larger writing, for an announcement. */
+  big?: boolean;
 };
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */

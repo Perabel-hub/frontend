@@ -21,7 +21,7 @@ const paints = (photos: Photos): Record<string, Paint> => ({
   },
   clock: (c, { clock }) => paintDigits(c, clock, false),
   plate: (c, { counter }) => paintPlate(c, counter?.label ?? ""),
-  note: (c, { note }) => paintNote(c, note),
+  note: (c, { note }) => { if (note) paintNote(c, note); },
   ...Object.fromEntries(DIGITS.map(i => [`digit${i}`, (c, state) => paintDigit(c, digits(state)[i].trim())] satisfies [string, Paint])),
 });
 /** What a surface shows; it is painted again only when this changes. */
@@ -60,6 +60,7 @@ export function FlatDesk({ desk }: { desk: Desk }) {
     function show(again = false) {
       const state = desk.get();
       own!.dataset.counted = String(!!state.counter);
+      own!.dataset.bare = String(!state.note);
       own!.dataset.many = String(state.players.length > 2);
       own!.dataset.double = String(state.players.length > 3);
       own!.style.setProperty("--rows", String(Math.max(2, state.players.length)));

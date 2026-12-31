@@ -68,10 +68,6 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
     () => import("@/features/perabel/games/mighty/mighty-game").then((module) => module.MightyGame as TableGameScreen),
     { loading: GameLoading },
   ),
-  dixit: dynamic(
-    () => import("@/features/perabel/games/dixit/dixit-game").then((module) => module.DixitGame as TableGameScreen),
-    { loading: GameLoading },
-  ),
   quoridor: dynamic(
     () => import("@/features/perabel/games/quoridor/quoridor-game").then((module) => module.QuoridorGame as TableGameScreen),
     { loading: GameLoading },

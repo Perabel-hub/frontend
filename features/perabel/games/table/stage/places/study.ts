@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
+import { caustic } from "@/features/perabel/games/table/stage/effects/caustics";
 import { books, glowLight, onWall, plant, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -31,7 +32,8 @@ export function study(): Setting {
   const sand = group(table, [7.4, 0, -11]);
   for (const y of [0.1, 2.9]) put(sand, rod(0.85, 0.2, 0.85, 28), gold, [0, y, 0]);
   for (let k = 0; k < 3; k++) put(sand, rod(0.07, 2.8, 0.07, 8), gold, [Math.cos(k * 2.1) * 0.7, 1.5, Math.sin(k * 2.1) * 0.7]);
-  put(sand, lathe([[0, 0.2], [0.55, 0.25], [0.6, 0.8], [0.07, 1.5], [0.6, 2.2], [0.55, 2.75], [0, 2.8]]), finish(0xffffff, 0.05, { transparent: true, opacity: 0.3, clearcoat: 1 }));
+  put(sand, lathe([[0, 0.2], [0.55, 0.25], [0.6, 0.8], [0.07, 1.5], [0.6, 2.2], [0.55, 2.75], [0, 2.8]]), madeOf(finish(0xffffff, 0.05, { transparent: true, opacity: 0.3, clearcoat: 1 }), "glaze", { clear: true }));
+  caustic(table, [7.4, 0, -11], 0.6, 2.4, [-7, 14.5, -2], 0xffdcae, 0.8);
   put(sand, lathe([[0, 0.24], [0.5, 0.26], [0.5, 0.55], [0, 0.95]]), finish(0xe2bd78, 0.95));
   put(table, box(4, 0.03, 5.2), page, [-13.4, 0.02, 4.6], { y: 0.22 });
   for (let k = 0; k < 7; k++) put(table, box(2.9 - (k === 6 ? 1.2 : 0), 0.01, 0.06), finish(0x4a4038, 1), [-13.75 + k * 0.12, 0.045, 3 + k * 0.52], { y: 0.22 });
@@ -126,10 +128,10 @@ export function study(): Setting {
   glowLight(room, 0xffcf8c, 330, [-30, 22, 14]);
   glowLight(room, 0xffcf8c, 260, [34, 22, 8]);
   room.fog = new THREE.Fog(0x14201b, 50, 180);
-  return { table, room, light: { exposure: 1.05, lamp: { color: 0xffdcae, intensity: 1350, at: [-7, 14.5, -2], angle: 0.82 }, sky: 0xfff0d8, ground: 0x4c3a28, ambient: 1.1, rim: 0x9db2ff, rimStrength: 0.55, mirror: 0.5, size: 0.9 },
+  return { table, room, light: { exposure: 1.05, lamp: { color: 0xffdcae, intensity: 1350, at: [-7, 14.5, -2], angle: 0.82 }, sky: 0xfff0d8, ground: 0x4c3a28, ambient: 1.1, rim: 0x9db2ff, rimStrength: 0.55, mirror: 0.5, size: 0.9, cookie: "reading" }, walls: { half: 56, high: 40 },
     sky: { name: "night", strength: 0.8 },
     air: { drift: { look: "spark", count: 46, color: 0xff9a45, size: 0.16, strength: 0.9 }, steam: [] },
-    beams: { strength: 0.0008, rays: 0.3 },
+    beams: { strength: 0.0005, rays: 0.3 },
     grade: { shadows: 0xeaf1ff, lights: 0xfff3df, contrast: 0.24, saturation: 1.06, vignette: 0.3 },
   };
 }

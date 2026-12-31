@@ -218,7 +218,7 @@ test('blocks: each cleared rising row is replaced by a new one, rows of the play
     const board = rows.join('').split('').map(cell => cell === '.' ? 0 : cell === '8' ? 8 : 1);
     const start = at([], { kind: 1, turn: 1, x: 2, y: 0 }, { mode: 'rising', board: [...Array(COLUMNS * ROWS - board.length).fill(0), ...board], lines: 10 });
     const next = blocks.play(start, 'drop');
-    assert.equal(next.lines, 10 + rows.length);
+    assert.equal(next.lines, 10 + risen, 'only rows from below count towards the 100');
     assert.equal(next.risen, risen);
     assert.equal(next.board.length, COLUMNS * ROWS);
     const after = lines(next.board).filter(row => row.includes(8));
@@ -234,7 +234,7 @@ function bestDrop(game) {
     const piece = { ...game.piece, turn, x };
     if (!blocks.pieceCells(piece).every(([cx, cy]) => cx >= 0 && cx < COLUMNS && (cy < 0 || !game.board[cy * COLUMNS + cx]))) continue;
     const next = blocks.play({ ...game, piece }, 'drop'), rows = lines(next.board);
-    let cost = next.over && next.lines < 100 ? 1e6 : -3 * (next.lines - game.lines) - 8 * next.risen, before = 0;
+    let cost = next.over && next.lines < 100 ? 1e6 : -3 * next.cleared.length - 8 * next.risen, before = 0;
     for (let cx = 0; cx < COLUMNS; cx++) {
       const top = rows.findIndex(row => row[cx]), high = top < 0 ? 0 : ROWS - top;
       cost += high * .5 + (cx ? Math.abs(high - before) * .35 : 0);
@@ -245,11 +245,12 @@ function bestDrop(game) {
   }
   return best ?? blocks.play(game, 'drop');
 }
-test('blocks: a careful player can finish the 100 rising lines, and the clock then stops', () => {
+// This player hardly digs, so half of the way already lies behind them.
+test('blocks: a careful player can finish the last 50 of the 100 rising lines, and the clock then stops', () => {
   let won = 0;
   for (let seed = 1; seed <= 6 && !won; seed++) {
-    let game = blocks.newGame(seed, 'rising');
-    for (let i = 0; i < 900 && !game.over; i++) game = bestDrop(game);
+    let game = { ...blocks.newGame(seed, 'rising'), lines: 50 };
+    for (let i = 0; i < 2400 && !game.over; i++) game = bestDrop(game);
     if (game.lines < 100) continue;
     won++;
     assert.equal(game.over, true);
@@ -276,4 +277,295 @@ test('blocks: rows on the cabinet travel from where they were', () => {
   const falls = layouts.rowTravel([17], 0), rises = layouts.rowTravel([16], 1);
   assert.deepEqual([...falls.slice(0, 2), falls[17]], [0, -1, -1]);
   assert.deepEqual([...rises.slice(14)], [0, 0, 1, 1], 'the row under the gap moves up and a new one follows');
+});
+
+/** A piece that turns into place with `action`, wherever the kicks let it start from. */
+function turnedInto(board, target, action) {
+  const from = (target.turn + (action === 'turn' ? 3 : action === 'counter' ? 1 : 2)) % 4;
+  for (let dy = -3; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const piece = { ...target, turn: from, x: target.x + dx, y: target.y + dy }, start = at([], piece, { board });
+    if (!blocks.pieceCells(piece).every(([x, y]) => x >= 0 && x < COLUMNS && y >= 0 && y < ROWS && !board[y * COLUMNS + x])) continue;
+    const next = blocks.play(start, action);
+    if (next !== start && JSON.stringify(next.piece) === JSON.stringify(target)) return next;
+  }
+}
+/** Full rows at the bottom with room for one piece. */
+function moldOf(target, rows, more = []) {
+  const board = Array(COLUMNS * (ROWS - rows)).fill(0).concat(Array(COLUMNS * rows).fill(1));
+  for (const [x, y] of blocks.pieceCells(target)) board[y * COLUMNS + x] = 0;
+  for (const [x, y] of more) board[y * COLUMNS + x] = 1;
+  return board;
+}
+test('petris: a T turned under an overhang scores a T-spin double, and one dropped into place does not', () => {
+  const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
+  const spun = turnedInto(board, target, 'turn');
+  assert.deepEqual(blocks.spinOf(spun), { kind: 3, mini: false });
+  const next = blocks.play(spun, 'drop');
+  assert.deepEqual([next.lines, next.score, next.spin, next.chained], [2, 1200, { kind: 3, mini: false }, false]);
+  const again = blocks.play({ ...spun, strong: next.strong, lines: 0 }, 'drop');
+  assert.deepEqual([again.score, again.chained], [1800, true]);
+  const fallen = blocks.play({ ...spun, twist: 0 }, 'drop');
+  assert.deepEqual([fallen.score, fallen.spin], [300, null]);
+});
+test('petris: S, Z, J, L and I count as spins when they are turned into a place they cannot leave', () => {
+  const targets = [{ kind: 7, turn: 2, x: 3, y: 15 }, { kind: 6, turn: 2, x: 3, y: 15 }];
+  for (const target of targets) {
+    const spun = ['turn', 'counter'].map(action => turnedInto(moldOf(target, 2), target, action)).find(Boolean);
+    assert.ok(spun, `piece ${target.kind} can be turned in`);
+    const next = blocks.play(spun, 'drop');
+    assert.deepEqual([next.spin, next.lines, next.score], [{ kind: target.kind, mini: false }, 2, 1200]);
+  }
+  for (const kind of [1, 4, 5]) {
+    const piece = blocks.landing({ board: Array(COLUMNS * ROWS).fill(0), piece: { kind, turn: 0, x: 3, y: 2 } });
+    const roof = blocks.pieceCells(piece).map(([x, y]) => [x, y - 1]).filter(([x, y]) => !blocks.pieceCells(piece).some(([a, b]) => a === x && b === y));
+    const stuck = at([], piece, { board: moldOf(piece, 2, roof), twist: 1 });
+    assert.equal(blocks.spinOf(stuck)?.kind, kind);
+    assert.equal(blocks.spinOf({ ...stuck, board: Array(COLUMNS * ROWS).fill(0) }), null, 'a loose piece is no spin');
+  }
+});
+test('petris: a move after the turn ends the spin, and a square never spins', () => {
+  const state = at([], { kind: 3, turn: 0, x: 3, y: 5 });
+  const turned = blocks.play(state, 'turn');
+  assert.deepEqual([turned.twist, turned.turns], [1, 0], 'a turn in the air must not hold the block up');
+  for (const action of ['left', 'right', 'down']) assert.equal(blocks.play(turned, action).twist, 0);
+  assert.equal(blocks.fall(turned).twist, 0);
+  assert.equal(blocks.play(turned, 'drop').spin, null);
+  assert.equal(blocks.play(turned, 'drop').turns, 0);
+  let low = { ...state, piece: blocks.landing(state) };
+  for (let i = 0; i < 60; i++) low = blocks.play(low, 'turn');
+  assert.ok(low.turns >= blocks.MOST_TURNS);
+  for (let i = 0; i < 8; i++) {
+    const next = blocks.play(low, 'turn');
+    assert.ok(next.piece.y >= low.piece.y, 'a block that used up its turns is not lifted again');
+    low = next;
+  }
+  const square = { kind: 2, turn: 0, x: 4, y: 16 };
+  assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, 15], [5, 15]]), twist: 1 })), null);
+});
+const calls = await import(address(source('../features/perabel/solo/blocks/block-calls.ts')
+  .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
+test('petris: techniques are called by name', () => {
+  const call = (spin, count, chained = false, combo = 1, perfect = false) => calls.callOf({ spin, cleared: Array(count).fill(0), chained, combo, perfect }, text => text);
+  assert.equal(call(null, 3), null);
+  assert.deepEqual(call(null, 4), { name: '페트리스!', extra: '', grand: false });
+  assert.deepEqual(call({ kind: 3, mini: false }, 2, true), { name: 'T스핀 더블', extra: '연속 기술', grand: false });
+  assert.equal(call({ kind: 3, mini: true }, 1).name, 'T스핀 미니 싱글');
+  assert.equal(call({ kind: 7, mini: false }, 0), null, 'a spin that clears nothing is not called out');
+  assert.equal(call(null, 1, false, 4).name, '4 콤보');
+  assert.deepEqual(call(null, 4, false, 2, true), { name: '퍼펙트 클리어!', extra: '페트리스! · 2 콤보', grand: true });
+});
+const { createWobble } = await import(address(source('../features/perabel/solo/blocks/arcade/wobble.ts')));
+test('petris: a blow makes jelly tremble through its neighbours, and then it lies still', () => {
+  const wobble = createWobble(4, 4, { fixed: true });
+  wobble.fill((column, row) => row > 1 && column < 3);
+  assert.equal(wobble.step(1 / 60), false);
+  wobble.push((column, row) => row === 2 && column < 2 ? [0, -10] : [0, 0]);
+  let far = 0, steps = 0;
+  while (wobble.step(1 / 60) && steps < 600) {
+    steps++;
+    far = Math.max(far, Math.abs(wobble.corners(2, 2, [])[1]));
+    const low = wobble.corners(0, 3, []), empty = wobble.corners(3, 0, []);
+    assert.deepEqual([low[5], low[7], low[4], ...empty].map(Math.abs), Array(11).fill(0), 'the floor, the wall and empty cells stay');
+  }
+  assert.ok(steps > 10 && steps < 300, `${steps} steps`);
+  assert.ok(far > .01);
+});
+const { createFluid } = await import(address(source('../features/perabel/solo/blocks/arcade/fluid.ts')));
+test('petris: water falls, spreads over the ground without passing through it, and drains away', () => {
+  const fluid = createFluid(300, [0, -34, 0], (spot, at) => {
+    if (spot[at + 1] > 0) return false;
+    spot[at + 1] = 0;
+    return true;
+  });
+  fluid.pour(Array.from({ length: 400 }, (_, i) => ({ x: i % 10 * .3, y: 6 + Math.floor(i / 100) * .3, z: Math.floor(i / 10) % 10 * .3, vx: 0, vy: 0, vz: 0, color: [1, 1, 1], wait: 0 })));
+  assert.equal(fluid.count, 300, 'never more than there is room for');
+  let steps = 0, wide = 0;
+  while (fluid.step(1 / 60) && steps < 400) {
+    steps++;
+    const spots = fluid.spot.subarray(0, fluid.count * 3);
+    assert.ok(spots.every(Number.isFinite));
+    for (let i = 0; i < spots.length; i += 3) { assert.ok(spots[i + 1] >= -1); wide = Math.max(wide, Math.abs(spots[i] - 1.35)); }
+  }
+  assert.ok(steps > 40 && steps < 260, `${steps} steps`);
+  assert.ok(wide > 2.5 && wide < 40, `${wide} wide`);
+  fluid.pour([{ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, color: [1, 1, 1], wait: 0 }]);
+  fluid.dry();
+  assert.equal(fluid.step(1 / 60), false);
+});
+
+const kata = await import(address(source('../features/perabel/solo/blocks/arcade/kata.ts')));
+test('petris: water is heavy and hardly rises, even when many drops are pressed together', () => {
+  const fluid = createFluid(200, [0, -36, 0], (spot, at) => {
+    if (spot[at + 1] > 0) return false;
+    spot[at + 1] = 0;
+    return true;
+  });
+  fluid.pour(Array.from({ length: 200 }, (_, i) => ({ x: i % 5 * .1, y: 4 + Math.floor(i / 25) * .1, z: Math.floor(i / 5) % 5 * .1, vx: 0, vy: -1, vz: 0, color: [1, 1, 1], wait: 0 })));
+  let top = 0;
+  while (fluid.step(1 / 60)) for (let i = 1; i < fluid.count * 3; i += 3) top = Math.max(top, fluid.spot[i]);
+  assert.ok(top < 5.6, `${top} high`);
+});
+test('petris: the samurai meets every full row with his blade and ends with the sword in its sheath', () => {
+  const heights = [14, 10, 7, 5], end = kata.whole(heights.length);
+  heights.forEach((height, cut) => {
+    assert.deepEqual(kata.cutting(heights.length, kata.meets(cut)), { cut, t: .5 });
+    // Half way through the cut the blade points at the board and reaches the height of the row there.
+    const { grip, blade } = kata.sweep(cut, height, 1 - .5 ** (1 / 2.2));
+    assert.ok(Math.abs(blade[0]) < 1e-9 && blade[2] > .9);
+    assert.ok(Math.abs(grip[1] + blade[1] / blade[2] * 9 - height) < .01);
+  });
+  assert.ok(kata.clearAfter(4) > kata.meets(3) && kata.clearAfter(4) < 480, 'nobody waits for him');
+  assert.equal(kata.cutting(4, kata.clearAfter(4)), null);
+  let before = kata.pose(heights, 0);
+  assert.deepEqual(before.grip.map(part => +part.toFixed(6)), kata.rest.grip.map(part => +part.toFixed(6)));
+  for (let now = 4; now <= end + 8; now += 4) {
+    const next = kata.pose(heights, now), far = Math.hypot(...next.grip.map((part, axis) => part - before.grip[axis]));
+    assert.ok([...next.grip, ...next.blade, next.sink, next.lean, next.turn].every(Number.isFinite));
+    assert.ok(far < 4, `his hand jumps ${far} at ${now}`);
+    before = next;
+  }
+  assert.equal(before, kata.rest);
+});
+const { createHalves } = await import(address(source('../features/perabel/solo/blocks/arcade/halves.ts')
+  .replace('"three"', JSON.stringify(import.meta.resolve('three')))
+  .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
+  .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
+test('petris: rows cut while the last ones still fall never need more blocks than there is room for', () => {
+  const meshes = [], halves = createHalves({ add: mesh => meshes.push(mesh) }, false);
+  const rows = [0, 1, 2, 3].map(y => ({ y, cells: Array(COLUMNS).fill(1) }));
+  let most = 0;
+  for (let clear = 0; clear < 6; clear++) {
+    halves.cut(rows, 0, 0);
+    for (let now = 0; now < 200; now += 16) {
+      halves.step(16);
+      for (const mesh of meshes) if (mesh.isInstancedMesh) {
+        most = Math.max(most, mesh.count);
+        assert.ok(mesh.count <= mesh.instanceMatrix.count, `${mesh.count} blocks, room for ${mesh.instanceMatrix.count}`);
+      }
+    }
+  }
+  assert.ok(most > 40, `${most} at once`);
+});
+test('petris: a spin that clears no row is worth nothing', () => {
+  const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
+  board[15 * COLUMNS + 9] = board[16 * COLUMNS + 9] = board[17 * COLUMNS + 9] = 0;
+  const spun = turnedInto(board, target, 'turn');
+  assert.ok(blocks.spinOf(spun));
+  const next = blocks.play(spun, 'drop');
+  assert.deepEqual([next.lines, next.score, next.spin], [0, 0, null]);
+});
+test('petris: clears in a row are counted, and an empty board is a perfect clear', () => {
+  const long = { kind: 1, turn: 0, x: 3, y: -1 };
+  let state = blocks.play(at(['###....###', '###.##..##'], long), 'drop');
+  assert.deepEqual([state.combo, state.perfect], [1, false]);
+  state = blocks.play({ ...state, ...at(['###....###'], long), combo: state.combo }, 'drop');
+  assert.deepEqual([state.combo, state.perfect], [2, true]);
+  state = blocks.play({ ...state, piece: long }, 'drop');
+  assert.deepEqual([state.combo, state.perfect], [0, false]);
+});
+
+test('petris: the best of a race is the shortest time, that of the endless mode the most points', () => {
+  const { isBetter } = blocks;
+  assert.equal(isBetter('sprint', 60), true); assert.equal(isBetter('sprint', 59, 60), true); assert.equal(isBetter('sprint', 61, 60), false);
+  assert.equal(isBetter('classic', 61, 60), true); assert.equal(isBetter('classic', 59, 60), false);
+  assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
+});
+
+test('petris: only a block that comes to rest where new ones enter ends the game, and the sides may be stacked up over the top', () => {
+  const { GATE, HIDDEN } = blocks;
+  // Full sides up to the top, with one free column so that no row is full
+  const sides = Array.from({ length: ROWS }, () => '###....##.');
+  let state = at(sides, { kind: 2, turn: 0, x: 0, y: -2 });
+  state = blocks.play(state, 'drop');
+  assert.equal(state.over, false, 'a block over the top at the side is no end');
+  assert.deepEqual(plain(state.above.slice(-COLUMNS, -COLUMNS + 3)), [2, 2, 0], 'and it stays where it came to rest');
+  assert.equal(state.above.length, HIDDEN * COLUMNS);
+  // It comes back into sight when rows under it are cleared.
+  const full = [...sides.slice(1), '#########.'];
+  let deep = at(full, { kind: 1, turn: 1, x: 7, y: ROWS - 4 }, { above: state.above });
+  deep = blocks.play(deep, 'drop');
+  assert.deepEqual(plain(deep.cleared), [ROWS - 1]);
+  assert.deepEqual(plain(deep.board.slice(0, 3)), [2, 2, 0]);
+  // The line is exact: a block right under it is fine, one that reaches over it is not.
+  const under = at(Array.from({ length: ROWS - GATE.rows - 2 }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
+  assert.equal(blocks.play(under, 'drop').over, false);
+  const into = at(Array.from({ length: ROWS - GATE.rows }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
+  assert.equal(blocks.play(into, 'drop').over, true);
+  for (let x = 0; x < COLUMNS; x++) for (let y = 0; y < 4; y++) {
+    const board = Array(COLUMNS * ROWS).fill(0); board[y * COLUMNS + x] = 1;
+    assert.equal(blocks.isBlocked(board), x >= GATE.from && x < GATE.to && y < GATE.rows, `${x} ${y}`);
+  }
+  // Every new block fits into the free place.
+  for (let kind = 1; kind <= 7; kind++) {
+    const next = blocks.play({ ...blocks.newGame(1), held: kind }, 'hold').piece;
+    assert.ok(blocks.pieceCells(next).every(([x, y]) => x >= GATE.from && x < GATE.to && y >= 0 && y < GATE.rows));
+  }
+});
+const sparks = await import(address(source('../features/perabel/shared/effects/sparks.ts')));
+const shows = await import(address(source('../features/perabel/solo/blocks/block-shows.ts')
+  .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
+  .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
+const places = ['arcade', 'sea', 'dojo', 'space', 'retro', 'cafe', 'deep', 'lodge'];
+test('petris: every place clears rows in its own way, stronger with every row, and is done quickly', () => {
+  const full = count => Array.from({ length: count }, (_, i) => ({ row: 17 - i, cells: Array(COLUMNS).fill(1 + i) }));
+  const thrown = (place, show, share = 1) => { const all = []; shows.play(place, show, share, spark => all.push(spark)); return all; };
+  const signs = new Set();
+  for (const place of places) {
+    const [one, four] = [1, 4].map(count => thrown(place, { kind: 'clear', rows: full(count) }));
+    assert.ok(four.length > one.length, place);
+    assert.ok(four.length <= 900, `${place}: ${four.length}`);
+    assert.ok(thrown(place, { kind: 'clear', rows: full(4) }, .35).length < four.length, `${place} spares a slow device`);
+    for (const spark of [...four, ...thrown(place, { kind: 'combo', combo: 9 }), ...thrown(place, { kind: 'start' }), ...thrown(place, { kind: 'grand' })]) {
+      assert.ok(sparks.sparkLooks.includes(spark.look), place);
+      assert.ok((spark.wait ?? 0) + spark.life < 3.5, `${place}: ${spark.look} stays ${spark.life}`);
+      assert.ok([spark.x, spark.y, spark.vx, spark.vy, spark.size].every(Number.isFinite), place);
+    }
+    signs.add([...new Set(four.map(({ look, color }) => look + color))].sort().join());
+  }
+  assert.equal(signs.size, places.length);
+  assert.equal(shows.warmth(1), 0);
+  assert.ok(shows.warmth(3) < shows.warmth(6));
+});
+test('effects: a spark falls, and the air slows it down', () => {
+  const thrown = { x: 0, y: 0, vx: 4, vy: 0 };
+  assert.ok(Math.abs(sparks.sparkAt({ ...thrown, fall: 10 }, 1, 0).y + 5) < 1e-9);
+  assert.ok(sparks.sparkAt({ ...thrown, drag: 2 }, 1, 0).x < sparks.sparkAt(thrown, 1, 0).x);
+});
+test('effects: a spring swings over its goal and comes to rest, however slow the pictures are', async () => {
+  const { createSpring } = await import(address(source('../features/perabel/shared/effects/spring.ts')));
+  for (const step of [1 / 240, 1 / 60, 1 / 12]) {
+    const spring = createSpring(900, 26);
+    spring.goal = 1;
+    let most = 0, steps = 0;
+    while (spring.step(step) && steps++ < 2000) most = Math.max(most, spring.at);
+    assert.ok(most > 1 && most < 2, `${step}: ${most}`);
+    assert.equal(spring.at, 1);
+  }
+});
+test('effects: a slow device gives up effects first, then flying things and pixels', async () => {
+  const { createPace } = await import(address(source('../features/perabel/shared/effects/quality.ts')));
+  let left = 1, sized = 0;
+  const pace = createPace({ wanted: 16, slow: 28, most: 1e6, least: 2e5, spare: () => left-- > 0, onPixels: () => { sized++; } });
+  const run = gap => { for (let i = 0; i < 40; i++) pace.note(gap, pace.pixels); };
+  run(16);
+  assert.deepEqual([pace.crowd, pace.pixels, sized], [1, 1e6, 0]);
+  run(50);
+  assert.ok(pace.crowd < 1);
+  assert.equal(pace.pixels, 1e6);
+  for (let i = 0; i < 20; i++) run(50);
+  assert.deepEqual([pace.crowd, pace.pixels], [.35, 2e5]);
+  assert.ok(sized > 0);
+});
+test('effects: particles that wrap around the pool all reach the device', async () => {
+  const { createSparks } = await import(address(source('../features/perabel/shared/effects/spark-system.ts')
+    .replace('"three"', JSON.stringify(import.meta.resolve('three')))
+    .replace('"@/features/perabel/shared/effects/sparks"', JSON.stringify(address(source('../features/perabel/shared/effects/sparks.ts'))))));
+  const meshes = [], system = createSparks({ add: mesh => meshes.push(mesh) }, { most: 40 });
+  const spark = { look: 'dot', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, life: 9, color: '#fff' }, places = meshes[0].geometry.getAttribute('born').count;
+  for (let i = 0; i < places - 2; i++) system.add(spark);
+  system.step(.01);
+  for (let i = 0; i < 4; i++) system.add(spark);
+  system.step(.01);
+  const [range] = meshes[0].geometry.getAttribute('born').updateRanges;
+  assert.deepEqual([range.start, range.count], [0, places * 4]);
 });

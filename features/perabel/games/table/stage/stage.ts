@@ -4,6 +4,8 @@ import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk"
 import type { Place } from "@/features/perabel/games/table/places";
 import type { Aside } from "@/features/perabel/games/table/stage/desk-places";
 import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
+import { cookie } from "@/features/perabel/games/table/stage/effects/cookies";
+import { createGather } from "@/features/perabel/games/table/stage/effects/gather";
 import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost } from "@/features/perabel/games/table/stage/effects/post";
@@ -69,6 +71,8 @@ export type StageOptions = {
   onLand: (light: boolean) => void;
 };
 
+/** The largest blur behind the game, as a part of the height of the picture. */
+const LENS = 0.012;
 /** Dust and steam move this often while nothing else does. */
 const DRIFT_MS = 33;
 /** A picture that takes longer than this, this many times in a row, asks too much of the device. */
@@ -90,6 +94,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const materials = new Set<THREE.Material>();
   let waiting = 0, frame = 0, drift = 0, disposed = false, stale = true, ready = false, furnished = false;
   let before = 0, slow = 0;
+  const edge = new THREE.Vector3();
   function invalidate() {
     stale = true;
     if (!frame && !disposed) frame = requestAnimationFrame(render);
@@ -122,11 +127,16 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   scene.add(fill, lamp, lamp.target, rim);
   const post = effects ? createPost(renderer, graphics, lamp) : null;
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
-  const surfaces = createSurfaces(renderer, graphics, mirrors, post);
+  const gather = graphics.depth ? createGather(renderer, scene) : null, surfaces = createSurfaces(renderer, graphics, mirrors, post, gather);
+  /** The collected light is out of date: after a move, and once more when the last picture has been loaded. */
+  let uncollected = true, room3: ReturnType<typeof surroundings.enter> | null = null;
   const particles = graphics.particles && post ? createParticles(post.depth, () => view.reach(renderer.domElement.height)) : null;
   function enter(place: Place) {
-    const { light, air, beams, grade } = surroundings.enter(place);
-    surroundings.makeRoom(desk.buttons());
+    room3 = surroundings.enter(place);
+    room3.table.traverse(object => { if (object.userData.lens) object.visible = graphics.lens; });
+    const { light, air, beams, grade } = room3;
+    uncollected = true;
+    surroundings.makeRoom(desk.buttons(), graphics.lens);
     mirrors?.tidy();
     particles?.fill(air, -game.frame.thick, compact);
     post?.enter(grade, beams);
@@ -134,6 +144,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     fill.color.set(light.sky);
     fill.groundColor.set(light.ground);
     fill.intensity = light.ambient;
+    lamp.map?.dispose();
+    lamp.map = graphics.depth && light.cookie ? cookie(light.cookie) : null;
     lamp.color.set(light.lamp.color);
     lamp.intensity = light.lamp.intensity;
     lamp.angle = light.lamp.angle;
@@ -147,23 +159,42 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     rim.intensity = light.rimStrength * (game.low ? 0.6 : 1);
   }
   enter(options.place);
+  /** Takes the light of the room and of the lamp as it is thrown back, in place of the even light from above. */
+  function collect() {
+    const around = gather && room3 && surroundings.around();
+    if (!around) return;
+    const { light, walls } = room3!, ground = -game.frame.thick, sky = new THREE.Color(light.sky).multiplyScalar(light.ambient), even = sky.r * .21 + sky.g * .72 + sky.b * .07;
+    fill.intensity = light.ambient;
+    scene.environmentIntensity = 1;
+    gather.bake({
+      // As bright together as the even light was, but from where it really comes.
+      beyond: { cube: around.cube, light: light.mirror + even * .85 / (Math.PI * around.bright), mirror: light.mirror },
+      grid: { at: [0, ground + 4, 0], size: [44, 8, 30], count: [4, 2, 3], strength: 1, everywhere: true },
+      probe: { at: [0, ground + 5, 0], min: [-walls.half, ground, -walls.half], max: [walls.half, ground + walls.high, walls.half] },
+      plane: { at: [0, ground + .07, 0], w: 46, d: 32, strength: 1 }, far: 400,
+    });
+    fill.intensity = light.ambient * .22;
+  }
 
-  /** Draws everything. Returns whether it has to be drawn once more, because something was smeared by its speed. */
+  /** Draws everything. */
   function paint(now = performance.now()) {
     const { stand } = view;
     stale = false;
     view.look();
     surfaces.prepare(scene);
+    if (uncollected && !waiting) { uncollected = false; collect(); }
     surroundings.draw(view.camera);
     renderer.shadowMap.needsUpdate = true;
     if (!post) {
       renderer.render(scene, view.camera);
-      return false;
+      return;
     }
     mirrors?.draw(view.camera, stand);
-    const smeared = post.draw(scene, view.camera, now, reducedMotion ? 0 : stand, stand, surroundings.table);
+    // What lies further away than the game loses its sharpness.
+    let far = 0;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) far = Math.max(far, -edge.set(x * game.frame.across / 2, 0, z * game.frame.deep / 2).applyMatrix4(view.camera.matrixWorldInverse).z);
+    post.draw(scene, view.camera, stand, { far: far + 1, wide: LENS, sky: false });
     particles?.draw(renderer, view.camera, now, stand);
-    return smeared;
   }
   /** Nothing but dust and steam has moved, so the last picture is used again. */
   function breathe() {
@@ -181,12 +212,14 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     slow = passed > SLOW_MS ? slow + 1 : Math.max(0, slow - 2);
     if (slow < SLOW_TIMES) return;
     slow = 0;
-    if (view.ease()) view.fit();
+    if (post?.spare("lens")) invalidate();
+    else if (view.ease()) view.fit();
+    else post?.spare("shade");
   }
   function fit() {
     const change = view.fit();
     if (!change) return;
-    surroundings.makeRoom(desk.buttons());
+    surroundings.makeRoom(desk.buttons(), graphics.lens);
     // An emptied picture would flash, and while the table lies flat it has to stay exactly over the one in the page.
     if (change === "emptied" || view.stand < 1) paint();
     invalidate();
@@ -195,7 +228,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     frame = 0;
     if (disposed) return;
     if (!stale && post) {
-      post.refresh(view.stand);
+      post.refresh();
       particles?.draw(renderer, view.camera, now, view.stand);
       breathe();
       return;
@@ -208,13 +241,13 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     const flipping = desk.step(now), busy = (game.step?.(now) ?? false) || flipping;
     const going = moving || motion.busy || busy;
     pace(now, going);
-    const smeared = paint(now);
+    paint(now);
     if (!ready && !waiting) {
       ready = true;
       options.onReady?.();
     }
     if (rising) view.report();
-    if (going || smeared) invalidate();
+    if (going) invalidate();
     else breathe();
   }
 
@@ -274,6 +307,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       particles?.dispose();
       mirrors?.dispose();
       surfaces.dispose();
+      gather?.dispose();
+      lamp.map?.dispose();
       post?.dispose();
       clear(scene);
       canvas.parentElement?.querySelectorAll(".table-scene-old").forEach(old => old.remove());

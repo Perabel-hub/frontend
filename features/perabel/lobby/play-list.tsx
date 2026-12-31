@@ -23,7 +23,7 @@ function RpsPicture() {
 const MENUS = {
   solo: {
     title: "혼자하기",
-    items: [{ href: "/solo/blocks", name: "블록 쌓기", text: "떨어지는 나무 블록을 돌려 맞춰 줄을 채워요.", picture: BlocksPicture }],
+    items: [{ href: "/solo/petris", name: "페트리스", text: "내려오는 조각을 돌려 맞춰 줄을 채워요.", picture: BlocksPicture }],
   },
   simulation: {
     title: "시뮬레이션",

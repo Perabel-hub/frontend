@@ -1,11 +1,10 @@
-import { Anchor, BrickWall, Club, CircleDot, Crown, Dices, Grid3X3, Images, Layers, Milestone, Swords, WalletCards } from 'lucide-react';
+import { Anchor, BrickWall, Club, CircleDot, Crown, Dices, Grid3X3, Layers, Milestone, Swords, WalletCards } from 'lucide-react';
 import { maxPlayers, playerCounts, type GameType } from '@/features/perabel/shared/types';
 export const GAME_CATEGORIES: { id: string; label: string; games: readonly GameType[] }[] = [
     { id: 'classic', label: '클래식', games: ['gomoku', 'go', 'janggi', 'chess', 'othello', 'quoridor', 'yutnori'] },
     { id: 'cards', label: '카드', games: ['skullking', 'tichu', 'mighty'] },
     { id: 'dice', label: '주사위', games: ['yacht'] },
     { id: 'tiles', label: '타일', games: ['mahjong'] },
-    { id: 'party', label: '파티', games: ['dixit'] },
 ];
 export const GAME_TYPES: GameType[] = GAME_CATEGORIES.flatMap(category => category.games);
 export function gamePlayerCount(type: GameType) {
@@ -30,7 +29,6 @@ export const GAME_DETAILS = {
     mighty: { label: '마이티', description: '숨은 프렌드와 함께하는 공약 승부', icon: Club, tone: 'green', rules: '공약 · 기루다 · 프렌드 · 점수 카드 20장' },
     yacht: { label: '야추', description: '주사위 다섯 개로 족보 채우기', icon: Dices, tone: 'amber', rules: '주사위 다시 굴리기 · 족보 한 칸씩 채우기 · 총점 승부' },
     mahjong: { label: '마작', description: '리치 마작 · 네 면을 모으는 대국', icon: WalletCards, tone: 'green', rules: '리치 마작 · 도라 · 울기 · 역이 있어야 화료' },
-    dixit: { label: '딕싯', description: '그림에 어울리는 이야기 찾기', icon: Images, tone: 'amber', rules: '이야기꾼의 힌트 · 비슷한 그림 내기 · 투표' },
 } satisfies Record<GameType, {
     label: string;
     description: string;

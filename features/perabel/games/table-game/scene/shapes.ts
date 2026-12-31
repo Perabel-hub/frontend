@@ -67,6 +67,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       const color = thing.dim ? 0x85837c : clear ? 0xffffff : 0xdedbd4;
       // Writing on the table keeps its own colours whatever the light of the place is.
       if (clear) return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, toneMapped: false });
+      // Signs on tiles, dice and sticks are cut into them.
+      if (thing.kind === "tile" || thing.kind === "die") return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.35 }), "shell", { depth: 0.6, engraved: thing.kind === "die" ? 0.9 : 0.5, scatter: 0xffa070 });
       return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 }), thing.kind === "stick" || thing.kind === "disc" ? "wood" : "paper", { depth: 0.6 });
     });
   }
@@ -115,7 +117,7 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           .map(([r, h]) => new THREE.Vector2(r * w, h * w)), 36)),
         material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
-      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
+      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : thing.tone ?? "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
       case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }

@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { planksOf, rounded, type Art } from "@/features/perabel/games/table-game/paint";
-import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
+import { TableMatch, holdup } from "@/features/perabel/games/table-game/table-match";
 import type { TableShape, Thing } from "@/features/perabel/games/table-game/things";
+import { useFinale } from "@/features/perabel/games/table-game/use-finale";
+import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
@@ -13,26 +15,30 @@ type QuoridorView = {
   size: number; pawns: { cell: number; goal: Goal }[]; walls: Wall[]; left: number[]; moves: number[]; spots: string[]; distances: number[];
   last?: { seat: number; from?: number; wall?: Wall };
 };
-const RULES = [
-  "차례마다 말을 한 칸 옮기거나 벽을 하나 놓아요.",
-  "처음 있던 변의 반대편에 먼저 도착하면 이겨요.",
-  "벽은 두 칸 길이이고 다른 벽과 겹치거나 엇갈려 놓을 수 없어요.",
-  "누구든지 목표까지 가는 길이 하나는 남아 있어야 해요.",
-  "상대 말과 마주 보고 있으면 뛰어넘을 수 있어요. 뒤가 막혀 있으면 옆으로 비켜 가요.",
-];
 /** The square of cells on the table. The grooves between them are a fifth as wide as a cell. */
-const SHAPE = { tilt: 0.38 } satisfies TableShape;
+const SHAPE = { tilt: 0.38, deep: 11.8 } satisfies TableShape;
 /** The cells are blocks; pawns stand on them and walls between them. */
 const BLOCK = 0.17;
-const SIDE = 8.9, MIDDLE = -0.75, GROOVE = 0.2;
+const SIDE = 8.9, GROOVE = 0.2;
+/** Where the coloured edges and the players lie, counted from the middle of the board. */
+const EDGE = 4.72, SEAT = 5.36;
+const CELLS = ["#bd8449", "#c9925a"], WOOD = "#ecd0a0";
 const grid = (size: number) => { const cell = SIDE / (size + (size - 1) * GROOVE); return { cell, step: cell * (1 + GROOVE) }; };
+/** A cell on the side that a player has to reach takes on most of their colour. */
+function tinted(shade: number, seat: number | undefined) {
+  if (seat === undefined) return CELLS[shade];
+  const parts = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)), wood = parts(CELLS[shade]);
+  return `#${parts(seatColor(seat)).map((part, i) => Math.round(part * 0.72 + wood[i] * 0.28).toString(16).padStart(2, "0")).join("")}`;
+}
+/** The show at the end: the winner arrives, their side lights up from there cell by cell, and their name appears. */
+const lightUp = (size: number) => [450, ...Array<number>(size - 1).fill(80), 200, 2100];
 
 const quoridorArt: Art = {
-  ground(c, name) {
-    const size = Number(name), { cell, step } = grid(size), first = 500 - (size - 1) / 2 * step * 100, top = 550 + MIDDLE * 100 - (size - 1) / 2 * step * 100;
-    planksOf(c, 0, 0, 1000, 1100, "#6d3b1d", "#2a1206");
+  ground(c, name, height) {
+    const size = Number(name), { cell, step } = grid(size), first = 500 - (size - 1) / 2 * step * 100, top = first + height / 2 - 500;
+    planksOf(c, 0, 0, 1000, height, "#6d3b1d", "#2a1206");
     c.fillStyle = "#3d1d0c";
-    rounded(c, 40, 10, 920, 930, 18);
+    rounded(c, 45, height / 2 - 455, 910, 910, 16);
     c.fill();
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const w = cell * 100;
@@ -44,21 +50,73 @@ const quoridorArt: Art = {
     }
   },
   face(c, face, height) {
-    if (face.startsWith("cell")) {
+    const [, kind, of] = /^([a-z]*)(.*)$/.exec(face)!;
+    if (kind === "cell") {
+      const [shade, seat] = of.split("-");
       c.save();
       rounded(c, 0, 0, 100, height, 10);
       c.clip();
-      planksOf(c, 0, 0, 100, height, face === "cell1" ? CELLS[1] : CELLS[0], "#6b3c16");
+      planksOf(c, 0, 0, 100, height, tinted(Number(shade), seat === undefined ? undefined : Number(seat)), "#6b3c16");
       c.restore();
       return;
     }
-    if (face === "wall") {
+    if (kind === "wall") {
       rounded(c, 0, 0, 100, height, Math.min(100, height) * 0.2);
-      c.fillStyle = "#f3d9a4";
+      c.fillStyle = of ? seatColor(Number(of)) : "#f3d9a4";
       c.fill();
-      c.strokeStyle = "#8a5425";
-      c.lineWidth = Math.min(100, height) * 0.08;
+      c.strokeStyle = of ? "#fff6df" : "#8a5425";
+      c.lineWidth = Math.min(100, height) * (of ? 0.16 : 0.08);
       c.stroke();
+      return;
+    }
+    if (kind === "goal") {
+      // Arrows that point off the board, to where this colour wants to go
+      rounded(c, 0, 0, 100, height, height / 2);
+      c.fillStyle = seatColor(Number(of));
+      c.fill();
+      c.strokeStyle = "#fff6df";
+      c.lineCap = c.lineJoin = "round";
+      c.lineWidth = height * 0.15;
+      for (let i = 1; i < 18; i++) {
+        const x = i * 100 / 18;
+        c.beginPath(); c.moveTo(x - height * 0.3, height * 0.64); c.lineTo(x, height * 0.34); c.lineTo(x + height * 0.3, height * 0.64); c.stroke();
+      }
+      return;
+    }
+    if (kind === "from") {
+      c.beginPath(); c.arc(50, 50, 33, 0, 7);
+      c.fillStyle = `${seatColor(Number(of))}66`; c.fill();
+      c.setLineDash([17, 12.5]);
+      c.strokeStyle = "#fff6df"; c.lineWidth = 13; c.stroke();
+      c.strokeStyle = seatColor(Number(of)); c.lineWidth = 8; c.stroke();
+      return;
+    }
+    if (kind === "to") {
+      c.beginPath(); c.arc(50, 50, 43, 0, 7);
+      c.strokeStyle = "#fff6df"; c.lineWidth = 13; c.stroke();
+      c.strokeStyle = seatColor(Number(of)); c.lineWidth = 7; c.stroke();
+      return;
+    }
+    if (kind === "trail") {
+      c.lineCap = c.lineJoin = "round";
+      for (const [color, width] of [["#fff6df", 34], [seatColor(Number(of)), 20]] as const) {
+        c.strokeStyle = color; c.lineWidth = width;
+        c.beginPath(); c.moveTo(50, height - 18); c.lineTo(50, 22); c.moveTo(22, 48); c.lineTo(50, 20); c.lineTo(78, 48); c.stroke();
+      }
+      return;
+    }
+    if (kind === "win") {
+      rounded(c, 3, 3, 94, height - 6, 12);
+      const light = c.createRadialGradient(50, height / 2, 5, 50, height / 2, 66);
+      light.addColorStop(0, "#fff7cf"); light.addColorStop(1, "#ffc22e");
+      c.fillStyle = light; c.fill();
+      c.strokeStyle = "#fffbe8"; c.lineWidth = 5; c.stroke();
+      return;
+    }
+    if (kind === "fleck") {
+      rounded(c, 6, 6, 88, height - 12, 14);
+      c.fillStyle = ["#ffd24a", "#fff1b8", "#e89a1c"][Number(of) % 3] ?? "#ffd24a";
+      c.fill();
       return;
     }
     const color = seatColor(Number(face));
@@ -70,18 +128,19 @@ const quoridorArt: Art = {
   },
 };
 
-const CELLS = ["#bd8449", "#c9925a"];
-
 export function QuoridorGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<QuoridorView, null>(props as TableGameProps<QuoridorView, null>);
   const { view: v, t, active, mine, picks, seat, seats, name } = match;
   const [walling, setWalling] = useState(false), [wanted, setWanted] = useState<Dir>("h");
+  const photos = usePhotos(seats.map(match.photo));
   const { size } = v, { cell, step } = grid(size), half = (size - 1) / 2;
+  const waits = lightUp(size), beat = useFinale(match.game, waits), ended = beat >= 0, showing = ended && beat < waits.length;
+  const winner = ended ? seats.find((one) => match.game.winnerIds.includes(match.game.players[one])) : undefined;
   // Everybody starts at the bottom of their own table and walks up.
   const goal = v.pawns[Math.max(0, seat)].goal;
   const spin = ([x, z]: [number, number]): [number, number] => goal === "top" ? [x, z] : goal === "bottom" ? [-x, -z] : goal === "right" ? [z, -x] : [-z, x];
   const sideways = goal === "left" || goal === "right";
-  const place = (x: number, y: number) => { const [px, pz] = spin([(x - half) * step, (y - half) * step]); return { x: px, z: pz + MIDDLE }; };
+  const place = (x: number, y: number) => { const [px, pz] = spin([(x - half) * step, (y - half) * step]); return { x: px, z: pz }; };
   const at = (index: number) => place(index % size, Math.floor(index / size));
   const long = cell * 2 + cell * GROOVE, thin = cell * GROOVE * 0.95;
   const shape = (dir: Dir) => (dir === "h") !== sideways ? { w: long, d: thin } : { w: thin, d: long };
@@ -91,28 +150,62 @@ export function QuoridorGame(props: TableGameProps<unknown, unknown>) {
   const other: Dir = wanted === "h" ? "v" : "h";
   const dir = crossing && !fits(crossing.x, crossing.y, wanted) ? other : wanted;
 
+  const face = (one: number) => ({ seat: one, photo: photos[one] });
+  const reaches = (index: number, side: Goal) => side === "top" ? index < size : side === "bottom" ? index >= size * (size - 1) : index % size === (side === "left" ? 0 : size - 1);
+  /** Whose goal a cell is. A corner that belongs to two players keeps the colour of the wood. */
+  const owner = (index: number) => { const all = seats.filter((one) => reaches(index, v.pawns[one].goal)); return all.length === 1 ? all[0] : undefined; };
+
   const things: Thing[] = Array.from({ length: size * size }, (_, i): Thing => {
-    const shade = (i % size + Math.floor(i / size)) % 2;
-    return { id: `cell-${i}`, kind: "slab", face: `cell${shade}`, tone: CELLS[shade], still: true, ...at(i), w: cell, d: cell };
+    const shade = (i % size + Math.floor(i / size)) % 2, seat = owner(i);
+    return { id: `cell-${i}`, kind: "slab", face: `cell${shade}${seat === undefined ? "" : `-${seat}`}`, tone: tinted(shade, seat), still: true, ...at(i), w: cell, d: cell };
   });
-  if (v.last?.from !== undefined) things.push({ id: "from", kind: "spot", ...at(v.last.from), lift: BLOCK, layer: 1, w: cell * 0.9, d: cell * 0.9 });
-  v.walls.forEach((wall, i) => things.push({ id: `wall-${i}`, kind: "wall", face: "wall", ...place(wall.x + 0.5, wall.y + 0.5), ...shape(wall.dir), layer: 3, from: [0, 5], glow: v.last?.wall && i === v.walls.length - 1, label: `${name(wall.seat)} ${t("벽")}` }));
-  v.pawns.forEach((pawn, i) => things.push({ id: `pawn-${i}`, kind: "pawn", face: String(i), tone: seatColor(i), ...at(pawn.cell), w: cell * 0.72, d: cell * 0.72, lift: BLOCK, layer: 5, glow: match.turn(i), label: `${name(i)} ${t("말")}` }));
+  v.pawns.forEach((pawn, i) => {
+    const side: Record<Goal, [number, number]> = { top: [0, -EDGE], bottom: [0, EDGE], left: [-EDGE, 0], right: [EDGE, 0] }, [x, z] = spin(side[pawn.goal]);
+    things.push({ id: `goal-${i}`, kind: "plate", face: `goal${i}`, x, z, w: SIDE, d: 0.24, turn: Math.round(Math.atan2(x, -z) * 180 / Math.PI), label: `${name(i)} ${t("도착 지점")}` });
+  });
+  // The last move: from where to where the pawn went, or the wall in the colour of the player who built it.
+  const last = v.last;
+  if (last?.from !== undefined) {
+    const from = at(last.from), to = at(v.pawns[last.seat].cell), dx = to.x - from.x, dz = to.z - from.z, far = Math.hypot(dx, dz);
+    const start = cell * 0.36, long = far - cell * 0.8, middle = (start + long / 2) / far;
+    things.push(
+      { id: "from", kind: "plate", face: `from${last.seat}`, ...from, lift: BLOCK, layer: 1, w: cell * 0.92, d: cell * 0.92 },
+      { id: "to", kind: "plate", face: `to${last.seat}`, ...to, lift: BLOCK, layer: 1, w: cell * 0.98, d: cell * 0.98 },
+      { id: `trail-${last.from}-${v.pawns[last.seat].cell}`, kind: "plate", face: `trail${last.seat}`, x: from.x + dx * middle, z: from.z + dz * middle, lift: BLOCK, layer: 3, w: cell * 0.34, d: long, turn: Math.atan2(dx, -dz) * 180 / Math.PI },
+    );
+  }
+  v.walls.forEach((wall, i) => {
+    const newest = !!last?.wall && i === v.walls.length - 1;
+    things.push({ id: `wall-${i}`, kind: "wall", face: newest ? `wall${wall.seat}` : "wall", tone: newest ? seatColor(wall.seat) : WOOD, ...place(wall.x + 0.5, wall.y + 0.5), ...shape(wall.dir), layer: newest ? 4 : 3, from: [0, SEAT * (match.rel(wall.seat) ? -1 : 1)], glow: newest, label: `${name(wall.seat)} ${t("벽")}` });
+  });
+  const hopping = showing && [2, 3, 6, 7].includes(beat);
+  v.pawns.forEach((pawn, i) => things.push({ id: `pawn-${i}`, kind: "pawn", face: String(i), tone: seatColor(i), ...at(pawn.cell), w: cell * 0.72, d: cell * 0.72, lift: i === winner && hopping ? 0.8 : BLOCK, layer: 5, selected: i === winner && hopping, label: `${name(i)} ${t("말")}` }));
   if (mine && !placing) for (const to of v.moves) things.push({ id: `move-${to}`, kind: "spot", face: "dot", ...at(to), lift: BLOCK, w: cell * 0.96, d: cell * 0.96, layer: 2, pick: `m${to}`, label: `${t("이동")} ${to % size + 1}, ${size - Math.floor(to / size)}` });
   if (placing) {
     for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) if (fits(x, y, "h") || fits(x, y, "v"))
       things.push({ id: `cross-${x}-${y}`, kind: "spot", face: "dot", ...place(x + 0.5, y + 0.5), w: step * 0.62, d: step * 0.62, lift: BLOCK, layer: 6, pick: `w${y * 100 + x}`, label: `${t("벽 위치")} ${x + 1}, ${y + 1}` });
     if (crossing) things.push({ id: "wall-new", kind: "wall", face: "wall", ...place(crossing.x + 0.5, crossing.y + 0.5), ...shape(dir), layer: 8, dim: true, glow: true });
   }
-  // Beside each name stand the walls that are left, so that everybody sees them become fewer.
-  seats.forEach((one, i) => {
-    const x = (i - (seats.length - 1) / 2) * (9.6 / seats.length), w = Math.min(4.4, 9.4 / seats.length), room = w * 0.36, start = seats.length > 2 ? 5 : 10, gap = room / start;
-    things.push({
-      id: `name-${one}`, kind: "plate", x: x - (room + 0.12) / 2, z: 4.75, w: w - room - 0.12, d: 0.9,
-      text: { title: name(one), sub: `${t("목표까지")} ${v.distances[one]}${t("칸")}`, tone: seatColor(one), active: match.turn(one) },
-    });
-    for (let n = 0; n < v.left[one]; n++) things.push({ id: `left-${one}-${n}`, kind: "wall", face: "wall", still: true, x: x + w / 2 - room + (n % start + 0.5) * gap, z: 4.75, w: gap * 0.55, d: 0.84 });
+  // Everybody sits at the side they start from: two face each other, four go round the corners. Their walls lie beside them.
+  seats.forEach((one) => {
+    const rel = match.rel(one), four = seats.length > 2, near = four ? rel === 0 || rel === 3 : rel === 0, z = near ? SEAT : -SEAT;
+    const x = !four ? 0 : rel === 0 || rel === 1 ? -2.36 : 2.36, w = four ? 4.5 : 7.6, plate = four ? 2.9 : 4, room = w - plate - 0.16;
+    const start = v.left[one] + v.walls.filter((wall) => wall.seat === one).length, gap = room / Math.max(1, start);
+    things.push({ id: `name-${one}`, kind: "plate", x: x - (w - plate) / 2, z, w: plate, d: 0.86, text: { title: name(one), value: String(v.left[one]), tone: seatColor(one), face: face(one) }, label: `${name(one)} · ${t("벽")} ${v.left[one]}` });
+    for (let n = 0; n < v.left[one]; n++) things.push({ id: `left-${one}-${n}`, kind: "wall", face: "wall", tone: WOOD, still: true, x: x + w / 2 - room + (n + 0.5) * gap, z, w: Math.min(0.17, gap * 0.55), d: 0.8 });
   });
+  if (winner !== undefined && ended) {
+    const { cell: home, goal: side } = v.pawns[winner], spot = at(home), arrived = reaches(home, side);
+    if (arrived) for (let i = 0; i < size * size; i++) if (reaches(i, side)) {
+      const away = Math.abs(i % size - home % size) + Math.abs(Math.floor(i / size) - Math.floor(home / size));
+      if (away < beat) things.push({ id: `win-${i}`, kind: "plate", face: "win", ...at(i), lift: BLOCK, layer: 2, w: cell, d: cell });
+    }
+    if (showing && beat >= 2) for (let i = 0; i < 30; i++) {
+      const angle = i * 2.4, far = 0.9 + (i * 7 % 10) * 0.36, x = spot.x + Math.cos(angle) * far, z = spot.z + Math.sin(angle) * far;
+      if (Math.abs(x) < 4.9 && Math.abs(z) < 5.7) things.push({ id: `fleck-${i}`, kind: "plate", face: `fleck${i % 3}`, x, z, w: 0.17 + i % 3 * 0.04, d: 0.12 + i % 4 * 0.03, turn: i * 47, lift: 0.3, layer: 9, from: [spot.x, spot.z] });
+    }
+    if (showing && beat >= size) things.push({ id: "winner", kind: "plate", x: 0, z: 0, w: 6.4, d: 1.4, lift: 1, layer: 20, from: [spot.x, spot.z], text: { title: `${name(winner)} ${t("승리!")}`, tone: seatColor(winner), active: true, big: true, face: face(winner) } });
+  }
 
   const build = () => { if (crossing) void match.send({ type: "wall", ...crossing, dir }).then((done) => { if (done) setWalling(false); }); };
   function pick(value: string) {
@@ -121,9 +214,11 @@ export function QuoridorGame(props: TableGameProps<unknown, unknown>) {
     else if (index === picks[0]) setWanted(dir === "h" ? "v" : "h");
     else match.choose([index]);
   }
-  const status = !mine ? waiting(match) : placing ? t(crossing ? "같은 자리를 다시 누르면 벽을 돌릴 수 있어요." : "벽을 놓을 자리를 골라 주세요.") : t("움직일 칸을 고르거나 벽을 놓으세요.");
-  return <TableMatch match={match} shape={SHAPE} art={quoridorArt} ground={String(size)} things={things} status={status} onPick={pick} rules={RULES} points={false}
-    note={(one) => `${t("벽")} ${v.left[one]} · ${v.distances[one]}${t("칸")}`}
+  const news = last ? `${name(last.seat)} · ${t(last.wall ? "벽을 놓았어요." : "말을 옮겼어요.")}` : t("벽으로 길을 막으며 반대편에 먼저 도착해 보세요.");
+  const status = ended ? winner === undefined ? "" : `${name(winner)} ${t("승리!")}`
+    : !mine ? holdup(match) || news : placing ? t(crossing ? "같은 자리를 다시 누르면 벽을 돌릴 수 있어요." : "벽을 놓을 자리를 골라 주세요.") : t("움직일 칸을 고르거나 벽을 놓으세요.");
+  return <TableMatch match={match} shape={SHAPE} art={quoridorArt} ground={String(size)} things={things} status={status} onPick={pick} points={false} plain finale={showing}
+    note={(one) => `${t("벽")} ${v.left[one]}`}
     actions={mine && <>
       <button type="button" className="secondary-button" aria-pressed={!placing} disabled={!active} onClick={() => { setWalling(false); match.choose([]); }}>{t("이동")}</button>
       <button type="button" className="secondary-button" aria-pressed={placing} disabled={!active || !v.spots.length} onClick={() => setWalling(true)}>{t("벽")} ({v.left[seat]})</button>

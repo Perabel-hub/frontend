@@ -146,13 +146,13 @@ export function createCounter(root: THREE.Object3D, { x, z, w, d }: Spot, { face
 export function createNote(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass }: Kit) {
   const all = group(root, [x, 0.1, z], -0.05);
   put(all, new RoundedBoxGeometry(w, 0.18, d, 3, 0.05), wood);
-  let now: DeskState["note"] = { label: "", text: "", board: null, lines: [] }, look = "";
+  let now: NonNullable<DeskState["note"]> = { label: "", text: "", board: null, lines: [] }, look = "";
   const page = face(w - 0.12, d - 0.2, 190, c => paintNote(c, now));
   put(all, leaf(w - 0.12, d - 0.2, 0.05), page.material, [0, 0.105, 0.05]).castShadow = false;
   const rings = Math.round(w / 0.26);
   for (let i = 0; i < rings; i++) put(all, new THREE.TorusGeometry(0.085, 0.018, 8, 18), brass, [(i - (rings - 1) / 2) * (w - 0.3) / (rings - 1), 0.1, -d / 2 + 0.05], { y: Math.PI / 2 });
   return {
-    show(next: DeskState["note"]) {
+    show(next: NonNullable<DeskState["note"]>) {
       now = next;
       const seen = JSON.stringify(next);
       if (seen !== look) { look = seen; page.paint(); }

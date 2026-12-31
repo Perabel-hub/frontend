@@ -98,7 +98,8 @@ export function paintButton(c: CanvasRenderingContext2D, { kind, label }: Pick<D
 }
 
 type Photos = (url: string) => CanvasImageSource | null;
-function portrait(c: CanvasRenderingContext2D, { photo, active }: DeskPlayer, i: number, x: number, y: number, r: number, photos: Photos) {
+/** The picture of a player in a ring, or the usual face. */
+export function portrait(c: CanvasRenderingContext2D, { photo, active }: Pick<DeskPlayer, "photo" | "active">, i: number, x: number, y: number, r: number, photos: Photos) {
   const picture = photo ? photos(photo) : null;
   if (picture) {
     c.save();
@@ -273,7 +274,7 @@ export function paintPlate(c: CanvasRenderingContext2D, label: string) {
 }
 
 /** The page of the notebook: where the last move went, on a small board and in words, or a few lines about the round. */
-export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lines }: DeskState["note"]) {
+export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lines }: NonNullable<DeskState["note"]>) {
   const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h * 1.35;
   c.fillStyle = "#fffaf0";
   c.fillRect(0, 0, w, h);

@@ -60,8 +60,12 @@ export function createMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
       const { background } = scene, alpha = renderer.getClearAlpha(), hidden: THREE.Object3D[] = [];
       scene.background = null;
       renderer.setClearAlpha(0);
-      // Signs lie flat on the mirror and would only be seen twice.
-      scene.traverseVisible(object => { if (object instanceof THREE.Mesh && ([object.material].flat() as THREE.Material[])[0].toneMapped === false) hidden.push(object); });
+      // Signs lie flat on the mirror and would only be seen twice, and glass would need another picture of what is behind it.
+      scene.traverseVisible(object => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const [first] = [object.material].flat() as THREE.Material[];
+        if (!first.toneMapped || (first instanceof THREE.MeshPhysicalMaterial && first.transmission)) hidden.push(object);
+      });
       for (const object of hidden) object.visible = false;
       for (const { height, meshes, target, uniforms } of mirrors) {
         if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);

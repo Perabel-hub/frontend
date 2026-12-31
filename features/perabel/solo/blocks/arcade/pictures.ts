@@ -20,10 +20,10 @@ export function neonText(text: string, color: string, width = 1024, height = 256
 }
 
 /** The lit sign on top of the cabinet. */
-export function marquee(title: string, colors: readonly string[]) {
+export function marquee(colors: readonly string[]) {
   return picture(1280, 208, c => {
     const back = c.createLinearGradient(0, 0, 1280, 208);
-    back.addColorStop(0, "#160a4d"); back.addColorStop(.5, "#4a1487"); back.addColorStop(1, "#0a2a72");
+    ["#160a4d", "#4a1487", "#0a2a72"].forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, 1280, 208);
     // Rays from behind the letters
     c.save(); c.translate(640, 150);
@@ -34,25 +34,21 @@ export function marquee(title: string, colors: readonly string[]) {
     }
     c.restore();
     const random = seeded(77), tile = 40;
-    const block = (x: number, y: number, color: string) => {
-      c.fillStyle = color; c.fillRect(x, y, tile - 2, tile - 2);
-      c.fillStyle = "#ffffff66"; c.fillRect(x, y, tile - 2, 6); c.fillRect(x, y, 6, tile - 2);
-      c.fillStyle = "#0000004d"; c.fillRect(x, y + tile - 9, tile - 2, 7); c.fillRect(x + tile - 9, y, 7, tile - 2);
+    const block = (x: number, y: number, color: string, wide = tile) => {
+      c.fillStyle = color; c.fillRect(x, y, wide - 2, wide - 2);
+      c.shadowBlur = 0;
+      c.fillStyle = "#ffffff66"; c.fillRect(x, y, wide - 2, wide * .15); c.fillRect(x, y, wide * .15, wide - 2);
+      c.fillStyle = "#0000004d"; c.fillRect(x, y + wide * .78, wide - 2, wide * .17); c.fillRect(x + wide * .78, y, wide * .17, wide - 2);
     };
     for (let side = 0; side < 2; side++) for (let column = 0; column < 7; column++) {
       const high = Math.max(1, Math.round(4.6 - column * .8 + random() * 1.3));
       for (let k = 0; k < high; k++) block(side ? 1280 - (column + 1) * tile : column * tile, 208 - (k + 1) * tile, colors[Math.floor(random() * 7)]);
     }
-    c.font = '900 142px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-    c.translate(640, 108);
-    const fit = Math.min(1, 740 / c.measureText(title).width);
-    c.scale(fit, fit);
-    c.lineWidth = 34; c.strokeStyle = "#120433"; c.strokeText(title, 0, 8);
-    c.lineWidth = 16; c.strokeStyle = "#ff3fa4"; c.strokeText(title, 0, 0);
-    const face = c.createLinearGradient(0, -60, 0, 60);
-    face.addColorStop(0, "#fffbe0"); face.addColorStop(.48, "#ffe35a"); face.addColorStop(.52, "#ff9d2e"); face.addColorStop(1, "#ffd84a");
-    c.fillStyle = face; c.fillText(title, 0, 0);
+    // A long row of blocks in place of letters
+    const shapes = [[[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 0], [2, 0]], [[0, 0], [1, 0], [2, 0], [2, 1]]], big = 1.35;
+    c.save(); c.translate(306, 40); c.scale(big, big);
+    shapes.forEach((cells, i) => cells.forEach(([x, y]) => { c.shadowColor = colors[i]; c.shadowBlur = 26; block(i * 104 + x * tile * .72, (1 - y) * tile * .72 + 22, colors[i], tile * .72); }));
+    c.restore();
   });
 }
 
@@ -86,10 +82,10 @@ export function carpet() {
 }
 
 /** The dark back of the board with a thin line around every cell. */
-export function well(columns: number, rows: number) {
+export function well(columns: number, rows: number, [near, between, edge]: readonly string[]) {
   return picture(columns * 48, rows * 48, c => {
     const w = columns * 48, h = rows * 48, back = c.createRadialGradient(w / 2, h * .2, 20, w / 2, h * .4, h * .8);
-    back.addColorStop(0, "#1b2c62"); back.addColorStop(.55, "#0d1437"); back.addColorStop(1, "#0a0820");
+    back.addColorStop(0, near); back.addColorStop(.55, between); back.addColorStop(1, edge);
     c.fillStyle = back; c.fillRect(0, 0, w, h);
     c.strokeStyle = "#86b6ff2b"; c.lineWidth = 2;
     c.beginPath();
@@ -118,11 +114,58 @@ export function tile(steel: boolean) {
   });
 }
 
+/** One side of a lacquered block: a soft edge, a golden line and a flower with five petals. The first is tinted by the colour of the block. */
+export function inlay(stone: boolean) {
+  return picture(128, 128, c => {
+    c.fillStyle = stone ? "#b5b0aa" : "#e9e9e9"; c.fillRect(0, 0, 128, 128);
+    const random = seeded(stone ? 8 : 3);
+    // Grain of the wood under the lacquer
+    for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? "#ffffff2e" : "#00000024"; c.fillRect(0, random() * 128, 128, 1 + random() * 2.4); }
+    const edge = c.createLinearGradient(0, 0, 128, 128);
+    edge.addColorStop(0, "#ffffff"); edge.addColorStop(.5, "#ffffff00"); edge.addColorStop(.5, "#00000000"); edge.addColorStop(1, "#000000a0");
+    c.strokeStyle = edge; c.lineWidth = 15; c.strokeRect(5, 5, 118, 118);
+    c.strokeStyle = "#fff6cf"; c.lineWidth = 4; c.strokeRect(21, 21, 86, 86);
+    if (stone) {
+      c.strokeStyle = "#4f4a46"; c.lineWidth = 9; c.beginPath(); c.moveTo(38, 38); c.lineTo(90, 90); c.moveTo(90, 38); c.lineTo(38, 90); c.stroke();
+      return;
+    }
+    c.fillStyle = "#fff6cf";
+    for (let i = 0; i < 5; i++) { const turn = i / 5 * TAU - TAU / 4; c.beginPath(); c.arc(64 + Math.cos(turn) * 14, 64 + Math.sin(turn) * 14, 9.5, 0, TAU); c.fill(); }
+    c.fillStyle = "#8a8a8a"; c.beginPath(); c.arc(64, 64, 5, 0, TAU); c.fill();
+  });
+}
+
+/** One side of a block in the other places. `stone` is a row that rises from below. */
+export function cellFace(look: string, stone: boolean) {
+  return picture(128, 128, c => {
+    const fill = (color: string | CanvasGradient, x = 0, y = 0, w = 128, h = 128) => { c.fillStyle = color; c.fillRect(x, y, w, h); }, random = seeded(7);
+    const fade = (stops: string[]) => { const made = c.createLinearGradient(0, 0, 128, 128); stops.forEach((color, i) => made.addColorStop(i / (stops.length - 1), color)); return made; };
+    if (look === "crystal") {
+      // A dark cell in a bright rim, with a second light deep inside
+      fill(fade(["#fff", "#9a9a9a"])); fill("#4a4a4a", 13, 13, 102, 102); fill(fade(["#b8b8b8", "#5a5a5a", "#8a8a8a"]), 19, 19, 90, 90);
+      c.strokeStyle = "#fff"; c.lineWidth = 5; c.strokeRect(40, 40, 48, 48);
+      c.beginPath(); for (const [x, y] of [[19, 19], [109, 19], [19, 109], [109, 109]]) { c.moveTo(x, y); c.lineTo(x < 64 ? 40 : 88, y < 64 ? 40 : 88); } c.lineWidth = 3; c.stroke();
+    } else if (look === "pixel") {
+      fill("#3c3c3c"); fill("#fff", 8, 8, 112, 112); fill("#8a8a8a", 24, 104, 96, 16); fill("#8a8a8a", 104, 24, 16, 96); fill("#c9c9c9", 24, 24, 80, 80);
+      fill("#4a4a4a", 40, 40, 48, 48); fill("#fff", 40, 40, 16, 16);
+    } else if (look === "pearl") {
+      const glow = c.createRadialGradient(46, 40, 4, 64, 64, 90); glow.addColorStop(0, "#fff"); glow.addColorStop(.4, "#e2e2e2"); glow.addColorStop(1, "#8e8e8e"); fill(glow);
+      c.strokeStyle = "#ffffff70"; c.lineWidth = 4; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(64, 118); c.quadraticCurveTo(64 + (i - 3) * 12, 70, 64 + (i - 3) * 17, 18 + Math.abs(i - 3) * 7); c.stroke(); }
+    } else {
+      // Frost at the edges, and cracks inside the ice
+      fill(fade(["#ffffff", "#bdbdbd", "#e6e6e6"])); c.strokeStyle = "#ffffff"; c.lineWidth = 12; c.strokeRect(4, 4, 120, 120); c.lineWidth = 2;
+      for (let i = 0; i < 9; i++) { let x = random() * 128, y = random() * 128; c.strokeStyle = i % 2 ? "#ffffffcc" : "#80808066"; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) c.lineTo(x += random() * 40 - 20, y += random() * 40 - 20); c.stroke(); }
+      c.translate(64, 64); c.strokeStyle = "#fff"; c.lineWidth = 5; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 32); c.moveTo(0, 20); c.lineTo(9, 28); c.moveTo(0, 20); c.lineTo(-9, 28); c.stroke(); }
+    }
+    if (stone && look !== "crystal") { c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = "#0005"; c.lineWidth = 8; c.beginPath(); c.moveTo(34, 34); c.lineTo(94, 94); c.moveTo(94, 34); c.lineTo(34, 94); c.stroke(); }
+  });
+}
+
 /** Printed art of the control panel and the sides. */
 export function panelArt(width: number, height: number, seed: number) {
   return picture(width, height, c => {
     const random = seeded(seed), back = c.createLinearGradient(0, 0, width, height);
-    back.addColorStop(0, "#1c1560"); back.addColorStop(.5, "#2d1470"); back.addColorStop(1, "#0b2f69");
+    ["#1c1560", "#2d1470", "#0b2f69"].forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, width, height);
     for (let i = 0; i < 26; i++) {
       const x = random() * width, high = 24 + random() * 120, tilt = high * .55;
@@ -198,40 +241,64 @@ export function attract() {
 }
 
 export type Reading = { label: string; value: string; color: string; share?: number };
+const COUNT = 380;
 /** Lit numbers beside the board. They are only drawn again when they change. */
-export function display(across: number, down: number, row: boolean) {
+export function display(across: number, down: number, row: boolean, ground = "#070a1f") {
   const width = Math.round(across * 64), height = Math.round(down * 64), { context: c, texture } = sheet(width, height);
-  let shown = "";
-  return {
-    texture,
-    draw(all: Reading[]) {
-      const readings = row ? all.slice(0, 3) : all;
-      const next = JSON.stringify(readings);
-      if (next === shown) return false;
-      shown = next;
-      c.fillStyle = "#070a1f"; c.fillRect(0, 0, width, height);
+  const count = (value: string) => (/^\d[\d,]*$/.test(value) ? Number(value.replaceAll(",", "")) : null);
+  let shown = "", goal: Reading[] = [], waited = 0;
+  /** Where every number began to count, and for how many milliseconds it has been counting. */
+  const steps = new Map<string, { from: number; to: number; age: number }>();
+  function draw() {
+      const readings = goal.map(each => { const step = steps.get(each.label); return step && step.age < COUNT ? { ...each, value: Math.round(step.from + (step.to - step.from) * (1 - (1 - step.age / COUNT) ** 3)).toLocaleString(), pop: 1 - step.age / COUNT } : { ...each, pop: 0 }; });
+      c.clearRect(0, 0, width, height);
+      c.fillStyle = ground; c.fillRect(0, 0, width, height);
       c.fillStyle = "#ffffff05"; for (let y = 0; y < height; y += 6) c.fillRect(0, y, width, 2);
       const step = (row ? width : height) / readings.length;
-      readings.forEach(({ label, value, color, share }, i) => {
+      readings.forEach(({ label, value, color, share, pop }, i) => {
         c.save();
         if (row) c.translate(i * step, 0); else c.translate(0, i * step);
-        const wide = row ? step : width, high = row ? height : step, big = row ? 58 : 78;
+        const wide = row ? step : width, high = row ? height : step, big = row ? 58 : Math.min(78, high * .46);
         if (i) { c.fillStyle = "#6d86d055"; if (row) c.fillRect(0, 18, 2, high - 36); else c.fillRect(22, 0, wide - 44, 2); }
         c.textAlign = "center"; c.textBaseline = "alphabetic";
         c.font = `700 ${row ? 27 : 32}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
-        c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : 34), wide - 20);
-        c.font = `800 ${big}px Consolas, Menlo, monospace`;
-        c.shadowColor = color; c.shadowBlur = 20; c.fillStyle = color;
-        c.fillText(value, wide / 2, high / 2 + (row ? 36 : 44), wide - 24);
+        c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : big * .42), wide - 20);
+        // A number that grows jumps up and shines while it counts.
+        c.font = `800 ${big * (1 + pop * .16)}px Consolas, Menlo, monospace`;
+        c.shadowColor = color; c.shadowBlur = 20 + pop * 30; c.fillStyle = color;
+        c.fillText(value, wide / 2, high / 2 + (row ? 36 : big * .6), wide - 24);
         c.shadowBlur = 0;
         if (share !== undefined) {
-          const y = high / 2 + (row ? 47 : 66), left = 28, long = wide - 56;
+          const y = high / 2 + (row ? 47 : big * .6 + 14), left = 28, long = wide - 56;
           c.fillStyle = "#ffffff1f"; c.fillRect(left, y, long, row ? 6 : 9);
           c.fillStyle = color; c.fillRect(left, y, long * Math.min(1, share), row ? 6 : 9);
         }
         c.restore();
       });
       texture.needsUpdate = true;
+  }
+  return {
+    texture,
+    draw(all: Reading[]) {
+      const next = JSON.stringify(all);
+      if (next === shown) return;
+      shown = next;
+      goal = row ? all.slice(0, 3) : all;
+      for (const { label, value } of goal) {
+        const to = count(value), old = steps.get(label);
+        if (to === null) steps.delete(label);
+        else if (!old) steps.set(label, { from: to, to, age: COUNT });
+        else if (old.to !== to) steps.set(label, { from: to > old.to ? old.to : to, to, age: to > old.to ? 0 : COUNT });
+      }
+      draw();
+    },
+    /** Counts on. The numbers are drawn thirty times in a second at the most. */
+    step(passed: number) {
+      const counting = [...steps.values()].filter(step => step.age < COUNT);
+      if (!counting.length) return false;
+      for (const step of counting) step.age += passed;
+      waited += passed;
+      if (waited > 32 || counting.some(step => step.age >= COUNT)) { waited = 0; draw(); }
       return true;
     },
   };

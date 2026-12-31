@@ -2,18 +2,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
-import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, newGame, play, type BlockAction, type Piece } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
+import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
+/** A race is won at its goal; every other game ends when the board is full. */
+const ending = ({ mode, lines }: { mode: Mode; lines: number }) => (modes[mode].target && lines >= modes[mode].target ? "won" : "over");
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
-export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
+export type Impact = {
+  end: Piece; distance: number; cleared: number[]; hard: boolean; spin: Spin | null; chained: boolean; combo: number; perfect: boolean;
+  /** Nothing in a race, where points do not count. */
+  points: number;
+  /** What lay in every full row, from the left. */
+  rows: { row: number; cells: number[] }[];
+};
 
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
 
-export function useBlockGame(userId: string | null) {
-  const settings = useControls(userId);
+export function useBlockGame() {
+  const settings = useControls();
   const { controls } = settings;
   const [state, setState] = useState(() => newGame(1));
   // A frame can contain several moves before React paints the next board.
@@ -23,20 +32,26 @@ export function useBlockGame(userId: string | null) {
   const [impact, setImpact] = useState<Impact | null>(null);
   const watcher = useRef<Watcher | null>(null);
   const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
+  /** Every place has sounds of its own. */
+  const place = useRef<Theme>("arcade");
+  const setPlace = useCallback((next: Theme) => { place.current = next; }, []);
   const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
   const [countdown, setCountdown] = useState(0);
-  const running = round > 0 && !countdown && !state.over;
+  const [paused, setPaused] = useState(false);
+  const running = round > 0 && !countdown && !paused && !state.over;
 
   useEffect(() => {
     if (!countdown) return;
     const timer = setTimeout(() => {
-      if (countdown === 1) started.current = performance.now();
+      // After a rest the clock goes on from where it stood.
+      if (countdown === 1) started.current = performance.now() - game.current.elapsed * 1000;
       setCountdown(countdown - 1);
     }, 1000);
     return () => clearTimeout(timer);
   }, [countdown, round]);
+  useEffect(() => { if (round && !paused && !game.current.over) sound.play(countdown ? "count" : "go", controls.volume, { theme: place.current }); }, [countdown, round, paused, sound, controls.volume]);
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
@@ -49,25 +64,46 @@ export function useBlockGame(userId: string | null) {
   const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume);
     input.reset();
-    if (round) setCountdown(3);
-    else started.current = performance.now();
-    setState(game.current = round || mode === "rising" ? deal(mode) : { ...game.current, mode });
+    setPaused(false);
+    setCountdown(3);
+    setState(game.current = deal(mode));
     setImpact(null);
     setRound(value => value + 1);
-  }, [controls.volume, input, round, sound]);
+  }, [controls.volume, input, sound]);
 
   const syncClock = useCallback(() => {
     const before = game.current;
     const next = advanceClock(before, Math.floor((performance.now() - started.current) / 10) / 100);
     if (next !== before) {
       setState(game.current = next);
-      if (next.over) sound.play("over", controls.volume);
+      if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });
     }
     return next;
   }, [sound, controls.volume]);
+  /** Lets the game rest, and goes on with it after a countdown. */
+  const pause = useCallback(() => {
+    if (!round || paused || game.current.over) return;
+    if (running) syncClock();
+    setCountdown(0);
+    setPaused(true);
+  }, [round, paused, running, syncClock]);
+  const resume = useCallback(() => {
+    sound.unlock(controls.volume);
+    setPaused(false);
+    setCountdown(3);
+  }, [sound, controls.volume]);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented || busyElsewhere(event.target) || document.querySelector(".round-panel")) return;
+      if (paused) resume(); else pause();
+    };
+    // Heard before an open panel closes itself with the same key.
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [paused, pause, resume]);
   useEffect(() => {
     if (!running || state.mode === "classic") return;
-    const timer = setInterval(syncClock, 50);
+    const timer = setInterval(syncClock, 100);
     return () => clearInterval(timer);
   }, [running, state.mode, syncClock]);
 
@@ -84,13 +120,20 @@ export function useBlockGame(userId: string | null) {
     setState(next);
     if (next.landed !== before.landed) {
       const end = landing(before);
-      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop" });
-      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length);
-    } else if (action !== "gravity") sound.play(action, controls.volume);
-    if (next.over) sound.play("over", controls.volume);
+      const cells = pieceCells(end), rows = next.cleared.map(row => ({ row, cells: before.board.slice(row * COLUMNS, (row + 1) * COLUMNS).map((cell, column) => (cells.some(([x, y]) => x === column && y === row) ? end.kind : cell)) }));
+      const column = cells.reduce((sum, [x]) => sum + x / cells.length, 0), at = { cleared: next.cleared.length, theme: place.current, column, distance: end.y - before.piece.y };
+      setImpact({ end, rows, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect });
+      sound.play(action === "drop" ? "drop" : "land", controls.volume, { ...at, combo: next.combo });
+      if (next.perfect) sound.play("perfect", controls.volume);
+      else if (next.combo > 1) sound.play("combo", controls.volume, { ...at, combo: next.combo });
+      if (next.spin) sound.play("spin", controls.volume, at);
+    } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume, { theme: place.current, column: next.piece.x + 1 });
+    else if (action !== "gravity") sound.play(action, controls.volume, { theme: place.current, column: next.piece.x + 1 });
+    if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });
   }, [controls, sound, syncClock]);
 
-  // Lateral moves do not extend the lock delay.
+  // A turn gives a block on the ground more time, so that it can be spun into a gap. Moves to the side do not.
+  const turns = Math.min(state.turns, MOST_TURNS);
   useEffect(() => {
     if (!running) return;
     const delay = fallDelay(level);
@@ -98,7 +141,7 @@ export function useBlockGame(userId: string | null) {
       move(!grounded && input.dropping ? "down" : "gravity");
     }, grounded ? Math.max(450, delay) : delay);
     return () => clearTimeout(timer);
-  }, [round, running, level, grounded, state.piece.y, state.landed, state.held, move, input]);
+  }, [round, running, level, grounded, state.piece.y, turns, state.landed, state.held, move, input]);
 
   const press = useCallback((id: string, action: BlockAction) => {
     if (!running) return;
@@ -160,5 +203,5 @@ export function useBlockGame(userId: string | null) {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch };
+  return { state, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, press, release, sound, watch, setPlace };
 }

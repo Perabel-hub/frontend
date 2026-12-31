@@ -77,6 +77,21 @@ test('the effects still find their places in the shaders of three.js', () => {
   const wanted = [...source.matchAll(/\.replace\("([^"]+)"/g)].map(([, text]) => text);
   assert.ok(wanted.length >= 9);
   for (const text of wanted) assert.ok(shaders.includes(text), text);
+  const gather = readFileSync(new URL('table/stage/effects/gather.ts', games), 'utf8').split('export const gathered')[1];
+  const parts = Object.values(THREE.ShaderChunk).join('\n'), changed = [...gather.matchAll(/\.replace\("([^"]+)"/g)].map(([, text]) => text);
+  assert.equal(changed.length, 4);
+  for (const text of changed) assert.ok(parts.includes(text), text);
+});
+
+test('cloth hangs from where it is held, keeps its size and lies on what is under it', () => {
+  const { createCloth } = load('@/features/perabel/games/table/stage/cloth');
+  const options = { w: 2, h: 3, across: 6, down: 9, weight: 20, air: 0.95 };
+  const hung = createCloth({ ...options, at: (u, v, to) => to.set(u * 2, 0, v * 3), held: (_, v) => v === 0 }).rest(900).getAttribute('position');
+  assert.ok(Math.abs(hung.getY(0)) < 1e-6);
+  const foot = hung.getY(hung.count - 4);
+  assert.ok(foot < -2.7 && foot > -3.3, String(foot));
+  const laid = createCloth({ ...options, at: (u, v, to) => to.set(u * 2, 1, v * 3), push(p) { if (p.y > 0) return 0; p.y = 0; return 0.5; } }).rest(300).getAttribute('position');
+  for (let i = 0; i < laid.count; i++) assert.ok(Math.abs(laid.getY(i)) < 0.05);
 });
 
 test('what a finish is made of stays with its see-through copy', () => {

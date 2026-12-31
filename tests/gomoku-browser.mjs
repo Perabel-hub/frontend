@@ -796,7 +796,7 @@ try {
   await click(".lounge-select");
   await waitFor("!!document.querySelector('.lounge-game-list .go')");
   await click(".lounge-game-list button:has(.go)");
-  await waitFor("!!document.querySelector('.lounge-banner-board[data-game=go]') && !document.querySelector('.lounge-banner-board[data-game=gomoku]')");
+  await waitFor("!!document.querySelector('.lounge-banner-photo[data-game=go]') && !document.querySelector('.lounge-banner-photo[data-game=gomoku]')");
   assert.ok(await evaluate("document.querySelector('.lounge-rule-game').textContent.includes('바둑') && document.querySelector('.lounge-rule-list').textContent.includes('바둑판 크기')"));
   await screenshot("lounge-go");
   await evaluate("fixture.openRules()");
@@ -807,7 +807,7 @@ try {
   await click(".lounge-select");
   await waitFor("!!document.querySelector('.lounge-game-list .gomoku')");
   await click(".lounge-game-list button:has(.gomoku)");
-  await waitFor("!!document.querySelector('.lounge-banner-board[data-game=gomoku]')");
+  await waitFor("!!document.querySelector('.lounge-banner-photo[data-game=gomoku]')");
   await click('[data-player-id="b"] .member-settings');
   await waitFor("document.querySelectorAll('.member-menu:popover-open > button').length === 3");
   await screenshot("member-actions");

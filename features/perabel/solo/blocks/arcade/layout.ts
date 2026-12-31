@@ -1,5 +1,7 @@
 import { COLUMNS, ROWS } from "@/features/perabel/solo/blocks/block-engine";
 
+/** How deep the board lies behind the front. */
+export const DEPTH = 1.35;
 /** A window in the front of the cabinet, by its middle and size. One unit is one cell of the board. */
 export type Pane = { x: number; y: number; w: number; h: number };
 export type Layout = {
@@ -14,6 +16,8 @@ export type Layout = {
   small: number;
   /** The score stands in one row instead of a column. */
   row: boolean;
+  /** Free parts of the front, where the machine has its loudspeakers. */
+  spare: Pane[];
 };
 const pane = (left: number, right: number, bottom: number, top: number): Pane =>
   ({ x: (left + right) / 2, y: (bottom + top) / 2, w: right - left, h: top - bottom });
@@ -23,18 +27,30 @@ export const wide: Layout = {
   w: 23, h: 19.6, small: .88, row: false,
   board: pane(-COLUMNS / 2, COLUMNS / 2, -ROWS / 2, ROWS / 2),
   hold: pane(-10.7, -5.9, 4.5, 9),
-  score: pane(-10.7, -5.9, -9, 3.6),
-  next: pane(5.9, 10.7, -9, 9),
+  score: pane(-10.7, -5.9, -5.5, 3.6),
+  next: pane(5.9, 10.7, -2.7, 9),
+  spare: [pane(-10.7, -5.9, -9, -6.4), pane(5.9, 10.7, -9, -3.6)],
 };
 /** On an upright phone the board is as large as it can be, with everything else beside and above it. */
 export const tall: Layout = {
-  w: 15.4, h: 21.8, small: .72, row: true,
-  board: pane(-7.2, 2.8, -10.4, 7.6),
-  hold: pane(3.6, 7.2, 4.3, 7.6),
-  next: pane(3.6, 7.2, -10.4, 3.5),
-  score: pane(-7.2, 7.2, 8.4, 10.4),
+  w: 14.6, h: 21.6, small: .68, row: true,
+  board: pane(-6.9, 3.1, -10.4, 7.6),
+  hold: pane(3.9, 6.9, 4.4, 7.6),
+  next: pane(3.9, 6.9, -5.3, 3.6),
+  score: pane(-6.9, 6.9, 8.4, 10.4),
+  spare: [pane(3.9, 6.9, -10.4, -6.2)],
 };
-export const layoutFor = (width: number, height: number) => (width < height ? tall : wide);
+export const layoutFor = (width: number, height: number) => (width <= height ? tall : wide);
+
+/** Where the waiting block with this number is drawn: its middle, counted down from the top of its window, and its size. */
+export const waitingAt = ({ next, small }: Layout, at: number) => ({ down: 1 + (next.h - 1) / 5 * (at + .5), scale: small * (at ? .84 : 1) });
+
+/** The flat page and the picture of the machine from straight ahead lie exactly over each other: both make a cell as large as the
+ *  front allows, with this much room at its sides and without the rim above and below the board. */
+const BESIDE = .2, RIM = .8;
+export const flatCell = ({ w, h }: Layout, width: number, height: number) => Math.min(width / (w + BESIDE), height / (h - RIM));
+/** The same for a style sheet, against the box around the game. */
+export const flatSize = ({ w, h }: Layout) => `min(100cqw / ${(w + BESIDE).toFixed(1)}, 100cqh / ${(h - RIM).toFixed(1)})`;
 
 /** The middle of a cell on the front of the cabinet. Rows count from the top. */
 export const cellAt = ({ x, y }: Pane, column: number, row: number): [x: number, y: number] =>
