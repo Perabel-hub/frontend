@@ -1,7 +1,10 @@
 /** Water made of many small drops. Drops that come too close push each other apart, those a little further away hold
  *  together, and gravity does the rest (double density relaxation, Clavet et al. 2005). It knows nothing of the picture. */
 export const REACH = .78;
-const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 34, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
+const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 70, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
+
+/** Seconds after which a drop is gone, from its beginning and from the ground. */
+export const LIFE = 1.3, DRAIN = .5;
 
 export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: readonly [number, number, number]; wait: number };
 /** Moves a drop out of whatever is solid. Returns true when it has reached the ground. */
@@ -85,7 +88,7 @@ export function createFluid(most: number, gravity: readonly [number, number, num
       if (landed) for (let axis = i * 3; axis < i * 3 + 3; axis++) speed[axis] *= wet[i] ? .93 : 1;
       if (landed || wet[i]) wet[i] += STEP;
     }
-    for (let i = count - 1; i >= 0; i--) if (age[i] > 3.4 || wet[i] > .9) copy(--count, i);
+    for (let i = count - 1; i >= 0; i--) if (age[i] > LIFE || wet[i] > DRAIN) copy(--count, i);
   }
   return {
     spot, speed, color, age, wet,

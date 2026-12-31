@@ -140,7 +140,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   scene.fog = new THREE.Fog(HAZE, 330, 1500);
   scene.background = new THREE.Color(HAZE);
   function step(seconds: number) {
-    time.value = seconds % 3600;
+    time.value = seconds;
     boat.position.y = WATER + Math.sin(seconds * .9) * 1.3;
     boat.position.x = 150 + Math.sin(seconds * .05) * 40;
     boat.rotation.z = Math.sin(seconds * .8) * .045;
@@ -160,7 +160,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   }
   step(4.2);
   return {
-    step,
+    step, flows: true,
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {
       // Gaps between palms and clouds let the sun through in slanting shafts.

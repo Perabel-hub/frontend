@@ -185,7 +185,7 @@ export function createSamurai(parent: THREE.Object3D, stuff: Stuff, at: Place3, 
       const goal = busy ? pose(heights, now) : rest;
       drawn = busy && now < whole(heights.length) - 260;
       // A cut that begins before the last one has ended starts from where he is.
-      current = busy && now < 40 ? mix(from, goal, now / 40) : goal;
+      current = busy && now < 20 ? mix(from, goal, now / 20) : goal;
       stand(busy ? current : { ...rest, sink: rest.sink + Math.sin(breath * 1.5) * .09, lean: rest.lean + Math.sin(breath * 1.5 + .6) * .008 });
       const under = busy ? cutting(heights.length, now) : null;
       ribbon.visible = !!under;

@@ -83,6 +83,8 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
     plate.transparent = true;
     put(face, new THREE.PlaneGeometry(3.4, .85), plate, [pane.x, pane.y + pane.h / 2 - .5, .05]).castShadow = false;
   }
+  // Loudspeakers where nothing else is
+  for (const { x, y, w: wide, h: high } of layout.spare) for (let i = 0; i <= high / .62; i++) put(face, box(wide - .5, .22, .06), dark, [x, y + high / 2 - .1 - i * .62, .28]);
   for (const x of [-half + .35, half - .35]) for (const y of [-top + .35, top - .35]) put(face, rod(.16, .14, .16, 14), chrome, [x, y, .3], { x: Math.PI / 2 });
 
   // Sides of printed wood with a strip of light along the edge

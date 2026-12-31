@@ -43,7 +43,7 @@ export function BlockNav({ mode, onMode, playing, view3d, theme, onTheme, onRese
                   onMode(id);
                 }}>
                   <Icon size={20} aria-hidden="true" />
-                  <span><b>{t(modes[id].label)}</b><small>{t(modes[id].text)}</small></span>
+                  <b>{t(modes[id].label)}</b>
                 </button>
               );
             })}
