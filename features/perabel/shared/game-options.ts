@@ -16,6 +16,9 @@ const pick = (key: string, label: string, value: OptionValue, choices: [OptionVa
 const seating = pick("seating", "자리 배정", "seat", [["seat", "앉은 자리대로"], ["random", "시작할 때 무작위"]]);
 const undo = flag("undo", "무르기 허용", true, undefined, ["허용", "미허용"]);
 
+/** Only for games with hidden hands. The server sends the hands to spectators, never to the players. */
+const openHands = flag("openHands", "관전자에게 패 공개", false, "관전자가 모든 참가자의 패를 볼 수 있어요. 참가자끼리는 보이지 않아요.", ["공개", "비공개"]);
+
 /** Keep the keys and values in step with `src/games/game-options.ts` of the backend. */
 export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
   gomoku: [seating],
@@ -33,11 +36,13 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
     pick("rounds", "라운드 수", 10, [[5, "5라운드"], [7, "7라운드"], [10, "10라운드"]]),
     pick("scoring", "점수 계산", "classic", [["classic", "기본"], ["rascal", "라스칼"]], "라스칼은 예상이 한 번 빗나가도 절반을 받아요."),
     flag("expansion", "추가 카드", false, "크라켄, 흰 고래, 보물 카드를 섞어요."),
+    openHands,
     seating,
   ],
   tichu: [
     pick("target", "목표 점수", 1000, [[300, "300점"], [500, "500점"], [1000, "1000점"]]),
     flag("grand", "라지 티츄", true, "카드 8장을 받았을 때 200점을 걸 수 있어요."),
+    openHands,
     seating,
   ],
   mahjong: [
@@ -46,6 +51,7 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
     flag("reds", "적도라", true, "붉은 5 세 장을 도라로 셉니다."),
     flag("openTanyao", "쿠이탕", true, "운 상태의 탕야오를 인정해요."),
     flag("bust", "토비 종료", true, "점수가 0점 아래로 내려가면 바로 끝나요."),
+    openHands,
     seating,
   ],
   yutnori: [
@@ -59,11 +65,13 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
     pick("rounds", "판 수", 5, [[3, "3판"], [5, "5판"], [10, "10판"]]),
     pick("minBid", "최소 공약", 13, [[12, "12장"], [13, "13장"], [14, "14장"]]),
     flag("misdeal", "딜미스", true, "점수 카드가 거의 없는 패는 다시 돌릴 수 있어요."),
+    openHands,
     seating,
   ],
   dixit: [
     pick("target", "목표 점수", 30, [[15, "15점"], [20, "20점"], [30, "30점"]]),
     pick("hand", "손패", 6, [[5, "5장"], [6, "6장"], [7, "7장"]]),
+    openHands,
     seating,
   ],
   quoridor: [

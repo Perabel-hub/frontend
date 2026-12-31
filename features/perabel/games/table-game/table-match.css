@@ -90,6 +90,14 @@
 .table-buttons label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .table-buttons input[type="text"] { flex: 1 1 180px; min-width: 0; }
 
+/* A spectator who may see every hand chooses here whose cards stand below the table. */
+.table-watch { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; justify-self: center; }
+.gm-room-page .table-watch button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin: 0; padding: 4px 13px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface); color: var(--text); font-size: 13px; }
+.table-watch button::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--seat); }
+.table-watch button span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-room-page .table-watch button[data-turn="true"] { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+.gm-room-page .table-watch button[aria-pressed="true"] { background: var(--action); color: #fffefa; border-color: var(--action); }
+
 .table-rules ul { display: grid; gap: 9px; margin: 0; padding-left: 18px; list-style: disc; font-size: 14px; line-height: 1.6; text-align: left; word-break: keep-all; }
 .tg-sheet { max-width: 100%; overflow-x: auto; }
 .tg-sheet table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -99,6 +107,8 @@
 
 @media (max-width: 900px) {
   .table-match { gap: 8px; }
+  /* One row that is swiped, so that eight names do not cover the table. */
+  .table-watch { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .gm-room-page > .table-actions { min-height: 88px; padding: 7px 8px max(10px, env(safe-area-inset-bottom)); }
   .gm-room-page .table-buttons :is(button, select, input) { padding-inline: 10px; font-size: 13px; }
 }

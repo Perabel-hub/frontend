@@ -3,7 +3,7 @@ import { useState } from "react";
 import { cardBack, felt, heroCard, icon, numberCard, RANKS, type Art } from "@/features/perabel/games/table-game/paint";
 import type { Icon } from "@/features/perabel/games/table-game/icons";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type Bid = { trump: number; points: number };
@@ -59,7 +59,7 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const [saved, setPlan] = useState({ round: 0, trump: 0, points: 0, friend: "" }), [suit, setSuit] = useState(0), [callJoker, setCallJoker] = useState(false);
   // Choices belong to one round only.
   const plan = saved.round === v.round ? saved : { round: v.round, trump: 0, points: 0, friend: "" };
-  const cards = hand?.cards ?? [], chosen = picks.filter((card) => cards.includes(card)), card = chosen[0];
+  const cards = match.front?.cards ?? [], chosen = picks.filter((card) => cards.includes(card)), card = chosen[0];
   const trump = v.best?.trump ?? -1, leads = !v.trick.plays.length, caller = trump === 3 ? 1 : 40;
   const cardName = (id: number) => id === JOKER ? t("조커") : `${t(SUITS[suitOf(id)].name)} ${RANKS[rankOf(id)] ?? rankOf(id)}`;
   const trumpName = (at: number) => at < 0 ? t("노기루다") : `${SUITS[at].sign} ${t(SUITS[at].name)}`;
@@ -68,7 +68,8 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const things: Thing[] = [];
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(5, at), bid = v.bids[seat];
-    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${cardName(id)}` })), place));
+    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
     things.push(namePlate(seat, place.name, {
       title: name(seat), active: match.turn(seat), value: v.declarer === null ? "" : `${v.points[seat].length}${t("점")}`,
       sub: role(seat) || (bid === "pass" ? t("패스") : bid ? `${sign(bid.trump)} ${bid.points}` : "–"),
@@ -81,8 +82,8 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   if (v.best) things.push({ id: "bid", kind: "plate", x: 0, z: -3.75, w: 1.5, d: 0.62, layer: 1, text: { title: `${sign(v.best.trump)} ${v.best.points}`, tone: v.best.trump < 0 ? "#6d6a5f" : SUITS[v.best.trump].color } });
   const preparing = stage === "prepare" && mine;
   const held = cards.map((id) => {
-    const may = hand!.playable.includes(id), playing = stage === "play" && mine;
-    return { id: `card-${id}`, face: String(id), label: cardName(id), pick: preparing || (playing && may) ? String(id) : undefined, selected: chosen.includes(id), fresh: hand!.kitty?.includes(id), dim: playing && !may };
+    const may = !!hand?.playable.includes(id), playing = stage === "play" && mine;
+    return { id: `card-${id}`, face: String(id), label: cardName(id), pick: preparing || (playing && may) ? String(id) : undefined, selected: chosen.includes(id), fresh: match.front?.kitty?.includes(id), dim: playing && !may };
   });
 
   // The lowest promise that is still allowed with this trump.

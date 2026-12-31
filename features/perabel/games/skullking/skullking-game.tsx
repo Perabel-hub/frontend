@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { cardBack, felt, heroCard, icon, numberCard, type Art } from "@/features/perabel/games/table-game/paint";
 import type { Icon } from "@/features/perabel/games/table-game/icons";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type Play = { seat: number; card: number; as?: "pirate" | "escape" };
@@ -72,18 +72,19 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   useEffect(() => { if (between) void send({ type: "ready" }); }, [between, g.step]); // eslint-disable-line react-hooks/exhaustive-deps
   const things: Thing[] = [];
   for (const seat of seats) {
-    const at = rel(seat), place = seatPlace(count, at), bid = v.bids[seat];
-    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    const at = rel(seat), place = seatPlace(count, at), bid = v.bids[seat], secret = match.hands?.[seat].bid;
+    if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${t(skullName(id))}` })), place));
+    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
     things.push(namePlate(seat, place.name, {
-      title: name(seat), value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : "✓" : "" : `${v.won[seat]} / ${bid}`, active: match.turn(seat),
+      title: name(seat), value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat]} / ${bid}`, active: match.turn(seat),
     }));
   }
   v.trick.forEach(({ seat, card, as }, i) => {
     const [x, z] = trickPlace(count, rel(seat)), w = count > 6 ? 1 : count > 4 ? 1.3 : 1.5;
     things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? seatPlace(count, rel(seat)).at : ownHand(), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}` });
   });
-  const cards = hand?.cards.map((card) => {
-    const may = hand.playable.includes(card), playing = stage === "play" && mine;
+  const cards = match.front?.cards.map((card) => {
+    const may = !!hand?.playable.includes(card), playing = stage === "play" && mine;
     return { id: `card-${card}`, face: String(card), label: t(skullName(card)), pick: playing && may ? String(card) : undefined, selected: chosen === card, dim: playing && !may };
   }) ?? [];
   const play = (as?: "pirate" | "escape", card = chosen) => { if (card !== undefined) void match.send({ type: "play", card, ...(as ? { as } : {}) }); };
