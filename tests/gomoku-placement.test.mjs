@@ -25,7 +25,7 @@ function harness(touch = true) {
   const connection = { viewerId: "a", status: "connected", pending: false };
   let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
-  const view3d = { enabled: true };
+  const view3d = { unavailable: false };
   const dependencies = {
     "@/features/perabel/shared/types": { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {

@@ -9,7 +9,7 @@ function harness({ host = true, finished = false, pending = false, status = 'con
   const calls = [], states = [];
   let cursor = 0, tree;
   const room = { name: 'Room', gameType: 'chess', hostId: host ? 'a' : 'b', memberProfiles: {}, players: ['a', 'b'] };
-  const props = { room, game: { players: room.players, phase: finished ? 'finished' : 'playing' }, overview: 'players', desk: {}, view3d: { enabled: false, unavailable: false, toggle() {} }, children: 'board' };
+  const props = { room, game: { players: room.players, phase: finished ? 'finished' : 'playing' }, overview: 'players', desk: {}, view3d: { unavailable: false }, children: 'board' };
   const dependencies = {
     '@/features/i18n/language-provider': {useTranslation:()=>key=>key},
     react: { useCallback: callback => callback, useState(initial) { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; } },

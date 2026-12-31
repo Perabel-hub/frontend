@@ -35,7 +35,7 @@ export function View3DMenu({ view3d, onReset, onOpen, children }: { view3d: View
   const t = useTranslation();
   return (
     <RoundMenu label={t("3D 설정")} face="3D" className="view-3d-menu" onOpen={onOpen}>
-      <button type="button" className="view-3d-reset" disabled={!view3d.enabled} onClick={onReset}>
+      <button type="button" className="view-3d-reset" disabled={view3d.unavailable} onClick={onReset}>
         <RotateCcw size={16} aria-hidden="true" />
         <span>{t("화면 원위치")}</span>
         {!children && <kbd>{t("스페이스바")}</kbd>}

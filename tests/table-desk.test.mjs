@@ -115,7 +115,7 @@ function view(saved = {}) {
 }
 
 test("a player who had turned 3D off gets it back", () => {
-  assert.equal(view({ "perabel:view-3d": "false" })().enabled, true);
+  assert.equal(view({ "perabel:view-3d": "false" })().unavailable, false);
 });
 
 test("messages stay unread on a computer while its chat is closed", () => {

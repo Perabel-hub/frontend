@@ -56,8 +56,8 @@ export function useView3D() {
   const bright = useSyncExternalStore(subscribe, readBrightness, () => brightness.usual);
   const [unavailable, setUnavailable] = useState(false);
   return {
-    /** False once the device has turned out to be unable to draw in 3D. */
-    enabled: !unavailable,
+    /** True once the device has turned out to be unable to draw in 3D. */
+    unavailable,
     place,
     quality,
     bright,

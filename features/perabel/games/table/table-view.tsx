@@ -31,11 +31,11 @@ type Props<Scene extends object> = {
 
 /** Holds the place of a table in the page, and covers the page until the table is there. */
 export function TableView<Scene extends object>({ view3d, game, across, down, Table, scene }: Props<Scene>) {
-  const { enabled, place, quality, bright } = view3d;
+  const { unavailable, place, quality, bright } = view3d;
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   // Nobody has to wait for a player whose device cannot show the table.
-  const { phase, onReady } = useEntrance(), done = ready || !enabled;
+  const { phase, onReady } = useEntrance(), done = ready || unavailable;
   useEffect(() => { onReady(done); }, [onReady, done]);
 
   // The whole room page takes on the colours of the place.
@@ -59,9 +59,9 @@ export function TableView<Scene extends object>({ view3d, game, across, down, Ta
 
   return (
     <div ref={box} className="table-view" data-game={game} style={{ "--across": across, "--down": down } as CSSProperties}>
-      {enabled
-        ? <Table {...scene} place={place} quality={quality} arriving={phase === "opening"} onReady={() => setReady(true)} onUnavailable={view3d.markUnavailable} />
-        : <TableUnavailable />}
+      {unavailable
+        ? <TableUnavailable />
+        : <Table {...scene} place={place} quality={quality} arriving={phase === "opening"} onReady={() => setReady(true)} onUnavailable={view3d.markUnavailable} />}
       <TableLoading done={done} />
     </div>
   );

@@ -6,7 +6,7 @@ import * as jsx from 'react/jsx-runtime';
 import ts from 'typescript';
 
 function harness() {
-  const view3d = { enabled: true, place: 'cafe', bright: 100, markUnavailable: () => { view3d.enabled = false; } };
+  const view3d = { unavailable: false, place: 'cafe', bright: 100, markUnavailable: () => { view3d.unavailable = true; } };
   const slots = [], told = [], pageStyle = {}, pageMarks = new Set(), page = { dataset: {}, style: { setProperty: (name, value) => { pageStyle[name] = value; } }, toggleAttribute: (name, on) => { pageMarks[on ? 'add' : 'delete'](name); }, removeAttribute: name => { pageMarks.delete(name); } };
   const effects = [];
   const box = { closest: () => page };
