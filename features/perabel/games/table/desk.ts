@@ -40,8 +40,8 @@ export type DeskState = {
   clock: { label: string; text: string };
   /** The counter with three cards, which fall over when the number changes. Games without moves to count have none. */
   counter: { label: string; text: string } | null;
-  /** The notebook: the last move on a small board, or a few lines about the round. */
-  note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] };
+  /** The notebook: the last move on a small board, or a few lines about the round. A game that shows its players on the board has neither it nor the card. */
+  note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] } | null;
   buttons: DeskButton[];
 };
 export type DeskBoard = {

@@ -3,12 +3,12 @@ export type DeskPlaces = {
   /** The blackboard with the name of the room. */
   sign: Spot;
   /** The card with the players. A tall one shows them below each other. */
-  card: Spot & { tall: boolean };
+  card: (Spot & { tall: boolean }) | null;
   /** Whose turn it is and how long they still have. */
   timer: Spot;
   clock: Spot;
   counter: Spot | null;
-  note: Spot;
+  note: Spot | null;
 };
 /** What a game itself keeps behind and in front of its frame, such as bowls or captured pieces. */
 export type Aside = {
@@ -60,11 +60,24 @@ export function deskButtons(across: number, deep: number, aspect: number, { reac
   return keys(-half, half, beyond + 0.6, 1.2, count, 2.6);
 }
 
+/** The name of the room, the clock and the timer are all that lies beside a game that shows its players itself. */
+function barePlaces(across: number, deep: number, aspect: number, reach: number): DeskPlaces {
+  const none = { card: null, counter: null, note: null };
+  if (aspect > 1.2) {
+    const edge = across / 2 + GAP, top = -deep / 2 + 0.6;
+    return { ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 }, timer: { x: edge + 1.9, z: top + 4, w: 3.8, d: 1.7 } };
+  }
+  const [first, timer] = row(-5, -deep / 2 - reach - 1.45, 2, [5, 4.8]), each = (first.d - 0.16) / 2;
+  return { ...none, timer, sign: { ...first, z: first.z - (each + 0.16) / 2, d: each }, clock: { ...first, z: first.z + (each + 0.16) / 2, d: each } };
+}
+
 /**
  * Where everything lies around a game of this size. A wide picture has room to the left and right of the
  * game; a narrow one, such as a phone held upright, only behind it. Without a counter the rest gets its room.
+ * `seated` is false for a game that shows its players itself: it has no card and no notebook.
  */
-export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true): DeskPlaces {
+export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true): DeskPlaces {
+  if (!seated) return barePlaces(across, deep, aspect, reach);
   if (aspect > 1.2) {
     const right = 4.7, edge = across / 2 + GAP, top = -deep / 2 + 0.6, middle = edge + right / 2, left = -edge - 1.6;
     const high = counted ? 3.2 : 3.9, low = top + 2 + ROOM + high + ROOM;

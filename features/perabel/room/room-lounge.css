@@ -1088,6 +1088,14 @@
   border-radius: 10px;
 }
 .lounge-banner-board > span { opacity: .32; }
+/* A photo of the 3D table fills the right side of the banner and fades towards the name of the room. */
+.lounge-banner-art:has([data-photo="true"]) { mask-image: linear-gradient(90deg, transparent 30%, #000 58%); }
+.lounge-banner-board[data-photo="true"] { inset: 0 0 0 auto; display: block; width: 72%; height: 100%; margin: 0; border: 0; background: none; transform: none; translate: none; }
+.lounge-banner-board[data-photo="true"] img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; opacity: .82; }
+.arena-room .room-lounge .lounge-heading:has([data-photo="true"]) .lounge-leave { background: #17301fd9; }
+@media (max-width: 760px) {
+  .lounge-banner-art:has([data-photo="true"]) { mask-image: linear-gradient(90deg, transparent 38%, #0009 75%); }
+}
 .lounge-banner-board[data-game="go"] { --grid-size: 14px; }
 .lounge-banner-board[data-game="go"] > span { font-size: 14px; }
 .lounge-banner-board[data-game="chess"] {

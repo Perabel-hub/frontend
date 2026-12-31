@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
 import { createButton, createClock, createCounter, createNote, createSign, createTimer, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
-import { deskButtons, deskPlaces, type Aside } from "@/features/perabel/games/table/stage/desk-places";
+import { deskButtons, deskPlaces, type Aside, type DeskPlaces } from "@/features/perabel/games/table/stage/desk-places";
 import { paintCard } from "@/features/perabel/games/table/stage/desk-paint";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
+import { photoAt, photoStore } from "@/features/perabel/games/table/photos";
 import type { Pointer } from "@/features/perabel/games/table/stage/input";
 import { finish, leaf, put } from "@/features/perabel/games/table/stage/shapes";
 import { grain, sheet } from "@/features/perabel/games/table/stage/textures";
@@ -19,12 +20,11 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   const walnut = madeOf(new THREE.MeshStandardMaterial({ map: grain("#5a341d", "#241006", 1, 17, 120), roughness: 0.5 }), "wood", { fine: 1.5 });
   const brass = finish(0xc99a4a, 0.35, { metalness: 0.75 }), dark = finish(0x1d1713, 0.55);
   const shared = [walnut, brass, dark];
-  const pictures = new Map<string, HTMLImageElement | null>();
-  let state: DeskState | null = null, aspect = 1.6, laid = "", gone = false;
+  let state: DeskState | null = null, aspect = 1.6, laid = "";
   let card: { paint: () => void; look: string } | null = null;
   let things: {
     sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer>; clock: ReturnType<typeof createClock>;
-    counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote>;
+    counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote> | null;
     buttons: ReturnType<typeof createButton>[];
   } | null = null;
 
@@ -35,28 +35,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     const material = madeOf(new THREE.MeshStandardMaterial({ map: texture, color: 0xd2cec6, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: glow, roughness: 0.95 }), "paper", { depth: 0.4 });
     return { material, paint() { context.clearRect(0, 0, context.canvas.width, context.canvas.height); draw(context); texture.needsUpdate = true; } };
   };
-  function photo(url: string) {
-    if (!pictures.has(url)) {
-      pictures.set(url, null);
-      const load = (from: string, failed?: () => void) => {
-        const image = new Image();
-        image.crossOrigin = "anonymous";
-        image.onload = () => { if (gone) return; pictures.set(url, image); card?.paint(); invalidate(); };
-        if (failed) image.onerror = failed;
-        image.src = from;
-      };
-      // The page may have kept a copy that was fetched without leave to read it, so it is asked for once more.
-      load(url, () => {
-        void fetch(url, { cache: "reload" }).then(async answer => {
-          if (!answer.ok || gone) return;
-          const copy = URL.createObjectURL(await answer.blob());
-          load(copy);
-          setTimeout(() => URL.revokeObjectURL(copy), 10_000);
-        }).catch(() => { /* The usual face stays. */ });
-      });
-    }
-    return pictures.get(url)!;
-  }
+  const arrived = photoStore.subscribe(() => { card?.paint(); invalidate(); });
   function clear() {
     all.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -67,28 +46,32 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     });
     all.clear();
   }
-  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter);
+  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter, !!state?.note);
   const reachable = () => {
     const buttons = state?.buttons ?? [];
     return deskButtons(across, deep, aspect, aside, buttons.length, buttons[0]?.kind === "place");
   };
-  function build() {
-    clear();
-    const places = where(), { x, z, w, d, tall } = places.card;
-    // A wooden stand that is a little higher at the back
+  /** The card with the players on a wooden stand that is a little higher at the back. */
+  function stand({ x, z, w, d, tall }: NonNullable<DeskPlaces["card"]>) {
     const foot = Math.cos(CARD_LEAN) * d, high = 0.24 + Math.tan(CARD_LEAN) * (foot + 0.24);
     const side = new THREE.Shape([[0, 0], [foot + 0.24, 0], [foot + 0.24, high], [0, 0.24]].map(([a, b]) => new THREE.Vector2(a, b)));
-    const stand = new THREE.ExtrudeGeometry(side, { depth: w + 0.24, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
-    stand.translate(-(foot + 0.24) / 2, 0, -(w + 0.24) / 2).rotateY(Math.PI / 2);
-    put(all, stand, walnut, [x, 0, z]);
-    const { material, paint } = face(w, d, tall ? 190 : 150, c => { if (state) paintCard(c, state.players, tall, photo); });
+    const block = new THREE.ExtrudeGeometry(side, { depth: w + 0.24, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
+    block.translate(-(foot + 0.24) / 2, 0, -(w + 0.24) / 2).rotateY(Math.PI / 2);
+    put(all, block, walnut, [x, 0, z]);
+    const { material, paint } = face(w, d, tall ? 190 : 150, c => { if (state) paintCard(c, state.players, tall, photoAt); });
     const paper = put(all, leaf(w, d, 0.16), material, [x, (0.24 + high) / 2 + 0.09 / Math.cos(CARD_LEAN), z], { x: CARD_LEAN });
     paper.castShadow = false;
     card = { paint, look: "" };
+  }
+  function build() {
+    clear();
+    const places = where();
+    card = null;
+    if (places.card) stand(places.card);
     const kit = { face, wood: walnut, brass, dark };
     things = {
       sign: createSign(all, places.sign, kit), timer: createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
-      counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: createNote(all, places.note, kit),
+      counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: places.note && createNote(all, places.note, kit),
       buttons: reachable().map((spot, i) => createButton(all, spot, kit, state!.buttons[i], reducedMotion)),
     };
   }
@@ -96,7 +79,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     /** Returns whether the things have found new places, so that the view has to be fitted again. */
     update(next: DeskState) {
       state = next;
-      const plan = [aspect > 1.2, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
+      const plan = [aspect > 1.2, !!next.note, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
       if (moved) { laid = plan; build(); }
       const look = JSON.stringify(next.players);
       if (card && card.look !== look) { card.look = look; card.paint(); }
@@ -104,7 +87,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       things?.timer.show(next.turn);
       things?.clock.show(next.clock);
       if (next.counter) things?.counter?.show(next.counter);
-      things?.note.show(next.note);
+      if (next.note) things?.note?.show(next.note);
       things?.buttons.forEach((button, i) => button.show(next.buttons[i]));
       invalidate();
       return moved;
@@ -118,7 +101,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       const points = [...Object.values(places).filter(spot => spot !== null), ...reachable()].flatMap(({ x, z, w, d }) =>
         [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * (w / 2 + 0.2), high, z + b * (d / 2 + 0.2)))));
       // A narrow picture has room for what the game keeps in front of itself.
-      if (!places.card.tall) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
+      if (aspect <= 1.2) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
       return points;
     },
     /** Where the buttons lie. */
@@ -138,7 +121,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     /** Moves the counter and the buttons, and returns whether anything is still moving. */
     step: (now: number) => [things?.counter?.step(now), ...things?.buttons.map(button => button.step(now)) ?? []].some(Boolean),
     dispose() {
-      gone = true;
+      arrived();
       clear();
       walnut.map?.dispose();
       for (const each of shared) each.dispose();

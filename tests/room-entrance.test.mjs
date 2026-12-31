@@ -78,7 +78,9 @@ test("the doors stay closed until the others are ready as well", () => {
   assert.equal(h.wait(600), "closed"); assert.equal(h.loaded(), true);
   assert.equal(h.wait(15000), "closed");
   h.others(false);
-  assert.equal(h.wait(1), "opening");
+  // The check mark of the last one is seen before the doors open.
+  assert.equal(h.wait(500), "closed");
+  assert.equal(h.wait(60), "opening");
   assert.equal(h.wait(1000), null);
 });
 
