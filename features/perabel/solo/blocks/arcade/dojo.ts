@@ -6,6 +6,7 @@ import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perab
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createSamurai } from "@/features/perabel/solo/blocks/arcade/samurai";
+import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -75,7 +76,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   for (const side of [-1, 1]) for (let i = 0; i < 5; i++) if (i !== 1) put(hall, box(.6, 18, 18.6), aside, [side * (SIDE - .3), 22.2, BACK + 12.4 + i * 22]);
 
   // Left: swords on a rack under a scroll. Right: a drum and a suit of tatami bundles.
-  const gold = stuff("metal", 0xd9a441, .35, { metalness: .8, emissive: 0x3a2204 }), black = stuff("glaze", 0x1a1216, .3), red = stuff("cloth", 0xa8232a, .85), straw = stuff("cloth", 0xb9a262, .95, {}, { fine: 1.4, depth: 1.8 }), iron = stuff("metal", 0x39383f, .5, { metalness: .6 });
+  const gold = stuff("metal", 0xd9a441, .35, { metalness: .8, emissive: 0x3a2204 }), black = stuff("glaze", 0x1a1216, .3), red = stuff("cloth", 0xa8232a, .85), straw = stuff("fur", 0xc4ab68, .95, {}, { fine: 1.1, upright: true }), iron = stuff("metal", 0x39383f, .5, { metalness: .6 });
   const swords = group(hall, [-37, 0, -30], .62);
   shade(swords, 0, .1, 0, 26, 12, .7);
   put(swords, box(19, 1, 6), black, [0, .5, 0]);
@@ -101,11 +102,11 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   put(drum, lathe([[5.4, -4.6], [6.3, -2.4], [6.6, 0], [6.3, 2.4], [5.4, 4.6]], 40).rotateX(Math.PI / 2), stuff("wood", 0x8c2a1c, .4, {}, { depth: 1.2 }), [0, 11.4, 0]);
   for (const side of [-1, 1]) {
     put(drum, new THREE.CircleGeometry(5.5, 40), stuff("leather", 0xf0dcb4, .7, {}, { scatter: 0xffb070 }), [0, 11.4, side * 4.62], { y: side < 0 ? Math.PI : 0 });
-    for (let i = 0; i < 20; i++) put(drum, new THREE.SphereGeometry(.24, 8, 6), iron, [Math.cos(i * .314) * 5.35, 11.4 + Math.sin(i * .314) * 5.35, side * 4.7]);
+    for (let i = 0; i < 20; i++) put(drum, new THREE.SphereGeometry(.27, 14, 10), iron, [Math.cos(i * .314) * 5.35, 11.4 + Math.sin(i * .314) * 5.35, side * 4.7]);
   }
   for (const [x, z, tall] of [[-27, -36, 15], [-23.4, -39, 13], [28, -37, 15], [24.6, -40, 12]]) {
     shade(hall, x, .1, z, 8, 8, .7);
-    put(hall, rod(1.5, tall, 1.5, 20), straw, [x, tall / 2, z]);
+    put(hall, stem([[0, 0, 0], [.04, tall / 2, 0], [0, tall, 0]], (t, a) => 1.5 * (1 + .035 * Math.sin(a * 22) + .02 * Math.sin(a * 3 + t * 5) - .1 * Math.exp(-(((t * 10 + .5) % 3 - 1.5) ** 2) * 9) * .6), 60, 66), straw, [x, 0, z]);
     for (const y of [.2, .5, .8]) put(hall, new THREE.TorusGeometry(1.52, .16, 6, 24), red, [x, tall * y, z], { x: Math.PI / 2 });
   }
   // Paper lamps on the floor
@@ -121,7 +122,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   }
 
   // The garden behind the porch
-  const stone = stuff("stone", 0x8d8a83, .95, {}, { depth: 1.6 }), moss = stuff("cloth", 0x66753e, 1, {}, { fine: .3, depth: 1.6 }), bark = stuff("wood", 0x3f2a20, .9, {}, { upright: true, depth: 2 });
+  const stone = stuff("rock", 0x97938b, .95, {}, { fine: .8 }), moss = stuff("fur", 0x74863f, 1, {}, { fine: .9, depth: 1.4 }), bark = stuff("bark", 0x5a4032, .95, {}, { upright: true, fine: .7 });
   put(hall, box(SIDE * 2, .8, 13), post, [0, -.2, BACK - 7.4]);
   for (const x of [-44, -22, 22, 44]) put(hall, rod(1, LINTEL + 6, 1, 16), post, [x, LINTEL / 2, BACK - 12.6]);
   const raked = picture(512, 512, c => {
@@ -130,16 +131,16 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   });
   raked.wrapS = raked.wrapT = THREE.RepeatWrapping;
   raked.repeat.set(10, 12);
-  put(hall, new THREE.PlaneGeometry(420, 190).rotateX(-Math.PI / 2), stuff("stone", 0xffffff, .95, { map: raked }, { fine: .8 }), [0, -3, BACK - 105]);
+  put(hall, new THREE.PlaneGeometry(420, 190).rotateX(-Math.PI / 2), stuff("sand", 0xffffff, .95, { map: raked }, { fine: .3, depth: .5 }), [0, -3, BACK - 105]);
   for (const [x, z, r] of [[-34, -84, 9], [40, -92, 12], [-80, -118, 14], [86, -120, 13], [6, -130, 8]]) {
-    put(hall, new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.5, .24, 1), moss, [x, -3.2, z]);
-    put(hall, new THREE.IcosahedronGeometry(r * .42, 1).scale(1, .8, .8), stone, [x + r * .4, -1.4, z + r * .3], { y: x });
+    put(hall, dent(new THREE.SphereGeometry(r, 56, 16, 0, Math.PI * 2, 0, Math.PI / 2), at => 1 + .1 * Math.sin(Math.atan2(at.z, at.x) * 3 + x) + .03 * Math.sin(at.x * 1.7) * Math.sin(at.z * 1.9)).scale(1.5, .24, 1), moss, [x, -3.2, z]);
+    for (const [dx, dz, big] of [[.4, .3, .44], [-.35, .1, .27], [.05, .62, .2]]) put(hall, dent(lump(r * big, 9), at => { const k = r * big; return 1 + .18 * Math.sin(at.x / k * 3 + x) * Math.sin(at.y / k * 3 + dx * 9) + .08 * Math.sin(at.z / k * 6 + x) + .03 * Math.sin(at.x / k * 14) * Math.sin(at.y / k * 12); }).scale(1, .95, .8), stone, [x + r * dx, -1.8, z + r * dz], { y: x + dx });
   }
   const leaves = [0xc93a1e, 0xe0662a, 0xb52a22].map(color => stuff("leather", color, .6, { side: THREE.DoubleSide, emissive: color, emissiveIntensity: .28 }, { scatter: 0xff7a30 }));
   function maple([x, y, z]: Place3, tall: number, many: number) {
     const tree = group(hall, [x, y, z], x);
-    put(tree, tube([[0, -1, 0], [tall * .05, tall * .3, 0], [-tall * .04, tall * .56, 0], [tall * .06, tall * .86, 0]], tall * .035), bark);
-    for (let k = 0; k < 6; k++) { const turn = k * 2.4, out = tall * (.3 + k % 3 * .08); put(tree, tube([[0, tall * (.4 + k * .06), 0], [Math.cos(turn) * out * .5, tall * (.55 + k * .05), Math.sin(turn) * out * .5], [Math.cos(turn) * out, tall * (.6 + k * .06), Math.sin(turn) * out]], tall * .012), bark); }
+    put(tree, stem([[0, -1, 0], [tall * .05, tall * .3, 0], [-tall * .04, tall * .56, 0], [tall * .06, tall * .86, 0]], (t, a) => tall * (.04 * (1 - t * .75) + .03 * (1 - t) ** 9 * (1 + .5 * Math.sin(a * 5))) * (1 + .06 * Math.sin(a * 4 + t * 12)), 60, 20), bark);
+    for (let k = 0; k < 6; k++) { const turn = k * 2.4, out = tall * (.3 + k % 3 * .08); put(tree, stem([[0, tall * (.4 + k * .06), 0], [Math.cos(turn) * out * .5, tall * (.55 + k * .05), Math.sin(turn) * out * .5], [Math.cos(turn) * out, tall * (.6 + k * .06), Math.sin(turn) * out]], t => tall * .015 * (1.15 - t), 20, 8), bark); }
     // Thousands of leaves as small bent plates in flat clouds
     leaves.forEach((leaf, tone) => {
       const spots: number[] = [];

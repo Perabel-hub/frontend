@@ -425,6 +425,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     prepare(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) { water?.prepare(renderer, camera); },
     /** Lays water on the drawn scene, and returns where the picture is then. */
     over: (renderer: THREE.WebGLRenderer, picture: THREE.WebGLRenderTarget) => water?.over(renderer, picture) ?? picture,
+    release() { water?.release(); },
     dispose() { water?.dispose(); },
     /** Moves everything on by some milliseconds. Returns whether anything still moves. */
     step(passed: number) {

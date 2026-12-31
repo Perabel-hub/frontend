@@ -9,9 +9,12 @@ export const actions = Object.keys(labels) as Binding[];
 export const sliders = {
   das: { label: "DAS", hint: "좌우 반복 시작까지", min: 0, max: 300, step: 5 },
   arr: { label: "ARR", hint: "반복 간격 · 0이면 끝까지", min: 0, max: 100, step: 1 },
-  speed: { label: "소프트 드롭", hint: "초당 내려가는 칸 수", min: 2, max: 60, step: 1 },
+  speed: { label: "소프트 드롭", hint: "맨 오른쪽(∞)은 바닥까지 바로 내려가요", min: 2, max: 61, step: 1 },
   volume: { label: "효과음", hint: "효과음 크기", min: 0, max: 100, step: 5 },
 };
+/** The right end of the soft drop: the block is at the ground at once, but still loose. */
+export const INSTANT = sliders.speed.max;
+const rowMs = (speed: number) => (speed >= INSTANT ? 0 : 1000 / speed);
 export type Controls = Record<keyof typeof sliders, number> & { keys: Record<Binding, string> };
 export const defaults: Controls = {
   keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC", restart: "KeyR" },
@@ -60,10 +63,10 @@ export function createRepeater() {
     get dropping() { return [...held.values()].includes("down"); },
     press(id: string, action: BlockAction, now: number, controls: Controls, move: Move) {
       if (held.has(id)) return;
-      move(action, 1);
+      move(action, action === "down" && controls.speed >= INSTANT ? Infinity : 1);
       if (action !== "left" && action !== "right" && action !== "down") return;
       held.set(id, action);
-      if (action === "down") nextDown = now + 1000 / controls.speed;
+      if (action === "down") nextDown = now + rowMs(controls.speed);
       else {
         horizontal = action;
         nextMove = now + controls.das;
@@ -85,9 +88,9 @@ export function createRepeater() {
         nextMove = arr ? nextMove + count * arr : now;
       }
       if (repeatDown && held.size && now >= nextDown && this.dropping) {
-        const count = 1 + Math.floor((now - nextDown) * speed / 1000);
+        const row = rowMs(speed), count = row ? 1 + Math.floor((now - nextDown) / row) : Infinity;
         move("down", count);
-        nextDown += count * 1000 / speed;
+        nextDown = row ? nextDown + count * row : now;
       }
     },
     reset() {

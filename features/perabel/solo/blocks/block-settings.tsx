@@ -1,8 +1,8 @@
 import "@/features/perabel/shared/game-dialog.css";
-import { useEffect, useRef, useState, useCallback } from "react";
-import { Keyboard, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useRef, useState, useCallback, type CSSProperties } from "react";
+import { Keyboard, RotateCcw, SlidersHorizontal, Volume2, X } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { actions, bind, bindable, defaults, keyName, labels, readControls, sliders, storageKey, type Binding, type Controls } from "@/features/perabel/solo/blocks/block-controls";
+import { actions, bind, bindable, defaults, INSTANT, keyName, labels, readControls, sliders, storageKey, type Binding, type Controls } from "@/features/perabel/solo/blocks/block-controls";
 
 /** The keys and speeds stay on this device, whoever is signed in. */
 export function useControls() {
@@ -40,6 +40,19 @@ export function BlockSettings({ close, preview, settings }: {
     return () => modal.close();
   }, []);
 
+  function slider(name: keyof typeof sliders) {
+    const { label, hint, min, max, step } = sliders[name], value = controls[name];
+    const shown = name === "speed" && value >= INSTANT ? "∞" : value + " " + (name === "volume" ? "%" : name === "speed" ? t("칸/초") : "ms");
+    return <label key={name}>
+      <span>{t(label)}<b>{shown}</b></span>
+      <input type="range" aria-label={t(label)} min={min} max={max} step={step} value={value} style={{ "--part": (value - min) / (max - min) } as CSSProperties}
+        aria-valuetext={shown === "∞" ? t("바닥까지 바로") : shown}
+        onChange={event => setDraft({ ...controls, [name]: event.target.valueAsNumber })}
+        onPointerUp={name === "volume" ? event => preview(event.currentTarget.valueAsNumber) : undefined} />
+      <small>{t(hint)}</small>
+    </label>;
+  }
+
   return (
     <dialog className="block-settings" aria-labelledby="block-settings-title" ref={dialog}
       onCancel={event => { event.preventDefault(); close(); }}
@@ -70,19 +83,14 @@ export function BlockSettings({ close, preview, settings }: {
           </div>
           {capture && <p role="status">{t(invalid ? "사용할 수 없는 키예요. 다른 키를 눌러 주세요." : "새 키를 누르세요. Esc로 취소할 수 있어요.")}</p>}
         </div>
-        <h3><SlidersHorizontal size={16} />{t("반응 속도 및 소리")}</h3>
-        {(Object.keys(sliders) as (keyof typeof sliders)[]).map(name => {
-          const { label, hint, min, max, step } = sliders[name];
-          const unit = name === "volume" ? "%" : name === "speed" ? t("칸/초") : "ms";
-          return <label key={name}>
-            <span>{t(label)}<small>{t(hint)}</small></span>
-            <input type="range" aria-label={t(label)} min={min} max={max} step={step} value={controls[name]}
-              aria-valuetext={controls[name] + " " + unit}
-              onChange={event => setDraft({ ...controls, [name]: event.target.valueAsNumber })}
-              onPointerUp={name === "volume" ? event => preview(event.currentTarget.valueAsNumber) : undefined} />
-            <b>{controls[name]} {unit}</b>
-          </label>;
-        })}
+        <div className="block-sliders">
+          <h3><SlidersHorizontal size={18} />{t("반응 속도")}</h3>
+          {(["das", "arr", "speed"] as const).map(slider)}
+        </div>
+        <div className="block-sliders">
+          <h3><Volume2 size={18} />{t("소리")}</h3>
+          {slider("volume")}
+        </div>
       </section>
       {failed && <p role="alert">{t("설정을 저장하지 못했어요.")}</p>}
       <footer>

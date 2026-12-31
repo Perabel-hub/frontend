@@ -161,6 +161,8 @@ export function createFilm(scene: THREE.Object3D, face: THREE.Object3D, fluid: F
       renderer.setRenderTarget(null);
       return laid;
     },
+    /** Gives back the memory of its pictures until the next one is drawn. */
+    release() { target.setSize(1, 1); laid?.setSize(1, 1); },
     dispose() {
       target.dispose();
       laid?.dispose();

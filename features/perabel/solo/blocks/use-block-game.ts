@@ -34,7 +34,8 @@ export function useBlockGame() {
   const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
   /** Every place has sounds of its own. */
   const place = useRef<Theme>("arcade");
-  const setPlace = useCallback((next: Theme) => { place.current = next; }, []);
+  const [around, setAround] = useState<Theme>("arcade");
+  const setPlace = useCallback((next: Theme) => { place.current = next; setAround(next); }, []);
   const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
@@ -52,6 +53,13 @@ export function useBlockGame() {
     return () => clearTimeout(timer);
   }, [countdown, round]);
   useEffect(() => { if (round && !paused && !game.current.over) sound.play(countdown ? "count" : "go", controls.volume, { theme: place.current }); }, [countdown, round, paused, sound, controls.volume]);
+  // The place itself is only heard while the game runs and the page is seen.
+  useEffect(() => {
+    const hear = () => sound.surround(running && !document.hidden ? around : null, controls.volume);
+    hear();
+    document.addEventListener("visibilitychange", hear);
+    return () => { document.removeEventListener("visibilitychange", hear); sound.surround(null, 0); };
+  }, [running, around, sound, controls.volume]);
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
@@ -124,9 +132,14 @@ export function useBlockGame() {
       const column = cells.reduce((sum, [x]) => sum + x / cells.length, 0), at = { cleared: next.cleared.length, theme: place.current, column, distance: end.y - before.piece.y };
       setImpact({ end, rows, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect });
       sound.play(action === "drop" ? "drop" : "land", controls.volume, { ...at, combo: next.combo });
-      if (next.perfect) sound.play("perfect", controls.volume);
+      if (next.perfect) sound.play("perfect", controls.volume, at);
       else if (next.combo > 1) sound.play("combo", controls.volume, { ...at, combo: next.combo });
       if (next.spin) sound.play("spin", controls.volume, at);
+      if (!next.over) {
+        if (levelOf(next) > levelOf(before)) sound.play("level", controls.volume, at);
+        if (next.risen) sound.play("rise", controls.volume, at);
+        else if (!next.cleared.length && next.board.slice(0, 5 * COLUMNS).some(Boolean)) sound.play("danger", controls.volume, at);
+      }
     } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume, { theme: place.current, column: next.piece.x + 1 });
     else if (action !== "gravity") sound.play(action, controls.volume, { theme: place.current, column: next.piece.x + 1 });
     if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });

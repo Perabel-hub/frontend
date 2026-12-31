@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { paintSky, pane as skyPane } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, group, put, rod, shine, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { box, group, put, rod, shine, slab, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
+import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { attract, carpet, NEON, neonText, panelArt } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { fuzz } from "@/features/perabel/solo/blocks/arcade/props";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -94,7 +96,8 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     return matte(0xffffff, { map });
   });
-  const coin = shine(0xff5a3a, .9), ball = matte(0xff3d4f), seat = stuff("leather", 0x8d2255, .45, {}, { depth: 1.4 }), chrome = stuff("metal", 0x8e96ad, .3, { metalness: detailed ? .8 : 0 });
+  const coin = shine(0xff5a3a, .9), ball = stuff("glaze", 0xff3d4f, .12), seat = stuff("leather", 0x8d2255, .45, {}, { depth: 1.4 }), chrome = stuff("brushed", 0xa6aec4, .3, { metalness: detailed ? .8 : 0 });
+  const door = stuff("brushed", 0x6a7086, .4, { metalness: detailed ? .7 : 0 });
   const buttons = [2, 0, 4].map(at => shine(color(at), 1.1)), random = seeded(12);
   function cabinet(at: Place3, turn: number, game: number) {
     const made = group(hall, at, turn);
@@ -110,9 +113,12 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
     const board = group(made, [0, 29.3, 10.2]);
     board.rotation.x = .3;
     put(board, rod(.3, 3.4), chrome, [-6, 1.6, 0]);
-    put(board, new THREE.SphereGeometry(1, 12, 10), ball, [-6, 3.5, 0]);
-    for (let k = 0; k < 6; k++) put(board, rod(.85, .7, .85, 14), buttons[k % 3], [1 + (k % 3) * 2.8, .4, k < 3 ? -1.3 : 1.4]);
-    for (const x of [-3, 3]) put(made, box(2.6, 3.6, .4), coin, [x, 15, 8.2]);
+    put(board, new THREE.SphereGeometry(1, 28, 20), ball, [-6, 3.5, 0]);
+    put(board, rod(1.3, .3, .9, 24), low, [-6, .2, 0]);
+    for (let k = 0; k < 6; k++) { const at: Place3 = [1 + (k % 3) * 2.8, .4, k < 3 ? -1.3 : 1.4]; put(board, rod(.85, .7, .72, 26), buttons[k % 3], at); put(board, new THREE.TorusGeometry(.98, .16, 8, 28).rotateX(Math.PI / 2), low, [at[0], .12, at[2]]); }
+    // Coin doors with a frame, a slot and a lit button; a grille for the loudspeaker over the screen
+    for (const x of [-3, 3]) { put(made, slab(4.6, 6.6, .5, .4, .12).rotateX(Math.PI / 2), door, [x, 15, 8.05]); put(made, slab(2.2, 2.6, .4, .3, .1).rotateX(Math.PI / 2), coin, [x, 16, 8.5]); put(made, box(.3, 1.6, .2), low, [x, 16, 8.62]); put(made, slab(2.4, 1.5, .3, .2, .08).rotateX(Math.PI / 2), low, [x, 13.2, 8.45]); }
+    for (let k = 0; k < 7; k++) put(made, box(15 - Math.abs(k - 3) * 1.2, .28, .3), low, [0, 53 + k * .5, 7.1]);
     if (detailed && random() > .3) {
       const stool = group(made, [0, 0, 25]);
       shade(stool, 0, .16, 0, 15, 15, .7);
@@ -126,7 +132,6 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   for (let i = -3; i <= 3; i++) cabinet([i * 28, 0, BACK + 16], 0, game++);
   for (const side of [-1, 1]) for (let i = 0; i < 5; i++) cabinet([side * (SIDE - 16), 0, -104 + i * 32], -side * Math.PI / 2, game++);
 
-  const fur = NEON.map((_, at) => stuff("cloth", color(at), .95, {}, { fine: .8, depth: 1.8, scatter: color(at) }));
   // Two cranes full of soft toys in the back corners of the aisle
   const pane = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: .13, roughness: .1, depthWrite: false });
   for (const side of [-1, 1]) {
@@ -138,13 +143,32 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
     for (const x of [-12.6, 12.6]) for (const z of [-11.6, 11.6]) put(crane, box(.9, 34, .9), tone, [x, 39, z]);
     put(crane, new THREE.PlaneGeometry(22, 6), names[side < 0 ? 1 : 3], [0, 60, 12.1]);
     put(crane, box(9, 8, .4), low, [6, 9, 12.1]);
-    for (let k = 0; k < 34; k++) {
-      const x = (random() - .5) * 21, z = (random() - .5) * 19, y = 24 + random() * 7;
-      put(crane, new THREE.SphereGeometry(2.3, 12, 10), fur[k % 5], [x, y, z]);
-      for (const dx of [-1.4, 1.4]) put(crane, new THREE.SphereGeometry(.9, 8, 6), fur[k % 5], [x + dx, y + 1.9, z]);
+    // Soft toys in a heap: bears, rabbits and cats with real fur, buttons for eyes and pale snouts
+    const heaps: THREE.BufferGeometry[][] = NEON.map(() => []), snouts: THREE.BufferGeometry[] = [], eyes: THREE.BufferGeometry[] = [], lie = new THREE.Object3D();
+    for (let k = 0; k < 24; k++) {
+      const kind = k % 3, add = (into: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, wide = 1, tall = 1, deep = 1) => into.push(new THREE.SphereGeometry(r, 10, 6).scale(wide, tall, deep).translate(x, y, z).applyMatrix4(lie.matrix)), into = heaps[k % 5];
+      lie.position.set((random() - .5) * 20, 24 + random() * 5, (random() - .5) * 18);
+      lie.rotation.set((random() - .4) * 1.1, (random() - .5) * 1.8, (random() - .5) * 1.2);
+      lie.updateMatrix();
+      add(into, 2.2, 0, 0, 0, 1, 1.05, .9); add(into, 1.9, 0, 2.9, .3, 1.12, .95, .95);
+      for (const s of [-1, 1]) {
+        if (kind === 0) add(into, .78, s * 1.45, 4.35, .1, 1, 1, .6); else if (kind === 1) add(into, .55, s * .8, 5.7, 0, 1, 3, .7); else add(into, .75, s * 1.2, 4.6, .1, .7, 1.25, .5);
+        add(into, .8, s * 2, .4, .9, .8, 1.5, .8); add(into, .95, s * 1.2, -1.7, 1.5, .85, .85, 1.4);
+        add(eyes, .24, s * .75, 3.2, 1.98);
+      }
+      add(snouts, .82, 0, 2.55, 1.75, 1.2, .85, .8); add(eyes, .26, 0, 2.85, 2.42, 1.3, .8, .7);
     }
+    heaps.forEach((heap, at) => fuzz(crane, join(heap), color(at), { long: .3, layers: 4, dense: 7 }));
+    fuzz(crane, join(snouts), 0xfff0d8, { long: .18, layers: 3, dense: 8 });
+    put(crane, join(eyes), stuff("glaze", 0x0c0a12, .08));
     put(crane, rod(.3, 12), chrome, [-3, 49, 2]);
-    for (let k = 0; k < 3; k++) put(crane, box(.5, 5, .5), chrome, [-3 + Math.sin(k * 2.1) * 1.4, 41, 2 + Math.cos(k * 2.1) * 1.4], { x: Math.cos(k * 2.1) * .3, z: -Math.sin(k * 2.1) * .3 });
+    // The claw: a motor in its housing and three bent fingers
+    put(crane, new THREE.CapsuleGeometry(1.5, 1.6, 8, 24), chrome, [-3, 44.4, 2]);
+    put(crane, rod(1.1, 1, 1.9, 24), low, [-3, 42.6, 2]);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + .4, [x, z] = [Math.cos(a), Math.sin(a)]; put(crane, stem([[-3 + x * .8, 42.4, 2 + z * .8], [-3 + x * 2.9, 41.2, 2 + z * 2.9], [-3 + x * 3, 38.8, 2 + z * 3], [-3 + x * 1.3, 37, 2 + z * 1.3]], (t, b) => .26 * (1 - t * .35) * (1 + .4 * Math.abs(Math.cos(b))), 24, 10), chrome); }
+    for (const z of [-7, 7]) put(crane, rod(.35, 24.6, .35, 12).rotateZ(Math.PI / 2), chrome, [0, 54, z]);
+    put(crane, slab(24, 3, 1.2, .5, .2), low, [0, 22.6, 13.2]);
+    put(crane, rod(.3, 2.6, .3, 12), chrome, [-7, 23.6, 13.2]); put(crane, dent(lump(.9, 5), () => 1), ball, [-7, 25.4, 13.2]); put(crane, rod(1.1, .7, 1, 28), buttons[0], [-3.4, 22.9, 13.2]);
     glow(0xffffff, 260, [side * 58, 50, -84]);
   }
   function glow(tone: number, strength: number, at: Place3) {
