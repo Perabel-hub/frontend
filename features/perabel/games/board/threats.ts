@@ -17,12 +17,12 @@ export type Threat = {
 const sideOf = (piece: string) => (piece === piece.toUpperCase() ? 0 : 1);
 
 /** Whose king is attacked now, or null. A finished match counts only when the attack itself decided it. */
-export function findThreat(g: Pick<BoardView, "type" | "phase" | "board" | "players" | "turnId" | "winnerId" | "legalMoves">): Threat | null {
+export function findThreat(g: Pick<BoardView, "type" | "phase" | "board" | "players" | "turnId" | "winnerId" | "result">): Threat | null {
   if (g.type !== "chess" && g.type !== "janggi") return null;
   const finished = g.phase === "finished", janggi = g.type === "janggi";
   if (!finished && g.phase !== "playing") return null;
-  // Chess is played until a king is taken, so its end is never a mate.
-  if (finished && (!janggi || !g.winnerId)) return null;
+  // The server ends a chess match at the mate and says so.
+  if (finished && (!g.winnerId || (!janggi && !g.result.startsWith("체크메이트")))) return null;
   const side = finished ? 1 - g.players.indexOf(g.winnerId!) : g.players.indexOf(g.turnId);
   const { board } = g, reach = janggi ? janggiReach : chessReach;
   const find = (on: string[]) => on.indexOf(side ? "k" : "K"), king = find(board);
@@ -37,16 +37,12 @@ export function findThreat(g: Pick<BoardView, "type" | "phase" | "board" | "play
     next[from] = "";
     return next;
   };
-  const moves = janggi
-    ? board.flatMap((piece, from) => (piece && sideOf(piece) === side ? reach(board, from).map(to => ({ from, to })) : []))
-    : g.legalMoves.flatMap(({ from, to }) => (from === undefined || to === undefined ? [] : [{ from, to }]));
-  // Taking the other king ends a chess match at once, so it is an answer as well.
-  const saved = moves.some(({ from, to }) => {
-    if (board[to].toLowerCase() === "k") return !janggi;
+  const saves = (from: number, to: number) => {
+    if (board[to].toLowerCase() === "k") return false;
     const next = after(from, to);
     return !attackers(next, find(next)).length;
-  });
-  const mate = !saved && (janggi || moves.length > 0);
+  };
+  const mate = janggi ? !board.some((piece, from) => piece && sideOf(piece) === side && reach(board, from).some(to => saves(from, to))) : finished;
   if (finished && !mate) return null;
   const escapes = mate ? reach(board, king).map(at => ({ at, by: attackers(after(king, at), at) })) : [];
   return { side, king, attackers: now, mate, escapes };
