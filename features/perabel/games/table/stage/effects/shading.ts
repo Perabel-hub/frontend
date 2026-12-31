@@ -10,7 +10,7 @@ vec3 placeOf(sampler2D depth, mat4 unproject, vec2 at) { vec2 all = vec2(texture
 /** Ground-truth ambient occlusion: how much of the sky over a surface is hidden by what stands near it. Beside it a short walk to the lamp finds the
  *  fine shadow right where two things touch, which is smaller than a point of the shadow picture. */
 const shadeShader = /* glsl */ `
-varying vec2 at; uniform sampler2D depth; uniform mat4 unproject, project; uniform vec3 lampAt; uniform vec2 pixel; uniform float reach, touch;
+varying vec2 at; uniform sampler2D depth; uniform mat4 unproject, project; uniform vec3 lampAt; uniform vec2 pixel; uniform float reach, touch, end;
 ${noise} ${placeOf}
 #define SLICES 2
 #define STEPS 5
@@ -21,7 +21,7 @@ void main() {
   if (textureLod(depth, mid, 0.0).r >= 1.0) { gl_FragColor = vec4(1.0, 1.0, 1e4, 1.0); return; }
   vec3 here = placeOf(depth, unproject, mid);
   // Far away the reach is hardly wider than a pixel, and there would be nothing but noise.
-  float close_ = smoothstep(4.0, 12.0, project[1][1] * 0.5 * reach / -here.z / pixel.y);
+  float close_ = smoothstep(4.0, 12.0, project[1][1] * 0.5 * reach / -here.z / pixel.y) * smoothstep(end * 1.4, end, -here.z);
   if (close_ <= 0.0) { gl_FragColor = vec4(1.0, 1.0, -here.z, 1.0); return; }
   // The flatter of the two sides belongs to the same surface.
   vec3 l = here - placeOf(depth, unproject, mid - vec2(pixel.x, 0.0)), r = placeOf(depth, unproject, mid + vec2(pixel.x, 0.0)) - here;
@@ -87,12 +87,12 @@ vec2 shadeAt(sampler2D shade, vec2 at, vec2 pixel, vec2 full, float away) {
   return sum / all;
 }`;
 
-/** `reach` is how far, in units of the scene, one thing darkens another. */
-export function createShading(renderer: THREE.WebGLRenderer, depth: THREE.Texture, reach: number, touch: number) {
+/** `reach` is how far, in units of the scene, one thing darkens another. Nothing darkens another further than `far` behind the middle of the scene, where it would only draw a dark edge around it. */
+export function createShading(renderer: THREE.WebGLRenderer, depth: THREE.Texture, reach: number, touch: number, far = 1e6) {
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
   const [raw, half] = [target(), target()], pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
     new THREE.ShaderMaterial({ vertexShader: screenVertex, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-  const shade = pass(shadeShader, { depth: { value: depth }, unproject: { value: new THREE.Matrix4() }, project: { value: new THREE.Matrix4() }, lampAt: { value: new THREE.Vector3() }, pixel: { value: new THREE.Vector2() }, reach: { value: reach }, touch: { value: touch } });
+  const shade = pass(shadeShader, { depth: { value: depth }, unproject: { value: new THREE.Matrix4() }, project: { value: new THREE.Matrix4() }, lampAt: { value: new THREE.Vector3() }, pixel: { value: new THREE.Vector2() }, reach: { value: reach }, end: { value: 1e6 }, touch: { value: touch } });
   const soften = pass(smoothShader, { picture: { value: null }, stride: { value: new THREE.Vector2() } }), quad = new FullScreenQuad(shade);
   return {
     texture: raw.texture,
@@ -106,6 +106,7 @@ export function createShading(renderer: THREE.WebGLRenderer, depth: THREE.Textur
     draw(camera: THREE.PerspectiveCamera, lamp: THREE.SpotLight) {
       shade.uniforms.unproject.value.copy(camera.projectionMatrixInverse);
       shade.uniforms.project.value.copy(camera.projectionMatrix);
+      shade.uniforms.end.value = camera.position.length() + far;
       shade.uniforms.lampAt.value.copy(lamp.position).applyMatrix4(camera.matrixWorldInverse);
       quad.material = shade;
       renderer.setRenderTarget(raw);

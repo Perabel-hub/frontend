@@ -19,7 +19,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page) {
   --danger: #ff8f9f;
   --metal: linear-gradient(160deg, #2a3560, #151c3a 72%);
   --head: 64px;
-  --scene: url("/tetris/arcade.webp");
+  --scene: url("/petris/arcade.webp");
   --veil: linear-gradient(#0b0f2226, #0b0f2226);
   --bar: linear-gradient(#0d1330e6, #0a0f27cc);
   --bar-line: #35e6ff3d;
@@ -77,10 +77,6 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
 .block-tools .block-themes.gm-places button { min-height: 56px; word-break: keep-all; font-size: 13px; }
 
 body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.block-tools .round-button.block-mode { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 17px; border-radius: 23px; font-size: 14px; white-space: nowrap; }
-.block-mode > svg { color: var(--action); }
-.block-mode small { color: var(--text-muted); font-size: 12px; font-weight: 600; }
-.block-mode b { font-weight: 750; }
 
 /* The flat game is the front of the machine seen from straight ahead. Its measures come from `arcade/layout.ts`, as those of the picture in 3D do:
    one em is one cell of the board in both, so that they lie exactly over each other when the view changes. */

@@ -107,11 +107,7 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
           })}
         </div>;
       })}
-      {theme === "sea" && cleared.length > 3 && <div className="block-tide"><i /><i /></div>}
-      {theme === "space" && cleared.length > 0 && <>
-        <div className="block-meteors">{Array.from({ length: 3 + cleared.length * 3 }, (_, i) => <i key={i} style={{ left: 12 + i * 37 % 110 + "%", top: i * 23 % 40 - 12 + "%", animationDelay: i * 70 + "ms", "--grow": .6 + i * 7 % 5 / 5 } as CSSProperties} />)}</div>
-        <div className="block-planet" style={{ top: row((cleared[0] + cleared[cleared.length - 1] + 1) / 2) }}>{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--turn": i * 45 + "deg", "--spin": i % 2 ? "210deg" : "-170deg", "--far": 1.1 + i * 3 % 4 * .3 } as CSSProperties} />)}</div>
-      </>}
+      {theme === "space" && cleared.length > 0 && <div className="block-planet" style={{ top: row((cleared[0] + cleared[cleared.length - 1] + 1) / 2) }}>{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--turn": i * 45 + "deg", "--spin": i % 2 ? "210deg" : "-170deg", "--far": 1.1 + i * 3 % 4 * .3 } as CSSProperties} />)}</div>}
       {impact.spin && <span className="block-whirl" style={{ left: center * 10 + "%", top: row(bottom) }}><i /><i /></span>}
       {combo > 1 && <div className="block-streak">{Array.from({ length: Math.min(26, 6 + combo * 3) }, (_, i) => <i key={i} style={{
         [i % 2 ? "right" : "left"]: "0", top: 30 + i * 37 % 70 + "%", animationDelay: i * 23 % 140 + "ms", "--dx": (i % 2 ? -1 : 1) * (2 + i * 5 % 7) + "cqw",
@@ -194,7 +190,7 @@ export function BlockGame() {
     wanted.current = next;
     if (view3d.enabled || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return saveBlockTheme(next);
     const backdrop = new Image();
-    backdrop.src = `/tetris/${next}.webp`;
+    backdrop.src = `/petris/${next}.webp`;
     // Another place may have been chosen while this backdrop was on its way.
     const change = () => { if (wanted.current === next) document.startViewTransition(() => flushSync(() => saveBlockTheme(next))); };
     backdrop.decode().then(change, change);
@@ -225,7 +221,7 @@ export function BlockGame() {
           return (
             <div key={scene.id} className="block-arcade" data-shown={shows ? standing : leaves} data-over={(shows && !!old) || undefined}
               onTransitionEnd={event => { if (shows && event.target === event.currentTarget) setOld(null); }}>
-              <Arcade3D slot={stage} quality={scene.quality} theme={scene.theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`} front={shows} still={leaves} turned={turned}
+              <Arcade3D slot={stage} quality={scene.quality} theme={scene.theme} words={words} label={`${t("아케이드 게임기")}: ${t("페트리스 게임판")}`} front={shows} still={leaves} turned={turned}
                 blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
                 flat={front ? flat || !view3d.enabled : true} onFlat={() => { if (!view3d.enabled) setFlat(true); }}
                 onReady={() => { if (scene.id !== id) return; setOld(front); setFront(scene); }}
@@ -237,7 +233,7 @@ export function BlockGame() {
             </div>
           );
         })}
-        <BlockNav mode={menu ? null : mode} onMenu={pause} view3d={view3d} theme={chosen} onTheme={changeTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)} />
+        <BlockNav view3d={view3d} theme={chosen} onTheme={changeTheme} onReset={() => home.current?.()} onSettings={() => { pause(); setSettings(true); }} />
         <div className="block-stage" ref={setStage}>
           <div className="block-game" style={spots.game}>
             <div className="block-plate" aria-hidden="true" />
@@ -247,7 +243,7 @@ export function BlockGame() {
               {held && <Waiting kind={held} />}
             </div>
             <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-high={high || undefined} data-combo={combo > 1 ? Math.min(7, combo) : undefined}>
-              <div className="block-board" role="img" aria-label={t("테트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined}>
+              <div className="block-board" role="img" aria-label={t("페트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined}>
                 <span className="block-limit" style={LIMIT} aria-hidden="true" />
                 {!covered && <Cells board={blocks.board} above={blocks.above} piece={blocks.piece} />}
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}

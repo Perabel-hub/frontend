@@ -30,15 +30,16 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
     void main() {
       vec3 n = normalize(up), w = normalize(way), eye = normalize(cameraPosition - there);
       float day = dot(n, sun), light = smoothstep(-0.12, 0.35, day);
-      float high = fbm3(w * 5.0 + 4.0) + 0.35 * fbm3(w * 17.0), land = smoothstep(0.63, 0.66, high);
+      float fine = fbm3(w * 70.0) - 0.5, high = fbm3(w * 5.0 + 4.0) + 0.35 * fbm3(w * 17.0) + fine * 0.09, land = smoothstep(0.64, 0.647, high);
       vec3 sea = mix(vec3(0.004, 0.035, 0.12), vec3(0.01, 0.14, 0.22), smoothstep(0.52, 0.64, high));
       vec3 ground = mix(vec3(0.05, 0.13, 0.03), vec3(0.32, 0.22, 0.1), smoothstep(0.68, 0.85, fbm3(w * 9.0) + high * 0.35));
+      ground *= 1.0 + fine * 1.1;
       ground = mix(ground, vec3(0.8), smoothstep(0.8, 0.9, abs(w.x) + fbm3(w * 12.0) * 0.2));
       vec3 drift = w + vec3(time * 0.0006, 0.0, 0.0);
-      float cloud = smoothstep(0.55, 0.86, fbm3(drift * 6.0 + fbm3(drift * 11.0) * 1.2)), shade = smoothstep(0.55, 0.86, fbm3((drift + sun * 0.012) * 6.0 + fbm3(drift * 11.0) * 1.2));
+      float wisps = fbm3(drift * 48.0 + fbm3(drift * 20.0) * 2.0) - 0.5, cloud = smoothstep(0.55, 0.82, fbm3(drift * 6.0 + fbm3(drift * 11.0) * 1.2) + wisps * 0.42), shade = smoothstep(0.55, 0.86, fbm3((drift + sun * 0.012) * 6.0 + fbm3(drift * 11.0) * 1.2));
       vec3 color = mix(sea, ground, land) * (1.0 - shade * 0.5) * light * 1.05;
       color += vec3(1.0, 0.85, 0.6) * pow(max(dot(reflect(-sun, n), eye), 0.0), 60.0) * (1.0 - land) * light * 1.2;
-      color = mix(color, vec3(0.62, 0.66, 0.74) * light, cloud * 0.85);
+      color = mix(color, vec3(0.62, 0.66, 0.74) * light * (0.9 + wisps * 0.9), cloud * 0.85);
       color += vec3(1.0, 0.65, 0.25) * land * smoothstep(0.62, 0.8, noise3(w * 90.0)) * smoothstep(0.1, -0.1, day) * (1.0 - cloud) * 0.9;
       float rim = pow(1.0 - max(dot(n, eye), 0.0), 2.6);
       color += vec3(0.16, 0.45, 1.0) * rim * (0.15 + light) * 1.1;

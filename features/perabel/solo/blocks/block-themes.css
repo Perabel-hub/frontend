@@ -18,7 +18,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="sea"
   --accent-line: #7fdcf0;
   --track: #1a5673;
   --metal: linear-gradient(160deg, #1f7597, #0c4463 72%);
-  --scene: url("/tetris/sea.webp");
+  --scene: url("/petris/sea.webp");
   --veil: linear-gradient(#06405b00, #06405b00);
   --bar: linear-gradient(#0a4a69eb, #0a4a69c4);
   --bar-line: #ffffff59;
@@ -87,7 +87,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo
   --accent-line: #e59a52;
   --track: #56352a;
   --metal: linear-gradient(160deg, #54291f, #2a1310 72%);
-  --scene: url("/tetris/dojo.webp");
+  --scene: url("/petris/dojo.webp");
   --veil: linear-gradient(#1a0b0a1f, #1a0b0a1f);
   --bar: linear-gradient(#25100def, #1f0d0bd6);
   --bar-line: #f0bd5a66;

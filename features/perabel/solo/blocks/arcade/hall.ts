@@ -168,7 +168,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   // Only the cabinet of the player stands in the light that throws shadows.
   hall.traverse(object => { object.castShadow = false; });
   scene.add(new THREE.HemisphereLight(0xa9a4ff, 0x4a2a6a, 1.35));
-  scene.fog = new THREE.Fog(0x140c33, 90, 330);
+  scene.fog = new THREE.Fog(0x140c33, 150, 700);
   scene.background = new THREE.Color(0x0b0820);
   let played = -1;
   return {

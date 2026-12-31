@@ -89,9 +89,7 @@ const FIELD_OF_VIEW = 34;
 /** The time between two pictures while nothing but the place moves; what flows needs all of them. */
 const IDLE_MS = 30, FLOW_MS = 13;
 /** After how many pictures the pace is looked at, the pace that is wanted in milliseconds, and how often the picture may be made smaller. */
-const SAMPLES = 24, WANTED_MS = 17, SLOW_MS = 23, LEAST = 5e5;
-/** The largest blur behind the machine, as a part of the height of the picture. */
-const LENS = .009;
+const SAMPLES = 24, WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
 /** How long the camera takes between the flat page and its place before the machine. */
 const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
@@ -127,7 +125,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   scene.add(lamp, lamp.target);
 
   // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, glow, colours and dust.
-  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
   if (mirrors) around.reflect?.(mirrors);
@@ -170,7 +168,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     fitted = key;
     const next = layoutFor(box.width, box.height);
     if (next !== layout) build(next);
-    const ratio = Math.min(devicePixelRatio, 2, Math.max(.6, Math.sqrt(budget / (full.width * full.height))));
+    const ratio = Math.min(devicePixelRatio, 2.5, Math.max(.6, Math.sqrt(budget / (full.width * full.height))));
     renderer.setPixelRatio(ratio);
     renderer.setSize(full.width, full.height, false);
     // With room to spare what stands above and below the board is seen as well; on a phone every pixel goes to the board.
@@ -209,7 +207,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     dirty = true;
     if (!frame && !disposed && !resting && ready) frame = requestAnimationFrame(render);
   }
-  /** Shades as many pixels as the device can draw in time. It is worked out at once, because every change of size costs a moment itself. */
+  /** Shades as many pixels as the device can draw in time; a sharp picture comes before fine shadows. It is worked out at once, because every change of size costs a moment itself. */
   function pace(gap: number) {
     if (skip > 0) { skip--; return; }
     gaps.push(gap);
@@ -217,7 +215,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     const usual = gaps.sort((a, b) => a - b)[SAMPLES >> 1];
     gaps = [];
     if (usual < SLOW_MS) return;
-    if (post?.spare("lens") || (budget <= LEAST && post?.spare("shade"))) { skip = 8; return; }
+    if (post?.spare("lens") || post?.spare("shade")) { skip = 8; return; }
     if (budget <= LEAST) return;
     budget = Math.max(LEAST, Math.min(budget, canvas.width * canvas.height) * clamp(WANTED_MS / usual, .3, .8));
     skip = 8;
@@ -231,9 +229,8 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     renderer.shadowMap.needsUpdate = !still;
     if (!post) { renderer.render(scene, camera); return; }
     mirrors?.draw(camera, 1);
-    // The flat page has no depth, so the lens opens while the camera leaves it.
-    const wide = LENS * (1 - lie.at);
-    post.draw(scene, camera, 1, wide ? { far: camera.position.length() + 22, wide, sky: true } : null, picture => tiles?.over(renderer, picture) ?? picture);
+    // Everything is in focus, however far away it is.
+    post.draw(scene, camera, 1, null, picture => tiles?.over(renderer, picture) ?? picture);
     particles?.draw(renderer, camera, now, 1);
   }
   function render(now: number) {

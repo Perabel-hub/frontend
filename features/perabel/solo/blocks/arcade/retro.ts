@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { paintSky, pane } from "@/features/perabel/games/table/stage/effects/sky";
+import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { books, plant, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -33,7 +33,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("cloth", 0x5a4a4a, 1, {}, { fine: .4 }), [0, -34, 14], { x: -Math.PI / 2 });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 90), stuff("paper", 0x3b4560, .95), [0, 12, 76], { y: Math.PI });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("paper", 0xb9ae9d, 1), [0, 50, 14], { x: Math.PI / 2 });
-  const sky = paintSky(renderer, "dusk"), view = pane(sky.texture, 1.4), white = stuff("wood", 0xe8dfcc, .6);
+  const sky = paintSky(renderer, "dusk"), far = paintView(renderer, "dusk", 2048), view = pane(sky.texture, 1.4, far), white = stuff("wood", 0xe8dfcc, .6);
   view.toneMapped = true;
   put(room, new THREE.PlaneGeometry(30, 26), view, [31, 17, BACK + .5]);
   for (const x of [-15.5, 0, 15.5]) put(room, box(1.4, 28, 1.6), white, [31 + x, 17, BACK + .9]);
@@ -174,6 +174,6 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); },
+    dispose() { sky.dispose(); far.dispose(); },
   };
 }

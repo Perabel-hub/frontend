@@ -22,28 +22,32 @@ vec3 skyAt(vec3 way, vec3 sun) {
   return color + vec3(1.0, 0.86, 0.6) * (pow(near, 14.0) * 0.16 + pow(near, 60.0) * 0.3 + pow(near, 900.0) * 1.6);
 }`;
 
-/** Waves of many lengths, each with a sharp crest and a wide trough: slope in x and z, and height from 0 to 1. Short ones are left out far away. */
+/** Waves of many lengths, each with a sharp crest and a wide trough: slope in x and z, and height from 0 to 1. Whatever is
+ *  finer than a pixel is left out, or it would flicker in dark lines far away; `lost` tells how much that was. */
 const chop = /* glsl */ `
-vec3 chop(vec2 p, float far) {
+vec3 chop(vec2 p, float far, out float lost) {
+  vec2 across = dFdx(p), along = dFdy(p); lost = 0.0;
   float length1 = 0.075, high = 1.0, pace = 0.9, turn = 0.4, total = 0.0; vec3 sum = vec3(0.0);
   for (int i = 0; i < WAVES; i++) {
     vec2 way = vec2(sin(turn), cos(turn));
-    float at = dot(way, p) * length1 + time * pace, wave = exp(sin(at) - 1.0), steep = wave * cos(at), seen = high / (1.0 + far * length1 * 0.022);
+    float at = dot(way, p) * length1 + time * pace, wave = exp(sin(at) - 1.0), steep = wave * cos(at), fine = smoothstep(0.7, 2.6, length(vec2(dot(way, across), dot(way, along))) * length1), seen = high * (1.0 - fine) / (1.0 + far * length1 * 0.006);
+    lost += high * fine;
     sum += vec3(way * steep * length1 * seen * 9.0, wave * seen);
     // Every wave pushes the shorter ones along.
     p -= way * steep * high * 0.9 / length1 * 0.12;
     total += high; high *= 0.8; length1 *= 1.27; pace *= 1.13; turn += 2.17;
   }
-  return sum / vec3(vec2(total), total);
+  lost /= total;
+  return sum / total;
 }`;
 
 /** The open sea and the sky over it. Calm water mirrors what stands on the beach, where `mirrors` are given. */
 export function createOcean(detailed: boolean) {
-  const time = { value: 0 }, swash = { value: 0 }, sun = { value: SUN };
+  const time = { value: 0 }, sun = { value: SUN };
   const water = new THREE.ShaderMaterial({
-    uniforms: { time, swash, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
+    uniforms: { time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
     vertexShader: /* glsl */ `
-      uniform float time, swash; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored;
+      uniform float time; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored;
       void main() {
         vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
         mirrored = mirrorMatrix * vec4(p, 1.0);
@@ -53,8 +57,7 @@ export function createOcean(detailed: boolean) {
           vec4 w = waves[i]; float turn = dot(p.xz, w.xy) * w.z + time * (0.75 + float(i) * 0.4);
           high += sin(turn) * w.w; slope += w.xy * w.z * w.w * cos(turn);
         }
-        // After a great wave the water stands higher near the shore for a moment, more in one place than in another.
-        p.y += high * calm + (sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1) * (1.0 - smoothstep(200.0, 700.0, away)) + swash * (0.86 + 0.14 * sin(p.x * 0.21 + 1.0) * sin(p.x * 0.083)) * smoothstep(-90.0, -30.0, p.z); spot = p; lean = vec3(slope * calm, high * calm);
+        p.y += high * calm + (sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1) * (1.0 - smoothstep(200.0, 700.0, away)); spot = p; lean = vec3(slope * calm, high * calm);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -63,16 +66,18 @@ export function createOcean(detailed: boolean) {
       void main() {
         vec3 to = cameraPosition - spot; float far = length(to); to /= far;
         float depth = max(0.0, spot.y - beach(spot.xz)), out1 = smoothstep(0.0, 5.0, depth);
-        vec3 wave = chop(spot.xz, far);
+        float lost; vec3 wave = chop(spot.xz, far, lost);
         vec2 bend = wave.xy * mix(0.55, 1.25, out1) + lean.xy;
         vec3 up = normalize(vec3(-bend.x, 1.0, -bend.y));
         float glance = 0.02 + 0.98 * pow(1.0 - max(dot(up, to), 0.0), 5.0);
-        glance = min(glance, 0.82);
+        // Waves too small to be seen still turn towards the eye: far water is deeper in colour than the sky over it.
+        glance = min(glance, mix(0.82, 0.42, lost));
         vec3 back = reflect(-to, up); back.y = abs(back.y);
         vec3 above = skyAt(back, sun);
         if (mirrorOn > 0.0) {
           vec4 there = textureLod(mirrorMap, mirrored.xy / mirrored.w + bend * vec2(0.05, 0.11), 1.0);
           above = mix(above, there.rgb + (above - skyAt(reflect(-to, vec3(0.0, 1.0, 0.0)), sun)) * 0.6, there.a * mirrorOn);
+          above = max(above, 0.0);
         }
         // Red light is lost first, so the sand shines through green and then blue.
         vec3 passed = exp(-depth * vec3(0.62, 0.17, 0.13));
@@ -103,7 +108,7 @@ export function createOcean(detailed: boolean) {
         float surf = clamp(smoothstep(0.92, 1.25, web * 0.62 + roll * 1.15 + edge * 0.75) + caps * 0.8, 0.0, 1.0);
         color = mix(color, vec3(0.86, 0.93, 0.96) * (0.82 + 0.22 * fine), surf * 0.94);
         float solid = smoothstep(0.0, 0.1, depth) * max(cover, surf * 0.95);
-        gl_FragColor = vec4(mix(color, vec3(0.60, 0.82, 0.90), smoothstep(260.0, 1250.0, far) * 0.8), solid);
+        gl_FragColor = vec4(mix(color, vec3(0.60, 0.82, 0.90), smoothstep(500.0, 1300.0, far) * 0.35), solid);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -130,7 +135,7 @@ export function createOcean(detailed: boolean) {
       }`,
   });
   return {
-    time, swash, water, sky,
+    time, water, sky,
     /** The calm surface mirrors the beach. */
     mirror(mirrors: Mirrors, surface: THREE.Mesh) { Object.assign(water.uniforms, mirrors.reflect(surface).uniforms); },
   };
