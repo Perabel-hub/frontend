@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Award, BookOpenText } from "lucide-react";
 import { FlatTable } from "@/features/perabel/games/table-game/flat-table";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
@@ -12,7 +12,7 @@ import { createDesk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
-import { gameDetails } from "@/features/perabel/shared/game-catalog";
+import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
@@ -22,7 +22,7 @@ import "@/features/perabel/games/table-game/table-match.css";
 type Props = {
   /** Other proportions than usual, or a view from the side. */
   shape?: TableShape;
-  /** The viewer's own cards, held in front of the table. */
+  /** The viewer's own cards, or those of the player a spectator watches, held in front of the table. */
   hand?: Hand;
   match: TableMatchState;
   art: Art;
@@ -55,6 +55,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
   const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
+  const watching = match.hands && g.phase === "playing";
   const choosing = active || (!!open && ready);
   const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick?.(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
@@ -67,7 +68,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
         {menu}
         <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>
       </>}>
-      <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length} data-turn={active ? "mine" : undefined}>
+      <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} units={ACROSS} Table={Things3D}
             scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, label, onPick: pick, desk }}>
@@ -81,7 +82,11 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
           </div>
-          {!!hand?.cards.length && <CardHand {...hand} art={art} active={choosing} label={t("내 손패")} />}
+          {watching && <div className="table-watch" role="group" aria-label={t("패를 볼 참가자")}>
+            {seats.map((seat) => <button key={seat} type="button" aria-pressed={match.watched === seat} data-turn={match.turn(seat)}
+              style={{ "--seat": seatColor(g.teams?.[seat] ?? seat) } as CSSProperties} onClick={() => match.watch(seat)}><span>{match.name(seat)}</span></button>)}
+          </div>}
+          {!!hand?.cards.length && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
         </BottomBar>}
         {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}

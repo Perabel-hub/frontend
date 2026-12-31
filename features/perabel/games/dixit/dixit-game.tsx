@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { dixitArt } from "@/features/perabel/games/dixit/dixit-art";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { heldCards, namePlate, type Thing } from "@/features/perabel/games/table-game/things";
+import { heldCards, namePlate, openCards, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
@@ -35,7 +35,10 @@ export function DixitGame(props: TableGameProps<unknown, unknown>) {
   const others = seats.filter((seat) => rel(seat) || !hand).sort((a, b) => rel(a) - rel(b)), wide = Math.min(2.4, 9.6 / others.length - 0.12);
   others.forEach((seat, i) => {
     const x = (i - (others.length - 1) / 2) * (wide + 0.12), given = v.done.includes(seat) ? count === 3 && seat !== v.storyteller ? 2 : 1 : 0;
-    things.push(...heldCards(`back-${seat}`, 6 - given, { at: [x, -DEEP / 2 + 0.45], turn: 180, name: [x, 0] }, { w: 0.6, d: 0.9 }));
+    const place = { at: [x, -DEEP / 2 + 0.45] as [number, number], turn: 180, name: [x, 0] as [number, number] };
+    things.push(...match.hands
+      ? openCards(match.hands[seat].cards.map((card, k) => ({ id: `card-${card}`, face: String(card), label: `${name(seat)}: ${t("그림")} ${k + 1}` })), place, { w: 0.6, d: 0.9, deep: DEEP })
+      : heldCards(`back-${seat}`, 6 - given, place, { w: 0.6, d: 0.9 }));
     things.push(namePlate(seat, [x, -DEEP / 2 + 1.05], { title: name(seat), value: String(g.scores[seat]), active: match.turn(seat) }, wide));
   });
   const rows = v.table.length > 4 ? 2 : 1, perRow = Math.ceil(v.table.length / rows), w = 2.05, d = w * 1.5;
@@ -56,7 +59,7 @@ export function DixitGame(props: TableGameProps<unknown, unknown>) {
   const large = !v.table.length ? chosen.at(-1) ?? hand?.played.at(-1) : undefined;
   if (large !== undefined) things.push({ id: "large", kind: "card", face: String(large), x: 0, z: 1.2, w: 3.8, d: 5.7, layer: 2, label: t("고른 그림") });
   else if (!v.table.length && v.done.length) v.done.forEach((seat, i) => things.push({ id: `given-${seat}`, kind: "card", face: "back", down: true, x: (i - (v.done.length - 1) / 2) * 0.9, z: 0.9, w: 1.5, d: 2.25, layer: 2 + i, turn: (i * 37) % 14 - 7, from: [0, -4] }));
-  const cards = hand?.cards.map((card, i) => ({ id: `card-${card}`, face: String(card), label: `${t("그림")} ${i + 1}`, pick: telling || matching ? String(card) : undefined, selected: chosen.includes(card) })) ?? [];
+  const cards = match.front?.cards.map((card, i) => ({ id: `card-${card}`, face: String(card), label: `${t("그림")} ${i + 1}`, pick: telling || matching ? String(card) : undefined, selected: chosen.includes(card) })) ?? [];
 
   const vote = () => { if (choice !== undefined) void match.send({ type: "vote", choice }); };
   const status = telling ? t("카드를 고르고 어울리는 이야기를 적어 주세요.")

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { cardBack, felt, heroCard, icon, numberCard, RANKS, SERIF, write, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
@@ -58,14 +58,15 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<TichuView, TichuHand>(props as TableGameProps<TichuView, TichuHand>, { keep: true });
   const { game: g, view: v, hand, t, active, ready, mine, stage, picks, rel, seats, seat: own, name } = match;
   const [wish, setWish] = useState(0), [hint, setHint] = useState(0);
-  const cards = hand?.cards ?? [], chosen = picks.filter((card) => cards.includes(card)), sorted = cards.filter((card) => chosen.includes(card));
+  const cards = match.front?.cards ?? [], chosen = picks.filter((card) => cards.includes(card)), sorted = cards.filter((card) => chosen.includes(card));
   const cardName = (card: number) => card < ONE ? `${t(SUITS[Math.floor(card / 13)].name)} ${rankName(rankOf(card))}` : t(SPECIALS[card - ONE].name);
   const passing = stage === "pass" && mine, playing = stage === "play" && mine, choosing = !!hand && ["play", "taken"].includes(stage) && cards.length > 0;
-  const fresh = cards.length === 14 && !v.out.length ? hand?.received?.map(({ card }) => card) ?? [] : [];
+  const fresh = cards.length === 14 && !v.out.length ? match.front?.received?.map(({ card }) => card) ?? [] : [];
   const things: Thing[] = [];
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(4, at), out = v.out.indexOf(seat), call = v.calls[seat];
-    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${cardName(id)}` })), place));
+    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
     things.push(namePlate(seat, place.name, {
       title: name(seat), value: out >= 0 ? `${out + 1}${t("등")}` : String(v.counts[seat]), tone: seatColor(seat % 2), active: match.turn(seat),
       sub: call ? t(CALLS[call]) : v.passed.includes(seat) ? t("패스") : seat % 2 ? t("B팀") : t("A팀"),

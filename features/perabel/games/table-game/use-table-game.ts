@@ -24,6 +24,9 @@ export function useTableGame<View, Hand>({ room, game }: TableGameProps<View, Ha
   const [choice, setChoice] = useState<{ moment: string; picks: number[] }>({ moment, picks: [] });
   const picks = choice.moment === moment ? choice.picks : [];
   const choose = (next: number[]) => setChoice({ moment, picks: next });
+  // A spectator may see every hand when the host allowed it, one of them large below the table.
+  const hand = player || seat >= 0 ? game.hand : null, hands = seat < 0 ? game.hands : undefined;
+  const [watched, watch] = useState(0);
   async function send(action: TableMove) {
     try {
       await client.tableAction(game.id, game.step, action);
@@ -35,7 +38,9 @@ export function useTableGame<View, Hand>({ room, game }: TableGameProps<View, Ha
     }
   }
   return {
-    room, game, view: game.view, hand: player || seat >= 0 ? game.hand : null, client, viewerId, status, connected, pending, paused, t,
+    room, game, view: game.view, hand, client, viewerId, status, connected, pending, paused, t,
+    /** Every hand by seat for a spectator who may see them, and the one shown below the table: the viewer's own or the watched one. */
+    hands, watched, watch, front: hand ?? hands?.[watched] ?? null,
     seat, player, count, stage: game.stage,
     /** The viewer may act at this moment; `ready` also allows what does not need a turn. */
     active: mine && ready, mine, ready,

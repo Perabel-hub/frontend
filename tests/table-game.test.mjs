@@ -18,7 +18,7 @@ function load(name) {
   return exports;
 }
 const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'dixit', 'quoridor'];
-const { ACROSS, CARD_TABLE, heldCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
+const { ACROSS, CARD_TABLE, heldCards, openCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
 const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
 
@@ -64,6 +64,30 @@ test('names and played cards stay on the table, and nobody sees the cards of the
       assert.ok(low > -0.1 && low < 0.4);
     }
   }
+});
+
+test('opened hands lie on the table with their faces to the spectator', () => {
+  for (let count = 2; count <= 8; count++) for (let rel = 0; rel < count; rel++) {
+    const cards = Array.from({ length: 14 }, (_, i) => ({ id: `card-${i}`, face: String(i), label: `a: ${i}` })), open = openCards(cards, seatPlace(count, rel));
+    assert.deepEqual(Array.from(open, ({ id, face, label }) => ({ id, face, label })), cards);
+    for (const thing of open) {
+      assert.ok(Math.abs(thing.x) + thing.w / 2 <= ACROSS / 2 && Math.abs(thing.z) < CARD_TABLE.deep / 2, `seat ${rel} of ${count}`);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(facing(thing));
+      assert.ok(up.y > 0 && up.z > 0);
+    }
+  }
+});
+
+test('hands are opened only by the host, and only a complete set of them is accepted', () => {
+  const offered = Object.keys(gameOptions.GAME_OPTIONS).filter(type => gameOptions.GAME_OPTIONS[type].some(({ key }) => key === 'openHands'));
+  assert.deepEqual(offered.sort(), ['dixit', 'mahjong', 'mighty', 'skullking', 'tichu']);
+  for (const type of offered) assert.equal(gameOptions.optionValue(gameOptions.GAME_OPTIONS[type].find(({ key }) => key === 'openHands'), undefined), false);
+  const game = { id: 'g', type: 'tichu', phase: 'playing', players: ['a', 'b', 'c', 'd'], stage: 'play', step: 1, turnIds: ['a'], turnSeconds: 60, startedAt: 1, finishedAt: null,
+    absent: [], scores: [0, 0, 0, 0], winnerIds: [], result: '', log: [], options: {}, view: {}, hand: null };
+  assert.ok(types.isTableGameView(game));
+  assert.ok(types.isTableGameView({ ...game, hands: [{}, {}, {}, {}] }));
+  assert.equal(types.isTableGameView({ ...game, hands: [{}, {}, {}] }), false);
+  assert.equal(types.isTableGameView({ ...game, hands: [{}, {}, {}, null] }), false);
 });
 
 test('a die shows the number it was given', () => {
