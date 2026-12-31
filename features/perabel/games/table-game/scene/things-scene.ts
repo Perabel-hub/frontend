@@ -23,6 +23,8 @@ type Mover = {
 
 const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
+/** How thick a round piece is. */
+const DISC = 0.28;
 const spun = new THREE.Quaternion(), there = new THREE.Vector3();
 
 /** Where a thing lies when nothing moves. */
@@ -107,10 +109,12 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   }
   /** Throws these together: they are thrown out of the tray, knock against each other and come to lie on the wanted side. */
   function toss(thrown: Mover[]) {
+    // Pieces on the board are in the way, and those on top of others make a higher pile.
+    const bumps = state.things.filter(({ kind }) => kind === "disc").map((thing) => ({ x: thing.x, z: thing.z, r: thing.w / 2, high: restingPose(thing).at.y + DISC }));
     const made = tray && tumble(thrown.map(({ thing, holder }) => {
       const { w, d, kind } = thing, wide = kind === "stick";
       return { half: wide ? [w / 2, w / 4, d / 2] : [w / 2, w / 2, w / 2], from: holder.position, side: facing({ ...thing, turn: 0 }), wide, above: wide ? w / 4 : 0 };
-    }), tray, thrown.reduce((seed, { thing }) => (seed * 7 + Number(thing.face?.length ?? 0) + (Number(thing.face) || 0)) % 9973, thrown[0].thing.roll ?? 1));
+    }), tray, thrown.reduce((seed, { thing }) => (seed * 7 + Number(thing.face?.length ?? 0) + (Number(thing.face) || 0)) % 9973, thrown[0].thing.roll ?? 1), bumps);
     if (!made) return false;
     const start = performance.now();
     knocks = made.knocks.map((at) => start + at);

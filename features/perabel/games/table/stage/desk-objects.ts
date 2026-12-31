@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { DeskButton, DeskState } from "@/features/perabel/games/table/desk";
 import type { Spot } from "@/features/perabel/games/table/stage/desk-places";
-import { buttonColors, paintBoard, paintButton, paintDigit, paintDigits, paintNote, paintPlate, paintTimer, paintTurn } from "@/features/perabel/games/table/stage/desk-paint";
+import { buttonColors, paintBoard, paintButton, paintDigit, paintDigits, paintNote, paintPlate, paintTimer, paintTurn, paintWhose } from "@/features/perabel/games/table/stage/desk-paint";
 import { finish, group, leaf, put, rod } from "@/features/perabel/games/table/stage/shapes";
 
 /** A surface that can be painted again. `scale` is how many pixels one unit gets, and `glow` how much it shines by itself. */
@@ -158,6 +158,17 @@ export function createNote(root: THREE.Object3D, { x, z, w, d }: Spot, { face, w
       if (seen !== look) { look = seen; page.paint(); }
     },
   };
+}
+
+/** A wooden name plate that says whose turn it is. */
+export function createWhose(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood }: Kit) {
+  const all = group(root, [x, 0.16, z]);
+  all.rotation.x = 0.08;
+  put(all, new RoundedBoxGeometry(w, 0.3, d, 4, 0.1), wood);
+  const front = face(w - 0.2, d - 0.2, 190, c => paintWhose(c, shown.now), 0.2);
+  put(all, leaf(w - 0.2, d - 0.2, 0.08), front.material, [0, 0.156, 0]).castShadow = false;
+  const shown = painted<NonNullable<DeskState["whose"]>>(() => front.paint());
+  return { show: shown.show };
 }
 
 /** A button in its own wooden frame. It stands up while it can be used, lies low while it cannot, and goes down under the finger. */
