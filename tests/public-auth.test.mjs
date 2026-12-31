@@ -15,7 +15,7 @@ function harness(pathname, authenticated) {
   return { routes, result: exports.AuthGuard({ children: 'content' }) };
 }
 test('anonymous visitors can browse room finders while room and admin routes require login', () => {
-  for (const path of ['/', '/perabel', '/perabel/lobby', '/perabel/robby', '/solo', '/solo/blocks', '/simulation', '/simulation/rps']) {
+  for (const path of ['/', '/perabel', '/perabel/lobby', '/perabel/robby', '/solo', '/solo/tetris', '/solo/blocks', '/simulation', '/simulation/rps']) {
     const h = harness(path, false); assert.equal(h.result, 'content'); assert.equal(h.routes.length, 0);
   }
   for (const path of ['/rooms/ABC123', '/rooms/ABC123/game', '/admin', '/solobox']) {

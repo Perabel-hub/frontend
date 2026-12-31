@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-/** Where the 3D machine stands. */
-export const themes = ["arcade", "sea"] as const;
+/** The place in which the game is played, flat or in 3D. */
+export const themes = ["arcade", "sea", "dojo"] as const;
 export type Theme = (typeof themes)[number];
-export const themeNames: Record<Theme, string> = { arcade: "오락실", sea: "바다" };
+export const themeNames: Record<Theme, string> = { arcade: "오락실", sea: "바다", dojo: "도장" };
 const key = "perabel:blocks-theme", changed = "perabel:blocks-theme-change";
 let current: Theme | undefined;
 function read(): Theme {

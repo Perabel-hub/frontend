@@ -1,8 +1,10 @@
 import * as THREE from "three";
+import { paintSky, pane as skyPane } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, group, matte, put, rod, shine, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { box, group, put, rod, shine, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { attract, carpet, NEON, neonText, panelArt } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
 
 /** The floor lies this far below the middle of the screen. One unit is about 3 cm. */
@@ -19,13 +21,14 @@ export function profile(points: [z: number, y: number][], thick: number) {
 }
 
 /** The room around the cabinet: rows of other games, neon signs, carpet and coloured light. */
-export function createHall(scene: THREE.Scene, detailed: boolean) {
+export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
+  const stuff = createStuff(detailed), matte = (color: number, extra: Parameters<typeof stuff>[3] = {}) => stuff("plain", color, .55, extra, { fine: .4 });
   const hall = group(scene, [0, FLOOR, 0]), screens = attract(), blinking: THREE.MeshBasicMaterial[] = [];
   screens.draw(1.4);
   const ground = carpet();
   ground.repeat.set(4, 4);
-  put(hall, new THREE.PlaneGeometry(SIDE * 2, FRONT - BACK), new THREE.MeshStandardMaterial({ map: ground, roughness: .82 }), [0, 0, (FRONT + BACK) / 2], { x: -Math.PI / 2 }).castShadow = false;
-  const wall = matte(0x241b52), low = matte(0x120e30);
+  put(hall, new THREE.PlaneGeometry(SIDE * 2, FRONT - BACK).rotateX(-Math.PI / 2), stuff("glaze", 0xffffff, .22, { map: ground }, { fine: .3, depth: .5, mirror: .42 }), [0, 0, (FRONT + BACK) / 2]).userData.moves = true;
+  const wall = stuff("stone", 0x241b52, .7, {}, { fine: .25, depth: 1.4 }), low = matte(0x120e30);
   put(hall, new THREE.PlaneGeometry(SIDE * 2, HIGH), wall, [0, HIGH / 2, BACK]);
   put(hall, new THREE.PlaneGeometry(SIDE * 2, HIGH), wall, [0, HIGH / 2, FRONT], { y: Math.PI });
   for (const side of [-1, 1]) put(hall, new THREE.PlaneGeometry(FRONT - BACK, HIGH), wall, [side * SIDE, HIGH / 2, (FRONT + BACK) / 2], { y: -side * Math.PI / 2 });
@@ -44,6 +47,15 @@ export function createHall(scene: THREE.Scene, detailed: boolean) {
     const z = BACK + 24 + i * 40;
     put(hall, box(150, 3, 5), low, [0, HIGH - 2, z]);
     put(hall, box(146, .6, 1.4), [violet, cyan, pink][i % 3], [0, HIGH - 3.7, z]);
+  }
+
+  // Tall windows onto the night outside, beside the sign
+  const night = detailed ? paintSky(renderer, "night") : null, outside = night ? skyPane(night.texture, 1.5) : shine(0x1b3566);
+  outside.toneMapped = true;
+  for (const side of [-1, 1]) {
+    put(hall, new THREE.PlaneGeometry(40, 30), outside, [side * 91, 79, BACK + .6]).castShadow = false;
+    for (const x of [-20, -6.7, 6.7, 20]) put(hall, box(1.2, 31, 1.6), low, [side * 91 + x, 79, BACK + 1]);
+    for (const y of [64, 79, 94]) put(hall, box(41, 1.2, 1.6), low, [side * 91, y, BACK + 1]);
   }
 
   // Neon signs. Their pictures carry their own glow.
@@ -75,10 +87,13 @@ export function createHall(scene: THREE.Scene, detailed: boolean) {
     lit.color.setScalar(1.35);
     return lit;
   });
-  const inside = matte(0x14122b), trims = NEON.map((_, at) => shine(color(at), 1.7)), art = [31, 57].map(seed => matte(0xffffff, { map: panelArt(256, 256, seed) }));
-  for (const each of art) each.map!.repeat.set(.03, .03);
-  for (const each of art) each.map!.wrapS = each.map!.wrapT = THREE.RepeatWrapping;
-  const coin = shine(0xff5a3a, .9), ball = matte(0xff3d4f), seat = matte(0x8d2255), chrome = matte(0x8e96ad);
+  const inside = matte(0x14122b), trims = NEON.map((_, at) => shine(color(at), 1.7)), art = [31, 57].map(seed => {
+    const map = panelArt(256, 256, seed);
+    map.repeat.set(.03, .03);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    return matte(0xffffff, { map });
+  });
+  const coin = shine(0xff5a3a, .9), ball = matte(0xff3d4f), seat = stuff("leather", 0x8d2255, .45, {}, { depth: 1.4 }), chrome = stuff("metal", 0x8e96ad, .3, { metalness: detailed ? .8 : 0 });
   const buttons = [2, 0, 4].map(at => shine(color(at), 1.1)), random = seeded(12);
   function cabinet(at: Place3, turn: number, game: number) {
     const made = group(hall, at, turn);
@@ -110,7 +125,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean) {
   for (let i = -3; i <= 3; i++) cabinet([i * 28, 0, BACK + 16], 0, game++);
   for (const side of [-1, 1]) for (let i = 0; i < 5; i++) cabinet([side * (SIDE - 16), 0, -104 + i * 32], -side * Math.PI / 2, game++);
 
-  const fur = NEON.map((_, at) => matte(color(at)));
+  const fur = NEON.map((_, at) => stuff("cloth", color(at), .95, {}, { fine: .8, depth: 1.8, scatter: color(at) }));
   // Two cranes full of soft toys in the back corners of the aisle
   const pane = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: .13, roughness: .1, depthWrite: false });
   for (const side of [-1, 1]) {
@@ -152,5 +167,23 @@ export function createHall(scene: THREE.Scene, detailed: boolean) {
       const loose = Math.sin(seconds * 13) + Math.sin(seconds * 31) > 1.55 && seconds % 7 < 1.2;
       for (const each of blinking) each.color.setScalar(loose ? .5 : 1.7);
     },
+    air: {
+      // Four coloured lamps swing under the ceiling, and haze shows their light.
+      light: `uniform float time;
+        vec3 cone(vec3 here, vec3 lamp, vec3 color, float turn) {
+          vec3 d = here - lamp; float down = -d.y;
+          if (down < 0.0) return vec3(0.0);
+          vec2 swing = vec2(sin(time * 0.31 + turn), cos(time * 0.23 + turn * 1.7)) * 0.42;
+          float off = length(d.xz - swing * down);
+          return color * smoothstep(1.2 + down * 0.15, down * 0.03, off) / (1.0 + down * 0.035);
+        }
+        vec3 lightAt(vec3 here) {
+          float haze = smoothstep(0.0, -16.0, here.z) * (0.45 + 0.9 * noise3(here * 0.07 + vec3(time * 0.09, 0.0, time * 0.05)));
+          return haze * (cone(here, vec3(-62.0, 58.0, -78.0), vec3(1.0, 0.24, 0.62), 0.0) + cone(here, vec3(62.0, 58.0, -78.0), vec3(0.16, 0.7, 1.0), 2.0)
+            + cone(here, vec3(-30.0, 58.0, -118.0), vec3(0.45, 0.35, 1.0), 4.0) + cone(here, vec3(30.0, 58.0, -118.0), vec3(1.0, 0.7, 0.25), 5.5));
+        }`,
+      uniforms: {},
+    },
+    dispose() { night?.dispose(); },
   };
 }

@@ -20,8 +20,8 @@ export const skies = {
 export type SkyName = keyof typeof skies;
 
 /** Paints a sky all around as an HDR picture, for the background, the windows and everything that mirrors them. */
-export function paintSky(renderer: THREE.WebGLRenderer, name: SkyName) {
-  const { high, low, hill, ground, sun, clouds, strength, ...more }: Sky = skies[name];
+export function paintSky(renderer: THREE.WebGLRenderer, name: SkyName | Sky) {
+  const { high, low, hill, ground, sun, clouds, strength, ...more }: Sky = typeof name === "string" ? skies[name] : name;
   const target = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   target.texture.mapping = THREE.EquirectangularReflectionMapping;
   const tone = (color: number) => ({ value: new THREE.Color(color) });

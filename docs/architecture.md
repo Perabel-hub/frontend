@@ -17,7 +17,7 @@
 - `app/(main)/layout.tsx`: `AuthGuard`, `GameProvider`, 화면 전환 모션과 게임 스타일. 로비와 방 사이에서 같은 소켓 연결을 유지합니다.
 - `/`: 같이하기. 실시간 방 목록과 방 생성·입장.
 - `/solo`, `/simulation`: 혼자하기와 시뮬레이션 목록. `app/(main)/(lobby)/layout.tsx`의 `LobbyShell`이 세 화면의 상단 메뉴와 하단 정보를 함께 그립니다.
-- `/solo/blocks`, `/simulation/rps`: 테트리스와 가위바위보 생존. 로그인과 게임 서버 없이 브라우저에서만 실행됩니다.
+- `/solo/tetris`, `/simulation/rps`: 테트리스와 가위바위보 생존. 테트리스의 예전 주소 `/solo/blocks`는 `next.config.ts`에서 새 주소로 넘깁니다. 로그인과 게임 서버 없이 브라우저에서만 실행됩니다.
 - `/rooms/[roomCode]`: 대기방. layout의 `RoomEntry`가 연결 완료 후 자동 입장을 처리합니다.
 - `/rooms/[roomCode]/game`: 게임 화면.
 - `/login`: Google 로그인 화면.
@@ -31,7 +31,7 @@
 - `features/perabel/lobby/`: 방 목록, 검색·필터, 생성·코드 입장.
 - `features/perabel/room/`: 대기방, 참가·관전 전환, 방장 관리, 채팅과 옵션.
 - `features/perabel/games/`: 게임별 대국 UI 및 공통 보드 구성.
-- `features/perabel/solo/`, `features/perabel/simulation/`: 서버 없이 실행되는 게임과 시뮬레이션. 규칙은 `*-engine.ts`에 화면과 분리해 두고, 목록은 `lobby/play-list.tsx`의 `MENUS`에 추가합니다. 테트리스의 3D 화면은 `solo/blocks/arcade/`에 있으며 장소(`hall.ts` 오락실, `sea.ts` 바다), 장소별 빛(`skins.ts`), 오락실의 게임기(`cabinet.ts`)와 바다의 대나무 틀(`stand.ts`), 화면 속 안내와 시작 버튼(`cover.ts`), 조각과 효과(`tiles.ts`, 조각 그리기는 `bricks.ts`), 창 배치(`layout.ts`), 카메라와 그리기(`arcade-scene.ts`)로 나뉩니다. 바다에서는 조각이 젤리라서 출렁임(`wobble.ts`, 스프링)과 물(`fluid.ts` 입자 물리, `water.ts` 부딪히는 곳, `film.ts` 그리기)을 따로 계산하며, 두 물리 파일은 화면과 분리해 테스트합니다. 고른 테마는 `block-theme.ts`, 회전 기술의 이름은 `block-calls.ts`가 맡습니다. 3D 켜기, 밝기와 그래픽 설정은 다른 게임과 같은 `useView3D`를 씁니다. 가위바위보는 규칙(`rps-engine.ts`), 그림(`rps-art.ts`), 캔버스(`rps-scene.ts`), 화면(`rps-simulation.tsx`)으로 나뉩니다.
+- `features/perabel/solo/`, `features/perabel/simulation/`: 서버 없이 실행되는 게임과 시뮬레이션. 규칙은 `*-engine.ts`에 화면과 분리해 두고, 목록은 `lobby/play-list.tsx`의 `MENUS`에 추가합니다. 테트리스의 3D 화면은 `solo/blocks/arcade/`에 있으며 장소(`hall.ts` 오락실, `sea.ts` 바다와 `ocean.ts` 물결과 하늘, `dojo.ts` 도장), 장소별 빛과 색 보정(`skins.ts`), 게임판의 틀(`cabinet.ts` 게임기, `stand.ts` 대나무, `rack.ts` 옻칠 나무, 유리판은 `panes.ts`), 화면 속 안내와 시작 버튼(`cover.ts`), 조각과 효과(`tiles.ts`, 조각 그리기는 `bricks.ts`), 창 배치(`layout.ts`), 카메라와 그리기(`arcade-scene.ts`)로 나뉩니다. 바다에서는 조각이 젤리라서 출렁임(`wobble.ts`, 스프링)과 물(`fluid.ts` 입자 물리, `water.ts` 부딪히는 곳, `film.ts` 그리기)을 따로 계산하며, 두 물리 파일은 화면과 분리해 테스트합니다. 도장에서는 줄이 차면 사무라이(`samurai.ts`)가 `kata.ts`의 동작대로 칼을 휘두르고 `halves.ts`가 조각을 두 쪽으로 가릅니다. 질감, 부드러운 그림자, 거울 반사, 빛줄기, 모션 블러, 색 보정과 입자는 게임 테이블의 `games/table/stage/effects/`를 함께 쓰며 그래픽 단계(`graphics.ts`)에 따라 켜집니다. 재질은 `stuff.ts`로 만듭니다. 2D 화면의 테마별 모습은 `block-themes.css`에 있고, 배경 그림 `public/tetris/`는 3D 장소를 찍은 것입니다. 고른 테마는 `block-theme.ts`, 회전 기술의 이름은 `block-calls.ts`가 맡습니다. 3D 켜기, 밝기와 그래픽 설정은 다른 게임과 같은 `useView3D`를 씁니다. 가위바위보는 규칙(`rps-engine.ts`), 그림(`rps-art.ts`), 캔버스(`rps-scene.ts`), 화면(`rps-simulation.tsx`)으로 나뉩니다.
 - `features/perabel/styles/`: 게임 공통 스타일과 테마.
 
 현재 지원 게임은 오목, 바둑, 장기, 체스, 오셀로와 야추, 스컬킹, 티츄, 마작, 윷놀이, 마이티, 딕싯, 쿼리도입니다. 뒤의 여덟 게임은 `games/table-game/`의 공통 틀을 씁니다. 게임은 판 위에 놓인 것의 목록(`Thing[]`)과 그림(`Art`)만 만들고, 2D 판(`flat-table.tsx`)과 3D 판(`scene/`)이 같은 목록을 그립니다. 플레이어, 시계, 버튼, 규칙 안내, 라운드 결과와 최종 결과는 `table-match.tsx`가 맡습니다.

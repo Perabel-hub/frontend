@@ -1,18 +1,21 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
+import { createMirrors, type Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
+import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
+import { createPost, type Finish } from "@/features/perabel/games/table/stage/effects/post";
+import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
-import { createHall } from "@/features/perabel/solo/blocks/arcade/hall";
+import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
+import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
 import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
+import { createRack } from "@/features/perabel/solo/blocks/arcade/rack";
 import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
 import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
@@ -29,6 +32,23 @@ export type ArcadeOptions = {
   /** The button on the screen of the machine was pressed. */
   onStart: () => void;
 };
+/** What every place around the board can do. */
+export type Around = {
+  /** Things that go on by themselves, at a time in seconds. */
+  step(seconds: number): void;
+  /** Moves on whatever answers to the game, by some milliseconds. Returns whether it still moves. */
+  move?(passed: number): boolean;
+  /** Rows at these heights are cut. */
+  cut?(heights: readonly number[]): void;
+  /** Hands over the mirrors, for surfaces with a shader of their own. */
+  reflect?(mirrors: Mirrors): void;
+  /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
+  air: Omit<NonNullable<Finish["air"]>, "reach">;
+  dispose?(): void;
+};
+const places = { arcade: createHall, sea: createSea, dojo: createDojo }, frames = { arcade: createCabinet, sea: createStand, dojo: createRack };
+/** Where dust and petals float: half the width, the height and half the depth, over this ground. */
+const rooms = { arcade: { size: [44, 60, 40], base: FLOOR, clear: 0 }, sea: { size: [34, 26, 30], base: SAND, clear: 0 }, dojo: { size: [42, 38, 34], base: BOARDS, clear: 12.5 } } as const;
 const FIELD_OF_VIEW = 34;
 const IDLE_MS = 40, SLOW_MS = 36, SLOW_TIMES = 14;
 const { clamp } = THREE.MathUtils;
@@ -41,9 +61,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = skin.exposure;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = graphics.softShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
-  const around = (theme === "sea" ? createSea : createHall)(scene, graphics.textures);
+  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer);
   // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
   const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);
@@ -62,22 +83,25 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   lamp.shadow.radius = 3;
   scene.add(lamp, lamp.target);
 
+  // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, motion blur, glow, colours and dust.
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  post?.enter(skin.grade, skin.beams);
+  const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
+  if (mirrors) around.reflect?.(mirrors);
+  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null) : null;
+  surfaces?.light(lamp, skin.lamp.size);
+  const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
+  particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
+
   let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null;
   let last: { blocks: Blocks; readings: Reading[]; cover: Cover | null } | null = null;
   function build(next: Layout) {
     tiles?.dispose();
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
-    cabinet = skin.wet ? createStand(scene, next, words, skin, effects) : createCabinet(scene, next, words, skin);
-    tiles = createTiles(scene, cabinet, next, reducedMotion, skin.wet, effects);
+    cabinet = frames[theme](scene, next, words, skin, effects);
+    tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, onCut: around.cut });
     if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.cover); }
-  }
-
-  const composer = effects ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })) : null;
-  if (composer) {
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), skin.bloom, .5, 1));
-    composer.addPass(new OutputPass());
   }
 
   const view = { ...HOME }, goal = { ...HOME };
@@ -93,11 +117,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     const ratio = Math.min(devicePixelRatio, 2, Math.max(.6, Math.sqrt(budget / (full.width * full.height))));
     renderer.setPixelRatio(ratio);
     renderer.setSize(full.width, full.height, false);
-    composer?.setPixelRatio(ratio);
-    composer?.setSize(full.width, full.height);
-    // With room to spare the sign and the desk are seen as well; on a phone every pixel goes to the board.
+    // With room to spare what stands above and below the board is seen as well; on a phone every pixel goes to the board.
     const roomy = !next.row && box.height > 520;
-    const over = roomy ? 5.7 : .3, under = roomy ? 4.8 : .3, beside = roomy ? 1.2 : .2;
+    const over = roomy ? skin.over : .3, under = roomy ? skin.under : .3, beside = roomy ? 1.2 : .2;
     const wide = next.w + beside * 2, high = next.h + over + under;
     const unit = Math.min(box.width / wide, box.height / high);
     distance = full.height / unit / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
@@ -120,10 +142,16 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     dirty = true;
     if (!frame && !disposed && ready) frame = requestAnimationFrame(render);
   }
-  function draw() {
+  function draw(now: number) {
     look();
+    surfaces?.prepare(scene);
     tiles?.prepare(renderer, camera);
-    if (composer) composer.render(); else renderer.render(scene, camera);
+    renderer.shadowMap.needsUpdate = true;
+    if (!post) { renderer.render(scene, camera); return; }
+    mirrors?.draw(camera, 1);
+    // What was smeared by its speed has to be drawn once more.
+    if (post.draw(scene, camera, now, reducedMotion ? 0 : 1, 1, null, picture => tiles?.over(renderer, picture) ?? picture)) dirty = true;
+    particles?.draw(renderer, camera, now, 1);
   }
   function render(now: number) {
     frame = 0;
@@ -138,15 +166,16 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       moving = true;
     }
     if (tiles?.step(passed)) moving = true;
+    if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
     if (cabinet?.cover.step(passed, now, reducedMotion || !graphics.particles)) moving = true;
     const busy = moving || dirty;
     // While nothing else moves, the other screens go on at their own pace.
     if (busy || (graphics.particles && !reducedMotion && now - drawn > IDLE_MS)) {
-      if (graphics.particles && !reducedMotion && now - drawn > IDLE_MS / 2) around.step(now / 1000);
+      if (graphics.particles && !reducedMotion && now - drawn > IDLE_MS / 2) { around.step(now / 1000); time.value = now / 1000 % 3600; }
       dirty = false;
       drawn = now;
-      draw();
+      draw(now);
       slow = busy && gap > SLOW_MS && gap < 400 ? slow + 1 : Math.max(0, slow - 2);
       if (slow >= SLOW_TIMES && budget > 5e5) {
         slow = 0;
@@ -222,11 +251,18 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   addEventListener("scroll", fit, { passive: true });
   fit();
   // Nothing stops the flat game while the picture is prepared.
-  void renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+  surfaces?.prepare(scene);
+  // With effects everything is drawn as HDR light first, which takes shaders of its own.
+  const hdr = post ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
+  renderer.setRenderTarget(hdr);
+  const compiled = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  void compiled.catch(() => {}).then(() => {
+    hdr?.dispose();
     if (disposed) return;
     ready = true;
     before = performance.now();
-    draw();
+    draw(before);
     onReady();
     invalidate();
   });
@@ -254,8 +290,11 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       tiles?.dispose();
       clear(scene);
       mirror.dispose();
-      composer?.passes.forEach(pass => pass.dispose());
-      composer?.dispose();
+      around.dispose?.();
+      post?.dispose();
+      mirrors?.dispose();
+      surfaces?.dispose();
+      particles?.dispose();
       lamp.shadow.dispose();
       renderer.dispose();
     },

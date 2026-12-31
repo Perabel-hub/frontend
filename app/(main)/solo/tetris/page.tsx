@@ -4,6 +4,6 @@ export const metadata: Metadata = {
   title: "Perabel | 테트리스",
   description: "내려오는 조각으로 줄을 채워 보세요.",
 };
-export default function BlocksPage() {
+export default function TetrisPage() {
   return <BlockGame />;
 }

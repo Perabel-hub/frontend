@@ -1,0 +1,136 @@
+import * as THREE from "three";
+import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
+import { noise } from "@/features/perabel/games/table/stage/effects/noise";
+
+/** Height of the dry beach on which the board stands, and of the sea. */
+export const SAND = -13.2;
+export const WATER = SAND - 1.5;
+/** The beach: level around the board, then down under the water in a wide bay. The shader of the water knows the same shape. */
+export function beach(x: number, z: number) {
+  const t = Math.min(1, Math.max(0, (-20 - x * x * .003 + Math.sin(x * .06) * 2 - z) / 74)), down = t * t * (3 - 2 * t);
+  return SAND - 9 * down + Math.sin(x * .19 + z * .1) * Math.sin(z * .16 - x * .05) * .32 * Math.min(1, Math.hypot(x, z - 3) / 22) * (1 - down);
+}
+const beachShape = /* glsl */ `
+float beach(vec2 p) { return ${SAND.toFixed(1)} - 9.0 * smoothstep(0.0, 74.0, -20.0 - p.x * p.x * 0.003 + sin(p.x * 0.06) * 2.0 - p.y); }`;
+/** Where the sun stands in the sky; it glitters on the water below. */
+export const SUN = new THREE.Vector3(.42, .5, -.76).normalize();
+export const skyColors = /* glsl */ `
+vec3 skyAt(vec3 way, vec3 sun) {
+  float up = clamp(way.y, 0.0, 1.0);
+  vec3 color = mix(vec3(0.60, 0.82, 0.90), vec3(0.06, 0.27, 0.64), pow(up, 0.5));
+  float near = max(dot(way, sun), 0.0);
+  return color + vec3(1.0, 0.86, 0.6) * (pow(near, 14.0) * 0.16 + pow(near, 60.0) * 0.3 + pow(near, 900.0) * 1.6);
+}`;
+
+/** Waves of many lengths, each with a sharp crest and a wide trough: slope in x and z, and height from 0 to 1. Short ones are left out far away. */
+const chop = /* glsl */ `
+vec3 chop(vec2 p, float far) {
+  float length1 = 0.075, high = 1.0, pace = 0.9, turn = 0.4, total = 0.0; vec3 sum = vec3(0.0);
+  for (int i = 0; i < WAVES; i++) {
+    vec2 way = vec2(sin(turn), cos(turn));
+    float at = dot(way, p) * length1 + time * pace, wave = exp(sin(at) - 1.0), steep = wave * cos(at), seen = high / (1.0 + far * length1 * 0.022);
+    sum += vec3(way * steep * length1 * seen * 9.0, wave * seen);
+    // Every wave pushes the shorter ones along.
+    p -= way * steep * high * 0.9 / length1 * 0.12;
+    total += high; high *= 0.8; length1 *= 1.27; pace *= 1.13; turn += 2.17;
+  }
+  return sum / vec3(vec2(total), total);
+}`;
+
+/** The open sea and the sky over it. Calm water mirrors what stands on the beach, where `mirrors` are given. */
+export function createOcean(detailed: boolean) {
+  const time = { value: 0 }, sun = { value: SUN };
+  const water = new THREE.ShaderMaterial({
+    uniforms: { time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
+    vertexShader: /* glsl */ `
+      uniform float time; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored;
+      void main() {
+        vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
+        mirrored = mirrorMatrix * vec4(p, 1.0);
+        float away = length(p.xz), calm = (1.0 - smoothstep(200.0, 700.0, away)) * mix(0.09, 0.95, smoothstep(40.0, 260.0, away)); vec2 slope = vec2(0.0); float high = 0.0;
+        vec4 waves[4]; waves[0] = vec4(0.9, 0.45, 0.055, 1.5); waves[1] = vec4(-0.5, 0.86, 0.085, 0.9); waves[2] = vec4(0.2, 0.98, 0.15, 0.5); waves[3] = vec4(0.95, -0.3, 0.23, 0.28);
+        for (int i = 0; i < 4; i++) {
+          vec4 w = waves[i]; float turn = dot(p.xz, w.xy) * w.z + time * (0.75 + float(i) * 0.4);
+          high += sin(turn) * w.w; slope += w.xy * w.z * w.w * cos(turn);
+        }
+        p.y += high * calm + sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1; spot = p; lean = vec3(slope * calm, high * calm);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float time, mirrorOn; uniform vec3 sun; uniform sampler2D mirrorMap; varying vec3 spot, lean; varying vec4 mirrored; ${noise} ${skyColors} ${beachShape} ${chop}
+      float lace(vec2 p) { return 1.0 - abs(noise3(vec3(p, time * 0.3)) * 2.0 - 1.0); }
+      void main() {
+        vec3 to = cameraPosition - spot; float far = length(to); to /= far;
+        float depth = max(0.0, spot.y - beach(spot.xz)), out1 = smoothstep(0.0, 5.0, depth);
+        vec3 wave = chop(spot.xz, far);
+        vec2 bend = wave.xy * mix(0.55, 1.25, out1) + lean.xy;
+        vec3 up = normalize(vec3(-bend.x, 1.0, -bend.y));
+        float glance = 0.02 + 0.98 * pow(1.0 - max(dot(up, to), 0.0), 5.0);
+        glance = min(glance, 0.82);
+        vec3 back = reflect(-to, up); back.y = abs(back.y);
+        vec3 above = skyAt(back, sun);
+        if (mirrorOn > 0.0) {
+          vec4 there = textureLod(mirrorMap, mirrored.xy / mirrored.w + bend * vec2(0.05, 0.11), 1.0);
+          above = mix(above, there.rgb + (above - skyAt(reflect(-to, vec3(0.0, 1.0, 0.0)), sun)) * 0.6, there.a * mirrorOn);
+        }
+        // Red light is lost first, so the sand shines through green and then blue.
+        vec3 passed = exp(-depth * vec3(0.62, 0.17, 0.13));
+        float clear = dot(passed, vec3(0.34, 0.33, 0.33));
+        vec3 body = mix(vec3(0.004, 0.13, 0.27), vec3(0.02, 0.5, 0.52), exp(-depth * 0.17) * exp(-max(0.0, -spot.z - 40.0) * 0.004));
+        // Crests are thin: the sun shines through them.
+        float crest = smoothstep(0.35, 0.95, wave.z) * 0.5 + max(lean.z, 0.0) * 0.16;
+        body += vec3(0.03, 0.34, 0.28) * crest * (0.45 + 0.55 * pow(max(dot(-to, normalize(vec3(sun.x, 0.0, sun.z))), 0.0), 2.0));
+        #if WAVES > 8
+        // Bright nets of light on the sand
+        vec2 q = spot.xz * 0.3 + bend * 3.0;
+        float net = pow(lace(q + 3.0), 5.0) * 0.6 + pow(lace(q * 1.7 + 9.0), 6.0) * 0.5;
+        #else
+        float net = 0.0;
+        #endif
+        float cover = 1.0 - (1.0 - glance) * clear;
+        vec3 color = (above * glance + (1.0 - glance) * (body * (1.0 - clear) + vec3(0.7, 1.0, 0.85) * net * clear * smoothstep(0.1, 1.4, depth) * 0.45)) / max(cover, 0.02);
+        float light = pow(max(dot(back, sun), 0.0), mix(700.0, 220.0, smoothstep(60.0, 500.0, far)));
+        color += vec3(1.0, 0.93, 0.78) * light * 5.0;
+        // White where crests break out at sea
+        float fine = noise3(vec3(spot.xz * 1.3, time * 0.7)) * 0.6 + noise3(vec3(spot.xz * 3.1, time)) * 0.4;
+        float caps = smoothstep(1.3, 2.6, lean.z + wave.z * 1.4 + fine * 0.8 - 0.5) * smoothstep(0.42, 0.62, fine) / (1.0 + far * 0.003);
+        // Rows of surf roll in: a steep white front, and lace that thins out behind it.
+        float phase = fract(depth * 0.24 + time * 0.1 + noise3(vec3(spot.xz * vec2(0.05, 0.1), 1.0)) * 0.8);
+        float roll = smoothstep(0.0, 0.05, phase) * exp(-phase * 4.2) * smoothstep(6.2, 1.2, depth);
+        float web = lace(spot.xz * 0.7 + bend * 2.0) * 0.55 + lace(spot.xz * 1.9 + 5.0) * 0.45;
+        float edge = smoothstep(0.75, 0.0, depth + fine * 0.35);
+        float surf = clamp(smoothstep(0.92, 1.25, web * 0.62 + roll * 1.15 + edge * 0.75) + caps * 0.8, 0.0, 1.0);
+        color = mix(color, vec3(0.86, 0.93, 0.96) * (0.82 + 0.22 * fine), surf * 0.94);
+        float solid = smoothstep(0.0, 0.1, depth) * max(cover, surf * 0.95);
+        gl_FragColor = vec4(mix(color, vec3(0.60, 0.82, 0.90), smoothstep(260.0, 1250.0, far) * 0.8), solid);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const sky = new THREE.ShaderMaterial({
+    uniforms: { time, sun }, side: THREE.BackSide, depthWrite: false,
+    vertexShader: "varying vec3 way; void main() { way = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: /* glsl */ `
+      uniform float time; uniform vec3 sun; varying vec3 way; ${noise} ${skyColors}
+      void main() {
+        vec3 w = normalize(way), color = skyAt(w, sun);
+        // The sun is far brighter than the rest, so that it glitters in everything wet.
+        color += vec3(1.0, 0.92, 0.75) * smoothstep(0.9994, 0.9998, dot(w, sun)) * 30.0;
+        // Heaps of cloud that grow flatter towards the horizon, bright at the top and grey below
+        vec2 p = w.xz / (max(w.y, 0.0) + 0.16) * 1.5 + time * 0.006;
+        float heap = fbm3(vec3(p, 3.0)), cover = smoothstep(0.47, 0.68, heap) * smoothstep(0.015, 0.12, w.y);
+        float lit = smoothstep(0.18, -0.16, fbm3(vec3(p + sun.xz * 0.2, 3.0)) - heap), thin = smoothstep(0.75, 0.5, heap);
+        vec3 cloud = mix(vec3(0.52, 0.63, 0.75), vec3(1.12, 1.08, 1.0), clamp(lit * 0.7 + thin * 0.45, 0.0, 1.0));
+        cloud += vec3(1.0, 0.85, 0.6) * pow(max(dot(w, sun), 0.0), 10.0) * thin * 0.7;
+        color = mix(color, cloud, cover * 0.94);
+        gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return {
+    time, water, sky,
+    /** The calm surface mirrors the beach. */
+    mirror(mirrors: Mirrors, surface: THREE.Mesh) { Object.assign(water.uniforms, mirrors.reflect(surface).uniforms); },
+  };
+}

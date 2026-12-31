@@ -234,7 +234,8 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
       scene.traverse(object => {
         if (!(object instanceof THREE.Mesh)) return;
         for (const material of [object.material].flat() as THREE.Material[]) {
-          if (known.has(material)) continue;
+          // Some finishes come with a shader of their own.
+          if (known.has(material) || material.userData.own) continue;
           known.add(material);
           if (!material.toneMapped) sign(material);
           else if (material instanceof THREE.MeshStandardMaterial) dress(material, object);
