@@ -19,15 +19,15 @@ export function createSound() {
     play(action: BlockAction | "land" | "over" | "twist" | "spin" | "combo" | "perfect", volume: number, cleared = 0, theme: Theme = "arcade") {
       const audio = context;
       if (!audio || !volume) return;
-      const now = audio.currentTime, wet = theme === "sea", sword = theme === "dojo";
+      const now = audio.currentTime, wet = theme === "sea" || theme === "deep", sword = theme === "dojo", chip = theme === "retro";
       function strike(hz: number, end: number, duration: number, strength: number, type: OscillatorType = "sine", delay = 0) {
         const at = now + delay;
         const osc = audio!.createOscillator(), gain = audio!.createGain();
-        osc.type = type;
+        osc.type = chip ? "square" : type;
         osc.frequency.setValueAtTime(hz, at);
         osc.frequency.exponentialRampToValueAtTime(end, at + duration * .72);
         gain.gain.setValueAtTime(0, at);
-        gain.gain.linearRampToValueAtTime(strength * volume / 100, at + .003);
+        gain.gain.linearRampToValueAtTime(strength * (chip ? .4 : 1) * volume / 100, at + .003);
         gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
         osc.connect(gain).connect(audio!.destination);
         osc.start(at);

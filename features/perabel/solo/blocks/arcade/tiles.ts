@@ -36,6 +36,9 @@ const HEAT = ["#35e6ff", "#4dffa6", "#ffd23f", "#ff9a3c", "#ff4f7b", "#c46bff"];
 /** Chips of wood, and sparks from the blade. */
 const WOOD = new THREE.Color(0xb07c44), EMBER = new THREE.Color(0xffb04a).multiplyScalar(2.6);
 
+/** How the pieces of a full row fly: bubbles rise, snow sinks slowly, and nothing falls in space. */
+const SPRAY: { [look in Skin["blocks"]]?: { fall: number; round?: boolean } } = { crystal: { fall: 0 }, pearl: { fall: -16, round: true }, ice: { fall: 9, round: true }, cookie: { fall: 30, round: true } };
+
 type Options = {
   reducedMotion: boolean;
   blocks: Skin["blocks"];
@@ -46,8 +49,9 @@ type Options = {
 
 /** Every block on the board: those that lie, the falling one, its shadow and the ones that wait. */
 export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, onCut }: Options) {
+  const fall = SPRAY[blocks]?.fall ?? 34;
   const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly";
-  const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : createHard(face, MOST, blocks === "lacquer");
+  const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : createHard(face, MOST, blocks);
   const halves = blocks === "lacquer" ? createHalves(face, detailed) : null;
   // Jelly trembles: one net of springs for everything that lies, and one for the falling block.
   const lying = createWobble(COLUMNS, ROWS, { fixed: true }), loose = createWobble(4, 4, { fixed: false }), corners: number[] = [];
@@ -61,7 +65,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   face.add(ghost);
 
   // Splinters, bright rows and streaks
-  const sparks = new THREE.InstancedMesh(wet ? new THREE.IcosahedronGeometry(.6, 1) : halves ? new THREE.BoxGeometry(2, .3, .5) : new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), SPARKS);
+  const sparks = new THREE.InstancedMesh(wet || SPRAY[blocks]?.round ? new THREE.IcosahedronGeometry(.6, 1) : halves ? new THREE.BoxGeometry(2, .3, .5) : new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), SPARKS);
   sparks.frustumCulled = false;
   sparks.count = 0;
   sparks.setColorAt(0, new THREE.Color());
@@ -401,7 +405,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       body.position.y = -kick * (wet ? .05 : .17);
       const t = passed / 1000;
       flying = flying.filter(one => {
-        one.vy -= 34 * t; one.x += one.vx * t; one.y += one.vy * t; one.z += one.vz * t; one.life -= t * 1.25;
+        one.vy -= fall * t; one.x += one.vx * t; one.y += one.vy * t; one.z += one.vz * t; one.life -= t * 1.25;
         return one.life > 0;
       });
       flying.forEach((one, at) => {

@@ -1,4 +1,4 @@
-/* The other two places of the game. The first one, the arcade, is the look in block-game.css. */
+/* The beach and the dojo. The arcade is the look in block-game.css, and the later places are in block-places.css. */
 
 /* By the sea: clear panes, bamboo and jelly */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="sea"]) {
