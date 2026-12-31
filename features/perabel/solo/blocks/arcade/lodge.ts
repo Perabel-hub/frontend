@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
-import { paintSky, type Sky } from "@/features/perabel/games/table/stage/effects/sky";
+import { createVista, paintSky, paintView, type Sky } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -15,6 +15,8 @@ const evening: Sky = { high: 0x1c2f63, low: 0xb58fb4, hill: 0x33456b, ground: 0x
 export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
   const stuff = createStuff(detailed), house = group(scene, [0, 0, 0]), random = seeded(29), time = { value: 0 }, sky = paintSky(renderer, evening);
   scene.background = sky.texture;
+  const vista = paintView(renderer, evening, detailed ? 3072 : 2048);
+  scene.add(createVista(vista, 540));
   const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("stone", color, .9, {}, { fine: .5, depth: 2.4 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("cloth", 0xe9f1ff, .95, {}, { fine: .3, depth: .5 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 }), pine = stuff("cloth", 0x25603d, .95, {}, { fine: .8, depth: 2.4 });
   const length = FRONT - BACK, middle = (FRONT + BACK) / 2, floor = planks(["#8d5f3a", "#7d5231", "#996842", "#865a37"], "#3b2413", 12, 2, 1);
   floor.repeat.set(1.6, 1.8);
@@ -125,7 +127,7 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   const fire = new THREE.PointLight(0xff8a3a, 1100, 90, 1.7), tinsel = new THREE.PointLight(0xffc070, 260, 40, 1.7), dusk = new THREE.DirectionalLight(0x9fb8ff, 1.1), lamp = new THREE.PointLight(0xffd3a0, 520, 80, 1.7);
   fire.position.set(29, HEARTH + 7, -17); tinsel.position.set(-27, 2, -10); dusk.position.set(-8, 34, -80); lamp.position.set(0, 26, -14);
   scene.add(fire, tinsel, dusk, lamp);
-  scene.fog = new THREE.Fog(0x8d9cc6, 70, 420);
+  scene.fog = new THREE.Fog(0x8d9cc6, 160, 1100);
   return {
     step(seconds: number) {
       time.value = seconds;
@@ -143,6 +145,6 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); },
+    dispose() { sky.dispose(); vista.dispose(); },
   };
 }

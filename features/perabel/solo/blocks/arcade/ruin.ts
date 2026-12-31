@@ -5,7 +5,6 @@ import { createPuffs } from "@/features/perabel/solo/blocks/arcade/puffs";
 
 /** How long a planet glows in its cracks before it bursts, how long its pieces fly, and when it stands there again, in seconds. */
 const CRACK = .42, FLY = 3.2, BACK = 5;
-const METEORS = 26, METEOR_LIFE = 1.5;
 const { smoothstep } = THREE.MathUtils;
 
 /** The crust of a planet in pieces: each has its outside, and sides that go down to the core. `core` is 1 at the deep end of the sides. */
@@ -48,7 +47,7 @@ function crust(radius: number, pieces: number, detail: number, seed: number) {
   return made;
 }
 
-/** Planets that break apart whenever rows are cleared, while meteors fall behind the board. */
+/** Planets that break apart whenever rows are cleared. */
 export function createRuin(space: THREE.Object3D, detailed: boolean, sun: THREE.Vector3) {
   const finish = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
   const light = (color: number, strength: number) => ({ value: new THREE.Color(color).multiplyScalar(strength) });
@@ -113,65 +112,17 @@ export function createRuin(space: THREE.Object3D, detailed: boolean, sun: THREE.
     return { root, shell, heart, flash, ring, u, size, home: new THREE.Vector3(at[0], at[1], at[2]), t: Infinity, burst: false };
   });
 
-  // Meteors: a bright head and a long tail, all from the same side of the sky
-  const quad = new THREE.InstancedBufferGeometry();
-  quad.setAttribute("position", new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3));
-  quad.setIndex([0, 1, 2, 0, 2, 3]);
-  const from = new THREE.InstancedBufferAttribute(new Float32Array(METEORS * 4), 4), kind = new THREE.InstancedBufferAttribute(new Float32Array(METEORS * 4), 4);
-  quad.setAttribute("from", from);
-  quad.setAttribute("kind", kind);
-  const rain = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-    uniforms: { now: { value: 0 } }, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
-    // `from`: where it begins, and when. `kind`: its pace along x and y, its length and its thickness.
-    vertexShader: /* glsl */ `
-      attribute vec4 from, kind; uniform float now; varying vec2 at; varying float strength;
-      void main() {
-        float t = (now - from.w) / ${METEOR_LIFE.toFixed(2)}; at = position.xy;
-        strength = t < 0.0 || t > 1.0 ? 0.0 : smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.65, t);
-        vec2 way = normalize(kind.xy), side = vec2(-way.y, way.x);
-        vec3 p = from.xyz + vec3(kind.xy * t * ${METEOR_LIFE.toFixed(2)} - way * position.x * kind.z * min(1.0, t * 5.0) + side * position.y * kind.w, 0.0);
-        gl_Position = strength > 0.0 ? projectionMatrix * modelViewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec2 at; varying float strength;
-      void main() {
-        float across = abs(at.y), tail = pow(1.0 - at.x, 2.2), wide = mix(1.0, 0.25, at.x);
-        float body = smoothstep(wide, 0.0, across) * tail, head = exp(-dot(vec2(at.x * 26.0, across * 1.7), vec2(at.x * 26.0, across * 1.7))) * 2.6;
-        vec3 color = mix(vec3(1.0, 0.42, 0.14), vec3(0.62, 0.82, 1.0), smoothstep(0.05, 0.7, at.x)) * body * 1.5 + vec3(1.0, 0.92, 0.75) * head;
-        gl_FragColor = vec4(color * strength, 1.0); ${finish}
-      }`,
-  }));
-  rain.frustumCulled = rain.visible = false;
-  rain.userData.moves = true;
-  space.add(rain);
   const dust = createPuffs(space, detailed ? 90 : 44, { rise: 0, drag: .9, swirl: 3, firm: 0, light: 0xffc890, shadow: 0x4a3550 });
-  let now = 0, until = 0, next = 0, turn = 0;
-  for (let i = 0; i < METEORS; i++) from.setW(i, -99);
-
-  function meteors(many: number) {
-    for (let i = 0; i < many; i++) {
-      const z = -34 - Math.random() * 70, deep = (z + 34) / -70, fast = 46 + Math.random() * 40, at = next++ % METEORS;
-      // They cross behind the board, from the upper right to the lower left.
-      from.setXYZW(at, (Math.random() - .5) * (46 + deep * 60) + 24 + deep * 14, 15 + Math.random() * 20 + deep * 14, z, now + i * .09 + Math.random() * .25);
-      kind.setXYZW(at, -fast * .72, -fast * (.62 + Math.random() * .12), 13 + Math.random() * 15, .3 + Math.random() * .38);
-    }
-    from.needsUpdate = kind.needsUpdate = true;
-    until = now + many * .09 + .3 + METEOR_LIFE;
-    rain.visible = true;
-  }
+  let turn = 0;
   return {
     call(rows: number) {
-      meteors(3 + rows * 4);
       // The one that is still whole is next.
       const whole = [planets[turn % 2], planets[(turn + 1) % 2]].filter(each => each.t >= BACK).slice(0, rows > 3 ? 2 : 1);
       whole.forEach((each, i) => { each.t = -i * .3; each.burst = false; });
       if (whole.length) turn++;
     },
     step(passed: number) {
-      now += passed;
-      let moving = now < until;
-      rain.visible = moving;
-      (rain.material as THREE.ShaderMaterial).uniforms.now.value = now;
+      let moving = false;
       for (const each of planets) {
         if (each.t >= BACK) continue;
         moving = true;

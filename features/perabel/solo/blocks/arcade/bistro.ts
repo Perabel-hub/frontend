@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { paintSky, pane } from "@/features/perabel/games/table/stage/effects/sky";
+import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { chair, cup, plant, roundTable, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -25,7 +25,7 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
   put(room, new THREE.PlaneGeometry(SIDE * 2, 150), stuff("wood", 0xffffff, .55, { map: planks(["#b58a5e", "#a97e53", "#c0966a", "#9f754c"], "#5e4228", 14, 3, 4) }), [0, LOW, 16], { x: -Math.PI / 2 }).userData.moves = true;
   put(room, new THREE.PlaneGeometry(SIDE * 2, 150), stuff("wood", 0x7b5638, .8), [0, HIGH, 16], { x: Math.PI / 2 });
   for (let i = 0; i < 6; i++) put(room, box(SIDE * 2, 2.4, 2.6), walnut, [0, HIGH - 1.3, BACK + 12 + i * 20]);
-  const view = pane(sky.texture, 1.1), white = stuff("wood", 0xf4ead8, .5);
+  const far = paintView(renderer, "morning", 2048), view = pane(sky.texture, 1.1, far), white = stuff("wood", 0xf4ead8, .5);
   view.toneMapped = true;
   const window_ = (parent: THREE.Object3D, w: number, h: number) => {
     put(parent, new THREE.PlaneGeometry(w, h), view);
@@ -129,6 +129,6 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); },
+    dispose() { sky.dispose(); far.dispose(); },
   };
 }

@@ -24,7 +24,7 @@ export function woodGrain(base: string, dark: string, seed: number, lines: numbe
     for (let x = 0; x <= width; x += 8) c.lineTo(x, y + Math.sin(x * wave + phase) * sway);
     c.stroke();
   }
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -58,6 +58,6 @@ export function planks(colors: string[], gap: string, rows: number, cuts: number
 export function picture(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
   const { context, texture } = sheet(width, height);
   draw(context);
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }

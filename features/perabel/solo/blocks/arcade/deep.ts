@@ -157,7 +157,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   const above = new THREE.DirectionalLight(0xc8fff4, 1.5);
   above.position.set(-14, 60, 18);
   scene.add(above);
-  scene.fog = new THREE.Fog(WATER, 34, 150);
+  scene.fog = new THREE.Fog(WATER, 48, 230);
   scene.background = new THREE.Color(WATER);
   function step(seconds: number) {
     time.value = seconds;

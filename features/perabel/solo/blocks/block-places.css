@@ -30,7 +30,7 @@
 
 /* Over the earth: a satellite of white metal, blue panes and crystals */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="space"]) {
-  --scene: url("/tetris/space.webp");
+  --scene: url("/petris/space.webp");
   --surface: #101a38; --surface-subtle: #172449; --surface-muted: #22325f; --line: #34508a; --line-strong: #5b7dbd; --text: #f2f8ff; --text-secondary: #bfd3f2; --text-muted: #94aed8;
   --action: #6fdcff; --action-hover: #a5eaff; --action-soft: #1b3f6e; --on-action: #04213a; --action-line: #4fa9d6; --accent-line: #8a9dff; --track: #24386a; --metal: linear-gradient(160deg, #33456f, #141f41 72%);
   --veil: linear-gradient(#02061400, #0206142e); --bar: linear-gradient(#0a1230eb, #0a1230c4); --bar-line: #6fdcff52; --glass: #101a38de; --menu: #0d1631f7;
@@ -42,7 +42,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="spac
 
 /* A handheld console: a grey body, a green screen and square dots */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="retro"]) {
-  --scene: url("/tetris/retro.webp");
+  --scene: url("/petris/retro.webp");
   --surface: #2c2740; --surface-subtle: #383250; --surface-muted: #494168; --line: #5f5587; --line-strong: #887bb5; --text: #fff8e6; --text-secondary: #dcd2ea; --text-muted: #b3a7cc;
   --action: #ffcf4a; --action-hover: #ffe08a; --action-soft: #5a4630; --on-action: #33230a; --action-line: #d09b2c; --accent-line: #ff7f6b; --track: #453c63; --metal: linear-gradient(160deg, #4c4469, #262138 72%);
   --veil: linear-gradient(#120d2014, #120d2026); --bar: linear-gradient(#221c33ef, #221c33cf); --bar-line: #ffcf4a59; --glass: #2c2740de; --menu: #28233af7;
@@ -54,7 +54,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="retr
 
 /* On the counter of a café: oak, an awning and iced biscuits */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="cafe"]) {
-  --scene: url("/tetris/cafe.webp");
+  --scene: url("/petris/cafe.webp");
   --surface: #47301f; --surface-subtle: #573c28; --surface-muted: #6e4e36; --line: #8c6748; --line-strong: #b98c62; --text: #fff7ea; --text-secondary: #f0d9bb; --text-muted: #d4b48f;
   --action: #ffc56b; --action-hover: #ffd995; --action-soft: #7a4a2a; --on-action: #40230b; --action-line: #d3954a; --accent-line: #8fc4a4; --track: #6b4930; --metal: linear-gradient(160deg, #81583a, #45291a 72%);
   --veil: linear-gradient(#3a1f0c0f, #3a1f0c1f); --bar: linear-gradient(#4a2f1def, #4a2f1dcf); --bar-line: #ffd99a66; --glass: #4a3120de; --menu: #432c1cf7;
@@ -71,7 +71,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="cafe
 
 /* On the bed of the sea: old brass, coral and pearls */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="deep"]) {
-  --scene: url("/tetris/deep.webp");
+  --scene: url("/petris/deep.webp");
   --surface: #07404f; --surface-subtle: #0b5061; --surface-muted: #136679; --line: #22849a; --line-strong: #47aebd; --text: #effffd; --text-secondary: #b8ebe8; --text-muted: #8accce;
   --action: #7ff0d4; --action-hover: #b0f7e6; --action-soft: #12695f; --on-action: #04332d; --action-line: #48c3a7; --accent-line: #ff9f8c; --track: #0f5a6b; --metal: linear-gradient(160deg, #15748a, #063747 72%);
   --veil: linear-gradient(#02253500, #0225352e); --bar: linear-gradient(#053847eb, #053847c4); --bar-line: #7ff0d452; --glass: #07404fde; --menu: #063745f7;
@@ -84,7 +84,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="deep
 
 /* In the mountains: logs under snow, lights and ice */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodge"]) {
-  --scene: url("/tetris/lodge.webp");
+  --scene: url("/petris/lodge.webp");
   --surface: #3a211b; --surface-subtle: #4a2b22; --surface-muted: #61392c; --line: #80503b; --line-strong: #ad7352; --text: #fff8ee; --text-secondary: #ecd5bf; --text-muted: #cfae92;
   --action: #ffc261; --action-hover: #ffd790; --action-soft: #6e3220; --on-action: #3c1f08; --action-line: #cf9140; --accent-line: #9fc6ff; --track: #5d382a; --metal: linear-gradient(160deg, #6e3f2c, #35190f 72%);
   --veil: linear-gradient(#140a1417, #140a1429); --bar: linear-gradient(#34191aef, #34191acf); --bar-line: #ffc26159; --glass: #3a211bde; --menu: #351d18f7;
@@ -126,7 +126,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodg
   .block-page:is([data-theme="cafe"], [data-theme="lodge"]) .block-clear i { display: none; }
 }
 
-/* Over the earth a planet breaks apart where the rows were, and meteors fall behind it. */
+/* Over the earth a planet breaks apart where the rows were. */
 .block-planet { position: absolute; left: 50%; width: 34cqw; aspect-ratio: 1; margin: -17cqw 0 0 -17cqw; }
 .block-planet::before, .block-planet::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
 .block-planet::before { background: radial-gradient(circle, #fff, #ffd27a 30%, #ff7a2c80 55%, transparent 70%); animation: planet-flash .9s .16s ease-out both; }
@@ -139,8 +139,6 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodg
   rotate: var(--turn);
   animation: planet-break 1.15s cubic-bezier(.12, .75, .4, 1) both;
 }
-.block-meteors { position: absolute; inset: 0; }
-.block-meteors i { position: absolute; width: calc(34cqw * var(--grow)); height: 2px; border-radius: 99px; background: linear-gradient(90deg, #fff, #ffb56b 12%, #7fc8ff80 45%, transparent); box-shadow: -1px 0 6px #ffd9a0; rotate: -42deg; animation: meteor .75s ease-in both; }
 @keyframes planet-break {
   from { opacity: 0; transform: scale(.75); }
   12% { opacity: 1; transform: translateY(-2%); }
@@ -150,18 +148,6 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodg
 }
 @keyframes planet-flash { from { opacity: 0; transform: scale(.4); } 18% { opacity: .9; transform: scale(1.2); } to { opacity: 0; transform: scale(1.9); } }
 @keyframes planet-ring { from { opacity: .9; transform: scale(.5); } to { opacity: 0; transform: scale(2.8, 2.3); } }
-@keyframes meteor { from { opacity: 0; transform: translateX(30cqw); } 25% { opacity: 1; } to { opacity: 0; transform: translateX(-95cqw); } }
-
-/* Four rows at once by the sea: a great wave runs over the board and draws back. */
-.block-tide { position: absolute; inset: 0; overflow: hidden; }
-.block-tide i {
-  position: absolute; left: -60%; bottom: -8%; width: 220%; height: 62%;
-  background: linear-gradient(#e9fcffcc, #46cfd9a6 9%, #1591b48c 40%, #0a5f8a80);
-  mask: radial-gradient(ellipse 9cqw 5cqw at 50% 0, transparent 97%, #000) 0 0 / 18cqw 100%;
-  animation: tide 1.9s cubic-bezier(.3, .1, .4, 1) both;
-}
-.block-tide i + i { height: 48%; opacity: .75; mask-position: 9cqw 0; animation-delay: .14s; animation-direction: normal; }
-@keyframes tide { from { transform: translate(-18%, 108%); } 42% { transform: translate(4%, 0); } 58% { transform: translate(9%, 5%); } to { transform: translate(16%, 110%); } }
 /* The page fades from one place into the next. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
-@media (prefers-reduced-motion: reduce) { .block-planet, .block-meteors, .block-tide { display: none; } }
+@media (prefers-reduced-motion: reduce) { .block-planet { display: none; } }

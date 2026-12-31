@@ -17,7 +17,7 @@ export type Finish = {
   /** How far marked things shine beyond their edges. */
   bloom?: number;
   /** How far one thing darkens another, and how long the fine shadow is where they touch. */
-  shade?: { reach: number; touch: number; strength: number };
+  shade?: { reach: number; touch: number; strength: number; far?: number };
   /** Light in the air that is worked out instead of read from the shadows of the lamp: `vec3 lightAt(vec3 here)`, seen up to `reach` away. */
   air?: { light: string; uniforms: Record<string, THREE.IUniform>; reach: number };
 };
@@ -108,7 +108,7 @@ void main() {
 const tint = (color: number) => { const { r, g, b } = new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace); return new THREE.Vector3(r, g, b); };
 
 /** Draws the scene as HDR light first, and then turns it into the picture: beams, film curve and colour grade. */
-export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9 }, air: own }: Finish = {}) {
+export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own }: Finish = {}) {
   const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   picture.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const beams = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -129,7 +129,7 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
       shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) },
     },
   });
-  const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch) : null;
+  const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch, shade.far) : null;
   const focus = graphics.lens ? createFocus(renderer, depth) : null, smooth = graphics.lens ? new SMAAPass() : null;
   if (smooth) smooth.renderToScreen = false;
   // The finished picture, kept for the frames in which only dust moves over it.

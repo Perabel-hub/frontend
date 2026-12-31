@@ -296,7 +296,7 @@ function moldOf(target, rows, more = []) {
   for (const [x, y] of more) board[y * COLUMNS + x] = 1;
   return board;
 }
-test('tetris: a T turned under an overhang scores a T-spin double, and one dropped into place does not', () => {
+test('petris: a T turned under an overhang scores a T-spin double, and one dropped into place does not', () => {
   const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
   const spun = turnedInto(board, target, 'turn');
   assert.deepEqual(blocks.spinOf(spun), { kind: 3, mini: false });
@@ -307,7 +307,7 @@ test('tetris: a T turned under an overhang scores a T-spin double, and one dropp
   const fallen = blocks.play({ ...spun, twist: 0 }, 'drop');
   assert.deepEqual([fallen.score, fallen.spin], [300, null]);
 });
-test('tetris: S, Z, J, L and I count as spins when they are turned into a place they cannot leave', () => {
+test('petris: S, Z, J, L and I count as spins when they are turned into a place they cannot leave', () => {
   const targets = [{ kind: 7, turn: 2, x: 3, y: 15 }, { kind: 6, turn: 2, x: 3, y: 15 }];
   for (const target of targets) {
     const spun = ['turn', 'counter'].map(action => turnedInto(moldOf(target, 2), target, action)).find(Boolean);
@@ -323,7 +323,7 @@ test('tetris: S, Z, J, L and I count as spins when they are turned into a place 
     assert.equal(blocks.spinOf({ ...stuck, board: Array(COLUMNS * ROWS).fill(0) }), null, 'a loose piece is no spin');
   }
 });
-test('tetris: a move after the turn ends the spin, and a square never spins', () => {
+test('petris: a move after the turn ends the spin, and a square never spins', () => {
   const state = at([], { kind: 3, turn: 0, x: 3, y: 5 });
   const turned = blocks.play(state, 'turn');
   assert.deepEqual([turned.twist, turned.turns], [1, 0], 'a turn in the air must not hold the block up');
@@ -344,18 +344,18 @@ test('tetris: a move after the turn ends the spin, and a square never spins', ()
 });
 const calls = await import(address(source('../features/perabel/solo/blocks/block-calls.ts')
   .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
-test('tetris: techniques are called by name', () => {
+test('petris: techniques are called by name', () => {
   const call = (spin, count, chained = false, combo = 1, perfect = false) => calls.callOf({ spin, cleared: Array(count).fill(0), chained, combo, perfect }, text => text);
   assert.equal(call(null, 3), null);
-  assert.deepEqual(call(null, 4), { name: '테트리스!', extra: '', grand: false });
+  assert.deepEqual(call(null, 4), { name: '페트리스!', extra: '', grand: false });
   assert.deepEqual(call({ kind: 3, mini: false }, 2, true), { name: 'T스핀 더블', extra: '연속 기술', grand: false });
   assert.equal(call({ kind: 3, mini: true }, 1).name, 'T스핀 미니 싱글');
   assert.equal(call({ kind: 7, mini: false }, 0), null, 'a spin that clears nothing is not called out');
   assert.equal(call(null, 1, false, 4).name, '4 콤보');
-  assert.deepEqual(call(null, 4, false, 2, true), { name: '퍼펙트 클리어!', extra: '테트리스! · 2 콤보', grand: true });
+  assert.deepEqual(call(null, 4, false, 2, true), { name: '퍼펙트 클리어!', extra: '페트리스! · 2 콤보', grand: true });
 });
 const { createWobble } = await import(address(source('../features/perabel/solo/blocks/arcade/wobble.ts')));
-test('tetris: a blow makes jelly tremble through its neighbours, and then it lies still', () => {
+test('petris: a blow makes jelly tremble through its neighbours, and then it lies still', () => {
   const wobble = createWobble(4, 4, { fixed: true });
   wobble.fill((column, row) => row > 1 && column < 3);
   assert.equal(wobble.step(1 / 60), false);
@@ -371,7 +371,7 @@ test('tetris: a blow makes jelly tremble through its neighbours, and then it lie
   assert.ok(far > .01);
 });
 const { createFluid } = await import(address(source('../features/perabel/solo/blocks/arcade/fluid.ts')));
-test('tetris: water falls, spreads over the ground without passing through it, and drains away', () => {
+test('petris: water falls, spreads over the ground without passing through it, and drains away', () => {
   const fluid = createFluid(300, [0, -34, 0], (spot, at) => {
     if (spot[at + 1] > 0) return false;
     spot[at + 1] = 0;
@@ -394,7 +394,7 @@ test('tetris: water falls, spreads over the ground without passing through it, a
 });
 
 const kata = await import(address(source('../features/perabel/solo/blocks/arcade/kata.ts')));
-test('tetris: water is heavy and hardly rises, even when many drops are pressed together', () => {
+test('petris: water is heavy and hardly rises, even when many drops are pressed together', () => {
   const fluid = createFluid(200, [0, -36, 0], (spot, at) => {
     if (spot[at + 1] > 0) return false;
     spot[at + 1] = 0;
@@ -405,7 +405,7 @@ test('tetris: water is heavy and hardly rises, even when many drops are pressed 
   while (fluid.step(1 / 60)) for (let i = 1; i < fluid.count * 3; i += 3) top = Math.max(top, fluid.spot[i]);
   assert.ok(top < 5.6, `${top} high`);
 });
-test('tetris: the samurai meets every full row with his blade and ends with the sword in its sheath', () => {
+test('petris: the samurai meets every full row with his blade and ends with the sword in its sheath', () => {
   const heights = [14, 10, 7, 5], end = kata.whole(heights.length);
   heights.forEach((height, cut) => {
     assert.deepEqual(kata.cutting(heights.length, kata.meets(cut)), { cut, t: .5 });
@@ -430,7 +430,7 @@ const { createHalves } = await import(address(source('../features/perabel/solo/b
   .replace('"three"', JSON.stringify(import.meta.resolve('three')))
   .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
   .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
-test('tetris: rows cut while the last ones still fall never need more blocks than there is room for', () => {
+test('petris: rows cut while the last ones still fall never need more blocks than there is room for', () => {
   const meshes = [], halves = createHalves({ add: mesh => meshes.push(mesh) }, false);
   const rows = [0, 1, 2, 3].map(y => ({ y, cells: Array(COLUMNS).fill(1) }));
   let most = 0;
@@ -446,7 +446,7 @@ test('tetris: rows cut while the last ones still fall never need more blocks tha
   }
   assert.ok(most > 40, `${most} at once`);
 });
-test('tetris: a spin that clears no row is worth nothing', () => {
+test('petris: a spin that clears no row is worth nothing', () => {
   const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
   board[15 * COLUMNS + 9] = board[16 * COLUMNS + 9] = board[17 * COLUMNS + 9] = 0;
   const spun = turnedInto(board, target, 'turn');
@@ -454,7 +454,7 @@ test('tetris: a spin that clears no row is worth nothing', () => {
   const next = blocks.play(spun, 'drop');
   assert.deepEqual([next.lines, next.score, next.spin], [0, 0, null]);
 });
-test('tetris: clears in a row are counted, and an empty board is a perfect clear', () => {
+test('petris: clears in a row are counted, and an empty board is a perfect clear', () => {
   const long = { kind: 1, turn: 0, x: 3, y: -1 };
   let state = blocks.play(at(['###....###', '###.##..##'], long), 'drop');
   assert.deepEqual([state.combo, state.perfect], [1, false]);
@@ -464,14 +464,14 @@ test('tetris: clears in a row are counted, and an empty board is a perfect clear
   assert.deepEqual([state.combo, state.perfect], [0, false]);
 });
 
-test('tetris: the best of a race is the shortest time, that of the endless mode the most points', () => {
+test('petris: the best of a race is the shortest time, that of the endless mode the most points', () => {
   const { isBetter } = blocks;
   assert.equal(isBetter('sprint', 60), true); assert.equal(isBetter('sprint', 59, 60), true); assert.equal(isBetter('sprint', 61, 60), false);
   assert.equal(isBetter('classic', 61, 60), true); assert.equal(isBetter('classic', 59, 60), false);
   assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
 });
 
-test('tetris: only a block that comes to rest where new ones enter ends the game, and the sides may be stacked up over the top', () => {
+test('petris: only a block that comes to rest where new ones enter ends the game, and the sides may be stacked up over the top', () => {
   const { GATE, HIDDEN } = blocks;
   // Full sides up to the top, with one free column so that no row is full
   const sides = Array.from({ length: ROWS }, () => '###....##.');

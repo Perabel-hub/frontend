@@ -104,11 +104,10 @@ export function createSound() {
         }
         else if (cleared && sword) for (let cut = 0; cut < cleared; cut++) slash(meets(cut) / 1000);
         else if (cleared && theme === "space") {
-          // Rock cracks and bursts, and meteors rush by.
+          // Rock cracks and bursts.
           rush(.3, [900, 2600, 700], .28, .8);
           strike(150, 32, .9, .5, "sine", .1);
           rush(1, [420, 700, 60], .75, .5, .1);
-          for (let i = 0; i < 1 + cleared; i++) rush(.6, [3800, 2200, 500], .1, 2.4, .2 + i * .16);
           strike(510 + cleared * 110, 1380, .3, .12, "triangle", .04);
         } else if (cleared) {
           strike(510 + cleared * 110, 1380, .24, .19, "triangle", .04);

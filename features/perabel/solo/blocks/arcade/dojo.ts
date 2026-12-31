@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
-import { paintSky, type Sky } from "@/features/perabel/games/table/stage/effects/sky";
+import { createVista, paintSky, paintView, type Sky } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -36,6 +36,8 @@ float throughDoors(vec3 here) {
 export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
   const stuff = createStuff(detailed), hall = group(scene, [0, BOARDS, 0]), random = seeded(41), sky = paintSky(renderer, evening);
   scene.background = sky.texture;
+  const vista = paintView(renderer, evening, detailed ? 3072 : 2048);
+  scene.add(createVista(vista, 540));
   const long = FRONT - BACK, middle = (FRONT + BACK) / 2;
   const map = planks(["#8a5630", "#7d4c29", "#945f37", "#865230"], "#2c1709", 12, 2, 1);
   map.repeat.set(1.6, 2.2);
@@ -207,7 +209,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   front.position.set(-16, 26, 14);
   front.target.position.set(0, 4, -11);
   scene.add(front, front.target);
-  scene.fog = new THREE.Fog(0xe6c4a0, 130, 520);
+  scene.fog = new THREE.Fog(0xe6c4a0, 220, 1300);
   let clock = 0;
   return {
     step(seconds: number) { clock = seconds; banners.step(seconds); },
@@ -226,6 +228,6 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
         }`,
       uniforms: { sunWay, him },
     },
-    dispose() { sky.dispose(); },
+    dispose() { sky.dispose(); vista.dispose(); },
   };
 }
