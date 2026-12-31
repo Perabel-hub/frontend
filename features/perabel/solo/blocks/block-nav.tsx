@@ -1,55 +1,36 @@
 "use client";
-import { ChevronDown, ChevronsUp, Gamepad2, Infinity as Endless, Settings2, Swords, Timer, Waves, Zap } from "lucide-react";
+import { Gamepad2, Settings2, Swords, Waves } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { RoundMenu } from "@/features/perabel/shared/round-menu";
+import { modeIcons } from "@/features/perabel/solo/blocks/block-menu";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { View3DMenu } from "@/features/perabel/shared/view-3d-menu";
 import { themeNames, themes, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { modes, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 
-const icons = { classic: Endless, sprint: Zap, marathon: Timer, rising: ChevronsUp };
 const themeIcons = { arcade: Gamepad2, sea: Waves, dojo: Swords };
 
 /** The name of the game for screen readers, and in the corner the mode beside the round buttons that every game has. */
-export function BlockNav({ mode, onMode, playing, view3d, theme, onTheme, onReset, onSettings }: {
-  mode: Mode;
-  onMode: (mode: Mode) => void;
-  /** Another mode would end the game that is being played. */
-  playing: boolean;
+export function BlockNav({ mode, onMenu, view3d, theme, onTheme, onReset, onSettings }: {
+  /** The mode that is being played, or null while the choice of modes is open. */
+  mode: Mode | null;
+  onMenu: () => void;
   view3d: View3D;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   onReset: () => void;
   onSettings: () => void;
 }) {
-  const t = useTranslation(), Chosen = icons[mode];
+  const t = useTranslation(), Chosen = mode && modeIcons[mode];
   return (
     <div className="block-top">
       <h1>{t("테트리스")}</h1>
       {/* The round menus are drawn by the styles of the game rooms. */}
       <div className="gm-room-page block-tools">
-        <RoundMenu className="block-mode" label={t("게임 모드")} face={<>
-          <Chosen size={18} aria-hidden="true" />
-          <small>{t("모드")}</small><b>{t(modes[mode].label)}</b>
-          <ChevronDown size={15} aria-hidden="true" />
-        </>}>
-          <div className="block-modes" data-closes>
-            {(Object.keys(modes) as Mode[]).map(id => {
-              const Icon = icons[id];
-              return (
-                <button key={id} type="button" aria-pressed={mode === id} onClick={event => {
-                  // The keys of the game must not press this button again.
-                  event.currentTarget.blur();
-                  onMode(id);
-                }}>
-                  <Icon size={20} aria-hidden="true" />
-                  <b>{t(modes[id].label)}</b>
-                </button>
-              );
-            })}
-            {playing && <p>{t("모드를 변경하면 새 게임이 시작됩니다.")}</p>}
-          </div>
-        </RoundMenu>
+        {mode && Chosen && <button type="button" className="round-button block-mode" aria-label={t("모드 선택")} title={t("모드 선택")} onClick={event => {
+          // The keys of the game must not press this button again.
+          event.currentTarget.blur();
+          onMenu();
+        }}><Chosen size={18} aria-hidden="true" /><small>{t("모드")}</small><b>{t(modes[mode].label)}</b></button>}
         <View3DMenu view3d={view3d} onReset={onReset}>
           <span className="view-3d-heading">{t("테마")}</span>
           <div className="gm-places block-themes" role="group" aria-label={t("테마")}>

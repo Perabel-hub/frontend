@@ -154,7 +154,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo
   border-radius: 12% 12% 46% 46% / 8% 8% 40% 40%;
   background: linear-gradient(90deg, #ffffff8c, #7fdcf580 24%, #35b4dcb8 62%, #d8f8ff99), #38b2da8c;
   transform-origin: top;
-  animation: block-pour .46s cubic-bezier(.5, 0, .85, .6) both;
+  animation: block-pour .8s cubic-bezier(.5, 0, .85, .6) both;
 }
 @keyframes block-pour {
   18% { transform: translateY(12%) scale(1.04, .9); }
@@ -164,7 +164,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo
 .block-page[data-theme="sea"] .block-sparks i, .block-page[data-theme="sea"] .block-sparks i:nth-child(odd) { border-radius: 60% 60% 50% 50%; background: linear-gradient(#fff, #86def5); box-shadow: none; clip-path: none; }
 
 /* A blade runs along a full row, and its two halves slide apart. */
-.block-page[data-theme="dojo"] .block-clear { background: none; box-shadow: none; animation: none; --at: calc(10ms + var(--cut) * 44ms); }
+.block-page[data-theme="dojo"] .block-clear { background: none; box-shadow: none; animation: none; --at: calc(30ms + var(--cut) * 82ms); }
 .block-page[data-theme="dojo"] .block-clear::before {
   content: "";
   position: absolute;
@@ -173,14 +173,14 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo
   background: linear-gradient(90deg, transparent, #ffd9a0 20%, #fff 50%, #ffd9a0 80%, transparent);
   clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
   filter: drop-shadow(0 0 7px #ffb65c);
-  animation: block-slash .2s var(--at) cubic-bezier(.1, .8, .3, 1) both;
+  animation: block-slash .3s var(--at) cubic-bezier(.1, .8, .3, 1) both;
 }
 .block-page[data-theme="dojo"] .block-clear i {
   position: absolute;
   inset: 0;
   background: repeating-linear-gradient(90deg, #0000 0 calc(10% - 1.5px), #1c0a08 calc(10% - 1.5px) 10%), linear-gradient(#fff6, #0000 30%, #0006), linear-gradient(90deg, #a8382b, #c98a3c, #3d7f62, #b04a2c, #3f6c9b);
   clip-path: polygon(0 0, 100% 0, 100% 34%, 0 66%);
-  animation: block-half .34s var(--at) cubic-bezier(.45, 0, .9, .6) both;
+  animation: block-half .56s var(--at) cubic-bezier(.45, 0, .9, .6) both;
   --side: 1;
 }
 .block-page[data-theme="dojo"] .block-clear i + i { clip-path: polygon(0 66%, 100% 34%, 100% 100%, 0 100%); --side: -1; }

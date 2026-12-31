@@ -414,7 +414,7 @@ test('tetris: the samurai meets every full row with his blade and ends with the 
     assert.ok(Math.abs(blade[0]) < 1e-9 && blade[2] > .9);
     assert.ok(Math.abs(grip[1] + blade[1] / blade[2] * 9 - height) < .01);
   });
-  assert.ok(kata.clearAfter(4) > kata.meets(3) && kata.clearAfter(4) < 250, 'nobody waits for him');
+  assert.ok(kata.clearAfter(4) > kata.meets(3) && kata.clearAfter(4) < 480, 'nobody waits for him');
   assert.equal(kata.cutting(4, kata.clearAfter(4)), null);
   let before = kata.pose(heights, 0);
   assert.deepEqual(before.grip.map(part => +part.toFixed(6)), kata.rest.grip.map(part => +part.toFixed(6)));
@@ -462,4 +462,11 @@ test('tetris: clears in a row are counted, and an empty board is a perfect clear
   assert.deepEqual([state.combo, state.perfect], [2, true]);
   state = blocks.play({ ...state, piece: long }, 'drop');
   assert.deepEqual([state.combo, state.perfect], [0, false]);
+});
+
+test('tetris: the best of a race is the shortest time, that of the endless mode the most points', () => {
+  const { isBetter } = blocks;
+  assert.equal(isBetter('sprint', 60), true); assert.equal(isBetter('sprint', 59, 60), true); assert.equal(isBetter('sprint', 61, 60), false);
+  assert.equal(isBetter('classic', 61, 60), true); assert.equal(isBetter('classic', 59, 60), false);
+  assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
 });

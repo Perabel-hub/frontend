@@ -26,9 +26,9 @@ export type Blocks = {
 };
 const MOST = COLUMNS * ROWS + 40, SPARKS = 420;
 /** How fast a block follows its place, and rows close up, in milliseconds. */
-const FOLLOW = 26, CLOSE = 40;
+const FOLLOW = 26, CLOSE = 58;
 /** Jelly is water after this time, and the rows above come down. */
-const MELT = 90;
+const MELT = 300;
 /** The glow around the board while the player clears with one block after another. */
 const HEAT = ["#35e6ff", "#4dffa6", "#ffd23f", "#ff9a3c", "#ff4f7b", "#c46bff"];
 /** Chips of wood, and sparks from the blade. */
@@ -328,13 +328,13 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       drift.x = settle(drift.x, FOLLOW);
       drift.y = settle(drift.y, FOLLOW);
       // The rows wait until the bright ones are gone.
-      if (water || halves ? !leaving.length : shown < .8) {
+      if (water || halves ? !leaving.length : shown < .6) {
         const far = travel.some(from => Math.abs(from) > .6);
         for (let y = 0; y < ROWS; y++) travel[y] = settle(travel[y], CLOSE);
         if (wet && far && !travel.some(from => Math.abs(from) > .6)) lying.push(() => [0, -5]);
       }
       const was = shown;
-      shown = Math.max(0, shown - passed / 620);
+      shown = Math.max(0, shown - passed / 780);
       for (const flash of flashes) {
         const lit = Math.max(0, (shown - .45) / .55);
         flash.material.opacity = lit;

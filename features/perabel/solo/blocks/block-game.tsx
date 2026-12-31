@@ -2,22 +2,22 @@
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, Play, Repeat2, RotateCcw, RotateCw } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, Repeat2, RotateCcw, RotateCw } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
-import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import { flatSize, tall, waitingAt, wide, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
-import { saveBlockBest, useBlockBest } from "@/features/perabel/solo/blocks/block-best";
+import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/block-best";
 import { callOf, type Call } from "@/features/perabel/solo/blocks/block-calls";
 import { saveBlockTheme, useBlockTheme, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { labels } from "@/features/perabel/solo/blocks/block-controls";
+import { BlockMenu, formatTime } from "@/features/perabel/solo/blocks/block-menu";
 import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
 import {
-  modes, type Mode, BLOCK_COLORS, COLUMNS, PREVIEWS, ROWS, SAMPLE, landing, levelOf, pieceCells, shapeCells, type BlockAction,
+  modes, BLOCK_COLORS, COLUMNS, PREVIEWS, ROWS, SAMPLE, landing, levelOf, pieceCells, shapeCells, type BlockAction,
 } from "@/features/perabel/solo/blocks/block-engine";
 import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
@@ -30,8 +30,6 @@ const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arc
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
   counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
 const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "left", "down", "right", "drop"];
-const formatTime = (seconds: number) => Math.floor(seconds / 60) + ":" + (seconds % 60).toFixed(2).padStart(5, "0");
-const GOLD = { "--tile": BLOCK_COLORS[1] } as CSSProperties;
 const tint = (kind: number) => ({ "--tile": BLOCK_COLORS[kind - 1] } as CSSProperties);
 
 /** Where things lie on the front, on a wide screen and on an upright one. One em is one cell of the board, as one unit is on the machine. */
@@ -123,16 +121,15 @@ export function BlockGame() {
 
 function BlockSession({ userId }: { userId: string | null }) {
   const t = useTranslation();
-  const { state, ready, countdown, running, impact, start, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(userId);
+  const { state, ready, countdown, running, paused, impact, start, pause, resume, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(userId);
   const [settings, setSettings] = useState(false);
-  const best = useBlockBest();
-  const [mode, setMode] = useState<Mode>("classic");
+  const bests = useBlockBests(), { mode } = state, best = bests.classic ?? 0;
   const { target } = modes[mode];
   const seconds = state.elapsed;
-  const title = target && state.lines >= target ? "목표 달성" : "게임 종료";
-  useEffect(() => {
-    if (state.over && state.mode === "classic") saveBlockBest(state.score);
-  }, [state.over, state.mode, state.score]);
+  /** What this game is worth: points, or seconds once the goal of a race is reached. */
+  const result = !state.over ? 0 : !target ? state.score : state.lines >= target ? state.elapsed : 0;
+  useEffect(() => { saveBlockBest(mode, result); }, [mode, result]);
+  const menu = ready ? "first" : state.over ? "over" : paused ? "paused" : null;
 
   const view3d = useView3D(), { bright } = view3d;
   const [stage, setStage] = useState<HTMLElement | null>(null);
@@ -176,15 +173,6 @@ function BlockSession({ userId }: { userId: string | null }) {
   const { board, piece, held, canHold, queue, landed, risen, combo, over } = state;
   const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo }),
     [ready, board, piece, held, canHold, queue, landed, risen, combo, over]);
-  const ended = state.over, record = ended && state.mode === "classic" && state.score > 0 && state.score >= best;
-  const cover = useMemo((): Cover | null => {
-    if (countdown) return { count: countdown };
-    if (!ready && !ended) return null;
-    return {
-      title: ended ? t(title) : "", name: t(modes[mode].label), emblem: ready, button: t(ready ? "시작하기" : "다시 하기"),
-      lines: ready ? [] : [target ? `${t("경과 시간")} ${formatTime(seconds)}` : `${t("점수")} ${state.score.toLocaleString()}`, ...(record ? [t("최고 기록이에요!")] : [])],
-    };
-  }, [countdown, ready, ended, title, mode, target, seconds, state.score, record, t]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음") }), [t]);
   const high = !ready && !state.over && state.board.slice(0, COLUMNS * 5).some(Boolean);
 
@@ -196,16 +184,12 @@ function BlockSession({ userId }: { userId: string | null }) {
         {(view3d.enabled || drawn) && stage && (
           <div className="block-arcade" data-shown={standing}>
             <Arcade3D key={scene} slot={stage} quality={view3d.quality} theme={theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`}
-              blocks={blocks} readings={readings} cover={cover} impact={impact} call={call} onCabinet={onCabinet} onStart={() => start(mode)}
+              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} onCabinet={onCabinet}
               flat={flat || !view3d.enabled} onFlat={() => { if (!view3d.enabled) setFlat(true); }} onReady={() => setMade(scene)} onUnavailable={view3d.markUnavailable} />
           </div>
         )}
-        <BlockNav mode={mode} playing={running} view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)}
-          onMode={id => {
-            if (id === mode) return;
-            setMode(id);
-            if (!ready) start(id);
-          }} />
+        <BlockNav mode={menu ? null : mode} onMenu={pause} view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)} />
+        {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} onStart={start} onResume={resume} />}
         <div className="block-stage" ref={setStage}>
           <div className="block-game" style={spots.game}>
             <div className="block-plate" aria-hidden="true" />
@@ -219,15 +203,7 @@ function BlockSession({ userId }: { userId: string | null }) {
                 {!covered && <Cells board={blocks.board} piece={blocks.piece} />}
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}
               </div>
-              {cover && <div className={`block-cover${"count" in cover ? " block-count" : ""}`} role="status" data-ready={ready}>
-                {"count" in cover ? <b key={cover.count}>{cover.count}</b> : <>
-                  {cover.emblem && <Waiting kind={3} spot={GOLD} />}
-                  {cover.title && <strong>{cover.title}</strong>}
-                  <b>{cover.name}</b>
-                  {cover.lines.map(line => <p key={line}>{line}</p>)}
-                  <button type="button" onClick={() => start(mode)}><Play fill="currentColor" />{cover.button}</button>
-                </>}
-              </div>}
+              {countdown > 0 && <div className="block-cover" role="status"><b key={countdown}>{countdown}</b></div>}
             </div>
             <div className="block-pane block-card block-next" style={spots.next} role="group" aria-label={t("다음")}>
               <h2>{t("다음")}</h2>

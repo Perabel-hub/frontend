@@ -1,10 +1,10 @@
 /** Water made of many small drops. Drops that come too close push each other apart, those a little further away hold
  *  together, and gravity does the rest (double density relaxation, Clavet et al. 2005). It knows nothing of the picture. */
 export const REACH = .78;
-const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 70, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
+const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 52, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
 
 /** Seconds after which a drop is gone, from its beginning and from the ground. */
-export const LIFE = 1.3, DRAIN = .5;
+export const LIFE = 1.7, DRAIN = .7;
 
 export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: readonly [number, number, number]; wait: number };
 /** Moves a drop out of whatever is solid. Returns true when it has reached the ground. */
