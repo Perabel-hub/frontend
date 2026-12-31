@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { BLOCK_COLORS, COLUMNS } from "@/features/perabel/solo/blocks/block-engine";
 import { meets } from "@/features/perabel/solo/blocks/arcade/kata";
 
+/** The most blocks one clear cuts. Each mesh has room for two clears, since the last one may still be falling. */
 const MOST = COLUMNS * 4, LIFE = 1.15, SLOPE = .13;
 /** When the blade is at a column of the row with this number. Every second cut comes back. */
 export const cutAt = (cut: number, column: number) => meets(cut) + (cut % 2 ? column - 4.5 : 4.5 - column) * 6;
@@ -17,7 +18,7 @@ function half(over: boolean) {
 export function createHalves(face: THREE.Object3D, detailed: boolean) {
   const made = new THREE.MeshPhysicalMaterial({ roughness: .32, clearcoat: detailed ? .8 : 0, clearcoatRoughness: .15 });
   const parts = [true, false].map(over => {
-    const mesh = new THREE.InstancedMesh(half(over), made, MOST);
+    const mesh = new THREE.InstancedMesh(half(over), made, MOST * 2);
     mesh.setColorAt(0, new THREE.Color());
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -44,7 +45,7 @@ export function createHalves(face: THREE.Object3D, detailed: boolean) {
     cut(rows: { y: number; cells: number[] }[], middle: number, z: number) {
       now = 0;
       cuts = rows.length;
-      pieces = pieces.filter(piece => piece.wait <= 0).slice(-MOST);
+      pieces = pieces.filter(piece => piece.wait <= 0).slice(-MOST * 2);
       rows.forEach(({ y, cells }, cut) => {
         const way = cut % 2 ? 1 : -1;
         lines[cut].position.set(middle, y, .35);

@@ -423,3 +423,23 @@ test('tetris: the samurai meets every full row with his blade and ends with the 
   }
   assert.equal(before, kata.rest);
 });
+const { createHalves } = await import(address(source('../features/perabel/solo/blocks/arcade/halves.ts')
+  .replace('"three"', JSON.stringify(import.meta.resolve('three')))
+  .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
+  .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
+test('tetris: rows cut while the last ones still fall never need more blocks than there is room for', () => {
+  const meshes = [], halves = createHalves({ add: mesh => meshes.push(mesh) }, false);
+  const rows = [0, 1, 2, 3].map(y => ({ y, cells: Array(COLUMNS).fill(1) }));
+  let most = 0;
+  for (let clear = 0; clear < 6; clear++) {
+    halves.cut(rows, 0, 0);
+    for (let now = 0; now < 500; now += 16) {
+      halves.step(16);
+      for (const mesh of meshes) if (mesh.isInstancedMesh) {
+        most = Math.max(most, mesh.count);
+        assert.ok(mesh.count <= mesh.instanceMatrix.count, `${mesh.count} blocks, room for ${mesh.instanceMatrix.count}`);
+      }
+    }
+  }
+  assert.ok(most > 40, `${most} at once`);
+});
