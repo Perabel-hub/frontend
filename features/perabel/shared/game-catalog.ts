@@ -1,12 +1,16 @@
 import { Anchor, BrickWall, Club, CircleDot, Crown, Dices, Grid3X3, Images, Layers, Milestone, Swords, WalletCards } from 'lucide-react';
 import { maxPlayers, playerCounts, type GameType } from '@/features/perabel/shared/types';
-export const GAME_CATEGORIES: { id: string; label: string; games: readonly GameType[] }[] = [
+/** Games that are put away for now. Their code stays; take a game off this list here and in the backend to offer it again. */
+export const PUT_AWAY_GAMES: readonly GameType[] = ['dixit'];
+export const GAME_CATEGORIES: { id: string; label: string; games: readonly GameType[] }[] = ([
     { id: 'classic', label: '클래식', games: ['gomoku', 'go', 'janggi', 'chess', 'othello', 'quoridor', 'yutnori'] },
     { id: 'cards', label: '카드', games: ['skullking', 'tichu', 'mighty'] },
     { id: 'dice', label: '주사위', games: ['yacht'] },
     { id: 'tiles', label: '타일', games: ['mahjong'] },
     { id: 'party', label: '파티', games: ['dixit'] },
-];
+] satisfies { id: string; label: string; games: GameType[] }[])
+    .map(category => ({ ...category, games: category.games.filter(type => !PUT_AWAY_GAMES.includes(type)) }))
+    .filter(category => category.games.length);
 export const GAME_TYPES: GameType[] = GAME_CATEGORIES.flatMap(category => category.games);
 export function gamePlayerCount(type: GameType) {
     const counts = playerCounts(type), limit = maxPlayers(type);

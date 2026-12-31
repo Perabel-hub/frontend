@@ -14,7 +14,7 @@ import "@/features/perabel/games/gomoku/gomoku.css";
 
 VS Code 자동 import도 `.vscode/settings.json`에서 상대 경로 대신 alias를 우선하도록 설정했습니다. 소스의 상대 경로 import는 ESLint로 검사합니다. Node.js 테스트의 `new URL(..., import.meta.url)`은 파일을 읽는 경로이므로 상대 경로를 사용합니다.
 
-Perabel은 오목·바둑·장기·체스·오셀로의 2인 대국과 야추·스컬킹·티츄·마작·윷놀이·마이티·딕싯·쿼리도의 여러 명이 하는 게임, 방 찾기, 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.net`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
+Perabel은 오목·바둑·장기·체스·오셀로의 2인 대국과 야추·스컬킹·티츄·마작·윷놀이·마이티·쿼리도의 여러 명이 하는 게임, 방 찾기, 대기방, 관전과 방장 관리를 지원합니다. 기본 게임 서버는 `https://game.perabel.net`이며 Socket.IO로 연결합니다. 환경변수와 실제 서버 이벤트 계약은 [Perabel 연동 가이드](docs/perabel.md)를 참고하세요.
 
 Next.js App Router 기반의 사이트입니다. 홈 `/`에서 바로 방을 찾으며, 대기방과 인게임은 화면 전체를 사용합니다.
 
