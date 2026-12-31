@@ -11,6 +11,11 @@ import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import { formatGomokuElapsed } from "@/features/perabel/games/gomoku/gomoku-clock";
 
 const tones: Record<BoardView["type"], [string, string]> = { go: ["b", "w"], othello: ["b", "w"], chess: ["w", "b"], janggi: ["#267247", "#ae473d"] };
+/** How the piece that moved is written in the notebook. Janggi has its own letters under "j". */
+const noteLetters: Record<string, string> = {
+  K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
+  jK: "楚", jA: "士", jE: "象", jN: "馬", jR: "車", jC: "包", jP: "卒", jk: "漢", ja: "士", je: "象", jn: "馬", jr: "車", jc: "砲", jp: "兵",
+};
 type Props = { game: BoardView; room: GameRoom; viewerId: string; connected: boolean; labels: string[]; flipped: boolean; desk: Desk };
 
 /** The players and the last move of a board game, in the page and on the 3D table. */
@@ -56,6 +61,7 @@ function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, 
         label: t("마지막 착수"), text: lastText, lines: [],
         board: {
           width: g.width, height: g.height, squares: g.type === "chess" || g.type === "othello",
+          ...(g.type === "go" ? {} : { look: g.type }), ...(mover && (g.type === "chess" || g.type === "janggi") ? { piece: noteLetters[g.type === "janggi" ? `j${mover}` : mover] } : {}),
           tone: tones[g.type][g.type === "go" || g.type === "othello" ? Number(mover === "w") : Number(mover !== mover.toUpperCase())],
           at: last?.to === undefined ? null : spot(last.to), from: last?.from === undefined ? null : spot(last.from),
         },

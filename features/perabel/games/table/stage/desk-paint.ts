@@ -1,4 +1,4 @@
-import type { ActionKind, DeskButton, DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
+import type { ActionKind, DeskBoard, DeskButton, DeskPlayer, DeskState } from "@/features/perabel/games/table/desk";
 import { seeded } from "@/features/perabel/games/table/stage/seeded";
 
 const INK = "#1f130b", SOFT = "#5a4433", LINE = "#d9c7a8", WARM = "#8a3a10", RED = "#a51f10";
@@ -284,6 +284,63 @@ export function paintPlate(c: CanvasRenderingContext2D, label: string) {
   writer(c)(label, w / 2, h * 0.53, h * 0.62, "#33200f", 800, "center", w * 0.9);
 }
 
+type Face = { x: number; y: number; cell: number; board: DeskBoard };
+/** The small board in the notebook, in the colours of the real one. */
+function paintFaceOfBoard(c: CanvasRenderingContext2D, { x, y, cell, board: { width, height, look, squares } }: Face) {
+  const rim = squares ? 0 : 1, wide = cell * (width + rim), high = cell * (height + rim), start = squares ? 0 : cell, more = squares ? 1 : 0;
+  c.fillStyle = look === "othello" ? "#2f6b50" : look === "janggi" ? "#e2b063" : "#e9c88f";
+  c.fillRect(x, y, wide, high);
+  if (look === "chess") {
+    c.fillStyle = "#8a5230";
+    for (let i = 0; i < width * height; i++) if ((i % width + Math.floor(i / width)) % 2) c.fillRect(x + i % width * cell, y + Math.floor(i / width) * cell, cell, cell);
+  }
+  c.strokeStyle = look === "othello" ? "#143226" : look === "janggi" ? "#5b3414" : "#9b7440";
+  c.lineWidth = Math.max(1, cell * 0.08);
+  c.beginPath();
+  if (look !== "chess") {
+    for (let i = 0; i < height + more; i++) { c.moveTo(x + start, y + start + i * cell); c.lineTo(x + wide - start, y + start + i * cell); }
+    for (let i = 0; i < width + more; i++) { c.moveTo(x + start + i * cell, y + start); c.lineTo(x + start + i * cell, y + high - start); }
+  }
+  if (look === "janggi") for (const top of [1, height - 2]) {
+    // The two palaces
+    c.moveTo(x + 4 * cell, y + top * cell); c.lineTo(x + 6 * cell, y + (top + 2) * cell);
+    c.moveTo(x + 6 * cell, y + top * cell); c.lineTo(x + 4 * cell, y + (top + 2) * cell);
+  }
+  c.stroke();
+  if (look === "chess" || look === "othello") {
+    c.strokeStyle = "#4a2614"; c.lineWidth = cell * 0.3;
+    c.strokeRect(x, y, wide, high);
+  }
+  if (look === "othello") {
+    c.fillStyle = "#143226";
+    for (const dx of [2, 6]) for (const dy of [2, 6]) { c.beginPath(); c.arc(x + dx * cell, y + dy * cell, cell * 0.13, 0, 7); c.fill(); }
+  }
+}
+/** The piece that moved: a letter on eight sides in Janggi, a chessman, or a stone. */
+function paintMover(c: CanvasRenderingContext2D, px: number, py: number, { cell, board: { look, piece, tone, squares, width, height } }: Face) {
+  if (!piece) { pebble(c, tone, px, py, cell * (squares ? 0.42 : Math.max(width, height) > 12 ? 1.05 : 0.5)); return; }
+  c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  if (look === "janggi") {
+    const r = cell * 0.88;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) c.lineTo(px + Math.cos(Math.PI * (i + 0.5) / 4) * r, py + Math.sin(Math.PI * (i + 0.5) / 4) * r);
+    c.closePath();
+    c.fillStyle = "#f9e6bb"; c.fill();
+    c.strokeStyle = "#7d5423"; c.lineWidth = cell * 0.11; c.stroke();
+    c.font = `800 ${cell * 1.12}px "Malgun Gothic", "Apple SD Gothic Neo", serif`;
+    c.fillStyle = tone;
+    c.fillText(piece, px, py + cell * 0.06);
+    return;
+  }
+  // Text style, because some phones would put a coloured emoji in its place
+  const dark = tone === "b", sign = `${piece}\uFE0E`;
+  c.font = `${cell * 1.35}px "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif`;
+  c.strokeStyle = dark ? "#fff2d2" : "#2a1710"; c.lineWidth = cell * 0.16;
+  c.strokeText(sign, px, py + cell * 0.04);
+  c.fillStyle = dark ? "#1d1512" : "#fffaf0";
+  c.fillText(sign, px, py + cell * 0.04);
+}
+
 /** The page of the notebook: where the last move went, on a small board and in words, or a few lines about the round. */
 export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lines }: NonNullable<DeskState["note"]>) {
   const { width: w, height: h } = c.canvas, write = writer(c), beside = w > h * 1.35;
@@ -301,23 +358,21 @@ export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lin
     });
     return;
   }
-  const { width, height, squares, tone, at, from } = board, rim = squares ? 0 : 1;
+  const { width, height, squares, look, at, from } = board, rim = squares ? 0 : 1;
   const room = beside ? h * 0.82 : Math.min(w * 0.8, h * 0.56), cell = room / (Math.max(width, height) + rim), wide = cell * (width + rim), high = cell * (height + rim);
   const x = beside ? h * 0.12 : (w - wide) / 2, y = beside ? (h * 1.02 - high) / 2 : h * 0.25;
   if (!beside) write(label, w / 2, h * 0.17, h * 0.075, SOFT, 700, "center", w * 0.9);
-  c.fillStyle = "#e9c88f";
-  c.fillRect(x, y, wide, high);
-  c.strokeStyle = "#9b7440";
-  c.lineWidth = Math.max(1, cell * 0.08);
-  c.beginPath();
-  const start = squares ? 0 : cell, more = squares ? 1 : 0;
-  for (let i = 0; i < height + more; i++) { c.moveTo(x + start, y + start + i * cell); c.lineTo(x + wide - start, y + start + i * cell); }
-  for (let i = 0; i < width + more; i++) { c.moveTo(x + start + i * cell, y + start); c.lineTo(x + start + i * cell, y + high - start); }
-  c.stroke();
+  const face = { x, y, cell, board };
+  paintFaceOfBoard(c, face);
   const spot = ([column, row]: [number, number]) => [x + (column + (squares ? 0.5 : 1)) * cell, y + (row + (squares ? 0.5 : 1)) * cell];
   if (at) {
     const [px, py] = spot(at);
-    c.strokeStyle = "#c8431f"; c.lineWidth = Math.max(2, cell * 0.2);
+    if (look === "chess" || look === "othello") {
+      // The same gold as on the board marks the squares.
+      c.fillStyle = look === "chess" ? "#f3b63acc" : "#d9f2c066";
+      for (const [sx, sy] of [[px, py], ...(from ? [spot(from)] : [])]) c.fillRect(sx - cell / 2, sy - cell / 2, cell, cell);
+    }
+    c.strokeStyle = look === "othello" ? "#ffcf5c" : "#c8431f"; c.lineWidth = Math.max(2, cell * 0.2);
     c.beginPath();
     if (from) {
       // A piece came from somewhere
@@ -329,7 +384,7 @@ export function paintNote(c: CanvasRenderingContext2D, { label, text, board, lin
       c.moveTo(x, py); c.lineTo(x + wide, py); c.moveTo(px, y); c.lineTo(px, y + high);
     }
     c.stroke();
-    pebble(c, tone, px, py, cell * (squares ? 0.42 : Math.max(width, height) > 12 ? 1.05 : 0.5));
+    paintMover(c, px, py, face);
   }
   if (!beside) { write(text, w / 2, h * 0.9, h * 0.11, INK, 800, "center", w * 0.92); return; }
   const middle = (x + wide + w) / 2, free = w - x - wide - h * 0.16;

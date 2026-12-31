@@ -185,7 +185,7 @@ const fixture = {
   },
   roomsPreview() {
     mode = "game";
-    const names = ["달빛 아래 오목 한 판","주말 체스 클럽","느긋하게 두는 바둑","초보 장기 연습방","오셀로 한 판 어때요?"];
+    const names = ["달빛 아래 오목 한 판","주말 체스 클럽","느긋하게 두는 바둑","초보 장기 연습방","리버스 한 판 어때요?"];
     const games = ["gomoku","chess","go","janggi","othello"] as const;
     update({ guest:false,room:null,rooms:games.map((gameType,i) => ({
       ...room,gameType,roomCode:"TEST0"+i,name:names[i],status:i===1||i===4?"playing":"watting",
@@ -218,7 +218,7 @@ const fixture = {
     const g: BoardView = { id: `fixture-${type}-${++nextId}`, type, phase: 'playing', players: ['a','b'], width, height, board, moves: type === 'go' ? [180,181,162,200,163].map(to => ({to})) : [], turnSeconds:60, endsAt:Date.now()+45000, ...(type === 'go' ? {canUndo:true, komi:6.5} : {}), legalMoves: type === 'chess' ? [{from:52,to:36},{from:52,to:44}]
       : type === 'go' ? [{to:179},{to:178},{pass:true}]
       : type === 'othello' ? [19,26,37,44].map(to => ({to})) : [{from:54,to:45},{pass:true}], turnId: 'b', winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, passes: 0, captures: [0,0] };
-    update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : type === 'janggi' ? '장기 한 판' : '오셀로 한 판', gameType: type, gomoku: undefined, boardGame: g } });
+    update({ viewerId: 'a', status: 'connected', room: { ...room, name: type === 'chess' ? '체스 한 판' : type === 'go' ? '바둑 한 판' : type === 'janggi' ? '장기 한 판' : '리버스 한 판', gameType: type, gomoku: undefined, boardGame: g } });
   },
   setupJanggi(ready: string[] = []) {
     const g = snapshot.room!.boardGame!;
@@ -241,6 +241,7 @@ const fixture = {
     }
     update({ room: { ...snapshot.room!, boardGame: { ...game, board, moves: [move] } } });
   },
+  patchBoard(change: Partial<BoardView>) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, ...change } } }); },
   finishBoard(winnerId: string | null) { update({ room: { ...snapshot.room!, boardGame: { ...snapshot.room!.boardGame!, phase: 'finished', turnId: '', winnerId, result: winnerId ? '대국이 종료됐어요.' : '무승부입니다.' } } }); },
   openRules() { openModal(<RoomOptions room={{ ...snapshot.room!, status: "watting" }} mode="game" open hideTrigger />); },
   createdRoom() { return createdRoom; },
