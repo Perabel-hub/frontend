@@ -42,6 +42,9 @@ type Props = {
   onLost: () => void;
 };
 
+/** Every level shows what things are made of; the lowest leaves out what is laid over the finished picture. */
+const levels = { ...graphics, low: { ...graphics.low, textures: true } };
+
 /** The game on a machine in the place the player chose. It lies behind the page; load it with `next/dynamic`. */
 export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, flat, turned, onPoint, onPick, onCabinet, onFlat, onProgress, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLCanvasElement>(null), arcades = useRef<Arcades | null>(null);
@@ -53,7 +56,7 @@ export function Arcade3D({ slot, quality, theme, all, words, label, blocks, read
     const { theme, flat, blocks, readings, count, menu } = latest.current;
     try {
       made = createArcades(canvas.current!, veil.current!, {
-        slot, theme, all, flat, turned: turned.current, graphics: graphics[quality], words: { hold, next },
+        slot, theme, all, flat, turned: turned.current, graphics: levels[quality], words: { hold, next },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, shown: { blocks, readings, count, menu },
         onProgress: (made, of) => latest.current.onProgress(made, of),
         onLost: () => latest.current.onLost(),

@@ -4,6 +4,7 @@ import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
+import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
@@ -161,13 +162,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }
-  const dolphin = group(sea, [0, 0, 0]), grey = finish(0x5b8fae, .25, { clearcoat: .6 });
-  dolphin.userData.moves = true;
-  put(dolphin, tube([[-13, -5, 0], [-6, 1, 0], [2, 3, 0], [9, .5, 0], [13, -3.4, 0]], 2.7), grey);
-  put(dolphin, new THREE.SphereGeometry(2.75, 16, 12).scale(1.5, 1, 1), grey, [12.6, -3.2, 0], { z: -.7 });
-  put(dolphin, rod(.95, 5, .45, 12), grey, [16.6, -6.9, 0], { z: -2.4 });
-  put(dolphin, new THREE.ConeGeometry(2.1, 5, 4).scale(1, 1, .25), grey, [0, 7, 0], { z: .5 });
-  put(dolphin, new THREE.ConeGeometry(4.4, 5, 3).scale(.6, 1, 1.4).rotateZ(Math.PI / 2), grey, [-14.4, -6.6, 0], { z: .9 });
+  const dolphins = createDolphins(sea, WATER, detailed, [{ x: 74, z: -112, size: 3.1 }, { x: 60, z: -128, size: 2.7 }]);
   // A flag tells how the wind blows.
   put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
   const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
@@ -194,11 +189,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
       wings[0].rotation.z = -flap;
       wings[1].rotation.z = flap;
     });
-    // Every few seconds it leaps out of the water once.
-    const leap = seconds % 9 / 1.9, x = Math.floor(seconds / 9) % 2 ? 92 : -128;
-    dolphin.visible = leap < 1;
-    dolphin.position.set(x + (leap - .5) * 74, WATER - 12 + Math.sin(leap * Math.PI) * 38, -150);
-    dolphin.rotation.z = .95 - leap * 1.9;
+    dolphins.step(seconds);
   }
   step(4.2);
   return {

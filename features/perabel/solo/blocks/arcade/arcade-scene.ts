@@ -42,7 +42,7 @@ export function createStage(canvas: HTMLCanvasElement, graphics: Graphics) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = graphics.softShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  const maps = graphics.colorGrade ? createSurfaceMaps(renderer, graphics) : null;
+  const maps = graphics.textures ? createSurfaceMaps(renderer, graphics, true) : null;
   const gl = renderer.getContext() as WebGL2RenderingContext;
   /** Resolves when the graphics card has done all that it was given. */
   async function settled() {
@@ -149,7 +149,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   gather?.prepare(collected.grid);
   const ripples = graphics.depth && collected.ripples ? createRipples(renderer, collected.ripples, 2) : null;
   if (graphics.depth) lamp.map = ripples?.texture ?? (collected.cookie ? cookie(collected.cookie) : null);
-  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null, gather, maps ?? undefined) : null;
+  const surfaces = graphics.textures ? createSurfaces(renderer, graphics, mirrors, null, gather, maps ?? undefined) : null;
   surfaces?.light(lamp, skin.lamp.size);
   const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);

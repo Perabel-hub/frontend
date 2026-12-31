@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { gathered, gatherUniforms, type Gather } from "@/features/perabel/games/table/stage/effects/gather";
-import { kinds, surfaceOf, type Kind } from "@/features/perabel/games/table/stage/effects/materials";
+import { kinds, wildKinds, surfaceOf, type Kind } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { noise, screenVertex } from "@/features/perabel/games/table/stage/effects/noise";
 
@@ -18,6 +18,21 @@ const looks: Record<Kind, { span: number; steep: number; deep: number; gloss: nu
   metal: { span: 2.6, steep: 0.3, deep: 0.012, gloss: 0.6, tint: 0.12, wear: 1 },
   glaze: { span: 3, steep: 0.12, deep: 0, gloss: 0.4, tint: 0.05, wear: 0.8 },
   plain: { span: 2, steep: 0.3, deep: 0, gloss: 0.3, tint: 0.1, wear: 0.6 },
+  sand: { span: 6, steep: 0.9, deep: 0.03, gloss: 0.2, tint: 0.2, wear: 0 },
+  bark: { span: 5, steep: 0.7, deep: 0.08, gloss: 0.25, tint: 0.3, wear: 0 },
+  rock: { span: 7, steep: 0.8, deep: 0.05, gloss: 0.3, tint: 0.3, wear: 0 },
+  foliage: { span: 3, steep: 0.35, deep: 0, gloss: 0.35, tint: 0.24, wear: 0 },
+  fur: { span: 2.4, steep: 0.6, deep: 0.05, gloss: 0.1, tint: 0.3, wear: 0 },
+  snow: { span: 4, steep: 0.4, deep: 0.02, gloss: 0.3, tint: 0.06, wear: 0 },
+  skin: { span: 5, steep: 0.1, deep: 0, gloss: 0.5, tint: 0.1, wear: 0.15 },
+  brushed: { span: 3, steep: 0.14, deep: 0, gloss: 0.7, tint: 0.1, wear: 1 },
+  plaster: { span: 6, steep: 0.5, deep: 0.01, gloss: 0.12, tint: 0.12, wear: 0.2 },
+  plastic: { span: 0.9, steep: 0.12, deep: 0, gloss: 0.35, tint: 0.05, wear: 0.9 },
+};
+/** What the colour is multiplied with in the hollows and on the heights of rich surfaces. */
+const tones: Partial<Record<Kind, [number, number]>> = {
+  wood: [0x9a7f70, 0xfffaf0], stone: [0xb4b0b8, 0xfffdf6], cloth: [0xa7a0ae, 0xffffff], leather: [0x9b8f8f, 0xfffaf4], sand: [0xc9ab8c, 0xfffdf4], bark: [0x5d4a44, 0xfff2da],
+  rock: [0x77727e, 0xfff8ea], foliage: [0x8ba88c, 0xfaffd8], fur: [0x8a6a5c, 0xfff6e4], snow: [0xb9cdf2, 0xffffff], skin: [0xd8e2ea, 0xffffff], paper: [0xd9cfc6, 0xffffff], plaster: [0xb9aea4, 0xfffcf4],
 };
 /** The height of each kind at `uv`, from 0 to 1. The grain of wood runs along x. */
 const heights: Record<Kind, string> = {
@@ -37,6 +52,33 @@ const heights: Record<Kind, string> = {
   metal: "float dent = cellsTile(uv * 9.0, vec2(9.0)).x; return dent * dent * 0.6 + 0.35 * fbmTile(uv, vec2(4.0, 120.0));",
   glaze: "return fbmTile(uv, vec2(5.0));",
   plain: "return fbmTile(uv, vec2(18.0));",
+  // Ripples of the wind, single grains and small shells
+  sand: `float bend = fbmTile(uv, vec2(3.0)); float wave = 0.5 + 0.5 * sin((uv.y * 7.0 + bend * 2.4) * 6.2832);
+    float grain = noiseTile(uv * 190.0, vec2(190.0)) * 0.6 + noiseTile(uv * 90.0, vec2(90.0)) * 0.4;
+    return wave * 0.24 * smoothstep(0.3, 0.6, fbmTile(uv + 0.4, vec2(2.0))) + grain * 0.36 + fbmTile(uv, vec2(9.0)) * 0.4;`,
+  // Long plates with deep cracks between them, along x
+  bark: `vec2 bend = vec2(fbmTile(uv, vec2(4.0, 6.0)), fbmTile(uv + 0.3, vec2(4.0, 6.0))) * 1.6;
+    vec2 c = cellsTile(uv * vec2(5.0, 17.0) + bend, vec2(5.0, 17.0));
+    float plate = smoothstep(0.02, 0.42, c.y - c.x);
+    return plate * (0.55 + 0.25 * fbmTile(uv + 0.6, vec2(6.0, 40.0))) + 0.24 * fbmTile(uv, vec2(12.0, 90.0));`,
+  rock: `float sum = 0.0, part = 0.5; vec2 cells = vec2(4.0);
+    for (int i = 0; i < 5; i++) { sum += (1.0 - abs(noiseTile(uv * cells + float(i) * 7.0 * cells, cells) * 2.0 - 1.0)) * part; cells *= 2.0; part *= 0.5; }
+    vec2 c = cellsTile(uv * 6.0 + fbmTile(uv, vec2(5.0)) * 1.5, vec2(6.0));
+    return sum * 0.72 + smoothstep(0.0, 0.12, c.y - c.x) * 0.24;`,
+  // A rib along x with veins that leave it
+  foliage: `float side = abs(fract(uv.y * 3.0) - 0.5), rib = smoothstep(0.03, 0.0, side);
+    float vein = abs(fract(uv.x * 9.0 - side * 3.2) - 0.5) * 2.0;
+    return 0.62 - smoothstep(0.16, 0.0, vein) * 0.34 - rib * 0.4 + 0.28 * fbmTile(uv, vec2(24.0));`,
+  // Tufts, and single hairs that lean with them
+  fur: `vec2 bend = vec2(fbmTile(uv, vec2(6.0)), fbmTile(uv + 0.5, vec2(6.0))) * 0.16;
+    float hair = noiseTile((uv + bend) * vec2(26.0, 150.0), vec2(26.0, 150.0)) * 0.6 + noiseTile((uv + bend.yx + 0.3) * vec2(60.0, 300.0), vec2(60.0, 300.0)) * 0.4;
+    vec2 tuft = cellsTile(uv * 13.0 + bend * 9.0, vec2(13.0));
+    return hair * 0.62 + (1.0 - tuft.x) * 0.4;`,
+  snow: "return fbmTile(uv, vec2(6.0)) * 0.7 + pow(noiseTile(uv * 160.0, vec2(160.0)), 4.0) * 0.4;",
+  skin: "return fbmTile(uv, vec2(3.0, 9.0)) * 0.8 + 0.1 * noiseTile(uv * 70.0, vec2(70.0));",
+  brushed: "return noiseTile(uv * vec2(3.0, 420.0), vec2(3.0, 420.0)) * 0.45 + fbmTile(uv, vec2(2.0, 130.0)) * 0.4 + 0.1;",
+  plaster: "float lump = fbmTile(uv, vec2(7.0)); return lump * 0.6 + smoothstep(0.45, 0.6, fbmTile(uv + 0.2, vec2(20.0, 26.0))) * 0.25 + noiseTile(uv * 200.0, vec2(200.0)) * 0.12;",
+  plastic: "vec2 c = cellsTile(uv * 40.0, vec2(40.0)); return 0.5 + c.x * 0.35;",
 };
 /** How much each kind widens the lamp when it is seen through from the side. */
 const REACH = 0.55;
@@ -57,8 +99,8 @@ const wearShader = `varying vec2 at; ${noise}
   }`;
 
 /** Red and green lean the normal, blue is the gloss and alpha the colour, all of them seamless. */
-function bake(renderer: THREE.WebGLRenderer, quad: FullScreenQuad, kind: Kind | null) {
-  const target = new THREE.WebGLRenderTarget(SIZE, SIZE, {
+function bake(renderer: THREE.WebGLRenderer, quad: FullScreenQuad, kind: Kind | null, size = SIZE) {
+  const target = new THREE.WebGLRenderTarget(size, size, {
     type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
     wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   });
@@ -67,9 +109,9 @@ function bake(renderer: THREE.WebGLRenderer, quad: FullScreenQuad, kind: Kind | 
     fragmentShader: !kind ? wearShader : `varying vec2 at; ${noise}
       float high(vec2 uv) { ${heights[kind]} }
       void main() {
-        float e = 1.0 / ${SIZE}.0, h = high(at);
+        float e = 1.0 / ${size}.0, h = high(at);
         vec2 lean = vec2(high(at - vec2(e, 0.0)) - high(at + vec2(e, 0.0)), high(at - vec2(0.0, e)) - high(at + vec2(0.0, e)));
-        gl_FragColor = vec4(lean * ${(looks[kind].steep * 4).toFixed(2)}, h - 0.5, fbmTile(at + 0.21, vec2(3.0)) * 0.4 + h * 0.6 - 0.5);
+        gl_FragColor = vec4(lean * ${(looks[kind].steep * 4 * size / SIZE).toFixed(2)}, h - 0.5, fbmTile(at + 0.21, vec2(3.0)) * 0.4 + h * 0.6 - 0.5);
       }`,
   });
   quad.material = paint;
@@ -115,7 +157,7 @@ vec3 facing = abs(normalize(vFacing)), spot = vSpot * grainScale;
     for (int i = 0; i < 10; i++) {
       vec3 g = grainUp ? at3.yxz : at3;
       vec2 on = (grainUp ? facing.yxz : facing).y > 0.6 ? g.xz : (grainUp ? facing.yxz : facing).x > 0.6 ? g.zy : g.xy;
-      float under = level - (textureLod(grainMap, on, log2(max(fine * 512.0, 1.0))).b + 0.5);
+      float under = level - (textureLod(grainMap, on, log2(max(fine * float(textureSize(grainMap, 0).x), 1.0))).b + 0.5);
       if (under <= 0.0) { at3 -= stride * under / min(under - before, -1e-3); break; }
       before = under; at3 += stride; level -= 0.1;
     }
@@ -148,7 +190,15 @@ normal = normalize(normal + vFrameX * worn.r * 0.05);
 roughnessFactor = clamp(roughnessFactor + worn.r * 0.14 + worn.g * 0.13 + worn.b * 0.2, 0.0, 1.0);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.47, 0.42), worn.b * 0.1 + worn.r * 0.03);
 roughnessFactor = clamp(roughnessFactor * (1.0 + (look.x + broad) * grainGloss), 0.04, 1.0);
-diffuseColor.rgb *= 1.0 + (look.y + broad * 0.6) * grainTint;`;
+diffuseColor.rgb *= 1.0 + (look.y + broad * 0.6) * grainTint;
+#ifdef RICH
+  // Hollows are dark and keep another colour than the heights, and no two spots of a large thing are alike.
+  float height = look.x + 0.5, hollow = smoothstep(0.62, 0.16, height) * min(1.0, grainDepth);
+  float patchy = texture2D(grainMap, spot.xz * 0.043 + spot.y * 0.031 + 0.11).a + texture2D(grainMap, spot.zx * 0.017 + 0.53).a;
+  diffuseColor.rgb *= mix(mix(toneLow, toneHigh, smoothstep(0.12, 0.72, height + patchy * 0.4)), vec3(1.0), 0.25) * (1.0 + patchy * grainTint * 0.7);
+  diffuseColor.rgb *= 1.0 - hollow * grainTint * 1.3;
+  roughnessFactor = clamp(roughnessFactor + hollow * 0.18 + patchy * grainGloss * 0.12, 0.04, 1.0);
+#endif`;
 
 const inFrame = "vec3 inFrame(vec3 way) { return vec3(dot(way, vFrameX), dot(way, vFrameY), dot(way, cross(vFrameX, vFrameY))); }";
 /** Dark lines of the picture lie below its surface. The line of sight is followed down to them, so that their walls hide and show with the view. */
@@ -235,18 +285,18 @@ if (normalize(vFacing).y > 0.9) {
 }`;
 
 /** The baked pictures of every kind of finish. Places that share a renderer share them as well. */
-export function createSurfaceMaps(renderer: THREE.WebGLRenderer, graphics: Graphics) {
+export function createSurfaceMaps(renderer: THREE.WebGLRenderer, graphics: Graphics, rich = false) {
   const maps = new Map<Kind, THREE.WebGLRenderTarget>(), quad = new FullScreenQuad();
-  if (graphics.textures) for (const kind of kinds) maps.set(kind, bake(renderer, quad, kind));
+  if (graphics.textures) for (const kind of rich ? [...kinds, ...wildKinds] : kinds) maps.set(kind, bake(renderer, quad, kind, rich && graphics.depth ? 1024 : SIZE));
   const wear = graphics.depth ? bake(renderer, quad, null) : null;
   quad.dispose();
-  return { maps, wear, dispose() { wear?.dispose(); for (const map of maps.values()) map.dispose(); } };
+  return { maps, wear, rich, dispose() { wear?.dispose(); for (const map of maps.values()) map.dispose(); } };
 }
 export type SurfaceMaps = ReturnType<typeof createSurfaceMaps>;
 
 /** Gives every finish on the table what the graphics level allows: baked relief, soft shadows, light under the skin and mirrored lacquer. */
 export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics, mirrors: Mirrors | null, picture: { exposure: { value: number } } | null, gather: Gather | null = null, shared?: SurfaceMaps) {
-  const baked = shared ?? createSurfaceMaps(renderer, graphics), { maps, wear } = baked, known = new WeakSet<THREE.Material>();
+  const baked = shared ?? createSurfaceMaps(renderer, graphics), { maps, wear, rich } = baked, known = new WeakSet<THREE.Material>();
   const lampSpread = { value: new THREE.Vector3(1, 1, 2) };
 
   function sign(material: THREE.Material) {
@@ -290,8 +340,10 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
         set("grainDeep", look.deep * (made.depth ?? 1) / look.span);
         set("wearMap", wear?.texture ?? null);
         set("wear", wear ? look.wear : 0);
+        const [low, high] = tones[made.kind] ?? [0xd8d8dc, 0xffffff];
+        if (rich) { set("toneLow", new THREE.Color(low)); set("toneHigh", new THREE.Color(high)); }
         set("carveDeep", (made.engraved ?? 0) * 0.13);
-        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved, grainDeep, wear, carveDeep; uniform bool grainUp; uniform sampler2D wearMap;\n${cut ? "#define ENGRAVED" : ""}\n${deep ? "#define DEEP" : ""}\n${carved ? "#define CARVED" : ""}\n#define CUT_AT ${carved ? "carvedUv" : "vMapUv"}\n${fragment}`
+        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved, grainDeep, wear, carveDeep; uniform bool grainUp; uniform sampler2D wearMap;\n${rich ? "#define RICH\nuniform vec3 toneLow, toneHigh;" : ""}\n${cut ? "#define ENGRAVED" : ""}\n${deep ? "#define DEEP" : ""}\n${carved ? "#define CARVED" : ""}\n#define CUT_AT ${carved ? "carvedUv" : "vMapUv"}\n${fragment}`
           .replace("void main() {", `${inFrame}\nvoid main() {`)
           .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${relief}`)
           .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness = min(1.0, material.clearcoatRoughness + worn.r * 0.2 + worn.g * 0.16 + worn.b * 0.2);\n#endif");
