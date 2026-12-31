@@ -251,3 +251,6 @@ export function advanceClock(state: BlockState, seconds: number): BlockState {
   if (state.over || seconds <= state.elapsed || state.mode === "classic") return state;
   return { ...state, elapsed: seconds };
 }
+
+/** A race is better when it is shorter, the endless mode when it brings more points. */
+export const isBetter = (mode: Mode, made: number, best?: number) => made > 0 && (best === undefined || (modes[mode].target ? made < best : made > best));

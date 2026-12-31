@@ -10,11 +10,11 @@ export type Pose = {
   turn: number;
 };
 /** The cuts are over before the next block has come far: nobody waits for him. */
-const FIRST = 10, SWEEP = 38, GAP = 44, HOLD = 420, HOME = 950;
+const FIRST = 30, SWEEP = 70, GAP = 82, HOLD = 420, HOME = 950;
 /** The blade meets the row this long after the block has landed. */
 export const meets = (cut: number) => FIRST + cut * GAP + SWEEP / 2;
 /** After this time the halves are out of the way and the rows above come down. */
-export const clearAfter = (cuts: number) => meets(cuts - 1) + 40;
+export const clearAfter = (cuts: number) => meets(cuts - 1) + 120;
 export const whole = (cuts: number) => FIRST + (cuts - 1) * GAP + SWEEP + HOLD + HOME;
 
 const unit = ([x, y, z]: Point): Point => { const long = Math.hypot(x, y, z) || 1; return [x / long, y / long, z / long]; };

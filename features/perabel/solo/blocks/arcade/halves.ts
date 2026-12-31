@@ -3,7 +3,7 @@ import { BLOCK_COLORS, COLUMNS } from "@/features/perabel/solo/blocks/block-engi
 import { meets } from "@/features/perabel/solo/blocks/arcade/kata";
 
 /** The most blocks one clear cuts. Each mesh has room for two clears, since the last one may still be falling. */
-const MOST = COLUMNS * 4, LIFE = .42, SLOPE = .13;
+const MOST = COLUMNS * 4, LIFE = .64, SLOPE = .13;
 /** When the blade is at a column of the row with this number. Every second cut comes back. */
 export const cutAt = (cut: number, column: number) => meets(cut) + (cut % 2 ? column - 4.5 : 4.5 - column) * 3;
 

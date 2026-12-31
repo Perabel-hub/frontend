@@ -9,7 +9,6 @@ import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
-import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
 import { flatCell, layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
@@ -32,8 +31,6 @@ export type ArcadeOptions = {
   onReady: () => void;
   /** The picture lies exactly over the flat page again. */
   onFlat: () => void;
-  /** The button on the screen of the machine was pressed. */
-  onStart: () => void;
 };
 /** What every place around the board can do. */
 export type Around = {
@@ -64,7 +61,7 @@ const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat, onStart }: ArcadeOptions) {
+export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat }: ArcadeOptions) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -104,14 +101,14 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
 
   let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null;
-  let last: { blocks: Blocks; readings: Reading[]; cover: Cover | null } | null = null;
+  let last: { blocks: Blocks; readings: Reading[]; count: number } | null = null;
   function build(next: Layout) {
     tiles?.dispose();
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
     tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, onCut: around.cut });
-    if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.cover); }
+    if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.count); }
   }
 
   const view = { ...HOME }, goal = { ...HOME };
@@ -209,7 +206,6 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (tiles?.step(passed)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
-    if (cabinet?.cover.step(passed, now, reducedMotion || !graphics.particles)) moving = true;
     const busy = moving || dirty;
     if ((busy || flows) && shaded && gap < 400) pace(gap);
     // While nothing else moves, the place goes on at its own pace.
@@ -225,22 +221,6 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     else before = performance.now();
   }
 
-  // The button on the screen is met by a ray from the eye through the finger.
-  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
-  let pressed: { x: number; y: number } | null = null;
-  function meets(event: PointerEvent) {
-    if (!cabinet || !ready) return false;
-    const box = canvas.getBoundingClientRect();
-    ray.setFromCamera(spot.set((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2), camera);
-    return cabinet.cover.meets(ray);
-  }
-  function point(event: PointerEvent) {
-    const over = meets(event);
-    canvas.toggleAttribute("data-press", over);
-    cabinet?.cover.point(over, !!pressed);
-    invalidate();
-  }
-
   // Dragging looks around the cabinet; two fingers or the wheel come closer.
   const fingers = new Map<number, { x: number; y: number }>();
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -249,18 +229,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     canvas.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.dataset.dragging = "true";
-    pressed = fingers.size === 1 && meets(event) ? { x: event.clientX, y: event.clientY } : null;
-    point(event);
   };
   const move = (event: PointerEvent) => {
     const finger = fingers.get(event.pointerId);
-    if (!finger) { if (event.pointerType === "mouse") point(event); return; }
-    // A finger that rests on the button does not turn the view.
-    if (pressed) {
-      if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 8) return;
-      pressed = null;
-      point(event);
-    }
+    if (!finger) return;
     const old = fingers.size === 2 ? apart() : 0, dx = event.clientX - finger.x, dy = event.clientY - finger.y;
     finger.x = event.clientX;
     finger.y = event.clientY;
@@ -272,10 +244,6 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const up = (event: PointerEvent) => {
     fingers.delete(event.pointerId);
     if (!fingers.size) delete canvas.dataset.dragging;
-    const start = !!pressed && event.type === "pointerup" && meets(event);
-    pressed = null;
-    point(event);
-    if (start) onStart();
   };
   const wheel = (event: WheelEvent) => { event.preventDefault(); zoom(Math.exp(-event.deltaY * .001)); };
   canvas.addEventListener("pointerdown", down);
@@ -306,10 +274,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   });
 
   return {
-    update(blocks: Blocks, readings: Reading[], cover: Cover | null, impact: Impact | null, call: Call | null) {
-      last = { blocks, readings, cover };
+    update(blocks: Blocks, readings: Reading[], count: number, impact: Impact | null, call: Call | null) {
+      last = { blocks, readings, count };
       tiles?.update(blocks, impact, call);
-      cabinet?.cover.draw(cover);
+      cabinet?.cover.draw(count);
       cabinet?.score.draw(readings);
       invalidate();
     },

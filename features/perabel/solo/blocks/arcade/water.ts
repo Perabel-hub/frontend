@@ -7,7 +7,7 @@ import { cellAt, type Pane } from "@/features/perabel/solo/blocks/arcade/layout"
 import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { LEDGE } from "@/features/perabel/solo/blocks/arcade/stand";
 
-const COS = Math.cos(LEAN), SIN = Math.sin(LEAN), PULL = 120, SIZE = .15;
+const COS = Math.cos(LEAN), SIN = Math.sin(LEAN), PULL = 84, SIZE = .15;
 
 /** Rows of jelly that turn into water: it leaps out of the row to the front and falls past everything onto the sand, so that the board is free again at once.
  *  Everything is counted on the leaning front of the board, where the blocks lie at depth `deep`. */

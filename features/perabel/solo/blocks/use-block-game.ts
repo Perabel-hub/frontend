@@ -35,12 +35,14 @@ export function useBlockGame(userId: string | null) {
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
   const [countdown, setCountdown] = useState(0);
-  const running = round > 0 && !countdown && !state.over;
+  const [paused, setPaused] = useState(false);
+  const running = round > 0 && !countdown && !paused && !state.over;
 
   useEffect(() => {
     if (!countdown) return;
     const timer = setTimeout(() => {
-      if (countdown === 1) started.current = performance.now();
+      // After a rest the clock goes on from where it stood.
+      if (countdown === 1) started.current = performance.now() - game.current.elapsed * 1000;
       setCountdown(countdown - 1);
     }, 1000);
     return () => clearTimeout(timer);
@@ -57,12 +59,12 @@ export function useBlockGame(userId: string | null) {
   const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume);
     input.reset();
-    if (round) setCountdown(3);
-    else started.current = performance.now();
-    setState(game.current = round || mode === "rising" ? deal(mode) : { ...game.current, mode });
+    setPaused(false);
+    setCountdown(3);
+    setState(game.current = deal(mode));
     setImpact(null);
     setRound(value => value + 1);
-  }, [controls.volume, input, round, sound]);
+  }, [controls.volume, input, sound]);
 
   const syncClock = useCallback(() => {
     const before = game.current;
@@ -73,6 +75,27 @@ export function useBlockGame(userId: string | null) {
     }
     return next;
   }, [sound, controls.volume]);
+  /** Lets the game rest, and goes on with it after a countdown. */
+  const pause = useCallback(() => {
+    if (!round || paused || game.current.over) return;
+    if (running) syncClock();
+    setCountdown(0);
+    setPaused(true);
+  }, [round, paused, running, syncClock]);
+  const resume = useCallback(() => {
+    sound.unlock(controls.volume);
+    setPaused(false);
+    setCountdown(3);
+  }, [sound, controls.volume]);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented || busyElsewhere(event.target) || document.querySelector(".round-panel")) return;
+      if (paused) resume(); else pause();
+    };
+    // Heard before an open panel closes itself with the same key.
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [paused, pause, resume]);
   useEffect(() => {
     if (!running || state.mode === "classic") return;
     const timer = setInterval(syncClock, 100);
@@ -173,5 +196,5 @@ export function useBlockGame(userId: string | null) {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch, setPlace };
+  return { state, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, press, release, sound, watch, setPlace };
 }
