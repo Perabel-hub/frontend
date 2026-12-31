@@ -39,11 +39,11 @@ vec3 chop(vec2 p, float far) {
 
 /** The open sea and the sky over it. Calm water mirrors what stands on the beach, where `mirrors` are given. */
 export function createOcean(detailed: boolean) {
-  const time = { value: 0 }, sun = { value: SUN };
+  const time = { value: 0 }, swash = { value: 0 }, sun = { value: SUN };
   const water = new THREE.ShaderMaterial({
-    uniforms: { time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
+    uniforms: { time, swash, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
     vertexShader: /* glsl */ `
-      uniform float time; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored;
+      uniform float time, swash; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored;
       void main() {
         vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
         mirrored = mirrorMatrix * vec4(p, 1.0);
@@ -53,7 +53,8 @@ export function createOcean(detailed: boolean) {
           vec4 w = waves[i]; float turn = dot(p.xz, w.xy) * w.z + time * (0.75 + float(i) * 0.4);
           high += sin(turn) * w.w; slope += w.xy * w.z * w.w * cos(turn);
         }
-        p.y += high * calm + sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1; spot = p; lean = vec3(slope * calm, high * calm);
+        // After a great wave the water stands higher near the shore for a moment, more in one place than in another.
+        p.y += high * calm + (sin(time * 0.75 + p.x * 0.02) * 0.24 + sin(time * 0.33) * 0.1) * (1.0 - smoothstep(200.0, 700.0, away)) + swash * (0.86 + 0.14 * sin(p.x * 0.21 + 1.0) * sin(p.x * 0.083)) * smoothstep(-90.0, -30.0, p.z); spot = p; lean = vec3(slope * calm, high * calm);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -129,7 +130,7 @@ export function createOcean(detailed: boolean) {
       }`,
   });
   return {
-    time, water, sky,
+    time, swash, water, sky,
     /** The calm surface mirrors the beach. */
     mirror(mirrors: Mirrors, surface: THREE.Mesh) { Object.assign(water.uniforms, mirrors.reflect(surface).uniforms); },
   };

@@ -18,14 +18,13 @@ function bestOf(id: Mode, bests: Bests) {
 }
 
 /** The choice of modes before a game, after it, and while it rests. */
-export function BlockMenu({ kind, state, bests, record, box, onScreen, onShow, onStart, onResume }: {
+export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, onResume }: {
   kind: "first" | "over" | "paused";
   state: BlockState;
   bests: Bests;
   record: boolean;
   box: RefObject<HTMLDivElement | null>;
-  /** The machine shows it on its own screen; here it stays for the keyboard and for screen readers. */
-  onScreen: boolean;
+  /** Hears what the machine shows on its own screen in 3D; there this one stays unseen, for the keyboard and for screen readers. */
   onShow: (menu: Menu | null) => void;
   onStart: (mode: Mode) => void;
   onResume: () => void;
@@ -57,7 +56,7 @@ export function BlockMenu({ kind, state, bests, record, box, onScreen, onShow, o
   useEffect(() => { onShow(menu); }, [menu, onShow]);
   useEffect(() => () => onShow(null), [onShow]);
   return (
-    <div className="block-menu" data-screen={onScreen || undefined} ref={box} role="dialog" aria-labelledby="block-menu-title" tabIndex={-1} data-kind={kind} onKeyDown={keys}
+    <div className="block-menu" ref={box} role="dialog" aria-labelledby="block-menu-title" tabIndex={-1} data-kind={kind} onKeyDown={keys}
       onFocus={event => setActive([...event.currentTarget.querySelectorAll("button")].indexOf(event.target as unknown as HTMLButtonElement))}>
       <div className="block-menu-panel">
         <header>
@@ -66,14 +65,13 @@ export function BlockMenu({ kind, state, bests, record, box, onScreen, onShow, o
           {record && <p><Trophy size={16} aria-hidden="true" />{t("최고 기록이에요!")}</p>}
         </header>
         {kind !== "first" && <dl>{played.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
-        {kind === "paused" && <button type="button" className="block-resume" onClick={onResume}><Play size={20} fill="currentColor" aria-hidden="true" />{t("계속하기")}<kbd>Esc</kbd></button>}
-        {kind !== "first" && <h3>{t(kind === "paused" ? "새 게임" : "모드 선택")}</h3>}
         <div className="block-choices">
+          {kind === "paused" && <button type="button" className="block-resume" style={{ "--tone": "#ffc94d" } as CSSProperties} onClick={onResume}><span><Play fill="currentColor" aria-hidden="true" /></span><b>{t("계속하기")}</b></button>}
           {(Object.keys(modes) as Mode[]).map(id => {
             const Icon = modeIcons[id];
             return (
-              <button key={id} type="button" style={{ "--tone": tones[id] } as CSSProperties} data-last={kind !== "first" && id === state.mode} onClick={event => { if (!early(event)) onStart(id); }}>
-                <span><Icon size={30} strokeWidth={2.4} aria-hidden="true" /></span>
+              <button key={id} type="button" style={{ "--tone": tones[id] } as CSSProperties} onClick={event => { if (!early(event)) onStart(id); }}>
+                <span><Icon strokeWidth={2.4} aria-hidden="true" /></span>
                 <b>{t(modes[id].label)}</b>
                 <small>{t(modes[id].target ? "최고 기록" : "최고 점수")}<em>{bestOf(id, bests)}</em></small>
               </button>

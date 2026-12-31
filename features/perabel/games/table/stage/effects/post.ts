@@ -73,7 +73,7 @@ void main() {
   if (more.x + more.y > 0.0) {
     float raw = textureLod(depth, at, 0.0).r, away = -placeOf(depth, unproject, at).z;
     if (more.x > 0.0 && raw < 1.0) {
-      vec2 open = shadeAt(hidden, at, hiddenPixel, away);
+      vec2 open = shadeAt(hidden, at, hiddenPixel, vec2(textureSize(depth, 0)), away);
       // Bright surfaces throw light back into their own corners, and lamps are never dark.
       float bright = dot(color, vec3(0.2126, 0.7152, 0.0722)), dark = more.x * (1.0 - smoothstep(0.8, 3.0, bright));
       vec3 back = clamp(color, 0.0, 0.9) * 0.5;

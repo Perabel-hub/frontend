@@ -16,10 +16,13 @@ ${noise} ${placeOf}
 #define STEPS 5
 float angleOf(float x) { return acos(clamp(x, -1.0, 1.0)); }
 void main() {
-  // The middle of a half-size pixel is the corner of four full ones; one of them is taken.
-  vec2 mid = at + pixel * 0.5;
+  // One of the four full pixels under this one is taken by its number. Worked out from the place on the screen, pictures of odd sizes would slip between two rows and show stripes.
+  vec2 mid = (floor(gl_FragCoord.xy) * 2.0 + 0.5) * pixel;
   if (textureLod(depth, mid, 0.0).r >= 1.0) { gl_FragColor = vec4(1.0, 1.0, 1e4, 1.0); return; }
   vec3 here = placeOf(depth, unproject, mid);
+  // Far away the reach is hardly wider than a pixel, and there would be nothing but noise.
+  float close_ = smoothstep(4.0, 12.0, project[1][1] * 0.5 * reach / -here.z / pixel.y);
+  if (close_ <= 0.0) { gl_FragColor = vec4(1.0, 1.0, -here.z, 1.0); return; }
   // The flatter of the two sides belongs to the same surface.
   vec3 l = here - placeOf(depth, unproject, mid - vec2(pixel.x, 0.0)), r = placeOf(depth, unproject, mid + vec2(pixel.x, 0.0)) - here;
   vec3 d = here - placeOf(depth, unproject, mid - vec2(0.0, pixel.y)), u = placeOf(depth, unproject, mid + vec2(0.0, pixel.y)) - here;
@@ -56,7 +59,7 @@ void main() {
     float behind = placeOf(depth, unproject, on).z - spot.z;
     if (behind > touch * 0.03 && behind < touch * 0.9) lit = min(lit, far * far);
   }
-  gl_FragColor = vec4(clamp(open / float(SLICES), 0.0, 1.0), lit, -here.z, 1.0);
+  gl_FragColor = vec4(mix(1.0, clamp(open / float(SLICES), 0.0, 1.0), close_), mix(1.0, lit, close_), -here.z, 1.0);
 }`;
 const smoothShader = /* glsl */ `
 varying vec2 at; uniform sampler2D picture; uniform vec2 stride;
@@ -71,10 +74,10 @@ void main() {
   }
   gl_FragColor = vec4(sum.rg / sum.b, middle.b, 1.0);
 }`;
-/** Reads the half-size shade for a full pixel, only from neighbours on the same surface. */
+/** Reads the half-size shade for a full pixel of a picture of the size `full`, only from neighbours on the same surface. */
 export const shadeAt = /* glsl */ `
-vec2 shadeAt(sampler2D shade, vec2 at, vec2 pixel, float away) {
-  vec2 spot = at / pixel - 0.5, part = fract(spot), sum = vec2(0.0); float all = 0.0;
+vec2 shadeAt(sampler2D shade, vec2 at, vec2 pixel, vec2 full, float away) {
+  vec2 spot = at * full * 0.5 - 0.25, part = fract(spot), sum = vec2(0.0); float all = 0.0;
   for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
     vec4 near = textureLod(shade, (floor(spot) + vec2(x, y) + 0.5) * pixel, 0.0);
     vec2 k = mix(1.0 - part, part, vec2(x, y));

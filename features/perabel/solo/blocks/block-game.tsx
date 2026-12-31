@@ -1,10 +1,11 @@
 "use client";
-import { useAuthSession } from "@/features/auth/use-auth-session";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, Repeat2, RotateCcw, RotateCw } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
+import type { Quality } from "@/features/perabel/games/table/graphics";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { flatSize, tall, waitingAt, wide, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
@@ -106,6 +107,11 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
           })}
         </div>;
       })}
+      {theme === "sea" && cleared.length > 3 && <div className="block-tide"><i /><i /></div>}
+      {theme === "space" && cleared.length > 0 && <>
+        <div className="block-meteors">{Array.from({ length: 3 + cleared.length * 3 }, (_, i) => <i key={i} style={{ left: 12 + i * 37 % 110 + "%", top: i * 23 % 40 - 12 + "%", animationDelay: i * 70 + "ms", "--grow": .6 + i * 7 % 5 / 5 } as CSSProperties} />)}</div>
+        <div className="block-planet" style={{ top: row((cleared[0] + cleared[cleared.length - 1] + 1) / 2) }}>{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--turn": i * 45 + "deg", "--spin": i % 2 ? "210deg" : "-170deg", "--far": 1.1 + i * 3 % 4 * .3 } as CSSProperties} />)}</div>
+      </>}
       {impact.spin && <span className="block-whirl" style={{ left: center * 10 + "%", top: row(bottom) }}><i /><i /></span>}
       {combo > 1 && <div className="block-streak">{Array.from({ length: Math.min(26, 6 + combo * 3) }, (_, i) => <i key={i} style={{
         [i % 2 ? "right" : "left"]: "0", top: 30 + i * 37 % 70 + "%", animationDelay: i * 23 % 140 + "ms", "--dx": (i % 2 ? -1 : 1) * (2 + i * 5 % 7) + "cqw",
@@ -121,14 +127,12 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
   );
 });
 
-export function BlockGame() {
-  const { userId } = useAuthSession();
-  return <BlockSession key={userId} userId={userId} />;
-}
+/** `id` names a scene once: a second try after a failure is another one. */
+type Scene = { id: string; theme: Theme; quality: Quality };
 
-function BlockSession({ userId }: { userId: string | null }) {
+export function BlockGame() {
   const t = useTranslation();
-  const { state, ready, countdown, running, paused, impact, start, pause, resume, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(userId);
+  const { state, ready, countdown, running, paused, impact, start, pause, resume, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame();
   const [settings, setSettings] = useState(false);
   const bests = useBlockBests(), { mode } = state, best = bests.classic ?? 0;
   const { target } = modes[mode];
@@ -143,9 +147,23 @@ function BlockSession({ userId }: { userId: string | null }) {
 
   const view3d = useView3D(), { bright } = view3d;
   const [stage, setStage] = useState<HTMLElement | null>(null);
-  const theme = useBlockTheme(), scene = `${theme} ${view3d.quality}`;
-  /** The place in 3D whose first picture is complete, and whether the camera lies over the flat page so that this one shows. */
-  const [made, setMade] = useState(""), [flat, setFlat] = useState(true);
+  const chosen = useBlockTheme(), { quality } = view3d, [attempt, setAttempt] = useState(0), id = `${chosen} ${quality} ${attempt}`;
+  /** The scene that stands in 3D, and the one before it, which stays under it while it fades in. Another place is prepared out of sight and takes over when its first picture is complete. */
+  const [front, setFront] = useState<Scene | null>(null), [old, setOld] = useState<Scene | null>(null);
+  const scenes: Scene[] = [];
+  for (const each of [old, front, view3d.enabled ? { id, theme: chosen, quality } : null]) if (each && !scenes.some(scene => scene.id === each.id)) scenes.push(each);
+  // The page takes the colours of a new place together with the picture.
+  const theme = view3d.enabled && front ? front.theme : chosen;
+  // Back to the place that is just leaving: its picture is still there.
+  if (view3d.enabled && old && old.id === id) { setFront(old); setOld(null); }
+  useEffect(() => {
+    if (!old) return;
+    // Usually the end of the fade takes it away; a slow device may begin the fade late.
+    const timer = setTimeout(() => setOld(null), 4000);
+    return () => clearTimeout(timer);
+  }, [old]);
+  /** Whether the camera lies over the flat page so that this one shows. */
+  const [flat, setFlat] = useState(true), turned = useRef({ azimuth: 0, polar: 0, zoom: 1 });
   /** The flat page is out of sight, so its blocks need not follow the game. */
   const [covered, setCovered] = useState(false);
   const home = useRef<(() => void) | null>(null);
@@ -154,7 +172,7 @@ function BlockSession({ userId }: { userId: string | null }) {
     watch(cabinet?.press ?? null);
   }, [watch]);
   // Turned off, the camera first goes back over the flat page, which lies in the same place; then the two pictures fade into each other.
-  const drawn = made === scene, standing = drawn && !flat;
+  const drawn = !!front, standing = drawn && !flat;
   if (view3d.enabled && drawn && flat) setFlat(false);
   if (!drawn && !flat) setFlat(true);
   if (covered && !standing) setCovered(false);
@@ -166,10 +184,21 @@ function BlockSession({ userId }: { userId: string | null }) {
   const leaving = !view3d.enabled && drawn && flat;
   useEffect(() => {
     if (!leaving) return;
-    const timer = setTimeout(() => setMade(""), 450);
+    const timer = setTimeout(() => { setFront(null); setOld(null); }, 450);
     return () => clearTimeout(timer);
   }, [leaving]);
   useEffect(() => { setPlace(theme); }, [setPlace, theme]);
+  /** Flat, one picture of the page fades into the other as soon as the new backdrop is there. */
+  const wanted = useRef<Theme | null>(null);
+  function changeTheme(next: Theme) {
+    wanted.current = next;
+    if (view3d.enabled || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return saveBlockTheme(next);
+    const backdrop = new Image();
+    backdrop.src = `/tetris/${next}.webp`;
+    // Another place may have been chosen while this backdrop was on its way.
+    const change = () => { if (wanted.current === next) document.startViewTransition(() => flushSync(() => saveBlockTheme(next))); };
+    backdrop.decode().then(change, change);
+  }
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
   const level = levelOf(state);
@@ -191,15 +220,24 @@ function BlockSession({ userId }: { userId: string | null }) {
       <PerabelHeader />
       <main className="pb-page pb-lobby block-page" data-theme={theme} data-view={standing ? "3d" : "flat"}
         style={{ "--shade": Math.max(0, 1 - bright / 100), "--shine": Math.max(1, bright / 100) } as CSSProperties}>
-        {(view3d.enabled || drawn) && stage && (
-          <div className="block-arcade" data-shown={standing}>
-            <Arcade3D key={scene} slot={stage} quality={view3d.quality} theme={theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`}
-              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
-              flat={flat || !view3d.enabled} onFlat={() => { if (!view3d.enabled) setFlat(true); }} onReady={() => setMade(scene)} onUnavailable={view3d.markUnavailable} />
-          </div>
-        )}
-        <BlockNav mode={menu ? null : mode} onMenu={pause} view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)} />
-        {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onScreen={standing} onShow={setChoice} onStart={start} onResume={resume} />}
+        {stage && scenes.map(scene => {
+          const shows = scene.id === front?.id, leaves = !shows && scene.id === old?.id;
+          return (
+            <div key={scene.id} className="block-arcade" data-shown={shows ? standing : leaves} data-over={(shows && !!old) || undefined}
+              onTransitionEnd={event => { if (shows && event.target === event.currentTarget) setOld(null); }}>
+              <Arcade3D slot={stage} quality={scene.quality} theme={scene.theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`} front={shows} still={leaves} turned={turned}
+                blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
+                flat={front ? flat || !view3d.enabled : true} onFlat={() => { if (!view3d.enabled) setFlat(true); }}
+                onReady={() => { if (scene.id !== id) return; setOld(front); setFront(scene); }}
+                onUnavailable={() => {
+                  // Two scenes at once may be too much for a device; then the old one goes first.
+                  if (!front || shows) return view3d.markUnavailable();
+                  setOld(null); setFront(null); setAttempt(attempt + 1);
+                }} />
+            </div>
+          );
+        })}
+        <BlockNav mode={menu ? null : mode} onMenu={pause} view3d={view3d} theme={chosen} onTheme={changeTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)} />
         <div className="block-stage" ref={setStage}>
           <div className="block-game" style={spots.game}>
             <div className="block-plate" aria-hidden="true" />
@@ -215,6 +253,7 @@ function BlockSession({ userId }: { userId: string | null }) {
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}
               </div>
               {countdown > 0 && <div className="block-cover" role="status"><b key={countdown}>{countdown}</b></div>}
+              {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
             </div>
             <div className="block-pane block-card block-next" style={spots.next} role="group" aria-label={t("다음")}>
               <h2>{t("다음")}</h2>
@@ -248,7 +287,7 @@ function BlockSession({ userId }: { userId: string | null }) {
             </button>;
           })}
         </div>
-        {settings && <BlockSettings settings={preferences} key={preferences.status} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume); }} />}
+        {settings && <BlockSettings settings={preferences} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume); }} />}
       </main>
     </div>
   );
