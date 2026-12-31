@@ -103,7 +103,7 @@ export function createSparks(parent: THREE.Object3D, { most, quiet }: SparkOptio
         until = Math.max(until, now.value + wait + life);
         shape.instanceCount = Math.max(mesh.visible ? shape.instanceCount : 0, at + 1);
         // The place of the oldest is taken again, so what is new may lie at both ends.
-        dirty = !dirty ? [at, at + 1] : at < dirty[0] ? [0, size] : [dirty[0], at + 1];
+        dirty = !dirty ? [at, at + 1] : at < dirty[0] ? [0, size] : [dirty[0], Math.max(dirty[1], at + 1)];
         mesh.visible = true;
       },
       step() {

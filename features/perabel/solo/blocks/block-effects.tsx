@@ -51,6 +51,8 @@ export function Rolling({ value }: { value: string }) {
   useEffect(() => {
     const from = Number(before.current.replace(/,/g, "")), to = Number(value.replace(/,/g, "")), shown = box.current!;
     before.current = value;
+    // The count before may have been stopped on its way.
+    shown.textContent = value;
     if (!(to > from) || calm()) return;
     shown.animate([{ transform: "scale(1)" }, { transform: "scale(1.22)", offset: .25 }, { transform: "scale(.96)", offset: .6 }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
     if (to - from < 5) return;
@@ -60,7 +62,7 @@ export function Rolling({ value }: { value: string }) {
       shown.textContent = part < 1 ? Math.round(from + (to - from) * (1 - (1 - part) ** 3)).toLocaleString() : value;
       if (part < 1) frame = requestAnimationFrame(count);
     });
-    return () => { cancelAnimationFrame(frame); shown.textContent = value; };
+    return () => cancelAnimationFrame(frame);
   }, [value]);
   return <dd ref={box}>{value}</dd>;
 }
