@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { picture } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
@@ -129,6 +130,21 @@ export const styles = {
       knob("flip", box(1.7, .4, .4), grey, [-1.2, y - 1, -1.4], { z: .4 });
       for (let i = 0; i < 5; i++) put(face, box(.16, 1.7, .1), grey, [half - .6 + i * .36, ground + 1.8, -1.54], { z: -.5 });
       put(face, new THREE.SphereGeometry(.16, 14, 10), lamp, [-half - .85, top * .4, -1.5]);
+      // The screen itself: rows of fine dots under a pane in which the window is seen.
+      const dots = picture(64, 64, c => { c.fillStyle = "#0a140638"; for (let i = 0; i < 8; i++) { c.fillRect(i * 8, 0, 1.6, 64); c.fillRect(0, i * 8, 64, 1.6); } });
+      dots.wrapS = dots.wrapT = THREE.RepeatWrapping;
+      dots.anisotropy = 8;
+      const shine = picture(128, 256, c => { const fade = c.createLinearGradient(0, 0, 128, 170); fade.addColorStop(.05, "#fff0"); fade.addColorStop(.2, "#ffffff1c"); fade.addColorStop(.42, "#ffffff0a"); fade.addColorStop(.43, "#fff0"); c.fillStyle = fade; c.fillRect(0, 0, 128, 256); });
+      for (const { x, y, w, h } of [layout.board, layout.hold, layout.next]) {
+        const flat = new THREE.PlaneGeometry(w, h), uv = flat.getAttribute("uv");
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+        for (const [shape, map, z] of [[flat, dots, -.26], [new THREE.PlaneGeometry(w, h), shine, -.24]] as const) {
+          const pane = put(face, shape, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }), [x, y, z]);
+          pane.castShadow = pane.receiveShadow = false;
+          pane.renderOrder = 1;
+          pane.userData.moves = true;
+        }
+      }
       // A little stand holds it up from behind.
       put(body, box(half * 1.6, 1, 6), black, [0, -13.9, -2.6]);
       shade(body, 0, -14.3, 0, half * 3.2, 14, .75);

@@ -4,11 +4,11 @@ export const REACH = .78;
 const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 52, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
 
 /** Seconds after which a drop is gone, from its beginning and from the ground. */
-export const LIFE = 1.7, DRAIN = .7;
+export const LIFE = 2.5, DRAIN = 1.1;
 
 export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: readonly [number, number, number]; wait: number };
-/** Moves a drop out of whatever is solid. Returns true when it has reached the ground. */
-export type Solid = (spot: Float32Array, at: number) => boolean;
+/** Moves a drop out of whatever is solid. `fall` is its pace. Returns true when it has reached the ground. */
+export type Solid = (spot: Float32Array, at: number, fall: number) => boolean;
 
 export function createFluid(most: number, gravity: readonly [number, number, number], solid: Solid) {
   const spot = new Float32Array(most * 3), old = new Float32Array(most * 3), speed = new Float32Array(most * 3), color = new Float32Array(most * 3);
@@ -74,7 +74,7 @@ export function createFluid(most: number, gravity: readonly [number, number, num
     relax();
     for (let i = 0; i < count; i++) {
       if (age[i] < 0) continue;
-      const fall = Math.hypot(speed[i * 3], speed[i * 3 + 1], speed[i * 3 + 2]), landed = solid(spot, i * 3);
+      const fall = Math.hypot(speed[i * 3], speed[i * 3 + 1], speed[i * 3 + 2]), landed = solid(spot, i * 3, fall);
       for (let axis = i * 3; axis < i * 3 + 3; axis++) speed[axis] = (spot[axis] - old[axis]) / STEP;
       // Water is heavy: drops that were pressed together give way to the sides, never upwards.
       speed[i * 3 + 1] = Math.min(RISE, speed[i * 3 + 1]);

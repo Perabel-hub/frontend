@@ -60,7 +60,7 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="cafe
   --veil: linear-gradient(#3a1f0c0f, #3a1f0c1f); --bar: linear-gradient(#4a2f1def, #4a2f1dcf); --bar-line: #ffd99a66; --glass: #4a3120de; --menu: #432c1cf7;
   --well: radial-gradient(ellipse at 50% 20%, #6b4630e0, #4a2e1fe0 55%, #362016e0); --panel: linear-gradient(155deg, #ffffff1a, transparent 32%), linear-gradient(160deg, #6b4630db, #3f281bdb); --dial: #3b2417e6; --cover: #33200f; --cover-text: #ffe6bd; --drop: linear-gradient(#ee6a52, #c23c30); --start: linear-gradient(#ffdf9f, #eda84a);
 }
-.block-page[data-theme="cafe"] { --upright: linear-gradient(90deg, #d8a26c, #a86f40 45%, #7a4b29); --lying: linear-gradient(#d8a26c, #a86f40 45%, #7a4b29); --wood: linear-gradient(135deg, #cf9660, #8d5a33); --trim: #f0bd79; --round: .16em; --caption: #ffe6bd; --dial-text: #ffe6bd; --tile-round: 24%; --spark: #ffe0a6; }
+.block-page[data-theme="cafe"] { --upright: linear-gradient(90deg, #d8a26c, #a86f40 45%, #7a4b29); --lying: linear-gradient(#d8a26c, #a86f40 45%, #7a4b29); --wood: linear-gradient(135deg, #cf9660, #8d5a33); --trim: #f0bd79; --round: .16em; --caption: #ffe6bd; --dial-text: #ffe6bd; --tile-round: 38%; --spark: #ffe0a6; }
 .block-page[data-theme="cafe"] .block-game i[data-block] { border-color: color-mix(in srgb, var(--tile) 45%, #7a4215); background: radial-gradient(ellipse 34% 12% at 34% 22%, #ffffffd9, #fff0 100%), linear-gradient(145deg, #ffffff4d, transparent 45%, #5a26083d), color-mix(in srgb, var(--tile) 84%, #fff3dc); box-shadow: inset 0 0 0 .07em #ffffff40, inset 0 -.1em #6b2c0a45; }
 /* An awning over the whole front */
 .block-page[data-theme="cafe"] .block-plate::before {
@@ -95,3 +95,33 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodg
 /* Snow on the beam, and lights under it */
 .block-page[data-theme="lodge"] .block-plate::before { content: ""; position: absolute; inset: -.28em -.12em auto; height: .56em; background: linear-gradient(#fff, #d5e3f7); border-radius: 99em 60em 40em 30em / 99em 99em 40em 60em; }
 .block-page[data-theme="lodge"] .block-plate::after { content: ""; position: absolute; inset: .42em .7em auto; height: .5em; background: radial-gradient(circle at 25% 55%, #ff7a62 0 .11em, #ff7a6240 .14em .24em, transparent .26em), radial-gradient(circle at 75% 40%, #ffd977 0 .11em, #ffd97740 .14em .24em, transparent .26em); background-size: 2em .5em; }
+
+/* How full rows leave: as clouds of cream in the café, as warm smoke in the mountains, and blinking on the small console. */
+.block-page:is([data-theme="cafe"], [data-theme="lodge"], [data-theme="retro"]) .block-clear { background: none; box-shadow: none; animation: none; }
+.block-page:is([data-theme="cafe"], [data-theme="lodge"]) .block-clear i { position: absolute; top: -30%; width: 16%; height: 160%; margin-left: -3%; }
+.block-page[data-theme="cafe"] .block-clear i {
+  background: radial-gradient(circle at 34% 40%, #fffdf8 0 18%, #fff3e2e6 30%, transparent 46%), radial-gradient(circle at 66% 36%, #fff 0 16%, #ffeedbe6 28%, transparent 42%), radial-gradient(circle at 50% 64%, #fff8ee 0 22%, #f6d9c3d9 36%, transparent 50%);
+  animation: block-puff .85s cubic-bezier(.2, .8, .4, 1) both;
+}
+.block-page[data-theme="lodge"] .block-clear i {
+  background: radial-gradient(ellipse at 42% 40%, #fff3dfcc, #ffdcb566 38%, transparent 66%), radial-gradient(ellipse at 62% 64%, #e9e4f0b3, #c9c6da4d 40%, transparent 68%);
+  filter: blur(.22em);
+  animation: block-smoke 1.1s ease-out both;
+}
+.block-page[data-theme="retro"] .block-clear { background: repeating-linear-gradient(90deg, #e6ff9a 0 calc(10% - 1px), #1c2810 calc(10% - 1px) 10%); animation: block-blink .42s steps(1) both; }
+@keyframes block-puff {
+  from { opacity: 1; transform: scale(.5); }
+  30% { opacity: 1; transform: translateY(-14%) scale(calc(var(--grow) * 1.12), calc(var(--grow) * .94)); }
+  50% { opacity: .95; transform: translate(calc(var(--side) * 30%), -40%) scale(calc(var(--grow) * .98), calc(var(--grow) * 1.05)); }
+  to { opacity: 0; transform: translate(calc(var(--side) * 90%), calc(var(--grow) * -120%)) scale(calc(var(--grow) * 1.25)); }
+}
+@keyframes block-smoke {
+  from { opacity: 0; transform: scale(.7); }
+  18% { opacity: 1; }
+  to { opacity: 0; transform: translate(calc(var(--side) * 40%), calc(var(--grow) * -260%)) scale(calc(var(--grow) * 2), calc(var(--grow) * 2.6)) rotate(calc(var(--side) * 40deg)); }
+}
+@keyframes block-blink { 0%, 34%, 68% { opacity: 1; } 17%, 51%, 85%, to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .block-page:is([data-theme="cafe"], [data-theme="lodge"], [data-theme="retro"]) .block-clear { background: #fff8; animation: block-fade .23s ease-out both; }
+  .block-page:is([data-theme="cafe"], [data-theme="lodge"]) .block-clear i { display: none; }
+}

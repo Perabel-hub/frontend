@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { graphics, type Quality } from "@/features/perabel/games/table/graphics";
 import { createArcade, type Arcade } from "@/features/perabel/solo/blocks/arcade/arcade-scene";
 import type { Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
@@ -22,6 +23,10 @@ type Props = {
   impact: Impact | null;
   /** What is called out for the last landing. */
   call: Call | null;
+  /** The choice of modes on its screen. */
+  menu: Menu | null;
+  onPoint: (at: number) => void;
+  onPick: (at: number) => void;
   /** Hands over the cabinet while it stands, to press its buttons and to put the view back. */
   onCabinet: (cabinet: Pick<Arcade, "press" | "resetView"> | null) => void;
   /** Lies exactly over the flat page, and says so when it has got there. */
@@ -32,10 +37,10 @@ type Props = {
 };
 
 /** The game on a machine in an arcade, by the sea or in a dojo. It lies behind the page; load it with `next/dynamic`. */
-export function Arcade3D({ slot, quality, theme, words, label, blocks, readings, count, impact, call, flat, onCabinet, onFlat, onReady, onUnavailable }: Props) {
+export function Arcade3D({ slot, quality, theme, words, label, blocks, readings, count, impact, call, menu, flat, onPoint, onPick, onCabinet, onFlat, onReady, onUnavailable }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), arcade = useRef<Arcade | null>(null);
-  const latest = useRef({ blocks, readings, count, onFlat, onReady, onUnavailable });
-  useEffect(() => { latest.current = { blocks, readings, count, onFlat, onReady, onUnavailable }; });
+  const latest = useRef({ blocks, readings, count, menu, onPoint, onPick, onFlat, onReady, onUnavailable });
+  useEffect(() => { latest.current = { blocks, readings, count, menu, onPoint, onPick, onFlat, onReady, onUnavailable }; });
   const { hold, next } = words;
   useEffect(() => {
     let made: Arcade;
@@ -45,6 +50,8 @@ export function Arcade3D({ slot, quality, theme, words, label, blocks, readings,
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onReady: () => latest.current.onReady(),
         onFlat: () => latest.current.onFlat(),
+        onPoint: at => latest.current.onPoint(at),
+        onPick: at => latest.current.onPick(at),
       });
     } catch {
       // Without WebGL the flat game goes on.
@@ -52,7 +59,7 @@ export function Arcade3D({ slot, quality, theme, words, label, blocks, readings,
       return;
     }
     arcade.current = made;
-    made.update(latest.current.blocks, latest.current.readings, latest.current.count, null, null);
+    made.update(latest.current.blocks, latest.current.readings, latest.current.count, null, null, latest.current.menu);
     onCabinet(made);
     return () => {
       arcade.current = null;
@@ -60,7 +67,7 @@ export function Arcade3D({ slot, quality, theme, words, label, blocks, readings,
       made.dispose();
     };
   }, [slot, quality, theme, hold, next, onCabinet]);
-  useEffect(() => { arcade.current?.update(blocks, readings, count, impact, call); }, [blocks, readings, count, impact, call]);
+  useEffect(() => { arcade.current?.update(blocks, readings, count, impact, call, menu); }, [blocks, readings, count, impact, call, menu]);
   useEffect(() => { arcade.current?.lay(flat); }, [flat, slot, quality, theme, hold, next]);
   return <canvas ref={canvas} role="img" aria-label={label} />;
 }

@@ -161,6 +161,8 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo
   55% { opacity: .92; transform: translateY(calc(var(--fall) * 34%)) scaleY(calc(1 + var(--fall) * .22)); }
   to { opacity: 0; transform: translateY(calc(var(--fall) * 100%)) scaleY(calc(1 + var(--fall) * .1)); }
 }
+/* White foam at the lower end of the water */
+.block-page[data-theme="sea"] .block-clear i::after { content: ""; position: absolute; inset: auto -8% -6%; height: 24%; border-radius: 50%; background: radial-gradient(ellipse, #fff 20%, #e6fbffb3 55%, transparent 72%); }
 .block-page[data-theme="sea"] .block-sparks i, .block-page[data-theme="sea"] .block-sparks i:nth-child(odd) { border-radius: 60% 60% 50% 50%; background: linear-gradient(#fff, #86def5); box-shadow: none; clip-path: none; }
 
 /* A blade runs along a full row, and its two halves slide apart. */

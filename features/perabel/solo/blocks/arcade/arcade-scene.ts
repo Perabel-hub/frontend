@@ -16,11 +16,12 @@ import { COUNTER, createBistro } from "@/features/perabel/solo/blocks/arcade/bis
 import { BED, createDeep } from "@/features/perabel/solo/blocks/arcade/deep";
 import { createFrame, styles } from "@/features/perabel/solo/blocks/arcade/frame";
 import { createLodge, HEARTH } from "@/features/perabel/solo/blocks/arcade/lodge";
-import { createRetro, DESK } from "@/features/perabel/solo/blocks/arcade/retro";
+import { createRetro, DESK, LARGE } from "@/features/perabel/solo/blocks/arcade/retro";
 import { createSpace } from "@/features/perabel/solo/blocks/arcade/space";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
 import { flatCell, layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
+import { createMenu, type Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createRack } from "@/features/perabel/solo/blocks/arcade/rack";
@@ -40,6 +41,9 @@ export type ArcadeOptions = {
   onReady: () => void;
   /** The picture lies exactly over the flat page again. */
   onFlat: () => void;
+  /** A plate of the menu lies under the pointer (or none, at -1), or was pressed. */
+  onPoint: (at: number) => void;
+  onPick: (at: number) => void;
 };
 /** What every place around the board can do. */
 export type Around = {
@@ -69,7 +73,7 @@ const lights: Record<Theme, Omit<Gathering, "far"> & { cookie?: Cookie; ripples?
   sea: { grid: { at: [0, -1, -6], size: [76, 26, 56], count: [2, 2, 2], strength: .5 }, probe: { at: [0, 0, 8] }, ripples: .22 },
   dojo: { grid: { at: [0, 7.4, 12], size: [100, 44, 116], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-50, BOARDS, -46], max: [50, BOARDS + 44, 70] }, plane: { at: [0, BOARDS + .04, 12], w: 100, d: 116, strength: .7 }, cookie: "maple" },
   space: { grid: { at: [0, 0, -4], size: [70, 40, 50], count: [2, 2, 2], strength: .8 }, probe: { at: [0, 0, 8] } },
-  retro: { grid: { at: [0, 8, 6], size: [124, 84, 100], count: [4, 3, 3], strength: .8 }, probe: { at: [0, 0, 8], min: [-62, DESK, -44], max: [62, 50, 76] }, plane: { at: [0, DESK + .04, -9], w: 118, d: 46, strength: .7 }, cookie: "blinds" },
+  retro: { grid: { at: [0, DESK + 40 * LARGE, 6 * LARGE], size: [124 * LARGE, 80 * LARGE, 100 * LARGE], count: [4, 3, 3], strength: .8 }, probe: { at: [0, 0, 8], min: [-62 * LARGE, DESK, -44 * LARGE], max: [62 * LARGE, DESK + 64 * LARGE, 76 * LARGE] }, plane: { at: [0, DESK + .04, -9 * LARGE], w: 118 * LARGE, d: 46 * LARGE, strength: .7 }, cookie: "blinds" },
   cafe: { grid: { at: [0, 3, 14], size: [144, 86, 146], count: [4, 3, 4], strength: .7 }, probe: { at: [0, 0, 8], min: [-72, COUNTER, -58], max: [72, 46, 90] }, plane: { at: [0, COUNTER + .04, -4], w: 128, d: 30, strength: .7 }, cookie: "window" },
   deep: { grid: { at: [0, 2, -8], size: [90, 34, 60], count: [3, 2, 2], strength: .7 }, probe: { at: [0, 0, 8] }, ripples: .85 },
   lodge: { grid: { at: [0, HEARTH + 23, 10], size: [96, 46, 100], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-48, HEARTH, -40], max: [48, HEARTH + 46, 60] }, plane: { at: [0, HEARTH + .2, 10], w: 96, d: 100, strength: .6 }, cookie: "lantern" },
@@ -86,7 +90,7 @@ const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat }: ArcadeOptions) {
+export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat, onPoint, onPick }: ArcadeOptions) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -129,20 +133,25 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
 
-  let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null;
-  let last: { blocks: Blocks; readings: Reading[]; count: number } | null = null;
+  let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null, choice: ReturnType<typeof createMenu> | null = null;
+  let last: { blocks: Blocks; readings: Reading[]; count: number; menu: Menu | null } | null = null;
   function build(next: Layout) {
     tiles?.dispose();
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
     tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, onCut: around.cut });
+    choice = createMenu(cabinet.face, next, skin);
+    choice.draw(last?.menu ?? null);
+    cabinet.limit.show(!last?.menu);
     if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.count); }
   }
 
   const view = { ...HOME }, goal = { ...HOME };
   /** 1 while the camera stands where the picture lies over the flat page, 0 in its place before the machine. */
   const lie = { at: 1, goal: 1 };
+  /** How near the camera is to the screen while a mode is chosen there, from 0 to 1, and how much nearer that is. */
+  const dive = { at: 0, by: 1 };
   let budget = graphics.pixels, fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
   const middle = new THREE.Vector3(), aim = new THREE.Vector3();
   function fit() {
@@ -163,6 +172,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     const unit = Math.min(box.width / wide, box.height / high);
     const reach = full.height / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
     distance = reach / unit;
+    dive.by = Math.max(1, Math.min(box.width / (next.w + .6), box.height / (next.h + 1)) / unit);
     close = reach / flatCell(next, box.width, box.height);
     middle.set(0, (over - under) / 2, 0);
     size = { w: full.width, h: full.height };
@@ -172,9 +182,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   }
   function look() {
     // Straight before the leaning front the board looks as flat as in the page.
-    const open = 1 - lie.at ** 3 * (lie.at * (lie.at * 6 - 15) + 10), azimuth = view.azimuth * open, angle = LEAN + view.polar * open;
-    const away = Math.exp(THREE.MathUtils.lerp(Math.log(close), Math.log(distance / view.zoom), open));
-    aim.copy(middle).multiplyScalar(open);
+    const open = 1 - lie.at ** 3 * (lie.at * (lie.at * 6 - 15) + 10), azimuth = view.azimuth * open, angle = LEAN + view.polar * open, near = dive.at ** 2 * (3 - 2 * dive.at);
+    const away = Math.exp(THREE.MathUtils.lerp(Math.log(close), Math.log(distance / view.zoom / dive.by ** near), open));
+    aim.copy(middle).multiplyScalar(open * (1 - near));
     camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(aim);
     camera.lookAt(aim);
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
@@ -236,6 +246,12 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       lie.at = reducedMotion ? lie.goal : lie.goal ? Math.min(1, lie.at + by) : Math.max(0, lie.at - by);
       moving = true;
     }
+    const dived = Number(!!choice?.open);
+    if (dive.at !== dived) {
+      dive.at = reducedMotion ? dived : clamp(dive.at + Math.sign(dived - dive.at) * passed / 900, 0, 1);
+      moving = true;
+    }
+    if (choice?.step(passed, reducedMotion)) moving = true;
     if (tiles?.step(passed)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
@@ -259,15 +275,34 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const fingers = new Map<number, { x: number; y: number }>();
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const zoom = (by: number) => { goal.zoom = clamp(goal.zoom * by, .55, 1.7); invalidate(); };
+  /** The plate of the menu under the pointer, and the one on which it went down. */
+  const point = new THREE.Vector2();
+  const under = (event: PointerEvent) => {
+    if (!choice?.open || lie.at) return -1;
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    return choice.hit(point.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2), camera);
+  };
+  let held = -1, pointed = -1, walked = 0;
+  const hover = (at: number) => {
+    if (at === pointed) return;
+    pointed = at;
+    if (at < 0) delete canvas.dataset.pointing; else { canvas.dataset.pointing = "true"; onPoint(at); }
+  };
   const down = (event: PointerEvent) => {
+    walked = 0;
+    held = event.isPrimary && !event.button ? under(event) : -1;
+    if (held >= 0) { choice?.press(held); invalidate(); }
     canvas.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.dataset.dragging = "true";
   };
   const move = (event: PointerEvent) => {
     const finger = fingers.get(event.pointerId);
-    if (!finger) return;
+    if (!finger) { hover(under(event)); return; }
     const old = fingers.size === 2 ? apart() : 0, dx = event.clientX - finger.x, dy = event.clientY - finger.y;
+    walked += Math.hypot(dx, dy);
+    if (held >= 0 && walked < 9) return;
+    if (held >= 0) { held = -1; choice?.press(-1); }
     finger.x = event.clientX;
     finger.y = event.clientY;
     if (old) return zoom(apart() / old);
@@ -277,6 +312,12 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   };
   const up = (event: PointerEvent) => {
     fingers.delete(event.pointerId);
+    if (held >= 0) {
+      choice?.press(-1);
+      invalidate();
+      if (event.type === "pointerup" && under(event) === held) onPick(held);
+      held = -1;
+    }
     if (!fingers.size) delete canvas.dataset.dragging;
   };
   const wheel = (event: WheelEvent) => { event.preventDefault(); zoom(Math.exp(-event.deltaY * .001)); };
@@ -311,8 +352,11 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   });
 
   return {
-    update(blocks: Blocks, readings: Reading[], count: number, impact: Impact | null, call: Call | null) {
-      last = { blocks, readings, count };
+    update(blocks: Blocks, readings: Reading[], count: number, impact: Impact | null, call: Call | null, menu: Menu | null) {
+      last = { blocks, readings, count, menu };
+      choice?.draw(menu);
+      cabinet?.limit.show(!menu);
+      if (!menu) hover(-1);
       tiles?.update(blocks, impact, call);
       cabinet?.cover.draw(count);
       cabinet?.limit.warn(!!blocks.piece && isBlocked(blocks.board, GATE.rows + 4));

@@ -19,7 +19,7 @@ export function createSound() {
     play(action: BlockAction | "land" | "over" | "twist" | "spin" | "combo" | "perfect", volume: number, cleared = 0, theme: Theme = "arcade") {
       const audio = context;
       if (!audio || !volume) return;
-      const now = audio.currentTime, wet = theme === "sea" || theme === "deep", sword = theme === "dojo", chip = theme === "retro";
+      const now = audio.currentTime, wet = theme === "sea" || theme === "deep", sword = theme === "dojo", chip = theme === "retro", cream = theme === "cafe", warm = theme === "lodge";
       function strike(hz: number, end: number, duration: number, strength: number, type: OscillatorType = "sine", delay = 0) {
         const at = now + delay;
         const osc = audio!.createOscillator(), gain = audio!.createGain();
@@ -79,8 +79,23 @@ export function createSound() {
         strike(215, 48, hard ? .23 : .14, hard ? .58 : .29);
         strike(930, 190, .065, hard ? .23 : .12, "triangle");
         // Jelly wobbles after it has landed.
-        if (wet) { strike(150, 330, .13, .24, "sine", .03); strike(290, 175, .16, .13, "sine", .13); } else strike(336, 170, .09, .11, "triangle", .032);
-        if (cleared && wet) rush(.42 + cleared * .07, [520, 2800, 380], .62, .6);
+        if (cream) strike(190, 120, .16, .2, "sine", .02);
+        else if (wet) { strike(150, 330, .13, .24, "sine", .03); strike(290, 175, .16, .13, "sine", .13); } else strike(336, 170, .09, .11, "triangle", .032);
+        if (cleared && theme === "sea") {
+          // It gushes down, and breaks on the plank and on the sand a moment later.
+          rush(1.05 + cleared * .1, [420, 2300, 520], .6, .45);
+          rush(.95 + cleared * .1, [900, 5200, 1300], .3, .35, .22);
+          for (let i = 0; i < 6; i++) strike(380 + i * 137 % 520, 720 + i * 211 % 700, .07, .05, "sine", .4 + i * .09);
+        } else if (cleared && wet) rush(.42 + cleared * .07, [520, 2800, 380], .62, .6);
+        else if (cleared && cream) {
+          rush(.36, [240, 620, 180], .55, .7, .08);
+          [523, 659, 784, 1047].slice(0, 1 + cleared).forEach((hz, at) => strike(hz, hz * 1.004, .42, .13, "sine", .1 + at * .07));
+        } else if (cleared && warm) {
+          // Ice on a hot stove
+          rush(.95, [5200, 7400, 2600], .26, .5);
+          rush(.7, [700, 1500, 300], .3, .6, .1);
+          strike(880, 1320, .5, .07, "sine", .16);
+        }
         else if (cleared && sword) for (let cut = 0; cut < cleared; cut++) slash(meets(cut) / 1000);
         else if (cleared) {
           strike(510 + cleared * 110, 1380, .24, .19, "triangle", .04);

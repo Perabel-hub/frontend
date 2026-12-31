@@ -181,7 +181,7 @@ body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width:
 }
 .block-game .block-board i[data-block="8"]::after { background: repeating-linear-gradient(-45deg, #212d49 0 .1em, #526482 .1em .2em); }
 .block-board > i[data-active] { filter: brightness(1.1); }
-.block-board > i[data-ghost] { border: .07em solid var(--tile); border-radius: 4%; background: color-mix(in srgb, var(--tile) 10%, transparent); box-shadow: none; opacity: .85; }
+.block-board > i[data-ghost] { border: .07em solid var(--tile); border-radius: 4%; background: color-mix(in srgb, var(--tile) 10%, transparent); box-shadow: none; opacity: calc(.85 * var(--ghost, 1)); }
 
 /* A block that waits: its middle is this point. */
 .block-waiting { position: absolute; left: 50%; top: calc(50% + .3em); font-size: calc(var(--small) * 1em); }
@@ -358,6 +358,11 @@ body.perabel-wood .pb-page.block-page .block-card h2 { position: absolute; inset
 .block-whirl i + i { width: 32cqw; animation-delay: .08s; animation-direction: normal; }
 .block-board[data-hit="0"] { animation: block-hit .16s; }
 .block-board[data-hit="1"] { animation: block-hit-alt .16s; }
+/* Where a block would land is shown only when the full rows are gone. The board keeps the time, so a move afterwards does not hide it again. */
+.block-board[data-hit="0"]:has(.block-clear) { animation: block-hit .16s, ghost-wait-0 .5s; }
+.block-board[data-hit="1"]:has(.block-clear) { animation: block-hit-alt .16s, ghost-wait-1 .5s; }
+@keyframes ghost-wait-0 { from, to { --ghost: 0; } }
+@keyframes ghost-wait-1 { from, to { --ghost: 0; } }
 @keyframes block-hit { 22% { transform: translateY(4px); } 60% { transform: translateY(-1px); } }
 @keyframes block-hit-alt { 22% { transform: translateY(4px); } 60% { transform: translateY(-1px); } }
 @keyframes block-fade { to { opacity: 0; } }
@@ -420,9 +425,12 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 .block-arcade { position: fixed; z-index: -1; inset: 0; opacity: 0; transition: opacity .3s ease-out; }
 .block-arcade[data-shown=true] { opacity: 1; }
 .block-arcade canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; filter: brightness(var(--shine)); }
+.block-arcade canvas[data-pointing] { cursor: pointer; }
 .block-arcade canvas[data-dragging] { cursor: grabbing; }
 .block-page[data-view="3d"] { pointer-events: none; }
-.block-page[data-view="3d"] > :is(.block-arcade, .block-pads, .block-menu, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
+.block-page[data-view="3d"] > :is(.block-arcade, .block-pads, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
+/* On the machine the choice stands on its own screen. */
+.block-page .block-menu[data-screen] { opacity: 0; background: none; backdrop-filter: none; pointer-events: none; animation: none; transition: opacity .35s; }
 /* The machine shows everything itself. The flat game stays for the keyboard and for screen readers. */
 .block-game { transition: opacity .3s ease-out; }
 .block-page[data-view="3d"] .block-game { opacity: 0; transition: opacity .4s .12s ease-in-out; }
