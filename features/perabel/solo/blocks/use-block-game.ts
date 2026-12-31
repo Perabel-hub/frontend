@@ -90,7 +90,7 @@ export function useBlockGame(userId: string | null) {
       setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained });
       sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length, wet.current);
       if (next.spin) sound.play("spin", controls.volume, next.cleared.length);
-    } else if (next.turns !== before.turns && spinOf(next)) sound.play("twist", controls.volume);
+    } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume);
     else if (action !== "gravity") sound.play(action, controls.volume);
     if (next.over) sound.play("over", controls.volume);
   }, [controls, sound, syncClock]);

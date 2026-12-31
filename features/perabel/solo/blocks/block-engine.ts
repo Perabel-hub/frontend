@@ -80,7 +80,7 @@ export type BlockState = {
   risen: number;
   /** Which kick the last turn needed, from 1 on, or 0 when the block has moved in another way since. */
   twist: number;
-  /** Successful turns of the falling block. */
+  /** Turns of the falling block that ended on the ground or lifted it. Turns in the air do not count. */
   turns: number;
   /** The spin of the most recent landing. */
   spin: Spin | null;
@@ -227,7 +227,10 @@ export function play(state: BlockState, action: BlockAction): BlockState {
     const kicks = piece.kind === 2 ? [[0, 0]] : (turns === 2 ? HALF_KICKS : piece.kind === 1 ? LONG_KICKS : KICKS)[`${piece.turn}${turned.turn}`];
     for (const [at, [dx, dy]] of kicks.entries()) {
       const moved = { ...turned, x: turned.x + dx, y: turned.y - dy };
-      if (fits(board, moved)) return { ...state, piece: moved, twist: at + 1, turns: state.turns + 1 };
+      const lifted = moved.y < piece.y;
+      // A block cannot climb for ever.
+      if (lifted && state.turns >= MOST_TURNS) continue;
+      if (fits(board, moved)) return { ...state, piece: moved, twist: at + 1, turns: state.turns + Number(lifted || isGrounded({ ...state, piece: moved })) };
     }
     return state;
   }

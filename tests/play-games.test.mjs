@@ -325,11 +325,19 @@ test('tetris: S, Z, J, L and I count as spins when they are turned into a place 
 test('tetris: a move after the turn ends the spin, and a square never spins', () => {
   const state = at([], { kind: 3, turn: 0, x: 3, y: 5 });
   const turned = blocks.play(state, 'turn');
-  assert.deepEqual([turned.twist, turned.turns], [1, 1]);
+  assert.deepEqual([turned.twist, turned.turns], [1, 0], 'a turn in the air must not hold the block up');
   for (const action of ['left', 'right', 'down']) assert.equal(blocks.play(turned, action).twist, 0);
   assert.equal(blocks.fall(turned).twist, 0);
   assert.equal(blocks.play(turned, 'drop').spin, null);
   assert.equal(blocks.play(turned, 'drop').turns, 0);
+  let low = { ...state, piece: blocks.landing(state) };
+  for (let i = 0; i < 60; i++) low = blocks.play(low, 'turn');
+  assert.ok(low.turns >= blocks.MOST_TURNS);
+  for (let i = 0; i < 8; i++) {
+    const next = blocks.play(low, 'turn');
+    assert.ok(next.piece.y >= low.piece.y, 'a block that used up its turns is not lifted again');
+    low = next;
+  }
   const square = { kind: 2, turn: 0, x: 4, y: 16 };
   assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, 15], [5, 15]]), twist: 1 })), null);
 });
