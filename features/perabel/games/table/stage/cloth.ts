@@ -40,6 +40,8 @@ export function createCloth({ w, h, across, down, at, held, push, weight, air = 
   geometry.setAttribute("position", new THREE.BufferAttribute(now, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geometry.setIndex(faces);
+  // Whoever wants less movement never lets it step, and it is lit all the same.
+  geometry.computeVertexNormals();
   let left = 0;
 
   function once(wind: ((x: number, y: number, z: number, to: THREE.Vector3) => void) | undefined) {

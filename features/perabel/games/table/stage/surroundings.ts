@@ -109,12 +109,12 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       return { cube: beyond.texture, bright: Math.max(.02, bright / 384) };
     },
     /** Takes away the cups and other things that would lie where the player has buttons. */
-    makeRoom(spots: Spot[]) {
+    makeRoom(spots: Spot[], lens: boolean) {
       const box = new THREE.Box3(), wide = new THREE.Vector3();
       for (const thing of setting?.table.children ?? []) {
         box.setFromObject(thing).getSize(wide);
-        thing.visible = Math.max(wide.x, wide.z) > THING || !spots.some(({ x, z, w, d }) =>
-          box.min.x < x + w / 2 && box.max.x > x - w / 2 && box.min.z < z + d / 2 && box.max.z > z - d / 2);
+        thing.visible = (lens || !thing.userData.lens) && (Math.max(wide.x, wide.z) > THING || !spots.some(({ x, z, w, d }) =>
+          box.min.x < x + w / 2 && box.max.x > x - w / 2 && box.min.z < z + d / 2 && box.max.z > z - d / 2));
       }
     },
     /** Pieces move far more often than the view, and then the room behind them is still right. */

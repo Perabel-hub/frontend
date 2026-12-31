@@ -136,7 +136,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     room3.table.traverse(object => { if (object.userData.lens) object.visible = graphics.lens; });
     const { light, air, beams, grade } = room3;
     uncollected = true;
-    surroundings.makeRoom(desk.buttons());
+    surroundings.makeRoom(desk.buttons(), graphics.lens);
     mirrors?.tidy();
     particles?.fill(air, -game.frame.thick, compact);
     post?.enter(grade, beams);
@@ -219,7 +219,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   function fit() {
     const change = view.fit();
     if (!change) return;
-    surroundings.makeRoom(desk.buttons());
+    surroundings.makeRoom(desk.buttons(), graphics.lens);
     // An emptied picture would flash, and while the table lies flat it has to stay exactly over the one in the page.
     if (change === "emptied" || view.stand < 1) paint();
     invalidate();
