@@ -19,6 +19,14 @@ export type SceneState = {
   /** The move number of each stone, or absent while the order is hidden. */
   numbers?: number[];
   winning?: number[];
+  /** An attacked king while it is called out, who attacks it and the ways out that are closed. */
+  threat?: { king: number; attackers: number[]; escapes: { at: number; by: number[] }[] };
+  /** The empty points that belong to each player of Go. */
+  territory?: [number[], number[]];
+  /** The match is over and its points are being counted. */
+  counting?: boolean;
+  /** The player whose stones celebrate. */
+  cheer?: number;
 };
 
 type Slide = { from: number; to: number; code: string };

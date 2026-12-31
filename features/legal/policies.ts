@@ -34,7 +34,7 @@ export const policies: Record<Kind, Record<Locale, Policy>> = {
   },
   terms:{
     ko:{title:"이용약관",note:"운영자 검토용 초안 · 운영자 정보, 문의 및 이의제기 접수 방법, 시행일을 확정하고 필요한 동의 절차를 구현한 후 적용합니다.",sections:[
-      ["1. 목적과 서비스","이 약관은 Perabel 온라인 보드게임 서비스의 이용 조건과 이용자·운영자의 권리 및 의무에 관한 사항을 정합니다. 오목, 바둑, 장기, 체스, 오셀로 등의 방 개설, 대국, 관전, 채팅 기능을 제공합니다."],
+      ["1. 목적과 서비스","이 약관은 Perabel 온라인 보드게임 서비스의 이용 조건과 이용자·운영자의 권리 및 의무에 관한 사항을 정합니다. 오목, 바둑, 장기, 체스, 리버스 등의 방 개설, 대국, 관전, 채팅 기능을 제공합니다."],
       ["2. 계정과 이용","방 개설 및 게임 참가에는 Google 로그인이 필요할 수 있습니다. 이용자는 계정을 안전하게 관리하고 타인의 계정을 사용하지 않아야 합니다. 이용자가 직접 입력한 닉네임과 콘텐츠에 대한 책임은 이용자에게 있습니다."],
       ["3. 이용자 준수 사항","부정 프로그램·자동화 도구를 통한 대국 조작, 취약점 악용, 타인 사칭, 개인정보 무단 공개, 괴롭힘, 스팸 및 서비스 방해를 금지합니다. 각 게임 규칙을 준수하고 다른 이용자를 존중해야 합니다."],
       ["4. 운영 및 이용 제한","방장은 방 관리에 필요한 권한을 가지며 서비스 운영자는 위반 행위에 대해 필요한 범위의 이용 제한을 할 수 있습니다. 제한 사유와 기간은 위반 정도에 비례해야 하며, 가능한 경우 통지 및 이의제기 기회를 제공합니다."],
@@ -43,7 +43,7 @@ export const policies: Record<Kind, Record<Locale, Policy>> = {
       ["7. 변경 및 분쟁","변경 약관은 적용 전 내용을 알기 쉽게 공지하고 관련 법령에 따라 필요한 동의를 받습니다. 분쟁은 당사자 간 협의를 우선하며 해결되지 않을 경우 관계 법령과 관할 규정에 따릅니다. 문의 접수 방법은 운영자 확인 후 명시합니다."]
     ]},
     en:{title:"Terms of service",note:"Draft for operator review. The operator's identity, contact and appeal process, effective date and required acceptance flow must be confirmed before adoption.",sections:[
-      ["1. Purpose and services","These terms describe the rights and duties of users and the operator of Perabel, an online board-game service. Features include room creation, playing, spectating and chat for Gomoku, Go, Janggi, Chess and Othello."],
+      ["1. Purpose and services","These terms describe the rights and duties of users and the operator of Perabel, an online board-game service. Features include room creation, playing, spectating and chat for Gomoku, Go, Janggi, Chess and Reversi."],
       ["2. Accounts","Google sign-in may be required to create or join rooms. Safeguard your account and do not use someone else's account. Users are responsible for nicknames and content they submit."],
       ["3. Conduct","Do not manipulate games with unauthorized tools, exploit vulnerabilities, impersonate others, disclose personal data without permission, harass, spam or disrupt the service. Respect other users and the game rules."],
       ["4. Moderation","Room hosts can manage their rooms. The operator may impose proportionate restrictions for violations, with notice and an opportunity to appeal where feasible."],
@@ -52,7 +52,7 @@ export const policies: Record<Kind, Record<Locale, Policy>> = {
       ["7. Updates and disputes","Material revisions will be clearly announced before application and legally required acceptance obtained. Parties should first seek an amicable resolution; otherwise applicable legal and jurisdiction rules apply. Contact details require operator confirmation."]
     ]},
     ja:{title:"利用規約",note:"運営者確認用の草案です。運営者情報、問い合わせ・異議申し立て方法、施行日、必要な同意手続を確定後に適用します。",sections:[
-      ["1. 目的とサービス","本規約はオンラインボードゲームサービスPerabelの利用条件、利用者と運営者の権利・義務を定めます。五目並べ、囲碁、韓国将棋、チェス、オセロなどのルーム作成、対局、観戦、チャットを提供します。"],
+      ["1. 目的とサービス","本規約はオンラインボードゲームサービスPerabelの利用条件、利用者と運営者の権利・義務を定めます。五目並べ、囲碁、韓国将棋、チェス、リバーシなどのルーム作成、対局、観戦、チャットを提供します。"],
       ["2. アカウント","ルームの作成・参加にはGoogleログインが必要な場合があります。アカウントを安全に管理し、他人のアカウントを使用しないでください。投稿したニックネームやコンテンツには利用者が責任を負います。"],
       ["3. 禁止行為","不正ツールによる対局操作、脆弱性の悪用、なりすまし、無断での個人情報公開、嫌がらせ、スパム、サービス妨害を禁止します。ゲームルールと他の利用者を尊重してください。"],
       ["4. 運営と制限","ホストはルームを管理できます。違反に対して運営者は程度に応じた制限を設け、可能な場合は通知と異議申し立ての機会を提供します。"],

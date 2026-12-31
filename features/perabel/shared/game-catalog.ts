@@ -21,7 +21,7 @@ export const GAME_DETAILS = {
     chess: { label: '체스', description: '2인 · 상대 킹을 잡으면 승리', icon: Crown, tone: 'amber', rules: '킹 포획 · 캐슬링 · 앙파상 · 승격 · 반복 및 50수 무승부' },
     janggi: { label: '장기', description: '2인 · 초와 한의 수 싸움', icon: Swords, tone: 'green', rules: '초 선공 · 마·상 포진 선택 · 외통 · 빅장 · 한 수 쉼 · 3회 반복 무승부' },
     go: { label: '바둑', description: '2인 · 돌과 집을 만드는 대국', icon: CircleDot, tone: 'amber', rules: '중국식 면적 계가 · 백 덤 6.5집 · 자충 금지 · 동형 반복 금지 · 두 번 패스 후 사석 합의' },
-    othello: { label: '오셀로', description: '2인 · 돌을 뒤집는 역전 승부', icon: CircleDot, tone: 'green', rules: '8 × 8 · 흑 선공 · 둘 곳이 없으면 자동 패스 · 양쪽 모두 둘 수 없으면 종료' },
+    othello: { label: '리버스', description: '2인 · 돌을 뒤집는 역전 승부', icon: CircleDot, tone: 'green', rules: '8 × 8 · 흑 선공 · 둘 곳이 없으면 자동 패스 · 양쪽 모두 둘 수 없으면 종료' },
     quoridor: { label: '쿼리도', description: '길을 막으며 반대편으로 달리기', icon: BrickWall, tone: 'amber', rules: '말을 옮기거나 벽 놓기 · 완전히 가두기 금지 · 반대편 도착' },
     yutnori: { label: '윷놀이', description: '윷가락을 던져 말을 내는 놀이', icon: Milestone, tone: 'green', rules: '윷과 모, 잡으면 한 번 더 · 업기 · 모든 말이 나면 승리' },
     skullking: { label: '스컬킹', description: '이길 횟수를 맞히는 해적 카드', icon: Anchor, tone: 'amber', rules: '승수 예측 · 무늬 따라 내기 · 해적, 인어, 스컬킹' },

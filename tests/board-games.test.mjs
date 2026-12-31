@@ -25,6 +25,10 @@ function harness(g=state(),viewerId='a') {
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
   if(g.type==='chess')deps['@/features/perabel/games/chess/chess.css']={};
+  // The show itself is covered by board-show.test.mjs; here nothing is called out.
+  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,GoCountShow:stub,BoardNotice:'notice'};
+  deps['@/features/perabel/games/board/use-board-call']={useBoardCall:()=>connection.called??{threat:null,call:null,step:0,skip(){}}};
+  deps['@/features/perabel/games/go/use-go-count']={useGoCount:()=>connection.count??{tally:null,step:-1,showing:false,skip(){},scene:{}}};
   deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
   deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
   deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
@@ -184,7 +188,7 @@ test('janggi setup disables moves and submits the selected formation', async () 
   assert.ok(han.all(n=>n.props?.className==='primary-button formation-confirm')[0].props.disabled);
 });
 test('draw agreement blocks board moves and can be accepted by its recipient',async()=>{
-  const g=state('othello');g.drawRequest={playerId:'b',moveNumber:0,requestId:'request'};
+  const g=state('chess');g.drawRequest={playerId:'b',moveNumber:0,requestId:'request'};
   const h=harness(g);
   assert.equal(h.table().state.canPlace,false);
   const button=h.all(n=>n.type==='button'&&n.props.children==='수락')[0];
@@ -272,4 +276,32 @@ test('the notebook on the table shows the last move the way the player sees the 
   assert.deepEqual(seen.players.map(p=>[p.value,p.active]),[['',false],['',true]]);
   assert.deepEqual([seen.turn.text,seen.turn.time,seen.turn.left,seen.turn.mine,seen.turn.urgent],['상대 차례','0:45',.75,false,false]);
   assert.equal(seen.counter.text,'1');
+});
+
+test('the pass button of Go stays usable on the turn of the opponent, but only passes on the own turn', async () => {
+  const g=state('go');g.legalMoves=[{to:19},{pass:true}];g.turnId='b';
+  const h=harness(g),pass=()=>h.all(n=>n.type==='match-room-shell')[0].props.actions.find(action=>action.kind==='pass');
+  assert.equal(pass().disabled,false);
+  pass().onPress();h.render();
+  assert.equal(h.calls.length,0);assert.equal(h.all(n=>n.type==='notice').length,1);
+  g.turnId='a';h.render();pass().onPress();await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{pass:true}]]);
+  g.phase='finished';h.render();assert.equal(pass().disabled,true);
+});
+test('Reversi has no draw to ask for', () => {
+  const kinds=type=>harness(state(type)).all(n=>n.type==='match-room-shell')[0].props.actions.map(action=>action.kind);
+  assert.ok(!kinds('othello').includes('draw'));
+  for(const type of ['chess','janggi','go']) assert.ok(kinds(type).includes('draw'));
+});
+test('the result waits until a mate was explained or the points were counted', () => {
+  const g=state('janggi');Object.assign(g,{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]});
+  const h=harness(g),finished=()=>h.all(n=>n.type==='result-dialog')[0].props.finished;
+  const threat={side:1,king:4,attackers:[8],mate:true,escapes:[{at:5,by:[8]}]},shown=()=>h.all(n=>n.type==='board-view')[0].props.scene.state;
+  assert.equal(finished(),true);
+  h.connection.called={threat,call:{kind:'mate',answered:false,threat},step:0};h.render();
+  assert.equal(finished(),false);assert.equal(shown().check,4);assert.equal(shown().threat.escapes.length,0);
+  h.connection.called.step=2;h.render();assert.equal(shown().threat.escapes.length,1);
+  h.connection.called={threat,call:null,step:3};h.render();
+  assert.equal(finished(),true);assert.equal(shown().threat.escapes.length,1);
+  h.connection.count={showing:true,scene:{counting:true}};h.render();assert.equal(finished(),false);
 });

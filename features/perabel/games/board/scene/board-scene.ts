@@ -46,6 +46,8 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
   let state: SceneState | undefined;
   /** The places of pieces that are still in the air. */
   let hidden = new Set<number>();
+  /** Something jumped in the last picture, so it still has to come down. */
+  let lifted = false;
 
   function drawPieces() {
     if (!state) return;
@@ -105,6 +107,17 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
     });
   }
 
+  /** Before the points are counted, dead stones go to the prisoners of the player who took them. */
+  function clearDead(before: SceneState, next: SceneState) {
+    const gone = [0, 0];
+    beside.show({ ...next, captures: before.captures });
+    before.board.forEach((code, i) => {
+      if (!code || next.board[i]) return;
+      const player = code === "b" ? 1 : 0, k = gone[player]++, taken = beside.taken(player, k, 0);
+      if (taken) fly(code, point(i), taken.to, { duration: LIFT_MS, arc: 1.8, delay: Math.min(k * 45, 380), scale: taken.scale });
+    });
+  }
+
   return {
     // Tall pieces are seen from higher up, so that they do not hide the squares behind them.
     frame: { across, deep, tall: tallest, thick: thickness, tilt: game === "chess" ? 0.5 : undefined },
@@ -118,6 +131,8 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
         String(before.dead) === String(next.dead) && String(before.captures) === String(next.captures);
       if (!before || before.own !== next.own) beside.seat(next.own ?? 0);
       if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], !reducedMotion && !!before);
+      const called = (state: SceneState) => JSON.stringify([state.threat, state.territory, state.counting, state.cheer]);
+      if (!before ? next.threat || next.territory : called(before) !== called(next)) marks.call(next, !reducedMotion && !!before);
       // Becoming able to move, or picking a piece up, never interrupts a stone in the air.
       if (same) {
         drawPieces();
@@ -128,7 +143,10 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       motion.clear();
       settle();
       const change = before && boardChange(before, next);
-      if (!change) return;
+      if (!change) {
+        if (before && next.counting && !before.counting && !reducedMotion) clearDead(before, next);
+        return;
+      }
       if (reducedMotion) {
         const code = next.board[change.to];
         onLand(placing ? code === "w" : code === code.toUpperCase());
@@ -139,8 +157,9 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
     },
     step(now) {
       const moving = marks.step(now);
-      // The stones of a won row jump off the board one after another.
-      if (state?.winning?.length && moving && !motion.busy) drawPieces();
+      // The stones of a won row, an attacked king and the winner's stones after counting jump off the board.
+      if ((state?.winning?.length || state?.threat || state?.cheer !== undefined) && (moving || lifted) && (!motion.busy || state?.threat)) drawPieces();
+      lifted = moving;
       return moving;
     },
     settle,

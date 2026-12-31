@@ -13,6 +13,9 @@ import { BoardView as BoardPlace } from "@/features/perabel/games/board/board-vi
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
+import { BoardCallShow, BoardNotice, GoCountShow } from "@/features/perabel/games/board/board-show";
+import { useBoardCall } from "@/features/perabel/games/board/use-board-call";
+import { useGoCount } from "@/features/perabel/games/go/use-go-count";
 import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 
 const columns = "ABCDEFGHJKLMNOPQRST";
@@ -68,6 +71,9 @@ export function BoardMatch({
     canMove,
     move,
   } = match;
+  const called = useBoardCall(g), count = useGoCount(g);
+  const [notice, setNotice] = useState(0);
+  const { threat } = called;
   const detail = gameDetails(g.type);
   const go = g.type === 'go';
   const undo = g.undoRequest;
@@ -98,12 +104,15 @@ export function BoardMatch({
   const offers: MatchAction[] = [
     ...(place ? [place] : []),
     { kind: "undo", label: t("무르기 요청"), asked: undo?.playerId === viewerId, disabled: !canAct || !g.canUndo || !!agreement, onPress: () => void move({ action: "undoRequest" }) },
-    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel), disabled: !canMove || !!agreement || !g.legalMoves.some(m => m.pass), onPress: () => void move({ pass: true }) }] : []),
-    { kind: "draw", label: t("무승부 요청"), asked: !counting && draw?.playerId === viewerId, title: late, disabled: !canAct || !!agreement || !!waited, onPress: () => void move({ action: "drawRequest" }) },
+    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel),
+      // In Go the button does not flicker with every turn: out of turn it says when it can be used.
+      disabled: go ? !player || g.phase !== "playing" : !canMove || !!agreement || !g.legalMoves.some(m => m.pass),
+      onPress: () => { if (canMove) void move({ pass: true }); else setNotice(notice + 1); } }] : []),
+    // Reversi always counts to a result, so it has no draw to agree on.
+    ...(g.type === "othello" ? [] : [{ kind: "draw" as const, label: t("무승부 요청"), asked: !counting && draw?.playerId === viewerId, title: late, disabled: !canAct || !!agreement || !!waited, onPress: () => void move({ action: "drawRequest" }) }]),
     ...(go ? [{ kind: "score" as const, label: t("계가 요청"), asked: counting && draw?.playerId === viewerId, title: late, disabled: !canAct || !!agreement || !!waited || !g.moves.length, onPress: () => void move({ action: "scoreRequest" }) }] : []),
   ];
   const last = g.moves.at(-1);
-  const checkedCell = g.board.findIndex((_, i) => isChecked(i));
   const turnState =
     g.phase === "finished"
       ? "finished"
@@ -147,6 +156,9 @@ export function BoardMatch({
           </div>
         </GameDialog>}
         {dialog}
+        <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />
+        <GoCountShow game={g} room={room} count={count} />
+        {notice > 0 && <BoardNotice key={notice} onDone={() => setNotice(0)}>{t(g.turnId === viewerId ? "지금은 패스할 수 없어요." : "내 차례에 패스할 수 있어요.")}</BoardNotice>}
         <div className="board-match-main">
           <BoardPlace view3d={view3d} scene={{
             game: g.type,
@@ -164,9 +176,12 @@ export function BoardMatch({
               canPlace: canMove,
               selected,
               hints: !go && canMove ? [...destinations].filter((i) => i !== undefined) : [],
-              check: checkedCell < 0 ? undefined : checkedCell,
+              check: threat?.king,
+              // A mate that ended the match stays explained on the board.
+              threat: threat && (called.call || g.phase === "finished") ? { king: threat.king, attackers: threat.attackers, escapes: called.call && called.step < 2 ? [] : threat.escapes } : undefined,
               captures: g.captures,
               dead: g.deadStones,
+              ...count.scene,
             },
             describe: (i) => [`${coordinate(i)} ${pieceAt(i)}`, hintAt(i)].filter(Boolean).join(", "),
             onPick: click,
@@ -176,7 +191,7 @@ export function BoardMatch({
         </div>
         <GameResultDialog
           gameId={g.id}
-          finished={g.phase === "finished" && status === "connected"}
+          finished={g.phase === "finished" && !called.call && !count.showing && status === "connected"}
           players={g.players}
           winnerIds={g.winnerId ? [g.winnerId] : []}
           result={g.result}
