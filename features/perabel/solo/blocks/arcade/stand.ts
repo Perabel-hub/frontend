@@ -4,6 +4,7 @@ import { box, group, put, rod, type Place3 } from "@/features/perabel/games/tabl
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
+import { createLimit } from "@/features/perabel/solo/blocks/arcade/limit";
 import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
@@ -66,10 +67,10 @@ export function createStand(scene: THREE.Scene, layout: Layout, words: Words, sk
   wet.renderOrder = 1;
   wet.visible = false;
   body.add(wet);
-  const cover = createCover(face, layout);
+  const cover = createCover(face, layout), limit = createLimit(face, layout);
   let drenched = 0;
   return {
-    body, face, score, cover,
+    body, face, score, cover, limit,
     blaze() {},
     soak(much) { drenched = Math.min(1.6, drenched + much); },
     press() {},

@@ -3,8 +3,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sheet } from "@/features/perabel/games/table/stage/textures";
 import { BLOCK_COLORS, COLUMNS, ROWS, landing, pieceCells, shapeCells, type Piece } from "@/features/perabel/solo/blocks/block-engine";
 import { createHard, createJelly } from "@/features/perabel/solo/blocks/arcade/bricks";
-import { DEPTH, type Cabinet } from "@/features/perabel/solo/blocks/arcade/cabinet";
-import { cellAt, rowTravel, waitingAt, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
+import type { Cabinet } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import { DEPTH, cellAt, rowTravel, waitingAt, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createHalves, cutAt } from "@/features/perabel/solo/blocks/arcade/halves";
 import { clearAfter } from "@/features/perabel/solo/blocks/arcade/kata";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
@@ -15,6 +15,8 @@ import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 
 export type Blocks = {
   board: readonly number[];
+  /** The rows over it that are not seen. */
+  above: readonly number[];
   /** Null before the first game and after the last block. */
   piece: Piece | null;
   held: number | null;
@@ -146,7 +148,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       if (soft < 1) place(kind, x, y - soft * .32, 1 - soft * .7, [-.2 * soft, -.42 * soft, .2 * soft, -.42 * soft, -.34 * soft, 0, .34 * soft, 0]);
     }));
     if (now.piece) {
-      const { piece } = now, end = landing({ board: now.board, piece });
+      const { piece } = now, end = landing({ board: now.board, above: now.above, piece });
       for (const [column, row] of pieceCells(piece)) {
         const [x, y] = cellAt(area, column, row);
         if (y + drift.y < area.y + ROWS / 2 - .3) place(piece.kind, x + drift.x, y + drift.y, 1, wet ? loose.corners(column - piece.x, row - piece.y, corners) : undefined);

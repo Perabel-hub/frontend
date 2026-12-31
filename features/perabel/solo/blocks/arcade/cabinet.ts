@@ -4,16 +4,15 @@ import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { BLOCK_COLORS, COLUMNS, ROWS, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { FLOOR, profile } from "@/features/perabel/solo/blocks/arcade/hall";
-import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
+import { DEPTH, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { caption, display, marquee, panelArt, well } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
+import { createLimit } from "@/features/perabel/solo/blocks/arcade/limit";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
 
 /** The screen leans back like on a real cabinet. */
 export const LEAN = .15;
-/** How deep the board lies behind the front. */
-export const DEPTH = 1.35;
 export type Words = { hold: string; next: string };
 
 /** What the board is built into. */
@@ -23,6 +22,7 @@ export type Cabinet = {
   face: THREE.Group;
   score: ReturnType<typeof display>;
   cover: ReturnType<typeof createCover>;
+  limit: ReturnType<typeof createLimit>;
   /** Its lights blaze up for a moment. */
   blaze(): void;
   /** Water has run down to the ground. */
@@ -142,13 +142,13 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   shade(body, 0, FLOOR + .2, -10, w * 1.9, 60, .9);
 
   weld(body);
-  const cover = createCover(face, layout);
+  const cover = createCover(face, layout), limit = createLimit(face, layout);
   const lights = [cyan, pink].map(material => ({ material, usual: material.color.clone() }));
   let flash = 0;
 
   const held = new Set<BlockAction>(), lean = { x: 0, z: 0 };
   return {
-    body, face, score, cover,
+    body, face, score, cover, limit,
     blaze() { flash = 1; },
     soak() {},
     press(action: BlockAction, down: boolean) { if (down) held.add(action); else held.delete(action); },
