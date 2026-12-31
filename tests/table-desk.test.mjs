@@ -125,7 +125,7 @@ function table(options = {}) {
       grain: () => new THREE.Texture(), sheet: () => ({ context: { canvas: {}, clearRect() {} }, texture: new THREE.Texture() }),
     },
   }, globals).createDeskScene({ scene, ground: 0, across: 10, deep: 10, aside: { reach: 0 }, anisotropy: 1, reducedMotion: true, invalidate() {}, ...options });
-  const turn = { text: "", who: "", time: "1:00", left: 1, mine: false, urgent: false };
+  const turn = { text: "", time: "1:00", left: 1, mine: false, urgent: false };
   const state = { title: "", players: [], turn, clock: { label: "", text: "00:00" }, counter: { label: "", text: "0" }, note: { label: "", text: "", board: null, lines: [] }, buttons: [] };
   return { desk, painted, state, scene };
 }

@@ -205,22 +205,20 @@ export function paintTimer(c: CanvasRenderingContext2D, { left, urgent }: Pick<D
 }
 
 /** The plate beside the ring: whose turn it is and the time that is left. It lights up for the viewer. */
-export function paintTurn(c: CanvasRenderingContext2D, { text, who, time, mine, urgent }: Omit<DeskState["turn"], "left">) {
+export function paintTurn(c: CanvasRenderingContext2D, { text, time, mine, urgent }: Omit<DeskState["turn"], "left">) {
   const { width: w, height: h } = c.canvas, write = writer(c), pad = h * 0.12, beside = w > h * 2.6;
   c.fillStyle = mine ? urgent ? "#b3260f" : "#b8661f" : "#fbf3e1";
   c.fillRect(0, 0, w, h);
-  const strong = mine ? "#fff8ea" : INK, soft = mine ? "#ffe6c2" : SOFT, count = !mine && urgent ? RED : strong;
+  const strong = mine ? "#fff8ea" : INK, count = !mine && urgent ? RED : strong;
   if (beside) {
     write(time, w - pad * 1.4, h * 0.52, h * 0.72, count, 800, "right", w * 0.46);
     const room = w - pad * 3.6 - (time ? Math.min(w * 0.46, c.measureText(time).width) : 0);
-    write(text, pad * 1.4, h * (who ? 0.34 : 0.52), h * 0.38, strong, 800, "left", room);
-    if (who) write(who, pad * 1.4, h * 0.73, h * 0.24, soft, 650, "left", room);
+    write(text, pad * 1.4, h * 0.52, h * 0.42, strong, 800, "left", room);
     return;
   }
   const middle = w / 2, free = w - pad * 2;
-  write(text, middle, h * (time ? 0.2 : 0.42), h * 0.24, strong, 800, "center", free);
-  if (who) write(who, middle, h * (time ? 0.41 : 0.68), h * 0.145, soft, 650, "center", free);
-  if (time) write(time, middle, h * 0.73, h * 0.44, count, 800, "center", free);
+  write(text, middle, h * (time ? 0.25 : 0.5), h * 0.27, strong, 800, "center", free);
+  if (time) write(time, middle, h * 0.68, h * 0.5, count, 800, "center", free);
 }
 
 /** The bars of a lit digit: top, upper right, lower right, bottom, lower left, upper left, middle. */

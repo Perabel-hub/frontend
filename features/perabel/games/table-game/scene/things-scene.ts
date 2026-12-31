@@ -1,26 +1,34 @@
 import * as THREE from "three";
-import { paintGround, faceKey, type Art } from "@/features/perabel/games/table-game/paint";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
 import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
-import { ACROSS, DEEP, type Thing } from "@/features/perabel/games/table-game/things";
+import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
+import { ACROSS, DEEP, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
-import { leaf, slab } from "@/features/perabel/games/table/stage/shapes";
+import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
 export type ThingsState = { things: Thing[]; active: boolean };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3 };
-type Mover = { thing: Thing; look: string; holder: THREE.Group; halo: THREE.Mesh; way: Way | null };
+type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
+type Mover = {
+  thing: Thing; look: string; holder: THREE.Group; halo: THREE.Mesh; way: Way | null;
+  /** The throw it takes part in, and where it came to lie. */
+  fall: Fall | null;
+  fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
+};
 
-const MOVE_MS = 380, TUMBLE_MS = 900, THICK = 0.5;
+const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
-const spun = new THREE.Quaternion();
+const spun = new THREE.Quaternion(), there = new THREE.Vector3();
 
 /** Where a thing lies when nothing moves. */
 export function restingPose(thing: Thing): Required<Omit<Pose, "scale">> {
-  const { x, z, d, lean = 0, layer = 0, selected } = thing;
-  const lift = Math.sin(lean * Math.PI / 180) * d / 2 + (selected ? 0.28 : 0);
+  const { x, z, d, lean = 0, lift: held = 0, layer = 0, selected } = thing;
+  const lift = held + Math.sin(lean * Math.PI / 180) * d / 2 + (selected ? 0.28 : 0);
   // Things that stand or are thick lie on the table itself; only flat ones are piled in thin layers.
   return { at: new THREE.Vector3(x, height(thing) + lift + layer * LAYER, z - (selected ? 0.22 : 0)), turn: facing(thing) };
 }
@@ -38,25 +46,42 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
   return best;
 }
 
-export function buildThings(stage: Stage, art: Art, ground: string): TableScene<ThingsState> {
+export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
-  const board = new THREE.Mesh(slab(ACROSS + 0.5, DEEP + 0.5, THICK, 0.3, 0.1), wood);
-  const cloth = new THREE.CanvasTexture(paintGround(art, ground, compact ? 1 : 1.8));
+  const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
+  const cloth = new THREE.CanvasTexture(paintGround(art, ground, deep, compact ? 1 : 1.8));
   cloth.colorSpace = THREE.SRGBColorSpace;
   cloth.anisotropy = anisotropy;
-  const top = new THREE.Mesh(leaf(ACROSS, DEEP, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
+  const top = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
   top.position.y = 0.002;
   board.castShadow = board.receiveShadow = top.receiveShadow = true;
   scene.add(board, top);
   own([wood, top.material]);
-  const turnMark = createTurnMark(scene, ACROSS, DEEP);
+  const turnMark = createTurnMark(scene, ACROSS, deep);
+  // The tray has its own floor and rim, because it moves when it is shaken.
+  const shaken = tray?.rim ? new THREE.Group() : null;
+  if (tray && shaken) {
+    const { w, d } = tray, floor = new THREE.CanvasTexture(paintFace(art, { id: "tray", kind: "plate", face: "tray", x: 0, z: 0, w, d }));
+    floor.colorSpace = THREE.SRGBColorSpace;
+    floor.anisotropy = anisotropy;
+    const felt = madeOf(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.95 }), "cloth", { depth: 0.8 });
+    const edge = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#7a4524", "#33180a", 23, 40), roughness: 0.45 }), "wood");
+    put(shaken, leaf(w + 0.1, d + 0.1, 0.2), felt, [0, 0.012, 0]).castShadow = false;
+    for (const side of [-1, 1]) {
+      put(shaken, new RoundedBoxGeometry(0.2, RIM, d + 0.4, 3, 0.07), edge, [side * (w / 2 + 0.1), RIM / 2, 0]);
+      put(shaken, new RoundedBoxGeometry(w + 0.4, RIM, 0.2, 3, 0.07), edge, [0, RIM / 2, side * (d / 2 + 0.1)]);
+    }
+    shaken.position.set(tray.x, 0, tray.z);
+    scene.add(shaken);
+    own([felt, edge]);
+  }
 
   const shapes = createShapes(stage, art);
   const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(0x7fe0a8, 0.8));
   const movers = new Map<string, Mover>();
   const piles = new Map<string, ReturnType<typeof createPile>>();
-  let state: ThingsState = { things: [], active: false }, landed = 0;
+  let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
 
   function dress(mover: Mover, thing: Thing) {
     // The parts belong to the store, so the old ones are only taken off.
@@ -80,6 +105,37 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
     };
   }
+  /** Throws these together: they are thrown out of the tray, knock against each other and come to lie on the wanted side. */
+  function toss(thrown: Mover[]) {
+    const made = tray && tumble(thrown.map(({ thing, holder }) => {
+      const { w, d, kind } = thing, wide = kind === "stick";
+      return { half: wide ? [w / 2, w / 4, d / 2] : [w / 2, w / 2, w / 2], from: holder.position, side: facing({ ...thing, turn: 0 }), wide, above: wide ? w / 4 : 0 };
+    }), tray, thrown.reduce((seed, { thing }) => (seed * 7 + Number(thing.face?.length ?? 0) + (Number(thing.face) || 0)) % 9973, thrown[0].thing.roll ?? 1));
+    if (!made) return false;
+    const start = performance.now();
+    knocks = made.knocks.map((at) => start + at);
+    shakeFrom = tray.rim ? start : 0;
+    thrown.forEach((mover, one) => {
+      mover.way = null;
+      mover.fall = { tumble: made, one, start, from: mover.holder.position.clone(), turnFrom: mover.holder.quaternion.clone() };
+      mover.fell = made.end[one];
+    });
+    return true;
+  }
+  /** Where a die goes back to: where it fell, or any free place when others have fallen since. */
+  function looseAt(mover: Mover, pose: ReturnType<typeof restingPose>) {
+    if (mover.fell) return mover.fell;
+    if (!tray) return pose;
+    const others = [...movers.values()].filter((other) => other !== mover && other.thing.loose && other.fell).map(({ fell }) => fell!.at), { w } = mover.thing;
+    if (!others.length) return pose;
+    const free = (x: number, z: number) => Math.min(9, ...others.map((at) => Math.hypot(at.x - x, at.z - z)));
+    let best = pose.at, most = free(best.x, best.z);
+    for (let i = 0; i < 30 && most < w * 1.5; i++) {
+      const x = tray.x + (i % 5 / 4 - 0.5) * (tray.w - w * 1.3), z = tray.z + (Math.floor(i / 5) / 5 - 0.5) * (tray.d - w * 1.3), room = free(x, z);
+      if (room > most) { most = room; best = new THREE.Vector3(x, pose.at.y, z); }
+    }
+    return mover.fell = { at: best, turn: pose.turn };
+  }
   function lights() {
     state.things.forEach((thing, index) => {
       const mover = movers.get(thing.id);
@@ -93,32 +149,36 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
   }
 
   return {
-    frame: { across: ACROSS, deep: DEEP, tall: 0.8, thick: THICK },
+    frame: { across: ACROSS, deep, tall: over ? 1.3 : 0.8, thick: THICK, tilt },
+    aside: { reach: over },
     low: true,
     update(next) {
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       const seen = new Set<string>();
       let fresh = 0;
+      const thrown: Mover[] = [];
+      // After another throw nobody lies where they fell before.
+      for (const { id, roll } of next.things) { const mover = movers.get(id); if (mover && mover.thing.roll !== roll) mover.fell = null; }
       for (const thing of next.things) {
         if (thing.still) continue;
         seen.add(thing.id);
         const look = `${faceKey(thing)}/${thing.w}/${thing.tone ?? ""}/${thing.dim ?? ""}/${thing.down && thing.face === "back"}`;
-        const { at, turn } = restingPose(thing);
+        const rest = restingPose(thing);
         let mover = movers.get(thing.id), delay = 0;
-        const rolled = !!mover && thing.roll !== undefined && thing.roll !== mover.thing.roll;
+        const again = !!mover && thing.roll !== mover.thing.roll, rolled = again && thing.roll !== undefined && !thing.kept;
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null };
           movers.set(thing.id, mover);
           dress(mover, thing);
           scene.add(mover.holder);
-          mover.holder.quaternion.copy(turn);
+          mover.holder.quaternion.copy(rest.turn);
           // What was already there when the table appeared is not dealt again.
-          mover.holder.position.copy(at);
+          mover.holder.position.copy(rest.at);
           if (thing.from && !first) {
-            mover.holder.position.set(thing.from[0], 0.3, thing.from[1]);
+            mover.holder.position.set(thing.from[0], tilt ? 0.9 : 0.3, thing.from[1]);
             delay = Math.min(500, fresh++ * 30);
           }
         } else if (mover.look !== look) {
@@ -126,7 +186,15 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
           mover.look = look;
         }
         mover.thing = thing;
+        if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
+        // What is still tumbling is not disturbed, only taken to its place afterwards.
+        if (mover.fall) continue;
+        const { at, turn } = thing.loose ? looseAt(mover, rest) : rest;
         send(mover, thing, at, turn, delay, rolled);
+      }
+      if (thrown.length && !toss(thrown)) for (const mover of thrown) {
+        const { at, turn } = restingPose(mover.thing);
+        send(mover, mover.thing, at, turn, 0, true);
       }
       for (const [id, { holder }] of movers) if (!seen.has(id)) { scene.remove(holder); movers.delete(id); }
 
@@ -150,7 +218,19 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
     step(now) {
       let busy = false;
       for (const mover of movers.values()) {
-        const { way, holder } = mover;
+        const { way, holder, fall } = mover;
+        if (fall) {
+          const ms = now - fall.start;
+          poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);
+          // It is picked up from where it lay.
+          if (ms < GRAB_MS) { holder.position.lerpVectors(fall.from, there.copy(holder.position), Math.max(0, ms / GRAB_MS)); holder.quaternion.slerpQuaternions(fall.turnFrom, spun.copy(holder.quaternion), Math.max(0, ms / GRAB_MS)); }
+          busy = true;
+          if (ms < fall.tumble.length) continue;
+          mover.fall = null;
+          const { at, turn } = mover.thing.loose ? looseAt(mover, restingPose(mover.thing)) : restingPose(mover.thing);
+          send(mover, mover.thing, at, turn, mover.thing.loose ? 0 : 250, false);
+          continue;
+        }
         if (!way) continue;
         const t = Math.min(1, Math.max(0, (now - way.start) / way.length)), eased = t * t * (3 - 2 * t);
         holder.position.lerpVectors(way.from, way.to, eased);
@@ -161,6 +241,12 @@ export function buildThings(stage: Stage, art: Art, ground: string): TableScene<
         mover.way = null;
         // A whole deal lands with a few taps, not with fifty.
         if (way.arc && now - landed > 70) { landed = now; onLand(mover.thing.kind === "card"); }
+      }
+      while (knocks.length && knocks[0] <= now) { knocks.shift(); onLand(false); }
+      if (shaken && shakeFrom) {
+        const by = shakenBy((now - shakeFrom) / 1000);
+        shaken.position.x = tray!.x + by;
+        if (now - shakeFrom > 700) shakeFrom = 0; else busy = true;
       }
       return busy;
     },

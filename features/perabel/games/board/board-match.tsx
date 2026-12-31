@@ -296,7 +296,7 @@ export function BoardMatch({
               })}
             </div>
           </div></BoardPlace>
-          {(actions || info || player) && g.phase !== "finished" && <BottomBar onDesk={!!place && g.phase === "playing"}>{(actions || info) && <>{info}{actions}</>}</BottomBar>}
+          {(actions || info) && g.phase !== "finished" && <BottomBar onDesk={!!place && g.phase === "playing"}>{info}{actions}</BottomBar>}
         </div>
         <GameResultDialog
           gameId={g.id}

@@ -4,8 +4,8 @@ import type { PlateText, Thing } from "@/features/perabel/games/table-game/thing
 export type Ctx = CanvasRenderingContext2D;
 /** The pictures of one game. Flat and 3D tables use the same ones. */
 export type Art = {
-  /** Paints the table on a canvas of 1000 x 1100. */
-  ground: (c: Ctx, name: string) => void;
+  /** Paints the table on a canvas that is 1000 wide. */
+  ground: (c: Ctx, name: string, height: number) => void;
   /** Paints one face that is 100 wide. The height follows from the shape of the thing. */
   face: (c: Ctx, face: string, height: number) => void;
 };
@@ -79,28 +79,97 @@ export function cardBack(c: Ctx, height: number, color: string, line: string, ma
   icon(c, mark, 50, height / 2, 28, { stroke: line });
 }
 export const RANKS: Record<number, string> = { 11: "J", 12: "Q", 13: "K", 14: "A" };
-/** An ordinary card with its number and sign in the corner, which stays visible when another card covers it. */
-export function numberCard(c: Ctx, height: number, rank: string, color: string, sign: (x: number, y: number, size: number) => void, base = "#fdf8ec") {
+/** The sheet of a playing card: a little darker towards its edge, with a fine line around the picture. */
+function sheet(c: Ctx, height: number, base: string, line: string) {
   paper(c, height, base);
-  write(c, rank, rank.length > 1 ? 25 : 21, 25, 37, { color, font: SERIF, weight: 800 });
-  sign(75, 24, 27);
-  sign(50, height * 0.64, 50);
+  c.save();
+  c.clip();
+  const shade = c.createRadialGradient(50, height * 0.45, 20, 50, height / 2, height * 0.75);
+  shade.addColorStop(0, "#ffffff66");
+  shade.addColorStop(1, "#a07a3a38");
+  c.fillStyle = shade;
+  c.fillRect(0, 0, 100, height);
+  c.restore();
+  c.strokeStyle = line;
+  c.lineWidth = 0.9;
+  rounded(c, 5, 5, 90, height - 10, 5);
+  c.stroke();
 }
-export function felt(c: Ctx, color: string, dark: string, line = "#ffffff1c") {
-  const light = c.createRadialGradient(500, 460, 80, 500, 550, 820);
+/** An ordinary card. Its number and sign stand in the corner, which stays visible when another card covers it. */
+export function numberCard(c: Ctx, height: number, rank: string, color: string, sign: (x: number, y: number, size: number) => void, base = "#fdf8ec") {
+  sheet(c, height, base, `${color}55`);
+  const corner = () => {
+    write(c, rank, rank.length > 1 ? 23 : 20, 23, 34, { color, font: SERIF, weight: 800 });
+    sign(20, 48, 21);
+  };
+  corner();
+  c.save();
+  c.translate(100, height);
+  c.rotate(Math.PI);
+  corner();
+  c.restore();
+  sign(50, height * 0.5, 50);
+}
+/** A card with a character: its picture in a golden frame, its sign in the corner and its name on a ribbon. */
+export function heroCard(c: Ctx, height: number, { name, color, picture, corner = picture }: { name: string; color: string; picture: (x: number, y: number, size: number, ink: string) => void; corner?: (x: number, y: number, size: number, ink: string) => void }) {
+  paper(c, height, "#f4e3ba", "#8a6a2c");
+  const gold = c.createLinearGradient(0, 0, 100, height);
+  gold.addColorStop(0, "#f7dfa0"); gold.addColorStop(0.5, "#b98a3c"); gold.addColorStop(1, "#f1d38a");
+  rounded(c, 4, 4, 92, height - 8, 6);
+  c.fillStyle = gold;
+  c.fill();
+  rounded(c, 8, 8, 84, height - 16, 4);
+  const light = c.createRadialGradient(50, height * 0.46, 6, 50, height * 0.46, height * 0.6);
+  light.addColorStop(0, "#fff3d2"); light.addColorStop(0.28, color); light.addColorStop(1, "#17110c");
+  c.fillStyle = light;
+  c.fill();
+  c.save();
+  c.clip();
+  c.fillStyle = "#fff6da12";
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    c.beginPath();
+    c.moveTo(50, height * 0.46);
+    c.lineTo(50 + Math.cos(a) * 120, height * 0.46 + Math.sin(a) * 120);
+    c.lineTo(50 + Math.cos(a + 0.24) * 120, height * 0.46 + Math.sin(a + 0.24) * 120);
+    c.fill();
+  }
+  c.restore();
+  picture(50, height * 0.47, 56, "#fff6df");
+  c.beginPath();
+  c.arc(20, 21, 13.5, 0, 7);
+  c.fillStyle = "#fbf0d2";
+  c.fill();
+  c.strokeStyle = "#9a7228";
+  c.lineWidth = 1.8;
+  c.stroke();
+  corner(20, 21, 18, color);
+  rounded(c, 3, height - 33, 94, 22, 4);
+  c.fillStyle = color;
+  c.fill();
+  c.strokeStyle = "#f3d995";
+  c.lineWidth = 1.4;
+  c.stroke();
+  write(c, name, 50, height - 21.5, 17, { color: "#fff8e6", max: 86 });
+}
+export function felt(c: Ctx, color: string, dark: string, line = "#ffffff1c", height = 1100) {
+  const light = c.createRadialGradient(500, height * 0.42, 80, 500, height / 2, 820);
   light.addColorStop(0, color);
   light.addColorStop(1, dark);
   c.fillStyle = light;
-  c.fillRect(0, 0, 1000, 1100);
+  c.fillRect(0, 0, 1000, height);
   let seed = 11;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 9000; i++) {
     c.fillStyle = random() > 0.5 ? "#ffffff09" : "#0000000d";
-    c.fillRect(random() * 1000, random() * 1100, 2, 2);
+    c.fillRect(random() * 1000, random() * height, 2, 2);
   }
   c.strokeStyle = line;
   c.lineWidth = 3;
-  rounded(c, 22, 22, 956, 1056, 26);
+  rounded(c, 22, 22, 956, height - 44, 26);
+  c.stroke();
+  c.lineWidth = 1.5;
+  rounded(c, 34, 34, 932, height - 68, 18);
   c.stroke();
 }
 export function planksOf(c: Ctx, x: number, y: number, w: number, h: number, base: string, dark: string) {
@@ -177,7 +246,7 @@ export const faceKey = (thing: Thing, down = false) => {
 export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   // Small things are painted a little larger than they are, for sharp screens.
-  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : thing.kind === "plate" ? thing.w * 160 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
   if (thing.text) plate(c, thing.text, wide, high);
   else {
@@ -188,13 +257,13 @@ export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasEleme
   }
   return canvas;
 }
-export function paintGround(art: Art, name: string, scale = 1.4) {
+export function paintGround(art: Art, name: string, deep: number, scale = 1.4) {
   const canvas = document.createElement("canvas");
   canvas.width = 1000 * scale;
-  canvas.height = 1100 * scale;
+  canvas.height = deep * 100 * scale;
   const c = canvas.getContext("2d")!;
   c.scale(scale, scale);
-  art.ground(c, name);
+  art.ground(c, name, deep * 100);
   return canvas;
 }
 

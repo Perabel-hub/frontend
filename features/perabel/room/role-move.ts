@@ -1,4 +1,4 @@
-import { gomokuSeats, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
+import { gomokuSeats, isBot, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 export type RoomRole = "player" | "spectator";
 type Move = {
@@ -6,6 +6,8 @@ type Move = {
   playerId: string;
   role: RoomRole;
   seat?: number;
+  /** A player and a spectator change places. */
+  swap?: string;
   acknowledged: boolean;
 };
 type Snapshot = { move: Move | null; notice: string };
@@ -13,8 +15,12 @@ const initial: Snapshot = { move: null, notice: "" };
 const hasRole = (room: GameRoom, id: string, role: RoomRole) =>
   (role === "player" ? room.players : (room.spectatorIds ?? [])).includes(id);
 
+const other = (role: RoomRole): RoomRole => role === "player" ? "spectator" : "player";
 const reached = (room: GameRoom, move: Move) =>
-  move.seat
+  move.swap
+    // A bot that gives up its seat leaves the room.
+    ? hasRole(room, move.playerId, move.role) && (hasRole(room, move.swap, other(move.role)) || (isBot(move.swap) && !roomMembers(room).includes(move.swap)))
+    : move.seat
     ? gomokuSeats(room)[move.seat - 1] === move.playerId
     : hasRole(room, move.playerId, move.role);
 
@@ -28,6 +34,18 @@ export function projectRoleMove(room: GameRoom, move: Move | null): GameRoom {
     reached(room, move)
   )
     return room;
+  if (move.swap) {
+    const { playerId, swap } = move;
+    // One of them may have moved or left meanwhile.
+    if (!hasRole(room, playerId, other(move.role)) || !hasRole(room, swap, move.role)) return room;
+    const change = (id: string) => id === playerId ? swap : id === swap ? playerId : id;
+    return {
+      ...room,
+      players: room.players.map(change),
+      spectatorIds: room.spectatorIds?.map(change),
+      gomokuSeats: gomokuSeats(room).map((id) => id && change(id)),
+    };
+  }
   if (move.seat && room.players.includes(move.playerId)) {
     const seats = [...gomokuSeats(room)],
       from = seats.indexOf(move.playerId),
@@ -78,7 +96,9 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
   };
   const success = (move: Move) =>
     finish(
-      move.seat
+      move.swap
+        ? "자리를 맞바꿨어요."
+        : move.seat
         ? `${move.seat}번 자리로 이동`
         : move.role === "player"
           ? "참가자로 이동"
@@ -112,12 +132,15 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
       role: RoomRole,
       send: () => Promise<unknown>,
       seat?: number,
+      swap?: string,
     ) {
       if (
         snapshot.move ||
         room.status !== "watting" ||
         !roomMembers(room).includes(playerId) ||
-        (seat
+        (swap
+          ? !hasRole(room, playerId, other(role)) || !hasRole(room, swap, role)
+          : seat
           ? role !== "player" ||
             (!room.players.includes(playerId) && !!gomokuSeats(room)[seat - 1]) ||
             gomokuSeats(room)[seat - 1] === playerId
@@ -130,6 +153,7 @@ export function createRoleMoveController(confirmationTimeout = 6000) {
         playerId,
         role,
         seat,
+        swap,
         acknowledged: false,
       };
       update({ move, notice: "" });

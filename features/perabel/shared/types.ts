@@ -157,6 +157,9 @@ export function isMemberProfile(value: unknown): value is MemberProfile {
       /^(?:https:\/\/[a-z0-9.-]+(?::\d+)?|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)(?:\/[a-zA-Z0-9._-]+)*\/profiles\/(?:[1-9]\d{0,18}|[a-f\d]{24})\/[a-f\d-]{36}\.webp$/.test(p.photo))
   );
 }
+/** Test bots carry this prefix instead of the id of a connection. */
+export const isBot = (id: string) => id.startsWith("bot:");
+
 export function memberName(
   room: GameRoom,
   id: string,

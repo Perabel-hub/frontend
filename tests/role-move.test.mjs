@@ -113,6 +113,19 @@ test("rejected seat swaps retain concurrent spectators and restore original orde
   assert.equal(state.getSnapshot().notice, "자리 교환 불가");
 });
 
+test("a player and a spectator change places at once, unless one of them moved meanwhile", async () => {
+  const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku", players: ["a", "b"], spectatorIds: ["c", "d"], gomokuSeats: ["a", "b"] });
+  assert.equal(state.move(original, "d", "player", () => ack.promise, undefined, "a"), true);
+  const { move } = state.getSnapshot(), projected = projectRoleMove(original, move);
+  assert.deepEqual(plain([projected.gomokuSeats, projected.players, projected.spectatorIds]), [["d", "b"], ["d", "b"], ["c", "a"]]);
+  const left = { ...original, players: ["b"], gomokuSeats: [null, "b"] };
+  assert.equal(projectRoleMove(left, move), left);
+  ack.resolve(); await tick();
+  state.sync(plain(projected), true);
+  assert.deepEqual(plain(state.getSnapshot()), { move: null, notice: "자리를 맞바꿨어요." });
+  assert.equal(state.move(original, "c", "player", async () => {}, undefined, "d"), false);
+});
+
 test("a lone gomoku player can move to white while leaving the black seat vacant", async () => {
   const state = createRoleMoveController(), ack = deferred(), original = room({ gameType: "gomoku", players: ["a"], gomokuSeats: ["a", null] });
   assert.equal(state.move(original, "a", "player", () => ack.promise, 2), true);
@@ -145,4 +158,13 @@ test("all duel games preserve empty seats and swap occupied seats", () => {
     const filled = room({ gameType, players: ["a", "b"], gomokuSeats: ["a", "b"] });
     assert.deepEqual(plain(projectRoleMove(filled, move).players), ["b", "a"]);
   }
+});
+
+test("a bot that makes room for a spectator is gone, and the move still completes", async () => {
+  const state = createRoleMoveController();
+  state.move(room({ players: ["a", "bot:1"] }), "c", "player", async () => {}, undefined, "bot:1");
+  await tick();
+  assert.ok(state.getSnapshot().move);
+  state.sync(room({ players: ["a", "c"], spectatorIds: [] }), true);
+  assert.equal(state.getSnapshot().notice, "자리를 맞바꿨어요.");
 });

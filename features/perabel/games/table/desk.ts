@@ -12,10 +12,9 @@ export type DeskPlayer = {
   /** Whether everyone waits for this player. */
   active: boolean;
 };
-/** The turn timer: what is happening, who it is about and how long they still have. */
+/** The turn timer: what is happening and how long is left. The card shows whose turn it is. */
 export type DeskTurn = {
   text: string;
-  who: string;
   time: string;
   /** How much of the time for this turn is left, from 0 to 1. The ring is full without a limit. */
   left: number;
@@ -61,7 +60,7 @@ export type DeskBoard = {
  */
 export function createDesk() {
   let state: DeskState = {
-    title: "", players: [], turn: { text: "", who: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, buttons: [],
+    title: "", players: [], turn: { text: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, buttons: [],
   };
   const listeners = new Set<() => void>();
   let looks: (() => void) | null = null, act: ((kind: ActionKind) => void) | null = null;

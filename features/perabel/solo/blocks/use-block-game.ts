@@ -9,6 +9,9 @@ const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
 export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
 
+/** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
+export type Watcher = (action: BlockAction, down: boolean) => void;
+
 export function useBlockGame(userId: string | null) {
   const settings = useControls(userId);
   const { controls } = settings;
@@ -18,9 +21,22 @@ export function useBlockGame(userId: string | null) {
   const [round, setRound] = useState(0);
   const started = useRef(0);
   const [impact, setImpact] = useState<Impact | null>(null);
+  const watcher = useRef<Watcher | null>(null);
+  const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
+  const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
-  const running = round > 0 && !state.over;
+  const [countdown, setCountdown] = useState(0);
+  const running = round > 0 && !countdown && !state.over;
+
+  useEffect(() => {
+    if (!countdown) return;
+    const timer = setTimeout(() => {
+      if (countdown === 1) started.current = performance.now();
+      setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [countdown, round]);
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
@@ -33,15 +49,16 @@ export function useBlockGame(userId: string | null) {
   const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume);
     input.reset();
-    started.current = performance.now();
-    setState(game.current = round ? deal(mode) : { ...game.current, mode });
+    if (round) setCountdown(3);
+    else started.current = performance.now();
+    setState(game.current = round || mode === "rising" ? deal(mode) : { ...game.current, mode });
     setImpact(null);
     setRound(value => value + 1);
   }, [controls.volume, input, round, sound]);
 
   const syncClock = useCallback(() => {
     const before = game.current;
-    const next = advanceClock(before, Math.floor((performance.now() - started.current) / 1000));
+    const next = advanceClock(before, Math.floor((performance.now() - started.current) / 10) / 100);
     if (next !== before) {
       setState(game.current = next);
       if (next.over) sound.play("over", controls.volume);
@@ -50,7 +67,7 @@ export function useBlockGame(userId: string | null) {
   }, [sound, controls.volume]);
   useEffect(() => {
     if (!running || state.mode === "classic") return;
-    const timer = setInterval(syncClock, 100);
+    const timer = setInterval(syncClock, 50);
     return () => clearInterval(timer);
   }, [running, state.mode, syncClock]);
 
@@ -87,27 +104,38 @@ export function useBlockGame(userId: string | null) {
     if (!running) return;
     sound.unlock(controls.volume);
     input.press(id, action, performance.now(), controls, move);
+    watched.current.set(id, action);
+    watcher.current?.(action, true);
   }, [running, controls, input, sound, move]);
   const release = useCallback((id: string) => {
     input.release(id, performance.now(), controls, move);
+    const action = watched.current.get(id);
+    if (!action) return;
+    watched.current.delete(id);
+    watcher.current?.(action, false);
   }, [controls, input, move]);
 
   useEffect(() => {
-    if (!round) return;
+    if (!round || countdown) return;
     function keyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || busyElsewhere(event.target)) return;
-      if (event.code === "KeyR") {
+      if (event.code === controls.keys.restart) {
         event.preventDefault();
         if (!event.repeat) start(game.current.mode);
         return;
       }
       const action = actions.find(name => controls.keys[name] === event.code);
-      if (!running || !action) return;
+      if (!running || !action || action === "restart") return;
       event.preventDefault();
       if (!event.repeat) press(event.code, action);
     }
     const keyUp = (event: KeyboardEvent) => release(event.code);
-    const reset = () => input.reset();
+    const reset = () => {
+      input.reset();
+      // The key may come up while the page cannot hear it.
+      watched.current.forEach(action => watcher.current?.(action, false));
+      watched.current.clear();
+    };
     const focus = (event: FocusEvent) => { if (busyElsewhere(event.target)) reset(); };
     let frame = 0;
     const tick = (now: number) => {
@@ -130,7 +158,7 @@ export function useBlockGame(userId: string | null) {
       window.removeEventListener("blur", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, [round, start, running, move, input, controls, press, release]);
+  }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, running, impact, settings, start, press, release, sound };
+  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch };
 }

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { cardBack, felt, icon, numberCard, paper, RANKS, SERIF, write, type Art } from "@/features/perabel/games/table-game/paint";
+import { cardBack, felt, heroCard, icon, numberCard, RANKS, SERIF, write, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { fan, handPlaces, namePlate, seatPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, ownHand, seatPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
@@ -32,10 +32,10 @@ const rankOf = (card: number) => card % 13 + 2;
 const rankName = (rank: number) => RANKS[rank] ?? String(rank);
 
 export const tichuArt: Art = {
-  ground: (c) => {
-    felt(c, "#7c3430", "#3a1312", "#e9c27a4d");
-    write(c, "龍", 380, 390, 190, { color: "#ffe6b012", font: SERIF });
-    write(c, "鳳", 620, 390, 190, { color: "#ffe6b012", font: SERIF });
+  ground: (c, _, height) => {
+    felt(c, "#7c3430", "#3a1312", "#e9c27a4d", height);
+    write(c, "龍", 380, height / 2, 190, { color: "#ffe6b012", font: SERIF });
+    write(c, "鳳", 620, height / 2, 190, { color: "#ffe6b012", font: SERIF });
   },
   face(c, face, height) {
     if (face === "back") return cardBack(c, height, "#8a2e27", "#e8c178", "flame");
@@ -45,12 +45,12 @@ export const tichuArt: Art = {
       return numberCard(c, height, rankName(rankOf(card)), suit.color, (x, y, size) => write(c, suit.sign, x, y + size * 0.05, size, { color: suit.color, font: SERIF, weight: 900 }));
     }
     const kind = SPECIALS[card - ONE];
-    paper(c, height, "#fbeecb", kind.color);
-    write(c, kind.value ?? kind.sign, 20, 24, 32, { color: kind.color, font: SERIF, weight: 900 });
-    write(c, kind.name, 65, 23, 20, { color: kind.color, max: 52 });
-    if (card === ONE) icon(c, "bird", 50, height * 0.63, 58, { stroke: kind.color, fill: `${kind.color}30`, width: 1.5 });
-    else if (card === ONE + 1) icon(c, "dog", 50, height * 0.63, 58, { stroke: kind.color, fill: `${kind.color}30`, width: 1.5 });
-    else write(c, kind.sign, 50, height * 0.64, 62, { color: kind.color, font: SERIF, weight: 900 });
+    const animal = card === ONE ? "bird" : card === ONE + 1 ? "dog" : null;
+    heroCard(c, height, {
+      name: kind.name, color: kind.color,
+      picture: (x, y, size, ink) => animal ? icon(c, animal, x, y, size, { stroke: ink, fill: `${ink}30`, width: 1.4 }) : write(c, kind.sign, x, y, size, { color: ink, font: SERIF, weight: 900 }),
+      corner: (x, y, size, ink) => write(c, kind.value ?? kind.sign, x, y + 1, size, { color: ink, font: SERIF, weight: 900 }),
+    });
   },
 };
 
@@ -65,30 +65,34 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
   const things: Thing[] = [];
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(4, at), out = v.out.indexOf(seat), call = v.calls[seat];
-    if (at || !hand) things.push(...fan(`back-${seat}`, v.counts[seat], [place[0], place[1] - 0.72]));
-    things.push(namePlate(seat, place, {
+    if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    things.push(namePlate(seat, place.name, {
       title: name(seat), value: out >= 0 ? `${out + 1}${t("등")}` : String(v.counts[seat]), tone: seatColor(seat % 2), active: match.turn(seat),
       sub: call ? t(CALLS[call]) : v.passed.includes(seat) ? t("패스") : seat % 2 ? t("B팀") : t("A팀"),
     }));
   }
   const tops = v.trick.slice(-2);
   tops.forEach(({ seat, cards: played, combo }, i) => {
-    const top = i === tops.length - 1, w = top ? 1.15 : 0.85, step = Math.min(w * 0.72, 4.6 / played.length), z = top ? -1.05 : -2.75;
+    const top = i === tops.length - 1, w = top ? 1.3 : 0.95, step = Math.min(w * 0.72, 4.6 / played.length), z = top ? 0.1 : -1.35;
     played.forEach((card, k) => things.push({
       id: `card-${card}`, kind: "card", face: String(card), x: (k - (played.length - 1) / 2) * step, z, w, d: w * 1.4, layer: (top ? 20 : 2) + k,
-      from: seatPlace(4, rel(seat)), dim: !top, label: `${name(seat)}: ${cardName(card)}`,
+      from: rel(seat) || !hand ? seatPlace(4, rel(seat)).at : ownHand(), dim: !top, label: `${name(seat)}: ${cardName(card)}`,
     }));
-    if (top) things.push({ id: "combo", kind: "plate", x: 0, z: 0.1, w: 4.4, d: 0.5, layer: 40, text: { title: `${name(seat)} · ${t(COMBOS[combo.type] ?? "")}`, bare: true } });
+    if (top) things.push({ id: "combo", kind: "plate", x: 0, z: 1.3, w: 4.4, d: 0.5, layer: 40, text: { title: `${name(seat)} · ${t(COMBOS[combo.type] ?? "")}`, bare: true } });
   });
-  if (v.wish !== null) things.push({ id: "wish", kind: "plate", x: 0, z: 0.72, w: 2.6, d: 0.5, layer: 41, text: { title: t("부른 숫자"), value: rankName(v.wish), active: true } });
-  const places = handPlaces(cards.length, 1.3, 1.82);
-  cards.forEach((card, i) => things.push({
-    id: `card-${card}`, kind: "card", face: String(card), ...places[i], w: 1.3, d: 1.82, from: [0, -1.6], lean: 12,
-    pick: passing || choosing ? String(card) : undefined, selected: chosen.includes(card), glow: fresh.includes(card) && stage === "play", label: cardName(card),
+  if (v.wish !== null) things.push({ id: "wish", kind: "plate", x: 0, z: 1.9, w: 2.6, d: 0.5, layer: 41, text: { title: t("부른 숫자"), value: rankName(v.wish), active: true } });
+  const held = cards.map((card) => ({
+    id: `card-${card}`, face: String(card), label: cardName(card), pick: passing || choosing ? String(card) : undefined, selected: chosen.includes(card), fresh: fresh.includes(card) && stage === "play",
   }));
 
   const hasOne = chosen.includes(ONE), givesTo = [1, 2, 3].map((step) => (own + step) % 4);
-  const play = () => match.send({ type: "play", cards: sorted, ...(hasOne && wish ? { wish } : {}) });
+  const play = (list = sorted) => match.send({ type: "play", cards: list, ...(list.includes(ONE) && wish ? { wish } : {}) });
+  /** A card pulled onto the table takes the chosen ones along. */
+  function toss(value: string) {
+    const card = Number(value);
+    if (playing) void play(cards.filter((other) => other === card || chosen.includes(other)));
+    else if (!chosen.includes(card)) match.toggle(card, passing ? 3 : Infinity);
+  }
   function suggest() {
     if (!hand?.hints.length) return;
     match.choose(hand.hints[hint % hand.hints.length]);
@@ -101,8 +105,7 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" && v.trick.length ? `${name(v.trick.at(-1)!.seat)} · ${t("카드를 가져가요.")}`
     : playing ? t(hand?.hints.length ? hand.canPass ? "더 높은 조합을 내거나 패스하세요." : "낼 카드를 선택해 주세요." : "낼 수 있는 카드가 없어요. 패스해 주세요.") : waiting(match);
   const canCall = ready && !!hand && ["grand", "pass", "play", "taken", "dragon"].includes(stage) && (stage === "grand" || cards.length === 14) && !v.calls[own];
-  return <TableMatch match={match} art={tichuArt} ground="silk" things={things} status={status} open={choosing} rules={RULES}
-    onPick={(value) => match.toggle(Number(value), passing ? 3 : Infinity)}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: (value) => match.toggle(Number(value), passing ? 3 : Infinity), onThrow: toss }} art={tichuArt} ground="silk" things={things} status={status} open={choosing} rules={RULES}
     info={[["라운드", String(v.round)], ["목표 점수", String(v.target)]]}
     note={(seat) => [t(seat % 2 ? "B팀" : "A팀"), v.calls[seat] && t(CALLS[v.calls[seat]!])].filter(Boolean).join(" · ")}
     round={last && { title: `${v.round}${t("라운드 결과")}`, body: <div className="tg-sheet"><table>

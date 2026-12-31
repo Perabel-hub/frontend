@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
-import { Check, LoaderCircle } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar, RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { holdFront } from "@/features/perabel/shared/front-layer";
@@ -70,8 +69,7 @@ export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewer
   useEffect(() => doors.current ? holdFront(doors.current) : undefined, []);
   const type = room.gameType ?? "gomoku";
   const players = room.gomoku?.players ?? room.boardGame?.players ?? room.tableGame?.players ?? room.players;
-  const duel = players.length === 2, loading = room.loading?.playerIds ?? [];
-  const late = players.filter((id) => loading.includes(id) && id !== viewerId);
+  const duel = players.length === 2;
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
       <div ref={doors} popover="manual" className="room-entrance" data-phase={phase} role="status">
@@ -85,12 +83,10 @@ export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewer
               <li key={id} style={{ "--turn": i } as CSSProperties}>
                 <span className="room-entrance-face"><RoomAvatar id={id} number={i + 1} /></span>
                 <span className="room-entrance-name">{memberName(room, id, viewerId, profile.name)}</span>
-                <span className="room-entrance-state" data-loading={loading.includes(id)}>{loading.includes(id) ? <LoaderCircle size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}{t(loading.includes(id) ? "불러오는 중" : "준비 완료")}</span>
               </li>
             ))}
             {duel && <li className="room-entrance-versus" aria-hidden="true">VS</li>}
           </ul>
-          <p className="room-entrance-wait">{t(late.length && !loading.includes(viewerId) ? "다른 참가자의 화면을 기다리고 있어요." : "모두 준비되면 함께 시작해요.")}</p>
         </div>
       </div>
     </RoomIdentity>

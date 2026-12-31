@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
 // A real module instead of a vm context, where the long simulations would run many times slower.
-const load = file => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'));
+const source = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const address = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+const load = file => import(address(source(file)));
 const blocks = await load('../features/perabel/solo/blocks/block-engine.ts');
 const controls = await load('../features/perabel/solo/blocks/block-controls.ts');
 const rps = await load('../features/perabel/simulation/rps/rps-engine.ts');
@@ -93,12 +95,13 @@ test('blocks: inverse and half turns work for all shapes, including at the floor
   }
 });
 
-test('blocks: bindings swap without losing an action and the restart key stays reserved', () => {
+test('blocks: bindings swap without losing an action and restart can be remapped', () => {
   const keys = controls.bind(controls.defaults.keys, 'drop', 'KeyC');
   assert.equal(keys.hold, 'Space');
   assert.equal(keys.drop, 'KeyC');
-  assert.equal(new Set(Object.values(keys)).size, 8);
-  for (const code of ['KeyR', 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
+  assert.equal(new Set(Object.values(keys)).size, 9);
+  assert.equal(controls.bind(keys, 'restart', 'KeyC').drop, 'KeyR');
+  for (const code of [ 'Escape', 'Tab', 'ControlLeft']) assert.equal(controls.bindable(code), false);
   for (const code of [...Object.values(keys), 'ShiftLeft', 'KeyX']) assert.equal(controls.bindable(code), true);
 });
 
@@ -181,30 +184,96 @@ test('rps: a change of map or window brings everyone back inside', () => {
   assert.ok(field.units.every(one => outside(field, one) < field.radius));
 });
 
-test('blocks: timed modes win at the target and stop accepting moves at the deadline', () => {
-  for (const [mode, target, limit] of [['sprint', 40, 180], ['marathon', 100, 480]]) {
+test('blocks: races continue beyond old limits and freeze on completion', () => {
+  for (const [mode, target] of [['sprint', 40], ['marathon', 100]]) {
     const start = at(['###....###'], { kind: 1, turn: 0, x: 3, y: -1 }, { lines: target - 1, mode });
-    const win = blocks.play(blocks.advanceClock(start, limit - 1), 'drop');
+    const win = blocks.play(blocks.advanceClock(start, 900.25), 'drop');
     assert.equal(win.over, true);
     assert.equal(win.lines, target);
-    assert.equal(blocks.advanceClock(win, limit), win);
-    const timeout = blocks.advanceClock(start, limit);
-    assert.equal(timeout.over, true);
-    assert.equal(blocks.play(timeout, 'drop'), timeout);
-    assert.equal(timeout.lines, target - 1);
+    assert.equal(win.elapsed, 900.25);
+    assert.equal(blocks.advanceClock(win, 950), win);
   }
 });
 
-test('blocks: rising rows have one hole, push grounded pieces and catch up after delayed ticks', () => {
+const lines = board => Array.from({ length: ROWS }, (_, y) => board.slice(y * COLUMNS, (y + 1) * COLUMNS));
+
+test('blocks: every rising row has exactly one empty cell, in a random column', () => {
+  const gaps = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const rows = lines(blocks.newGame(seed, 'rising').board);
+    assert.equal(rows.slice(0, -blocks.RISING_ROWS).flat().some(Boolean), false);
+    for (const row of rows.slice(-blocks.RISING_ROWS)) {
+      assert.equal(row.filter(cell => cell === blocks.RISING).length, COLUMNS - 1);
+      gaps.add(row.indexOf(0));
+    }
+  }
+  assert.equal(gaps.size, COLUMNS, 'the empty cell can be in any column');
   const start = blocks.newGame(15, 'rising');
-  assert.equal(blocks.advanceClock(start, 4).board, start.board);
-  const first = blocks.advanceClock({ ...start, piece: blocks.landing(start) }, 5);
-  assert.equal(first.piece.y, blocks.landing(start).y - 1);
-  assert.equal(first.board.slice(-COLUMNS).filter(x => x === 0).length, 1);
-  const later = blocks.advanceClock(first, 15);
-  assert.equal(later.board.filter(Boolean).length, 27);
-  assert.equal(later.lines, 0);
-  assert.equal(blocks.advanceClock(later, 1000).over, true);
-  const classic = blocks.newGame(15);
-  assert.equal(blocks.advanceClock(classic, 500), classic);
+  assert.deepEqual(blocks.advanceClock(start, 1000), { ...start, elapsed: 1000 }, 'time alone adds no rows');
+});
+
+test('blocks: each cleared rising row is replaced by a new one, rows of the player are not', () => {
+  const own = '####.#####', rising = '8888.88888';
+  for (const [rows, risen] of [[[own], 0], [[rising], 1], [[own, rising], 1], [[rising, rising, rising, rising], 4]]) {
+    const board = rows.join('').split('').map(cell => cell === '.' ? 0 : cell === '8' ? 8 : 1);
+    const start = at([], { kind: 1, turn: 1, x: 2, y: 0 }, { mode: 'rising', board: [...Array(COLUMNS * ROWS - board.length).fill(0), ...board], lines: 10 });
+    const next = blocks.play(start, 'drop');
+    assert.equal(next.lines, 10 + rows.length);
+    assert.equal(next.risen, risen);
+    assert.equal(next.board.length, COLUMNS * ROWS);
+    const after = lines(next.board).filter(row => row.includes(8));
+    assert.equal(after.length, risen);
+    for (const row of after) assert.equal(row.filter(cell => cell === 0).length, 1);
+  }
+});
+
+/** Drops every block where it leaves the fewest holes. It does not look ahead. */
+function bestDrop(game) {
+  let best, least = Infinity;
+  for (let turn = 0; turn < 4; turn++) for (let x = -2; x < COLUMNS; x++) {
+    const piece = { ...game.piece, turn, x };
+    if (!blocks.pieceCells(piece).every(([cx, cy]) => cx >= 0 && cx < COLUMNS && (cy < 0 || !game.board[cy * COLUMNS + cx]))) continue;
+    const next = blocks.play({ ...game, piece }, 'drop'), rows = lines(next.board);
+    let cost = next.over && next.lines < 100 ? 1e6 : -3 * (next.lines - game.lines) - 8 * next.risen, before = 0;
+    for (let cx = 0; cx < COLUMNS; cx++) {
+      const top = rows.findIndex(row => row[cx]), high = top < 0 ? 0 : ROWS - top;
+      cost += high * .5 + (cx ? Math.abs(high - before) * .35 : 0);
+      before = high;
+      for (let y = top; top >= 0 && y < ROWS; y++) if (!rows[y][cx]) cost += rows[y].includes(8) ? .6 : 4;
+    }
+    if (cost < least) [best, least] = [next, cost];
+  }
+  return best ?? blocks.play(game, 'drop');
+}
+test('blocks: a careful player can finish the 100 rising lines, and the clock then stops', () => {
+  let won = 0;
+  for (let seed = 1; seed <= 6 && !won; seed++) {
+    let game = blocks.newGame(seed, 'rising');
+    for (let i = 0; i < 900 && !game.over; i++) game = bestDrop(game);
+    if (game.lines < 100) continue;
+    won++;
+    assert.equal(game.over, true);
+    assert.equal(blocks.advanceClock(game, 90), game);
+  }
+  assert.ok(won, 'the mode can be won');
+});
+
+const layouts = await import(address(source('../features/perabel/solo/blocks/arcade/layout.ts')
+  .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
+test('blocks: the windows of the 3D cabinet lie inside its front and never overlap', () => {
+  assert.equal(layouts.layoutFor(1000, 700), layouts.wide);
+  assert.equal(layouts.layoutFor(390, 560), layouts.tall);
+  for (const layout of [layouts.wide, layouts.tall]) {
+    const panes = [layout.board, layout.hold, layout.next, layout.score];
+    assert.deepEqual([layout.board.w, layout.board.h].map(Math.round), [COLUMNS, ROWS]);
+    panes.forEach((a, i) => {
+      assert.ok(Math.abs(a.x) + a.w / 2 < layout.w / 2 && Math.abs(a.y) + a.h / 2 < layout.h / 2);
+      for (const b of panes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) > (a.w + b.w) / 2 || Math.abs(a.y - b.y) > (a.h + b.h) / 2);
+    });
+  }
+});
+test('blocks: rows on the cabinet travel from where they were', () => {
+  const falls = layouts.rowTravel([17], 0), rises = layouts.rowTravel([16], 1);
+  assert.deepEqual([...falls.slice(0, 2), falls[17]], [0, -1, -1]);
+  assert.deepEqual([...rises.slice(14)], [0, 0, 1, 1], 'the row under the gap moves up and a new one follows');
 });

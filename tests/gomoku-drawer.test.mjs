@@ -75,10 +75,11 @@ test("touching a chat input does not start a dismiss gesture", () => {
   assert.equal(h.closed(), 0);
 });
 
-test("the menu keeps a close button and accessible name without a visible title or swipe hint", () => {
-  const { dialog, surface } = harness().render({ showHeading: false });
+test("the menu keeps a close button and accessible name beside the name of the room, without a swipe hint", () => {
+  const { dialog, surface } = harness().render({ heading: "우리 방" });
   const header = surface.props.children[0];
-  const heading = header.props.children[0];
+  const [heading, name] = header.props.children[0].props.children;
+  assert.equal(name.props.children, "우리 방");
   assert.equal(heading.type, "h2");
   assert.equal(heading.props.className, "sr-only");
   assert.equal(heading.props.id, dialog.props["aria-labelledby"]);

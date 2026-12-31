@@ -1,0 +1,62 @@
+/* The hand reaches a little below the window, like cards that are held at the edge of a table. */
+.card-hand {
+  position: relative;
+  width: 100%;
+  height: calc(var(--hand-h) * var(--shown, .86));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.card-hand-card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--card-h) * -1 * (1 - var(--shown, .86)));
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--card-w) * .08);
+  background: transparent center / 100% 100% no-repeat;
+  transform-origin: 50% 100%;
+  transition: translate .2s cubic-bezier(.2, .8, .3, 1), rotate .2s ease-out, scale .2s cubic-bezier(.2, .8, .3, 1), filter .2s;
+  translate: calc(-50% + var(--x)) var(--y);
+  rotate: var(--angle);
+  filter: drop-shadow(-2px 3px 4px #0008);
+  /* The hand itself finds the card, so a large one does not cover the buttons above it. */
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: card-hand-in .42s calc(min(var(--order), 14) * 28ms) cubic-bezier(.2, .8, .3, 1) backwards;
+}
+.card-hand[data-ready="true"] { cursor: grab; }
+.gm-room-page .card-hand-card[data-dim="true"] { filter: brightness(.55) saturate(.6) drop-shadow(-2px 3px 4px #0008); }
+.card-hand-card[data-selected="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - var(--card-h) * .3); box-shadow: 0 0 0 3px #f2b740; }
+.card-hand-card[data-large="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - var(--card-h) * .16); rotate: 0deg; scale: 1.36; filter: drop-shadow(0 10px 14px #000a); }
+.gm-room-page .card-hand-card[data-large="true"][data-dim="true"] { filter: brightness(.8) drop-shadow(0 10px 14px #000a); }
+.card-hand-card[data-pulled="true"] { translate: calc(-50% + var(--x) + var(--pull-x)) calc(var(--y) + var(--pull-y)); rotate: 0deg; scale: 1.18; transition: scale .16s; filter: drop-shadow(0 18px 18px #0009); }
+.card-hand[data-pulling="true"] { cursor: grabbing; }
+.card-hand-card[data-out="true"] { scale: 1.3; box-shadow: 0 0 0 3px #f2b740; }
+/* A small golden corner marks what has just been drawn or was handed over. */
+.card-hand-card[data-fresh="true"]::after { content: ""; position: absolute; top: 5%; right: 7%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: #e8a92f; box-shadow: 0 0 0 2px #fff6df, 0 1px 3px #0007; }
+.gm-room-page .gm-game .card-hand-card:focus-visible, .gm-room-page .card-hand-card:focus-visible { outline: 3px solid #ffc33d; outline-offset: 2px; }
+.card-hand[data-kind="tile"] { --shown: 1; }
+.card-hand[data-kind="tile"] .card-hand-card { filter: drop-shadow(0 4px 0 #2f7a57) drop-shadow(0 5px 4px #0007); }
+.card-hand[data-kind="tile"] .card-hand-card[data-selected="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - 14px); }
+.card-hand[data-kind="tile"] .card-hand-card[data-large="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - 10px); scale: 1.18; }
+.gm-room-page .card-hand[data-kind="tile"] .card-hand-card[data-dim="true"] { filter: brightness(.6) drop-shadow(0 4px 0 #1d5a3e); }
+@keyframes card-hand-in { from { translate: -50% calc(var(--card-h) * -1.6); rotate: 0deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card-hand-card { animation: none; transition: none; } }
+@media (max-width: 900px) { .card-hand { --shown: .93; } .card-hand-card[data-large="true"] { scale: 1.5; } }
+
+/* With a hand below, what is said and pressed stands on a small board above it. */
+.gm-room-page > .table-actions:has(.card-hand) { min-height: 0; padding: 0 0 env(safe-area-inset-bottom); gap: 12px; border: 0; border-radius: 0; background: none; backdrop-filter: none; justify-items: center; justify-content: stretch; pointer-events: none; }
+.table-actions:has(.card-hand) > * { pointer-events: auto; }
+.table-actions:has(.card-hand) .table-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; width: fit-content; max-width: 100%; padding: 7px 16px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 4px 14px #0005; }
+.table-actions:has(.card-hand) .table-buttons:empty { display: none; }
+@media (min-width: 901px) {
+  .gm-room-page[data-desk] > .table-actions:has(.card-hand) { width: min(1000px, calc(100% - var(--chat, 0px) - 32px)); }
+}
+@media (max-width: 900px) {
+  .gm-room-page > .table-actions:has(.card-hand) { gap: 8px; }
+  .table-actions:has(.card-hand) .table-say { max-width: calc(100% - 12px); padding: 6px 10px; }
+}

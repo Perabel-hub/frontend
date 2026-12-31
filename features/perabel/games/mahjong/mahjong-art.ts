@@ -47,9 +47,9 @@ function paintTile(c: Ctx, tile: number, height: number) {
   }
 }
 export const mahjongArt: Art = {
-  ground(c) {
-    felt(c, "#1f6a5b", "#0c352f", "#e8d59a33");
-    rounded(c, 360, 310, 280, 280, 18);
+  ground(c, _, height) {
+    felt(c, "#1f6a5b", "#0c352f", "#e8d59a33", height);
+    rounded(c, 360, height / 2 - 140, 280, 280, 18);
     c.fillStyle = "#0d2622";
     c.fill();
     c.strokeStyle = "#c9a45c";

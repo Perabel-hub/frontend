@@ -373,6 +373,9 @@
   outline: 2px dashed var(--action, #315c49);
   outline-offset: 2px;
 }
+/* Another member there changes places with the one that is dragged. */
+.room-lounge .arena-role-board [data-player-id][data-drop-target="true"] { background: color-mix(in srgb, var(--action, #315c49) 16%, transparent); }
+.room-lounge .arena-role-board [data-player-id][data-drop-target="true"] .lounge-avatar { transform: scale(1.08); transition: transform .16s ease-out; }
 .room-drag-preview {
   position: fixed;
   pointer-events: none;
@@ -380,7 +383,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  max-width: 220px;
+  max-width: min(360px, calc(100vw - 24px));
   padding: 8px 14px 8px 8px;
   background: #fffefa;
   border: 1px solid #9daf99;
@@ -392,7 +395,8 @@
   user-select: none;
 }
 .room-drag-preview .lounge-avatar { width: 32px; height: 32px; flex: none; }
-.room-drag-preview strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-drag-preview .room-drag-swap { flex: none; color: #a8693a; }
+.room-drag-preview strong { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .member-settings {
   display: grid;
   place-items: center;
@@ -1426,13 +1430,29 @@ body .lounge-dialog fieldset[data-readonly="true"] .gomoku-setting-switch input[
 .lounge-dialog .game-option-fields > label select { width: auto; min-width: 112px; max-width: 180px; }
 .lounge-dialog .game-option-fields small { grid-column: 1 / -1; display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--text-secondary, #6b7068); word-break: keep-all; }
 .lounge-start-note { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--text-secondary, #6b7068); }
-/* Six and eight seats would push the start button off a phone. */
+/* Five to eight seats stand in two even rows; the shorter row of an odd number is centred. */
+.arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="5"], [data-seats="6"]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="7"], [data-seats="8"]) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="7"], [data-seats="8"]) > li { grid-column-end: span 2; }
+.arena-room .room-lounge .role-zone-players .arena-members[data-seats="5"] > li:nth-child(4),
+.arena-room .room-lounge .role-zone-players .arena-members[data-seats="7"] > li:nth-child(5) { grid-column-start: 2; }
+@media (min-width: 901px) {
+  .arena-room .room-lounge .role-zone-players .arena-members[data-seats="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Many seats would push the start button off a phone. */
 @media (max-width: 900px) {
-  .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .room-lounge .arena-members[data-seats="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) :is(.arena-member, .arena-empty-seat) { min-height: 116px; padding: 26px 4px 8px; gap: 6px; }
-  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) .lounge-avatar { width: 40px; height: 40px; }
-  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="8"]) .arena-member-name strong { font-size: 13px; }
-  .arena-room .room-lounge .arena-members[data-seats="8"] .arena-empty-seat > span:last-child { font-size: 11px; }
+  .arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="5"], [data-seats="6"]) { gap: 8px; }
+  .arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="7"], [data-seats="8"]) { gap: 6px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="7"], [data-seats="8"]) :is(.arena-member, .arena-empty-seat) { min-height: 116px; padding: 26px 4px 8px; gap: 6px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="7"], [data-seats="8"]) .lounge-avatar { width: 40px; height: 40px; }
+  .arena-room .room-lounge .arena-members:is([data-seats="5"], [data-seats="6"], [data-seats="7"], [data-seats="8"]) .arena-member-name strong { font-size: 13px; }
+}
+.room-lounge .arena-empty-seat { position: relative; }
+/* Four narrow seats in a row: the label makes room for the menu button. */
+@media (max-width: 1100px) {
+  .room-lounge .role-zone-players .arena-members:is([data-seats="7"], [data-seats="8"]) > li:has(> .member-settings) > .lounge-seat-label { margin-right: 24px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .room-lounge .role-zone-players .arena-members[data-seats="4"] > li:has(> .member-settings) > .lounge-seat-label { margin-right: 24px; }
 }
 .lounge-player-footer .lounge-start-note { flex: 0 0 100%; grid-column: 1 / -1; order: -1; }

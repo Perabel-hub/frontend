@@ -13,6 +13,8 @@ const turned = (axis: THREE.Vector3, angle: number) => new THREE.Quaternion().se
 /** Brings each number of a die to the top. */
 const dieTurns = [turned(x, 0), turned(x, -PI / 2), turned(z, PI / 2), turned(z, -PI / 2), turned(x, PI / 2), turned(x, PI)];
 const over = turned(z, PI);
+/** How thick a board is that lies on the table. */
+export const SLAB = 0.16;
 
 /** How far the middle of a thing is above what it lies on. */
 export function height({ kind, w, down }: Thing) {
@@ -21,12 +23,14 @@ export function height({ kind, w, down }: Thing) {
     case "die": return w / 2;
     case "stick": return down ? 0.01 : w / 2;
     case "wall": return 0.28;
+    case "slab": return SLAB / 2;
     default: return 0.006;
   }
 }
-export function facing({ kind, turn = 0, lean = 0, down, face }: Thing) {
+export function facing({ kind, turn = 0, lean = 0, tip = 0, down, face }: Thing) {
   const made = turned(y, -turn * PI / 180);
   if (lean) made.multiply(turned(x, lean * PI / 180));
+  if (tip) made.multiply(turned(y, -tip * PI / 180));
   if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
   return down ? made.multiply(over) : made;
 }
@@ -75,8 +79,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       case "card": {
         const front = shape(size, () => leaf(w, d, w * 0.07));
         const back = shape(`${size}/back`, () => leaf(w, d, w * 0.07).rotateZ(PI).translate(0, -0.004, 0));
-        // A hidden card has nothing to show underneath.
-        return [{ geometry: back, material: picture(thing, true) }, ...(thing.face === "back" ? [] : [{ geometry: front, material: picture(thing) }])];
+        // A hidden card gives nothing away, from whichever side one looks at it.
+        return [{ geometry: back, material: picture(thing, true) }, { geometry: front, material: picture(thing, thing.face === "back") }];
       }
       case "tile": {
         const thick = w * 0.64;
@@ -103,8 +107,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
         { geometry: shape(`${size}/flat`, () => leaf(w, d, 0.02).translate(0, 0.002, 0)), material: picture({ ...thing, face: thing.face === "round" ? "flat" : thing.face }) },
       ];
       case "disc": return [
-        { geometry: shape(size, () => new THREE.CylinderGeometry(w * 0.46, w / 2, 0.14, 40).translate(0, 0.07, 0)), material: solid(tone, 0.45, "wood") },
-        { geometry: shape(`${size}/face`, () => leaf(w * 0.9, w * 0.9, w * 0.449).translate(0, 0.143, 0)), material: picture(thing) },
+        { geometry: shape(size, () => new THREE.LatheGeometry(([[0, 0], [0.5, 0], [0.5, 0.09], [0.44, 0.13], [0.44, 0.19], [0.47, 0.22], [0.47, 0.26], [0.45, 0.28], [0, 0.28]]).map(([r, h]) => new THREE.Vector2(r * w, h)), 40)), material: solid(tone, 0.45, "wood") },
+        { geometry: shape(`${size}/face`, () => leaf(w * 0.9, w * 0.9, w * 0.449).translate(0, 0.284, 0)), material: picture(thing) },
       ];
       case "pawn": return [{
         geometry: shape(size, () => new THREE.LatheGeometry(([[0, 0], [0.5, 0], [0.5, 0.1], [0.42, 0.2], [0.24, 0.42], [0.18, 0.85], [0.3, 0.92], [0.18, 1], [0.27, 1.14], [0.29, 1.28], [0.22, 1.44], [0, 1.52]])
@@ -112,6 +116,7 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
         material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
       case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
+      case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }
   }

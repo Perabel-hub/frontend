@@ -73,6 +73,7 @@ function harness(touch = true) {
     },
     "@/features/perabel/room/room-profile": { RoomAvatar: stub, RoomIdentity: stub, useRoomProfile: () => ({ profile: { name: "나", photo: "" } }) },
     "@/features/perabel/shared/use-touch-device": { useTouchDevice: () => touch },
+    "@/features/perabel/shared/use-narrow-screen": { useNarrowScreen: () => touch },
     "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
     "@/features/perabel/shared/graphics-setting": { GraphicsSetting: stub },
     "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
@@ -89,7 +90,7 @@ function harness(touch = true) {
     "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
-    "@/features/perabel/shared/match-actions.css": {},
+    "@/features/perabel/shared/match-actions.css": {}, "@/features/perabel/shared/reconnect-dialog.css": {},
     "@/features/perabel/games/table/flat-desk": { FlatDesk: "flat-desk" },
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
@@ -144,7 +145,7 @@ function harness(touch = true) {
     function expand(node, key = "root") {
       if (!node || typeof node !== "object") return node;
       if (Array.isArray(node)) return node.map((child, i) => expand(child, key + ":" + i));
-      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || ["MatchPlayers", "MatchMenu", "MatchTools", "ReconnectDialog"].includes(node.type.name))) {
+      if (typeof node.type === "function" && node.type !== GomokuBoard && (node.type.name.startsWith("Gomoku") || ["MatchPlayers", "MatchMenu", "MatchTools", "ReconnectDialog", "ConnectionDialog"].includes(node.type.name))) {
         const componentKey = key + ":" + node.type.name;
         if (!componentStates.has(componentKey)) componentStates.set(componentKey, []);
         activeStates = componentStates.get(componentKey); cursor = 0;
@@ -341,7 +342,7 @@ test("opening the shared mobile chat closes the game menu", () => {
   assert.equal(drawer(), undefined);
   trigger("메뉴").props.onClick(); h.render();
   assert.equal(drawer().props.id, "gm-menu-drawer");
-  assert.equal(drawer().props.showHeading, false);
+  assert.equal(drawer().props.heading, h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children);
   assert.equal(trigger("메뉴").props["aria-expanded"], true);
   h.gameNode(node => node.type === "mobile-room-chat").props.onOpen(); h.render();
   assert.equal(drawer(), undefined);
@@ -435,6 +436,8 @@ test("reconnection blocks play with a modal until the server resumes or finishes
   assert.equal(popup().props.dismissible, false);
   // A server that cannot be reached is told in the same way after the match.
   h.render({ phase: "finished" });
+  assert.equal(popup().props.title, "연결 복구 중");
+  h.render({}, { connection: { status: "closed" } });
   assert.equal(popup().props.title, "서버 연결");
   h.render({}, { connection: { status: "connected" } });
   assert.equal(popup(), undefined);

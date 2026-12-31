@@ -366,6 +366,10 @@
   padding: 60px;
   text-align: center;
 }
+.arena-missing[data-waiting="true"] { display: grid; justify-items: center; gap: 16px; padding-block: 18vh; }
+.arena-missing[data-waiting="true"] h1 { margin: 0; font-size: 20px; }
+.arena-missing-spinner { color: #c07a3c; animation: arena-missing-turn 1s linear infinite; }
+@keyframes arena-missing-turn { to { transform: rotate(1turn); } }
 .arena-panel .pb-settings-button {
   background: #203248;
   color: #d8efff;

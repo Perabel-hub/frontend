@@ -3,16 +3,17 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useClickGuard } from "@/features/perabel/shared/use-click-guard";
 import { type ReactNode, type PointerEvent, useRef, useEffect, useContext, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Crown, Eye, LoaderCircle, Settings2, UserMinus, UsersRound } from "lucide-react";
+import { ArrowLeftRight, Crown, Eye, LoaderCircle, Settings2, UserMinus, UsersRound } from "lucide-react";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import {
   createRoleMoveController,
   projectRoleMove,
   type RoomRole,
 } from "@/features/perabel/room/role-move";
-import { gomokuSeats, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
+import { gomokuSeats, isBot, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 import { seatColor } from "@/features/perabel/shared/game-catalog";
+import { SeatBotMenu } from "@/features/perabel/room/test-bots";
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
 /** Games for two name their sides, team games their teams, and the others only count seats. */
@@ -39,6 +40,7 @@ function MemberCard({
   room,
   onRoleChange,
   onSeatChange,
+  onSwap,
   moving,
   blocked,
   number,
@@ -47,6 +49,7 @@ function MemberCard({
   room: GameRoom;
   onRoleChange: (id: string, role: Role, seat?: number) => void;
   onSeatChange: (id: string, seat: number) => void;
+  onSwap: (id: string, other: string) => void;
   moving: boolean;
   blocked: boolean;
   number: number;
@@ -60,7 +63,10 @@ function MemberCard({
   const settingsButton = useRef<HTMLButtonElement>(null);
   const host = room.hostId === viewerId;
   const spectator = !room.players.includes(id);
-  const awaitingReturn = room.status === "playing" && !room.returnedIds?.includes(id);
+  const bot = isBot(id);
+  // Only the players are waited for, and only after a match: while the next one opens nobody is late.
+  const finished = (room.gomoku ?? room.boardGame ?? room.tableGame)?.phase === "finished";
+  const awaitingReturn = room.status === "playing" && finished && !spectator && !bot && !room.returnedIds?.includes(id);
   const disabled = blocked || pending || status !== "connected";
   const name = memberName(room, id, viewerId, profile.name);
   const manage = host && id !== viewerId;
@@ -75,18 +81,19 @@ function MemberCard({
     return () => { target.removeAttribute("data-drop-target"); };
   }, [target]);
 
+  /** An empty place, or for the host another member who then takes the place of this one. */
   function destination(event: PointerEvent<HTMLLIElement>) {
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const zone = hit?.closest(".arena-role-section")?.querySelector<HTMLElement>(".role-zone");
     if (!zone || !event.currentTarget.closest(".arena-roster")?.contains(zone)) return null;
-    if (zone.classList.contains("role-zone-spectators")) return spectator ? null : zone;
+    const member = hit?.closest<HTMLElement>("[data-player-id]"), other = member?.dataset.playerId;
+    const free = (member?: string) => !member || (host && !room.disconnected?.[member] && !room.disconnected?.[id]);
+    if (zone.classList.contains("role-zone-spectators")) return spectator ? null : other && free(other) ? member! : bot ? null : zone;
     const seat = hit?.closest<HTMLElement>("[data-seat]");
     if (!seat) return spectator && canMove ? zone.querySelector<HTMLElement>(".arena-empty-seat") : null;
-    if (seat.dataset.playerId === id) return null;
-    if (spectator) return canMove && !seat.dataset.playerId ? seat : null;
-    if (Object.keys(room.disconnected ?? {}).length || (!host && seat.dataset.playerId)) return null;
-    return seat;
+    return other !== id && free(other) && (other || !spectator || canMove) ? seat : null;
   }
+  const partner = target?.dataset.playerId;
 
   function cancelDrag() {
     drag.current = null;
@@ -125,8 +132,9 @@ function MemberCard({
         const drop = draggable && preview ? destination(event) : null;
         cancelDrag();
         if (!drop) return;
-        const seat = Number(drop.dataset.seat);
-        if (seat) {
+        const seat = Number(drop.dataset.seat), other = drop.dataset.playerId;
+        if (other && (spectator || !seat)) onSwap(id, other);
+        else if (seat) {
           if (spectator) onRoleChange(id, "player", seat);
           else onSeatChange(id, seat);
         } else onRoleChange(id, spectator ? "player" : "spectator");
@@ -137,6 +145,11 @@ function MemberCard({
           style={{ left: preview.x, top: preview.y, transform: "translate(-50%, -115%)" }}>
           <RoomAvatar id={id} number={number} />
           <strong>{name}</strong>
+          {partner && <>
+            <ArrowLeftRight className="room-drag-swap" size={18} aria-hidden="true" />
+            <RoomAvatar id={partner} number={roomMembers(room).indexOf(partner) + 1} />
+            <strong>{memberName(room, partner, viewerId, profile.name)}</strong>
+          </>}
         </div>, document.body
       )}
       {!spectator && (
@@ -176,7 +189,7 @@ function MemberCard({
           }}>
           {!confirmation ? (
             <>
-              {canMove && (
+              {canMove && !bot && (
                 <button disabled={disabled} onClick={() => {
                   menu.current?.hidePopover();
                   onRoleChange(id, spectator ? "player" : "spectator");
@@ -186,11 +199,16 @@ function MemberCard({
                 </button>
               )}
               {manage && <>
-                <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
+                {!bot && <button disabled={disabled || !!room.disconnected?.[id]} onClick={() => setConfirmation("transfer")}>
                   <Crown size={16} />{t("방장 넘기기")}
-                </button>
-                <button className="member-kick" disabled={disabled} onClick={() => setConfirmation("kick")}>
-                  <UserMinus size={16} />{t("강퇴")}
+                </button>}
+                <button className="member-kick" disabled={disabled} onClick={() => {
+                  // A bot can be added again at any time.
+                  if (!bot) return setConfirmation("kick");
+                  menu.current?.hidePopover();
+                  void client.kick(id).catch(() => {});
+                }}>
+                  <UserMinus size={16} />{bot ? t("봇 빼기") : t("강퇴")}
                 </button>
               </>}
             </>
@@ -255,12 +273,16 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
       id={id}
       room={displayedRoom}
       number={roomMembers(room).indexOf(id) + 1}
-      moving={optimisticMove?.playerId === id}
+      moving={optimisticMove?.playerId === id || optimisticMove?.swap === id}
       blocked={blocked}
       onRoleChange={changeRole}
       onSeatChange={(player, seat) => {
         if (!host && (player !== viewerId || gomokuSeats(room)[seat - 1])) return;
         moves.move(room, player, "player", () => client.changeSeat(seat, player), seat);
+      }}
+      onSwap={(id, other) => {
+        if (!host) return;
+        moves.move(room, id, room.players.includes(id) ? "spectator" : "player", () => client.swapMembers([id, other]), undefined, other);
       }}
     />
   );
@@ -298,6 +320,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
                     >
                       <SeatLabel room={room} index={index} />
                       {vacancy(index + 1)}
+                      <SeatBotMenu room={displayedRoom} seat={index + 1} disabled={blocked || status !== "connected"} />
                     </li>
                   ),
                 )

@@ -1,6 +1,6 @@
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
-/** The table is this wide and deep for every game. The middle is 0, 0 and z grows towards the viewer. */
+/** Every table is this wide, and this deep unless its game says otherwise. The middle is 0, 0 and z grows towards the viewer. */
 export const ACROSS = 10, DEEP = 11;
 
 export type PlateText = {
@@ -19,7 +19,7 @@ export type PlateText = {
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
   id: string;
-  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "plate" | "spot";
+  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "plate" | "slab" | "spot";
   /** What the art of the game paints on it. */
   face?: string;
   x: number;
@@ -32,13 +32,20 @@ export type Thing = {
   turn?: number;
   /** Degrees by which the far edge is lifted in 3D, for tiles and cards that stand. */
   lean?: number;
+  /** Degrees clockwise in its own plane, for one card of a fan. */
+  tip?: number;
+  /** How far above the table it is held. */
+  lift?: number;
   down?: boolean;
   tone?: string;
   text?: PlateText;
   /** Where it comes from when it first appears. */
   from?: [x: number, z: number];
-  /** Another number makes a die or stick tumble. */
+  /** The number of the throw. Another one makes a die or stick tumble, unless it was kept out of that throw. */
   roll?: number;
+  kept?: boolean;
+  /** Lies wherever it fell in the tray; its own place is only used when nobody saw it fall. */
+  loose?: boolean;
   /** Part of a pile that never moves on its own. */
   still?: boolean;
   /** Handed to the game when the player chooses it. */
@@ -49,31 +56,56 @@ export type Thing = {
   dim?: boolean;
 };
 
+/** How large the table is and from where the player looks at it, 0 being straight above. */
+export type TableShape = {
+  deep?: number;
+  tilt?: number;
+  /** How far things reach over the far and near edge of the table, so that nothing else stands there. */
+  over?: number;
+  /** Where dice or sticks tumble. It has to be the same object all the time. */
+  tray?: Tray;
+};
+export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
+/** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */
+export const CARD_TABLE = { deep: 8.4, tilt: 0.66, over: 1.4 } satisfies TableShape;
+
 /** The seat `rel` places after the viewer, on an oval around the middle of the table. */
-export function around(count: number, rel: number, rx: number, rz: number, z = -1.6): [x: number, z: number] {
+export function around(count: number, rel: number, rx: number, rz: number, z = 0): [x: number, z: number] {
   const angle = Math.PI / 2 + rel * 2 * Math.PI / count;
   return [Math.cos(angle) * rx, z + Math.sin(angle) * rz];
 }
-/** Where a seat keeps its name; the viewer's own is just above the hand. */
-export const seatPlace = (count: number, rel: number, own = 1.65): [number, number] =>
-  rel ? around(count, rel, 3.7, 3.3) : [0, own];
-/** Where a seat plays its card. */
-export const trickPlace = (count: number, rel: number): [number, number] => around(count, rel, count > 6 ? 2 : 1.75, count > 6 ? 1.5 : 1.25);
-
-/** Rows of cards in front of the viewer. The rows behind show only the top of their cards. */
-export function handPlaces(count: number, w: number, d: number, perRow = 7) {
-  const rows = Math.max(1, Math.ceil(count / perRow)), step = Math.min(w + 0.06, (ACROSS - 0.3 - w) / Math.max(1, perRow - 1));
-  return Array.from({ length: count }, (_, i) => {
-    const row = Math.floor(i / perRow), inRow = row === rows - 1 ? count - row * perRow : perRow;
-    return { x: (i % perRow - (inRow - 1) / 2) * step, z: DEEP / 2 - 0.12 - d / 2 - (rows - 1 - row) * d * 0.72, layer: 20 + i };
-  });
+export type Seat = {
+  /** Where the hand is held, and how it is turned so that only its owner sees the faces. */
+  at: [x: number, z: number];
+  turn: number;
+  name: [x: number, z: number];
+};
+/** Where a seat keeps its hand and its name. The viewer's own name is at the near edge. */
+export function seatPlace(count: number, rel: number, deep: number = CARD_TABLE.deep): Seat {
+  if (!rel) return { at: [0, deep / 2 - 0.25], turn: 0, name: [0, deep / 2 - 0.5] };
+  const at = around(count, rel, ACROSS / 2 - 0.55, deep / 2 - 0.5), angle = Math.atan2(at[0], at[1]);
+  // Hands at the sides are turned halfway to the viewer, who would otherwise only see the edges of the cards.
+  const straight = (360 - angle * 180 / Math.PI) % 360, turn = 180 + (straight - 180) * 0.5, aside = Math.abs(at[0]) / (ACROSS / 2 - 0.55);
+  return { at, turn, name: [Math.max(-3.65, Math.min(3.65, at[0])), at[1] + 0.95 + 0.45 * aside ** 2] };
 }
-/** Face-down cards held by somebody else. */
-export function fan(id: string, count: number, [x, z]: [number, number], face = "back"): Thing[] {
-  const shown = Math.min(count, 14), step = Math.min(0.2, 1.7 / Math.max(1, shown));
-  return Array.from({ length: shown }, (_, i) => ({
-    id: `${id}-${i}`, kind: "card", face, down: true, still: true, x: x + (i - (shown - 1) / 2) * step, z, w: 0.5, d: 0.7, layer: i,
-  }));
+/** From where the viewer's own cards come: the hand below the picture. */
+export const ownHand = (deep: number = CARD_TABLE.deep): [number, number] => [0, deep / 2 + 1.2];
+/** Where a seat plays its card. */
+export const trickPlace = (count: number, rel: number): [number, number] => around(count, rel, count > 6 ? 2.05 : 1.7, count > 6 ? 1.45 : 1.2, -0.05);
+
+const LEAN = 104, HOLD = 2.3;
+/** Cards in the hand of somebody else: they stand upright in a fan and show their backs, tipped up a little, to everyone else. */
+export function heldCards(id: string, count: number, { at: [x, z], turn }: Seat, { w = 1, d = 1.4, face = "back" } = {}): Thing[] {
+  const shown = Math.min(count, 15), step = shown > 1 ? Math.min(7, 54 / (shown - 1)) : 0, seat = -turn * Math.PI / 180, lean = LEAN * Math.PI / 180;
+  return Array.from({ length: shown }, (_, i) => {
+    const tip = (i - (shown - 1) / 2) * step, a = tip * Math.PI / 180, along = Math.sin(a) * HOLD, up = (Math.cos(a) - 1) * HOLD;
+    // Each card is held a little closer to its owner than the one before, so that they never cut through each other.
+    const back = i * 0.014 - up * Math.cos(lean);
+    return {
+      id: `${id}-${i}`, kind: "card", face, still: true, w, d, turn, lean: LEAN, tip, lift: 0.16 + up * Math.sin(lean),
+      x: x + Math.cos(seat) * along + Math.sin(seat) * back, z: z - Math.sin(seat) * along + Math.cos(seat) * back,
+    };
+  });
 }
 export function namePlate(seat: number, [x, z]: [number, number], text: PlateText, w = 2.45): Thing {
   return { id: `name-${seat}`, kind: "plate", x, z, w, d: text.sub ? 0.86 : 0.56, layer: 18, text: { tone: seatColor(seat), ...text } };
