@@ -70,6 +70,19 @@ test("a game that shows its players itself has neither a card nor a notebook bes
   assert.ok(!painted.some(([name]) => name === "paintNote" || name === "paintCard"));
 });
 
+test("a game with a sign for the turn has it right below the clock and no notebook", () => {
+  for (const aspect of [1.6, 0.6, 2.1]) for (const deep of [10, 10.4]) {
+    const places = deskPlaces(10, deep, aspect, { reach: 0 }, false, true, true), { clock, whose } = places, spots = things(places).map(edges);
+    assert.deepEqual([places.counter, places.note], [null, null]);
+    assert.ok(Math.abs(whose.x - clock.x) < 0.01 && whose.w === clock.w && edges(whose).far >= edges(clock).near && edges(whose).far - edges(clock).near < 0.3);
+    spots.push({ left: -5, right: 5, far: -deep / 2, near: deep / 2 }, ...deskButtons(10, deep, aspect, { reach: 0 }, 1, false).map(edges));
+    spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect} ${deep}`); });
+  }
+  const { desk, painted, state } = table();
+  desk.update({ ...state, counter: null, note: null, whose: { label: "", name: "", tone: "b", mine: false } });
+  assert.ok(painted.some(([name]) => name === "paintWhose") && painted.some(([name]) => name === "paintCard") && !painted.some(([name]) => name === "paintNote"));
+});
+
 test("the table is told only about changes that can be seen", () => {
   const desk = createDesk();
   let told = 0;

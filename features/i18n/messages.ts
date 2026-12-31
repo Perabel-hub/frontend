@@ -94,7 +94,7 @@ const messages: Record<string, readonly [string,string]> = {
 "대국 메뉴":["Match menu","対局メニュー"],
 "대국 기능":["Match tools","対局機能"],
 "대국 조작":["Match actions","対局操作"],
-"차례":["Turn","手番"],
+"차례":["Turn","手番"],"턴":["Turn","ターン"],
 "대국 정보":["Match information","対局情報"],
 "대국 현황":["Match status","対局状況"],
 "대국 플레이어":["Players","対局プレイヤー"],

@@ -47,12 +47,14 @@ type Props = {
   open?: boolean;
   /** The table itself shows the players: nothing beside it does, and nothing points out whose turn it is. */
   plain?: boolean;
+  /** Says whose turn it is on a sign below the clock instead of in the notebook. */
+  sign?: boolean;
   /** The end of the game is still being shown on the table; the result waits for it. */
   finale?: boolean;
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -65,7 +67,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
-      overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} desk={desk} />} plain={plain}
+      overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} sign={sign} desk={desk} />} plain={plain}
       canResign={ready} onResign={player ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
       menuActions={<>

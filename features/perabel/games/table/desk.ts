@@ -42,6 +42,8 @@ export type DeskState = {
   counter: { label: string; text: string } | null;
   /** The notebook: the last move on a small board, or a few lines about the round. A game that shows its players on the board has neither it nor the card. */
   note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] } | null;
+  /** A small sign below the clock that only says whose turn it is. A game has either this or the notebook. */
+  whose: { label: string; name: string; tone: string; mine: boolean } | null;
   buttons: DeskButton[];
 };
 export type DeskBoard = {
@@ -60,7 +62,7 @@ export type DeskBoard = {
  */
 export function createDesk() {
   let state: DeskState = {
-    title: "", players: [], turn: { text: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, buttons: [],
+    title: "", players: [], turn: { text: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, whose: null, buttons: [],
   };
   const listeners = new Set<() => void>();
   let looks: (() => void) | null = null, act: ((kind: ActionKind) => void) | null = null;
@@ -71,7 +73,7 @@ export function createDesk() {
   }
   return {
     get: () => state,
-    put(next: Omit<DeskState, "buttons">) { change({ ...next, buttons: state.buttons }); },
+    put(next: Omit<DeskState, "buttons" | "whose"> & Partial<Pick<DeskState, "whose">>) { change({ whose: null, ...next, buttons: state.buttons }); },
     /** Lays these buttons on the table; `press` hears about the ones that are pressed. */
     arm(buttons: DeskButton[], press: (kind: ActionKind) => void) {
       act = press;
