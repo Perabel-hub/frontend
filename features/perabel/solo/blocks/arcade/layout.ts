@@ -45,13 +45,6 @@ export const layoutFor = (width: number, height: number) => (width <= height ? t
 /** Where the waiting block with this number is drawn: its middle, counted down from the top of its window, and its size. */
 export const waitingAt = ({ next, small }: Layout, at: number) => ({ down: 1 + (next.h - 1) / 5 * (at + .5), scale: small * (at ? .84 : 1) });
 
-/** The flat page and the picture of the machine from straight ahead lie exactly over each other: both make a cell as large as the
- *  front allows, with this much room at its sides and without the rim above and below the board. */
-const BESIDE = .2, RIM = .8;
-export const flatCell = ({ w, h }: Layout, width: number, height: number) => Math.min(width / (w + BESIDE), height / (h - RIM));
-/** The same for a style sheet, against the box around the game. */
-export const flatSize = ({ w, h }: Layout) => `min(100cqw / ${(w + BESIDE).toFixed(1)}, 100cqh / ${(h - RIM).toFixed(1)})`;
-
 /** The middle of a cell on the front of the cabinet. Rows count from the top. */
 export const cellAt = ({ x, y }: Pane, column: number, row: number): [x: number, y: number] =>
   [x - COLUMNS / 2 + column + .5, y + ROWS / 2 - row - .5];

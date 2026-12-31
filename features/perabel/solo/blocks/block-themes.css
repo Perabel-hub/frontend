@@ -1,197 +1,59 @@
-/* The beach and the dojo. The arcade is the look in block-game.css, and the later places are in block-places.css. */
+/* The colours of every place for what lies over the machine: the header, the buttons, the panels and the loading screen. The arcade is in block-game.css. */
 
-/* By the sea: clear panes, bamboo and jelly */
+/* By the sea */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="sea"]) {
-  --surface: #0b3a55;
-  --surface-subtle: #104763;
-  --surface-muted: #17587a;
-  --line: #2b7598;
-  --line-strong: #4b9dbd;
-  --text: #f3fcff;
-  --text-secondary: #bfe4f0;
-  --text-muted: #9ccfe0;
-  --action: #ffd668;
-  --action-hover: #ffe596;
-  --action-soft: #1b5f74;
-  --on-action: #4a2a08;
-  --action-line: #e0b34e;
-  --accent-line: #7fdcf0;
-  --track: #1a5673;
-  --metal: linear-gradient(160deg, #1f7597, #0c4463 72%);
-  --scene: url("/petris/sea.webp");
-  --veil: linear-gradient(#06405b00, #06405b00);
-  --bar: linear-gradient(#0a4a69eb, #0a4a69c4);
-  --bar-line: #ffffff59;
-  --glass: #0b4663d9;
-  --menu: #0a3d58f7;
-  --well: radial-gradient(ellipse at 50% 20%, #0f6a94cc, #084a70cc 55%, #053350cc);
-  --panel: linear-gradient(155deg, #ffffff24, transparent 34%), linear-gradient(160deg, #0f6087c7, #083f5ec7);
-  --dial: #07405ce6;
-  --cover: #053a58;
-  --cover-text: #d2f0fa;
-  --drop: linear-gradient(#ffe9a3, #ffc44a);
+  --surface: #0b3a55; --surface-subtle: #104763; --surface-muted: #17587a; --line: #2b7598; --line-strong: #4b9dbd; --text: #f3fcff; --text-secondary: #bfe4f0; --text-muted: #9ccfe0;
+  --action: #ffd668; --action-hover: #ffe596; --action-soft: #1b5f74; --on-action: #4a2a08; --action-line: #e0b34e; --accent-line: #7fdcf0; --track: #1a5673;
+  --metal: linear-gradient(160deg, #1f7597, #0c4463 72%); --bar: linear-gradient(#0a4a69eb, #0a4a69c4); --bar-line: #ffffff59; --glass: #0b4663d9; --menu: #0a3d58f7;
+  --well: radial-gradient(ellipse at 50% 20%, #0f6a94cc, #084a70cc 55%, #053350cc); --cover-text: #d2f0fa; --drop: linear-gradient(#ffe9a3, #ffc44a);
 }
-/* Only poles of bamboo hold the panes, and the beach is seen between them. */
-.block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-spare { display: none; }
-.block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-board { background: var(--well); }
-.block-page[data-theme="sea"] .block-plate {
-  --thick: .64em; inset: -.9em -.85em;
-  background:
-    var(--knots-up) .4em 0 / var(--thick) 100% no-repeat, var(--upright) .4em 0 / var(--thick) 100% no-repeat, var(--knots-up) calc(100% - .4em) 0 / var(--thick) 100% no-repeat, var(--upright) calc(100% - .4em) 0 / var(--thick) 100% no-repeat,
-    var(--knots) 0 .2em / 100% .5em no-repeat, var(--lying) 0 .2em / 100% .5em no-repeat, var(--knots) 0 calc(100% - .2em) / 100% .5em no-repeat, var(--lying) 0 calc(100% - .2em) / 100% .5em no-repeat;
-  box-shadow: none;
-  filter: drop-shadow(0 .1em .15em #0005);
-}
-.block-page[data-theme="sea"] { --lying: linear-gradient(#f7dfa0, #dcb469 35%, #a97c3c); --upright: linear-gradient(90deg, #f7dfa0, #dcb469 35%, #a97c3c); --knots: repeating-linear-gradient(90deg, transparent 0 2.4em, #7d572699 2.4em 2.5em, #fff5 2.5em 2.56em); --knots-up: repeating-linear-gradient(transparent 0 2.4em, #7d572699 2.4em 2.5em, #fff5 2.5em 2.56em); }
-.block-page[data-theme="sea"] :is(.block-frame, .block-card) { --thick: .3em; box-shadow: none; }
-.block-page[data-theme="sea"] .block-frame { --thick: .6em; }
-.block-page[data-theme="sea"] :is(.block-frame, .block-card)::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--thick) * -2);
-  border: 0;
-  --near: var(--thick); --off: calc(100% - var(--thick));
-  background:
-    var(--knots-up) var(--near) 0 / var(--thick) 100% no-repeat, var(--upright) var(--near) 0 / var(--thick) 100% no-repeat, var(--knots-up) var(--off) 0 / var(--thick) 100% no-repeat, var(--upright) var(--off) 0 / var(--thick) 100% no-repeat,
-    var(--knots) 0 var(--near) / 100% var(--thick) no-repeat, var(--lying) 0 var(--near) / 100% var(--thick) no-repeat, var(--knots) 0 var(--off) / 100% var(--thick) no-repeat, var(--lying) 0 var(--off) / 100% var(--thick) no-repeat;
-  filter: drop-shadow(0 .08em .12em #0006);
-}
-.block-page[data-theme="sea"] .block-game i[data-block] {
-  border-color: color-mix(in srgb, var(--tile) 60%, #ffffff66);
-  border-radius: 30%;
-  background:
-    radial-gradient(ellipse 34% 13% at 36% 20%, #fffffff2, #fff0 100%),
-    radial-gradient(circle at 72% 80%, color-mix(in srgb, var(--tile) 55%, #fff) 0, transparent 46%),
-    color-mix(in srgb, var(--tile) 80%, transparent);
-  box-shadow: inset 0 0 7px color-mix(in srgb, var(--tile) 40%, #fff), inset 0 -3px 5px color-mix(in srgb, var(--tile) 70%, #04304a);
-}
-.block-page[data-theme="sea"] .block-game i[data-block]::after { display: none; }
-.block-page[data-theme="sea"] .block-game .block-board i[data-block="8"] { background: linear-gradient(150deg, #dff3f8, #7fa9bd); }
-.block-page[data-theme="sea"] .block-board > i[data-ghost] { border-radius: 30%; }
 
-/* In the dojo: black lacquer, gold and dark wood */
+/* In the dojo */
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo"]) {
-  --surface: #2a1714;
-  --surface-subtle: #371f1a;
-  --surface-muted: #4a2b22;
-  --line: #6a4030;
-  --line-strong: #94603f;
-  --text: #fff4e2;
-  --text-secondary: #ebcfae;
-  --text-muted: #cfab88;
-  --action: #f0bd5a;
-  --action-hover: #ffd685;
-  --action-soft: #5b2a1c;
-  --on-action: #33160a;
-  --action-line: #c4893b;
-  --accent-line: #e59a52;
-  --track: #56352a;
-  --metal: linear-gradient(160deg, #54291f, #2a1310 72%);
-  --scene: url("/petris/dojo.webp");
-  --veil: linear-gradient(#1a0b0a1f, #1a0b0a1f);
-  --bar: linear-gradient(#25100def, #1f0d0bd6);
-  --bar-line: #f0bd5a66;
-  --glass: #2a1310de;
-  --menu: #27120ff7;
-  --well: radial-gradient(ellipse at 50% 20%, #33202abd, #1d1119bd 55%, #120a10bd);
-  --panel: linear-gradient(155deg, #ffffff14, transparent 30%), linear-gradient(160deg, #33202ab8, #1d1119b8);
-  --dial: #1c0f12e6;
-  --cover: #1c0c0b;
-  --cover-text: #efd4b2;
-  --start: linear-gradient(#ffe29a, #dfa03a);
-  --drop: linear-gradient(#e2493c, #a81f22);
+  --surface: #2a1714; --surface-subtle: #371f1a; --surface-muted: #4a2b22; --line: #6a4030; --line-strong: #94603f; --text: #fff4e2; --text-secondary: #ebcfae; --text-muted: #cfab88;
+  --action: #f0bd5a; --action-hover: #ffd685; --action-soft: #5b2a1c; --on-action: #33160a; --action-line: #c4893b; --accent-line: #e59a52; --track: #56352a;
+  --metal: linear-gradient(160deg, #54291f, #2a1310 72%); --bar: linear-gradient(#25100def, #1f0d0bd6); --bar-line: #f0bd5a66; --glass: #2a1310de; --menu: #27120ff7;
+  --well: radial-gradient(ellipse at 50% 20%, #33202abd, #1d1119bd 55%, #120a10bd); --cover-text: #efd4b2; --drop: linear-gradient(#e2493c, #a81f22);
 }
-.block-page[data-theme="dojo"] :is(.block-frame, .block-card) { --thick: .22em; --wood: linear-gradient(135deg, #7d1a20, #4a0c11); box-shadow: 0 .3em 1em #0007; }
-.block-page[data-theme="dojo"] .block-frame { --thick: .5em; --wood: linear-gradient(120deg, #35211f, #150a0c 40%, #2b1718); }
-.block-page[data-theme="dojo"] .block-plate {
-  inset: -.75em -.6em -.4em;
-  background: linear-gradient(90deg, #4a302c, #1a0f12 60%) 0 0 / .7em 100% no-repeat, linear-gradient(90deg, #4a302c, #1a0f12 60%) 100% 0 / .7em 100% no-repeat, linear-gradient(#5a3b34, #1a0f12) 0 .1em / 100% .5em no-repeat;
-  box-shadow: none;
-  filter: drop-shadow(0 .2em .4em #0008);
+
+/* Over the earth */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="space"]) {
+  --surface: #101a38; --surface-subtle: #172449; --surface-muted: #22325f; --line: #34508a; --line-strong: #5b7dbd; --text: #f2f8ff; --text-secondary: #bfd3f2; --text-muted: #94aed8;
+  --action: #6fdcff; --action-hover: #a5eaff; --action-soft: #1b3f6e; --on-action: #04213a; --action-line: #4fa9d6; --accent-line: #8a9dff; --track: #24386a;
+  --metal: linear-gradient(160deg, #33456f, #141f41 72%); --bar: linear-gradient(#0a1230eb, #0a1230c4); --bar-line: #6fdcff52; --glass: #101a38de; --menu: #0d1631f7;
+  --well: radial-gradient(ellipse at 50% 20%, #1a3270d9, #0a1434d9 55%, #050a1cd9); --cover-text: #cfe6ff; --drop: linear-gradient(#ffb067, #f0703a);
 }
-/* Lacquered wood, a golden line around the opening and metal on the corners */
-.block-page[data-theme="dojo"] :is(.block-frame, .block-card)::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--thick) * -1);
-  padding: var(--thick);
-  border: 0;
-  background:
-    linear-gradient(135deg, #f3cd7c, #a9742b) 0 0 / calc(var(--thick) * 1.9) calc(var(--thick) * 1.9) no-repeat, linear-gradient(135deg, #f3cd7c, #a9742b) 100% 0 / calc(var(--thick) * 1.9) calc(var(--thick) * 1.9) no-repeat,
-    linear-gradient(135deg, #f3cd7c, #a9742b) 0 100% / calc(var(--thick) * 1.9) calc(var(--thick) * 1.9) no-repeat, linear-gradient(135deg, #f3cd7c, #a9742b) 100% 100% / calc(var(--thick) * 1.9) calc(var(--thick) * 1.9) no-repeat, var(--wood);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: none;
+
+/* In a playroom of long ago */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="retro"]) {
+  --surface: #2c2740; --surface-subtle: #383250; --surface-muted: #494168; --line: #5f5587; --line-strong: #887bb5; --text: #fff8e6; --text-secondary: #dcd2ea; --text-muted: #b3a7cc;
+  --action: #ffcf4a; --action-hover: #ffe08a; --action-soft: #5a4630; --on-action: #33230a; --action-line: #d09b2c; --accent-line: #ff7f6b; --track: #453c63;
+  --metal: linear-gradient(160deg, #4c4469, #262138 72%); --bar: linear-gradient(#221c33ef, #221c33cf); --bar-line: #ffcf4a59; --glass: #2c2740de; --menu: #28233af7;
+  --well: repeating-linear-gradient(#0000 0 2px, #0000001f 2px 4px), linear-gradient(#3f5226, #1c2810); --cover-text: #d6f08e; --drop: linear-gradient(#ff7565, #cf3b36);
 }
-.block-page[data-theme="dojo"] :is(.block-board, .block-card) { outline: .07em solid #c8963c; outline-offset: -.02em; }
-.block-page[data-theme="dojo"] .block-board > i { box-shadow: inset .5px .5px #ffd9a01c, inset -.5px -.5px #ffd9a01c; }
-.block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-card { --ink: var(--caption); }
-.block-page[data-theme="sea"] { --caption: #fff3cf; --dial-text: #d2f0fa; }
-.block-page[data-theme="dojo"] { --caption: #ffd98c; --dial-text: #efd4b2; }
-.block-page[data-theme="dojo"] .block-game i[data-block] {
-  border-color: #1c0a08;
-  border-radius: 9%;
-  background: linear-gradient(140deg, #fff7, transparent 30%, #1a040466 92%), repeating-linear-gradient(3deg, #0000 0 3px, #0000001c 3px 4px), color-mix(in srgb, var(--tile) 84%, #5a1f14);
-  box-shadow: inset 0 1.5px #ffffff73, inset 0 -3px #0000004d;
+
+/* On the counter of a café */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="cafe"]) {
+  --surface: #47301f; --surface-subtle: #573c28; --surface-muted: #6e4e36; --line: #8c6748; --line-strong: #b98c62; --text: #fff7ea; --text-secondary: #f0d9bb; --text-muted: #d4b48f;
+  --action: #ffc56b; --action-hover: #ffd995; --action-soft: #7a4a2a; --on-action: #40230b; --action-line: #d3954a; --accent-line: #8fc4a4; --track: #6b4930;
+  --metal: linear-gradient(160deg, #81583a, #45291a 72%); --bar: linear-gradient(#4a2f1def, #4a2f1dcf); --bar-line: #ffd99a66; --glass: #4a3120de; --menu: #432c1cf7;
+  --well: radial-gradient(ellipse at 50% 20%, #6b4630e0, #4a2e1fe0 55%, #362016e0); --cover-text: #ffe6bd; --drop: linear-gradient(#ee6a52, #c23c30);
 }
-.block-page[data-theme="dojo"] .block-game i[data-block]::after {
-  inset: 16%;
-  border: 1.5px solid #ffe2a0c4;
-  border-radius: 6%;
-  background: radial-gradient(circle, #ffe9b8d9 0 16%, transparent 19%), radial-gradient(circle, transparent 0 25%, #ffe9b8a6 27% 33%, transparent 35%);
+
+/* On the bed of the sea */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="deep"]) {
+  --surface: #07404f; --surface-subtle: #0b5061; --surface-muted: #136679; --line: #22849a; --line-strong: #47aebd; --text: #effffd; --text-secondary: #b8ebe8; --text-muted: #8accce;
+  --action: #7ff0d4; --action-hover: #b0f7e6; --action-soft: #12695f; --on-action: #04332d; --action-line: #48c3a7; --accent-line: #ff9f8c; --track: #0f5a6b;
+  --metal: linear-gradient(160deg, #15748a, #063747 72%); --bar: linear-gradient(#053847eb, #053847c4); --bar-line: #7ff0d452; --glass: #07404fde; --menu: #063745f7;
+  --well: radial-gradient(ellipse at 50% 20%, #0f7594cc, #073e5ccc 55%, #04263fcc); --cover-text: #c9fff6; --drop: linear-gradient(#ffab96, #ec6a5e);
 }
-.block-page[data-theme="dojo"] .block-game .block-board i[data-block="8"]::after { background: repeating-linear-gradient(-45deg, #4c4541 0 3px, #7a706a 3px 6px); border-color: #b8aca2; }
-.block-page[data-theme="dojo"] .block-board > i[data-ghost] { border-radius: 9%; }
+
+/* In the mountains */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodge"]) {
+  --surface: #3a211b; --surface-subtle: #4a2b22; --surface-muted: #61392c; --line: #80503b; --line-strong: #ad7352; --text: #fff8ee; --text-secondary: #ecd5bf; --text-muted: #cfae92;
+  --action: #ffc261; --action-hover: #ffd790; --action-soft: #6e3220; --on-action: #3c1f08; --action-line: #cf9140; --accent-line: #9fc6ff; --track: #5d382a;
+  --metal: linear-gradient(160deg, #6e3f2c, #35190f 72%); --bar: linear-gradient(#34191aef, #34191acf); --bar-line: #ffc26159; --glass: #3a211bde; --menu: #351d18f7;
+  --well: radial-gradient(ellipse at 50% 20%, #34496ad9, #1c2a42d9 55%, #111b2ed9); --cover-text: #ffe9cd; --drop: linear-gradient(#e6564e, #ae2530);
+}
+
 .block-page[data-theme="dojo"] .block-pads button[data-action="drop"] { border-color: #ff9a7d; box-shadow: inset 0 2px #ffb9a3, 0 4px #5d1013; color: #fff3e4; }
-
-/* A full row turns to water and runs down over what lies below. */
-.block-page[data-theme="sea"] .block-clear { background: none; box-shadow: none; animation: none; }
-.block-page[data-theme="sea"] .block-clear i {
-  position: absolute;
-  top: 0;
-  width: 11.6%;
-  height: 106%;
-  margin-left: -.8%;
-  border-radius: 12% 12% 46% 46% / 8% 8% 40% 40%;
-  background: linear-gradient(90deg, #ffffff8c, #7fdcf580 24%, #35b4dcb8 62%, #d8f8ff99), #38b2da8c;
-  transform-origin: top;
-  animation: block-pour .8s cubic-bezier(.5, 0, .85, .6) both;
-}
-@keyframes block-pour {
-  18% { transform: translateY(12%) scale(1.04, .9); }
-  55% { opacity: .92; transform: translateY(calc(var(--fall) * 34%)) scaleY(calc(1 + var(--fall) * .22)); }
-  to { opacity: 0; transform: translateY(calc(var(--fall) * 100%)) scaleY(calc(1 + var(--fall) * .1)); }
-}
-/* White foam at the lower end of the water */
-.block-page[data-theme="sea"] .block-clear i::after { content: ""; position: absolute; inset: auto -8% -6%; height: 24%; border-radius: 50%; background: radial-gradient(ellipse, #fff 20%, #e6fbffb3 55%, transparent 72%); }
-
-/* A blade runs along a full row, and its two halves slide apart. */
-.block-page[data-theme="dojo"] .block-clear { background: none; box-shadow: none; animation: none; --at: calc(30ms + var(--cut) * 82ms); }
-.block-page[data-theme="dojo"] .block-clear::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 34% -14%;
-  background: linear-gradient(90deg, transparent, #ffd9a0 20%, #fff 50%, #ffd9a0 80%, transparent);
-  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
-  filter: drop-shadow(0 0 7px #ffb65c);
-  animation: block-slash .3s var(--at) cubic-bezier(.1, .8, .3, 1) both;
-}
-.block-page[data-theme="dojo"] .block-clear i {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, #0000 0 calc(10% - 1.5px), #1c0a08 calc(10% - 1.5px) 10%), linear-gradient(#fff6, #0000 30%, #0006), linear-gradient(90deg, #a8382b, #c98a3c, #3d7f62, #b04a2c, #3f6c9b);
-  clip-path: polygon(0 0, 100% 0, 100% 34%, 0 66%);
-  animation: block-half .56s var(--at) cubic-bezier(.45, 0, .9, .6) both;
-  --side: 1;
-}
-.block-page[data-theme="dojo"] .block-clear i + i { clip-path: polygon(0 66%, 100% 34%, 100% 100%, 0 100%); --side: -1; }
-@keyframes block-slash { from { opacity: 1; transform: scaleX(0); } 35% { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scale(1.06, .1); } }
-@keyframes block-half {
-  30% { opacity: 1; transform: translate(calc(var(--side) * 3%), calc(var(--side) * -9%)); }
-  to { opacity: 0; transform: translate(calc(var(--side) * 13%), 330%) rotate(calc(var(--side) * 7deg)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-clear { background: #fff8; animation: block-fade .23s ease-out both; }
-  .block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-clear :is(i, i + i) { display: none; }
-  .block-page[data-theme="dojo"] .block-clear::before { display: none; }
-}

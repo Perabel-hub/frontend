@@ -64,6 +64,8 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   // Ribs of a ship, a mast, a jar and a chest of gold
   const old = stuff("wood", 0x86694a, .95, { side: THREE.DoubleSide }, { depth: 2.2 }), brass = stuff("metal", 0xe0ac4d, .35, { metalness: .9, emissive: 0x3a2404 }), clay = stuff("stone", 0xb0714c, .9, {}, { depth: 1.4 }), ship = group(deep, [-6, BED + 1, -66], .75);
   for (let i = 0; i < 9; i++) { const wide = 13 - Math.abs(i - 4) * 1.6, tall = 20 - i % 3 * 5; for (const s of [-1, 1]) put(ship, tube([[(i - 4) * 7, 0, 0], [(i - 4) * 7, 3, s * wide * .8], [(i - 4) * 7, tall, s * wide]], .8), old); }
+  // What is left of the planks on its far side
+  for (let k = 0; k < 7; k++) { const from = -31 + (k * 5) % 9, long = 60 - (k * 7) % 5 * 5 - k * 2, up = 3.4 + k * 2.1; put(ship, dent(new THREE.BoxGeometry(long, 1.85, .5, 24, 1, 1), at => 1 + .03 * Math.sin(at.x * .9 + k)), old, [from + long / 2, up, -9.6 - Math.min(3, k * .55)], { x: -.1 }); }
   put(ship, box(66, 1.6, 2), old, [0, 0, 0]);
   put(ship, rod(1, 42, .7, 14), old, [8, 17, 0], { z: -.42 });
   put(ship, rod(.5, 22, .4, 12), old, [13, 28, 0], { x: 1.2 });
@@ -132,7 +134,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
     c.fillStyle = css(.8); c.fillRect(478, 0, 34, 256);
     c.strokeStyle = "#ffffff55"; for (let y = 0; y < 256; y += 10) { c.beginPath(); c.moveTo(478, y); c.lineTo(512, y); c.stroke(); }
   });
-  const shoals = ([[0xffa02e, "#fff", 22, .8, [-30, -1, -26], 11], [0x3fb4ff, "#ffe45c", 40, .55, [30, 7, -34], 15], [0xffe45c, "#28334f", 14, 1.15, [4, 15, -42], 24], [0xb9d6e6, "#fff", 60, .5, [-24, 16, -60], 26]] as const).map(([color, stripe, count, scale, middle, wide], i) => {
+  const shoals = ([[0xff5a12, "#fff", 22, .8, [-30, -1, -26], 11], [0x3fb4ff, "#ffe45c", 40, .55, [30, 7, -34], 15], [0xffb02a, "#1f2a4a", 14, 1.15, [4, 15, -42], 24], [0xb9d6e6, "#fff", 60, .5, [-24, 16, -60], 26]] as const).map(([color, stripe, count, scale, middle, wide], i) => {
     const map = coat(color, stripe, i), skin = new THREE.MeshStandardMaterial({ roughness: .32, metalness: .15, side: THREE.DoubleSide, map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .3 });
     skin.userData.own = true;
     skin.onBeforeCompile = shader => { shader.uniforms.time = time; shader.vertexShader = `uniform float time;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "vec3 transformed = position; transformed.z += sin(time * 9.0 + position.x * 2.2 + instanceMatrix[3].x) * 0.14 * smoothstep(0.9, -1.6, position.x);"); };

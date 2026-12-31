@@ -1,24 +1,7 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { MonitorX, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { themes } from "@/features/perabel/solo/blocks/block-theme";
 import { BLOCK_COLORS } from "@/features/perabel/solo/blocks/block-engine";
-
-/** Fetches the flat backdrops of all places, so that none of them has to be waited for later. */
-export function useBackdrops() {
-  const [there, setThere] = useState(0);
-  useEffect(() => {
-    let active = true;
-    const pictures = themes.map(theme => {
-      const picture = new Image();
-      picture.src = `/petris/${theme}.webp`;
-      // A picture that cannot be fetched does not keep anybody from playing.
-      void picture.decode().catch(() => {}).then(() => { if (active) setThere(count => count + 1); });
-      return picture;
-    });
-    return () => { active = false; for (const picture of pictures) picture.src = ""; };
-  }, []);
-  return there;
-}
 
 /** Four blocks that fall into a row and leave it again, and how much is there already. */
 export function BlockLoading({ share, leaving }: { share: number; leaving: boolean }) {
@@ -31,6 +14,19 @@ export function BlockLoading({ share, leaving }: { share: number; leaving: boole
       <strong>{t("페트리스")}</strong>
       <span className="block-loading-bar" aria-hidden="true"><i style={{ "--share": share } as CSSProperties} /></span>
       <p>{t("모든 테마를 불러오는 중")}<b>{Math.round(share * 100)}%</b></p>
+    </div>
+  );
+}
+
+/** The game is only played on the machine, so a device that cannot draw it is told so. */
+export function BlockMissing() {
+  const t = useTranslation();
+  return (
+    <div className="block-loading" role="alert">
+      <MonitorX size={44} aria-hidden="true" />
+      <strong>{t("3D 화면을 열 수 없어요")}</strong>
+      <p>{t("브라우저의 하드웨어 가속을 켜거나 다른 탭을 닫고 다시 시도해 주세요.")}</p>
+      <button type="button" className="block-again" onClick={() => location.reload()}><RotateCcw size={18} aria-hidden="true" />{t("다시 시도")}</button>
     </div>
   );
 }

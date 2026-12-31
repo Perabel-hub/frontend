@@ -34,9 +34,6 @@ type Props = {
   turned: RefObject<Turned>;
   /** Hands over the cabinet while it stands, to press its buttons and to put the view back. */
   onCabinet: (cabinet: Pick<Arcades, "press" | "resetView"> | null) => void;
-  /** Lies exactly over the flat page, and says so when it has got there. */
-  flat: boolean;
-  onFlat: () => void;
   /** So many places are made. All of them are there when both numbers are the same. */
   onProgress: (made: number, of: number) => void;
   onLost: () => void;
@@ -46,26 +43,25 @@ type Props = {
 const levels = { ...graphics, low: { ...graphics.low, textures: true } };
 
 /** The game on a machine in the place the player chose. It lies behind the page; load it with `next/dynamic`. */
-export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, flat, turned, onPoint, onPick, onCabinet, onFlat, onProgress, onLost }: Props) {
+export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onCabinet, onProgress, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLCanvasElement>(null), arcades = useRef<Arcades | null>(null);
-  const latest = useRef({ theme, blocks, readings, count, menu, flat, onPoint, onPick, onFlat, onProgress, onLost });
-  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, flat, onPoint, onPick, onFlat, onProgress, onLost }; });
+  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onProgress, onLost });
+  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onProgress, onLost }; });
   const { hold, next } = words;
   useEffect(() => {
     let made: Arcades;
-    const { theme, flat, blocks, readings, count, menu } = latest.current;
+    const { theme, blocks, readings, count, menu } = latest.current;
     try {
       made = createArcades(canvas.current!, veil.current!, {
-        slot, theme, all, flat, turned: turned.current, graphics: levels[quality], words: { hold, next },
+        slot, theme, all, turned: turned.current, graphics: levels[quality], words: { hold, next },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, shown: { blocks, readings, count, menu },
         onProgress: (made, of) => latest.current.onProgress(made, of),
         onLost: () => latest.current.onLost(),
-        onFlat: () => latest.current.onFlat(),
         onPoint: at => latest.current.onPoint(at),
         onPick: at => latest.current.onPick(at),
       });
     } catch {
-      // Without WebGL the flat game goes on.
+      // Without WebGL there is no picture at all.
       latest.current.onLost();
       return;
     }
@@ -79,7 +75,6 @@ export function Arcade3D({ slot, quality, theme, all, words, label, blocks, read
   }, [slot, quality, all, hold, next, turned, onCabinet]);
   useEffect(() => { arcades.current?.update({ blocks, readings, count, menu }, impact, call); }, [blocks, readings, count, impact, call, menu]);
   useEffect(() => { arcades.current?.show(theme); }, [theme]);
-  useEffect(() => { arcades.current?.lay(flat); }, [flat]);
   return <>
     <canvas ref={canvas} role="img" aria-label={label} />
     <canvas ref={veil} className="block-veil" width={0} height={0} aria-hidden="true" />

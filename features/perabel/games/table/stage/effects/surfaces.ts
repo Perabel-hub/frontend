@@ -283,7 +283,7 @@ if (normalize(vFacing).y > 0.9) {
   vec2 seenAt = vMirror.xy / vMirror.w + normal.xy * 0.012 - vFrameY.xy * 0.012;
   vec4 seen = textureLod(mirrorMap, seenAt, 0.3 + roughnessFactor * 3.0);
   float edge = 1.0 - saturate(dot(geometryViewDir, vFrameY)), glossy = mirrorStrength * mirrorOn * (1.0 + 3.0 * edge * edge * edge);
-  outgoingLight = outgoingLight * (1.0 - min(1.0, glossy) * seen.a) + seen.rgb * glossy;
+  outgoingLight = outgoingLight * (1.0 - min(1.0, glossy) * saturate(seen.a)) + clamp(seen.rgb, 0.0, 6.0) * glossy;
 }`;
 
 /** The baked pictures of every kind of finish. Places that share a renderer share them as well. */

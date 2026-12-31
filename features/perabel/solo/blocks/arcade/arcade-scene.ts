@@ -22,7 +22,7 @@ import { createRetro, DESK, LARGE } from "@/features/perabel/solo/blocks/arcade/
 import { createSpace } from "@/features/perabel/solo/blocks/arcade/space";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
-import { flatCell, layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
+import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createMenu, type Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
@@ -64,8 +64,6 @@ export type ArcadeOptions = {
   words: Words;
   theme: Theme;
   turned: Turned;
-  /** The picture lies exactly over the flat page again. */
-  onFlat: () => void;
   /** A plate of the menu lies under the pointer (or none, at -1), or was pressed. */
   onPoint: (at: number) => void;
   onPick: (at: number) => void;
@@ -110,12 +108,10 @@ const FIELD_OF_VIEW = 34;
 const IDLE_MS = 30, FLOW_MS = 13;
 /** The pace that is wanted and the one at which something has to give, in milliseconds, and the fewest pixels of a picture. */
 const WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
-/** How long the camera takes between the flat page and its place before the machine. */
-const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onFlat, onPoint, onPick }: ArcadeOptions, first: Shown) {
+export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick }: ArcadeOptions, first: Shown) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
@@ -177,11 +173,9 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
 
   const goal = { azimuth: turned.azimuth, polar: HOME.polar + turned.polar, zoom: turned.zoom }, view = { ...goal };
   const keep = () => { turned.azimuth = goal.azimuth; turned.polar = goal.polar - HOME.polar; turned.zoom = goal.zoom; };
-  /** 1 while the camera stands where the picture lies over the flat page, 0 in its place before the machine. */
-  const lie = { at: 0, goal: 0 };
   /** How near the camera is to the screen while a mode is chosen there, from 0 to 1, and how much nearer that is. */
   const dive = { at: 0, by: 1 };
-  let fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
+  let fitted = "", distance = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
   const middle = new THREE.Vector3(), aim = new THREE.Vector3();
   function fit() {
     const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect();
@@ -202,7 +196,6 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     const reach = full.height / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
     distance = reach / unit;
     dive.by = Math.max(1, Math.min(box.width / (next.w + .6), box.height / (next.h + 1)) / unit);
-    close = reach / flatCell(next, box.width, box.height);
     middle.set(0, (over - under) / 2, 0);
     size = { w: full.width, h: full.height };
     shift = { x: full.width / 2 - (box.left - full.left + box.width / 2), y: full.height / 2 - (box.top - full.top + box.height / 2) };
@@ -210,13 +203,13 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     invalidate();
   }
   function look() {
-    // Straight before the leaning front the board looks as flat as in the page.
-    const open = 1 - lie.at ** 3 * (lie.at * (lie.at * 6 - 15) + 10), azimuth = view.azimuth * open, angle = LEAN + view.polar * open, near = dive.at ** 2 * (3 - 2 * dive.at);
-    const away = Math.exp(THREE.MathUtils.lerp(Math.log(close), Math.log(distance / view.zoom / dive.by ** near), open));
-    aim.copy(middle).multiplyScalar(open * (1 - near));
+    const { azimuth } = view, angle = LEAN + view.polar, near = dive.at ** 2 * (3 - 2 * dive.at), away = distance / view.zoom / dive.by ** near;
+    aim.copy(middle).multiplyScalar(1 - near);
     camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(aim);
     camera.lookAt(aim);
-    if (open === 1) { camera.translateX(screen.push.x * .55); camera.translateY(screen.push.y * .55); camera.rotateZ(screen.push.roll); }
+    camera.translateX(screen.push.x * .55);
+    camera.translateY(screen.push.y * .55);
+    camera.rotateZ(screen.push.roll);
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
   }
@@ -224,7 +217,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   const flows = around.flows === true, lively = !reducedMotion && (graphics.particles || flows), rest = flows && graphics.particles ? FLOW_MS : IDLE_MS;
   /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
   let flow = 4.2;
-  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = true, ready = false, shaded = false, laid = true;
+  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = true, ready = false, shaded = false;
   function invalidate() {
     dirty = true;
     if (!frame && !disposed && !resting && ready) frame = requestAnimationFrame(render);
@@ -255,11 +248,6 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       view[key] += left * (1 - Math.exp(-passed / 90));
       moving = true;
     }
-    if (lie.at !== lie.goal) {
-      const by = passed / (lie.goal ? FALL_MS : RISE_MS);
-      lie.at = reducedMotion ? lie.goal : lie.goal ? Math.min(1, lie.at + by) : Math.max(0, lie.at - by);
-      moving = true;
-    }
     const dived = Number(!!choice?.open);
     if (dive.at !== dived) {
       dive.at = reducedMotion ? dived : clamp(dive.at + Math.sign(dived - dive.at) * passed / 900, 0, 1);
@@ -282,7 +270,6 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       drawn = now;
       draw(now, !busy);
     }
-    if (lie.at === 1 && lie.goal === 1 && !laid) { laid = true; onFlat(); }
     if (moving || dirty || lively) frame ||= requestAnimationFrame(render);
     else before = performance.now();
   }
@@ -294,7 +281,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   /** The plate of the menu under the pointer, and the one on which it went down. */
   const point = new THREE.Vector2();
   const under = (event: PointerEvent) => {
-    if (!choice?.open || lie.at) return -1;
+    if (!choice?.open) return -1;
     const { left, top, width, height } = canvas.getBoundingClientRect();
     return choice.hit(point.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2), camera);
   };
@@ -365,7 +352,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     lamp.shadow.map = null;
   }
   fit();
-  // Nothing stops the flat game while the picture is prepared.
+  // Nothing stops the page while the picture is prepared.
   surfaces?.prepare(scene);
   // With effects everything is drawn as HDR light first, which takes shaders of its own.
   const hdr = post ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
@@ -401,18 +388,14 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       cabinet?.score.draw(readings);
       invalidate();
     },
-    /** Lies down over the flat page, or rises from it. */
-    lay(flat: boolean) { lie.goal = Number(flat); laid = false; invalidate(); },
-    /** Takes over the canvas and draws its first picture at once, over the flat page or in its place before the machine. */
-    wake(shown: Shown, flat: boolean) {
-      lie.at = lie.goal = Number(flat);
-      laid = true;
+    /** Takes over the canvas and draws its first picture at once. */
+    wake(shown: Shown) {
       Object.assign(goal, { azimuth: turned.azimuth, polar: HOME.polar + turned.polar, zoom: turned.zoom });
       Object.assign(view, goal);
       this.update(shown, null, null);
       // It begins as near as the place before it was.
-      dive.at = Number(!!shown.menu && !flat);
-      if (!flat) choice?.step(0, true);
+      dive.at = Number(!!shown.menu);
+      choice?.step(0, true);
       resting = false;
       fitted = "";
       listen(true);

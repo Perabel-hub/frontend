@@ -69,12 +69,13 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
     const x = (i - 3.5) * 3 + (y % 2) * .7, high = y * 2.5 + 1.2;
     if (high < 13 && Math.abs(x) < 6.6) continue;
     // Field stones: no two alike, with rounded corners
-    put(hearth, dent(lump(1, 8), at => { const w = Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)); return (.62 + .38 / w) * (1 + .05 * Math.sin(at.x * 5 + i * 3) * Math.sin(at.y * 4 + y * 2) + .03 * Math.sin(at.z * 11 + i)); }).scale(1.5 + random() * .12, 1.2, 3.4), stone[(i * 5 + y * 3) % 3], [x + (random() - .5) * .2, high, (random() - .5) * .5]);
+    put(hearth, dent(lump(1, 8), at => { const w = Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)); return (.62 + .38 / w) * (1 + .05 * Math.sin(at.x * 5 + i * 3) * Math.sin(at.y * 4 + y * 2) + .03 * Math.sin(at.z * 11 + i)); }).scale(1.74 + random() * .14, 1.44, 3.5), stone[(i * 5 + y * 3) % 3], [x + (random() - .5) * .2, high, (random() - .5) * .5]);
   }
   put(hearth, box(26, 1.8, 10), post, [0, 16.4, .6]);
   put(hearth, slab(26, 11, 1.1, .5, .3), stone[1], [0, .9, 2]);
-  put(hearth, box(24, 32, 4), stuff("plaster", 0x4c443e, 1), [0, 27.5, -1.4]);
-  for (const s of [-1, 1]) put(hearth, box(5, 13, 4), stuff("plaster", 0x4c443e, 1), [s * 9.6, 6, -1.4]);
+  const mortar = stuff("plaster", 0x6b625a, 1);
+  put(hearth, box(24, 32, 4), mortar, [0, 27.5, -.6]);
+  for (const s of [-1, 1]) put(hearth, box(5, 13, 4), mortar, [s * 9.6, 6, -.6]);
   put(hearth, box(14, 13, .5), iron, [0, 6.6, -2.8]);
   for (const [x, r, y] of [[-1.6, .3, 1.8], [1.8, -.35, 1.9], [0, .06, 3.2]]) put(hearth, stem([[0, -4, 0], [.2, 0, .1], [0, 4, 0]], (t, a) => .92 * (1 + .06 * Math.sin(a * 4 + t * 5)), 14, 16), rind, [x * .3, y, .6], { z: Math.PI / 2, y: r });
   const flames = [0, 1, 2].map(i => {
@@ -98,8 +99,10 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
     put(sock, dent(new THREE.TorusGeometry(.62, .42, 14, 40).rotateX(Math.PI / 2).scale(1, 1.25, .8), at => 1 + .03 * Math.sin(at.x * 14) * Math.sin(at.y * 13)), wool, [0, 0, 0]);
     put(sock, dent(lump(.34, 4), at => 1 + .08 * Math.sin(at.x * 30) * Math.sin(at.z * 27)), wool, [1.95, -4.05, 0]);
   }
-  put(hearth, lathe([[0, 0], [2.4, 0], [2, .7], [0, .7]], 28), brass, [0, 17.3, 1]); put(hearth, new THREE.CylinderGeometry(2.2, 2.2, 1.4, 36).rotateX(Math.PI / 2), brass, [0, 20, 1]); put(hearth, new THREE.CircleGeometry(1.85, 32), wool, [0, 20, 1.72]);
-  for (const [x, h] of [[-8, 3.4], [-6.2, 2.2], [7, 3], [9, 4]]) { put(hearth, rod(.6, h, .6, 18), wool, [x, 17.3 + h / 2, 1.6]); const tip = put(hearth, new THREE.SphereGeometry(.26, 12, 10).scale(1, 2, 1), stuff("glaze", 0xffd080, .4, { emissive: 0xffa53a, emissiveIntensity: 2.8 }), [x, 17.9 + h, 1.6]); tip.castShadow = false; }
+  put(hearth, lathe([[0, 0], [2.4, 0], [2, .7], [0, .7]], 28), brass, [0, 17.3, 4.2]); put(hearth, new THREE.CylinderGeometry(2.2, 2.2, 1.4, 36).rotateX(Math.PI / 2), brass, [0, 20, 4.2]); put(hearth, new THREE.CircleGeometry(1.85, 32), wool, [0, 20, 4.92]);
+  for (const [long, wide, turn] of [[1.5, .12, -.5], [1, .18, -2.3]]) put(hearth, box(wide, long, .06).translate(0, long / 2, 0), iron, [0, 20, 5], { z: turn });
+  for (let i = 0; i < 12; i++) put(hearth, box(.09, i % 3 ? .18 : .32, .05).translate(0, 1.58, 0), iron, [0, 20, 4.97], { z: i * Math.PI / 6 });
+  for (const [x, h] of [[-8, 3.4], [-6.2, 2.2], [7, 3], [9, 4]]) { put(hearth, rod(.6, h, .6, 18), wool, [x, 17.3 + h / 2, 4.4]); const tip = put(hearth, new THREE.SphereGeometry(.26, 12, 10).scale(1, 2, 1), stuff("glaze", 0xffd080, .4, { emissive: 0xffa53a, emissiveIntensity: 2.8 }), [x, 17.9 + h, 4.4]); tip.castShadow = false; }
   // The tree at the left, with presents
   const tree = fir(-33, HEARTH, -20, 27, false), tones = [0xff5a4a, 0xffd05a, 0x5ab8ff, 0xf4f0e6];
   shade(tree, 0, .08, 0, 24, 24, .7);

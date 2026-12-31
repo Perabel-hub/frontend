@@ -146,7 +146,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
     // Soft toys in a heap: bears, rabbits and cats with real fur, buttons for eyes and pale snouts
     const heaps: THREE.BufferGeometry[][] = NEON.map(() => []), snouts: THREE.BufferGeometry[] = [], eyes: THREE.BufferGeometry[] = [], lie = new THREE.Object3D();
     for (let k = 0; k < 24; k++) {
-      const kind = k % 3, add = (into: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, wide = 1, tall = 1, deep = 1) => into.push(new THREE.SphereGeometry(r, 11, 7).scale(wide, tall, deep).translate(x, y, z).applyMatrix4(lie.matrix)), into = heaps[k % 5];
+      const kind = k % 3, add = (into: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, wide = 1, tall = 1, deep = 1) => into.push(new THREE.SphereGeometry(r, 10, 6).scale(wide, tall, deep).translate(x, y, z).applyMatrix4(lie.matrix)), into = heaps[k % 5];
       lie.position.set((random() - .5) * 20, 24 + random() * 5, (random() - .5) * 18);
       lie.rotation.set((random() - .4) * 1.1, (random() - .5) * 1.8, (random() - .5) * 1.2);
       lie.updateMatrix();
@@ -158,8 +158,8 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
       }
       add(snouts, .82, 0, 2.55, 1.75, 1.2, .85, .8); add(eyes, .26, 0, 2.85, 2.42, 1.3, .8, .7);
     }
-    heaps.forEach((heap, at) => fuzz(crane, join(heap), color(at), { long: .3, layers: 6, dense: 7 }));
-    fuzz(crane, join(snouts), 0xfff0d8, { long: .18, layers: 5, dense: 8 });
+    heaps.forEach((heap, at) => fuzz(crane, join(heap), color(at), { long: .3, layers: 4, dense: 7 }));
+    fuzz(crane, join(snouts), 0xfff0d8, { long: .18, layers: 3, dense: 8 });
     put(crane, join(eyes), stuff("glaze", 0x0c0a12, .08));
     put(crane, rod(.3, 12), chrome, [-3, 49, 2]);
     // The claw: a motor in its housing and three bent fingers

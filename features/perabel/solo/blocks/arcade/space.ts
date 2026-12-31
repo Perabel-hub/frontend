@@ -81,7 +81,7 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
       for (const { at: hole, wide } of holes) { const far = way.distanceTo(hole) / wide; if (far < 1.5) k += wide * (far < 1 ? -.3 * (1 - far ** 3) + .07 : .07 * (1 - (far - 1) * 2)); }
       return k;
     }).scale(1.2, .8, 1);
-    const side = i % 2 ? 1 : -1, rock = put(space, made, stone, [side * (i < 4 ? 27 + i * 4 : 34 + random() * 90), (random() - .3) * (i < 4 ? 26 : 80), i < 4 ? -14 - i * 4 : -60 - random() * 110]);
+    const side = i % 2 ? 1 : -1, rock = put(space, made, stone, [side * (i < 4 ? 28 + i * 5 : 34 + random() * 90), i < 4 ? [-9, 17, -13, 6][i] : (random() - .3) * 80, i < 4 ? -14 - i * 4 : -60 - random() * 110]);
     rock.userData.moves = true;
     return rock;
   });
