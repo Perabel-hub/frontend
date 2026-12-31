@@ -34,6 +34,13 @@ test('the hand of the viewer fits into the page, and a finger finds every card',
     });
   }
   assert.equal(handIndex(handLayout(0, 400, 1.4), 0, 0), null);
+  // The space beside a short hand belongs to no card, but a finger that browses may slide into it.
+  const one = handLayout(1, 1000, 1.4);
+  for (const x of [-450, 450]) {
+    assert.equal(handIndex(one, x, 0), null);
+    assert.equal(handIndex(one, x, 0, { row: 0 }), 0);
+  }
+  assert.equal(handIndex(one, 0, 0), 0);
   // The window cuts off the lower part of the hand, and the edge between two rows moves with it.
   const two = handLayout(14, 374, 1.4), front = two.places.findIndex(({ row }) => row === 1);
   assert.ok(front > 0);
