@@ -200,6 +200,7 @@ const messages: Record<string, readonly [string,string]> = {
 "게임 결과":["Game result","ゲーム結果"],
 "판 살펴보기":["Review board","盤面を見る"],
 "불러오는 중":["Loading","読み込み中"],"내 손패":["My hand","自分の手札"],"곧 시작해요.":["Starting in a moment.","まもなく始まります。"],"연결 복구 중":["Reconnecting","再接続中"],
+"체크메이트 · 승리":["Checkmate · victory","チェックメイト・勝利"],
 "킹 포획 · 승리":["King captured · victory","キング捕獲・勝利"],
 "궁 포획 · 승리":["King captured · victory","王の捕獲・勝利"],
 "기권 · 상대 승리":["Resignation · opponent wins","投了・相手の勝利"],
