@@ -16,6 +16,8 @@ type Props = {
   info?: [label: string, value: string][];
   /** False for a game that has no points, only a winner. */
   points?: boolean;
+  /** The table itself shows the players, and nothing points out whose turn it is. */
+  plain?: boolean;
   desk: Desk;
 };
 
@@ -24,7 +26,7 @@ export function TablePlayers(props: Props) {
   const { game } = props.match;
   return <Players key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} {...props} />;
 }
-function Players({ match, note, info = [], points = true, desk }: Props) {
+function Players({ match, note, info = [], points = true, plain, desk }: Props) {
   const t = useTranslation(), { profile } = useRoomProfile();
   const { game: g, room, viewerId, paused, connected, seats, name, mine, player } = match;
   const playing = g.phase === "playing";
@@ -46,12 +48,13 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
     : !connected ? "재접속 대기"
     : room.loading ? "준비 중"
     : g.stage === "roundEnd" ? "라운드 종료"
+    : plain ? "남은 시간"
     : mine ? "내 차례"
     : asked.length === 1 && player ? "상대 차례" : "진행 중";
   useEffect(() => {
     desk.put({
       title: room.name,
-      players: seated.map(({ id, seat, active, state, note, tone }) => ({
+      players: plain ? [] : seated.map(({ id, seat, active, state, note, tone }) => ({
         name: name(seat), tone, active,
         photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
         // Only what sets one player apart stands here; whose turn it is stands on the timer.
@@ -61,11 +64,11 @@ function Players({ match, note, info = [], points = true, desk }: Props) {
       turn: {
         text: t(text), time: playing ? left : "",
         left: playing && g.turnSeconds && remaining !== null ? Math.min(1, remaining / g.turnSeconds) : 1,
-        mine: mine && running, urgent,
+        mine: mine && running && !plain, urgent,
       },
       clock: { label: t("플레이 시간"), text: formatGomokuElapsed(elapsed) },
       counter: null,
-      note: { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
+      note: plain ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
         : [[t("차례"), seated.filter(({ active }) => active).map(({ seat }) => name(seat)).join(", ") || "–"]] },
     });
   });

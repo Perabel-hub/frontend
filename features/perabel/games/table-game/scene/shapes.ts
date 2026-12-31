@@ -117,7 +117,7 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           .map(([r, h]) => new THREE.Vector2(r * w, h * w)), 36)),
         material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
-      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
+      case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : thing.tone ?? "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
       case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }

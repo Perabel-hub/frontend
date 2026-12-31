@@ -145,3 +145,26 @@ test('rules, settings and results of the games are translated', () => {
   assert.equal(translate('en', '30점에 먼저 도착했어요.'), 'First to reach 30 points.');
   assert.equal(translate('ko', '개 (윷)'), '개');
 });
+
+test('the result waits for the show at the end, but not after a reload or without motion', () => {
+  const run = (game, still) => {
+    let state, timer, exports = {};
+    vm.runInNewContext(ts.transpileModule(readFileSync(new URL('features/perabel/games/table-game/use-finale.ts', root), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText, {
+      exports, clearTimeout() {}, setTimeout: (run, wait) => { timer = { run, wait }; },
+      require: name => name === 'react' ? { useState: first => [state ??= first, next => { state = next; }], useEffect: effect => effect() } : { useReducedMotion: () => still },
+    });
+    return { show(next = game) { timer = undefined; return [exports.useFinale(next, [450, 80, 2000]), timer?.wait]; }, pass: () => timer.run() };
+  };
+  const live = run({ id: 'g', phase: 'playing' }), over = { id: 'g', phase: 'finished' }, seen = [live.show()];
+  for (let i = 0; i < 3; i++) { seen.push(live.show(over)); live.pass(); }
+  seen.push(live.show(over));
+  assert.deepEqual(seen, [[-1, undefined], [0, 450], [1, 80], [2, 2000], [3, undefined]]);
+  assert.deepEqual(run(over).show(), [3, undefined]);
+  const calm = run({ id: 'g', phase: 'playing' }, true);
+  calm.show();
+  assert.deepEqual(calm.show(over), [0, 0]);
+  calm.pass();
+  assert.deepEqual(calm.show(over), [3, undefined]);
+});

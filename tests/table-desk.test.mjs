@@ -57,6 +57,19 @@ test("a wide table has the players and the timer on the right and the clock on t
   }
 });
 
+test("a game that shows its players itself has neither a card nor a notebook beside it", () => {
+  for (const aspect of [1.6, 0.6, 2.1]) for (const deep of [10, 11.8]) {
+    const places = deskPlaces(10, deep, aspect, { reach: 0 }, false, false), spots = things(places).map(edges);
+    assert.deepEqual([places.card, places.counter, places.note], [null, null, null]);
+    assert.equal(spots.length, 3);
+    spots.push({ left: -5, right: 5, far: -deep / 2, near: deep / 2 }, ...deskButtons(10, deep, aspect, { reach: 0 }, 1, false).map(edges));
+    spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect} ${deep}`); });
+  }
+  const { desk, painted, state } = table();
+  desk.update({ ...state, counter: null, note: null });
+  assert.ok(!painted.some(([name]) => name === "paintNote" || name === "paintCard"));
+});
+
 test("the table is told only about changes that can be seen", () => {
   const desk = createDesk();
   let told = 0;
@@ -120,6 +133,7 @@ function table(options = {}) {
   const desk = load("games/table/stage/desk-scene.ts", {
     ...three, "@/features/perabel/games/table/stage/desk-objects": load("games/table/stage/desk-objects.ts", three, globals),
     "@/features/perabel/games/table/stage/desk-places": { deskButtons, deskPlaces },
+    "@/features/perabel/games/table/photos": { photoAt: () => null, photoStore: { subscribe: () => () => {} } },
     "@/features/perabel/games/table/stage/effects/materials": { madeOf: material => material },
     "@/features/perabel/games/table/stage/textures": {
       grain: () => new THREE.Texture(), sheet: () => ({ context: { canvas: {}, clearRect() {} }, texture: new THREE.Texture() }),

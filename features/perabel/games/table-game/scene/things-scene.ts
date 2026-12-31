@@ -11,7 +11,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; active: boolean };
+export type ThingsState = { things: Thing[]; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3 };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -144,7 +144,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
-    turnMark.visible = state.active;
+    turnMark.visible = state.active && !state.quiet;
     invalidate();
   }
 

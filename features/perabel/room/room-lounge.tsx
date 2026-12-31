@@ -31,13 +31,12 @@ import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
 
-const bannerPieces = {
+const bannerPieces: Partial<Record<GameType, string[]>> = {
   gomoku: ["●", "●", "●", "●", "●", "○"],
   go: ["●", "○", "○", "●", "○", "●", "●", "○", "●"],
   chess: ["♞", "♔", "♟"],
   janggi: ["楚", "漢", "馬"],
   othello: ["●", "○", "○", "●"],
-  quoridor: ["♟", "▬", "♟"],
   yutnori: ["도", "개", "걸", "윷", "모"],
   skullking: ["☠", "⚓", "♛"],
   tichu: ["龍", "鳳", "狗", "雀"],
@@ -45,7 +44,9 @@ const bannerPieces = {
   yacht: ["⚀", "⚁", "⚂", "⚃", "⚄"],
   mahjong: ["東", "南", "西", "北", "中"],
   dixit: ["☾", "✦", "☁"],
-} satisfies Record<GameType, string[]>;
+};
+/** Games whose own 3D table stands in the banner instead of a few signs. */
+const bannerPhotos: Partial<Record<GameType, string>> = { quoridor: "/textures/quoridor-table.webp" };
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
@@ -128,12 +129,14 @@ export function RoomLounge({
                   key={gameType}
                   className="lounge-banner-board"
                   data-game={gameType}
+                  data-photo={!!bannerPhotos[gameType]}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.32 }}
                 >
-                  {bannerPieces[gameType].map((piece, index) => (
+                  {bannerPhotos[gameType] && <Image src={bannerPhotos[gameType]} alt="" width={1120} height={437} unoptimized />}
+                  {bannerPieces[gameType]?.map((piece, index) => (
                     <span key={index}>{piece}</span>
                   ))}
                 </motion.span>

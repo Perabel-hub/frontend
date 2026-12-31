@@ -40,15 +40,20 @@ type Props = {
   /** Shown in the final result, under the points. */
   summary?: ReactNode;
   menu?: ReactNode;
-  rules: string[];
+  /** Without them the menu offers no explanation of the game. */
+  rules?: string[];
   /** False for a game that has no points, only a winner. */
   points?: boolean;
   /** Things may be chosen even while others act, for example to prepare a bomb. */
   open?: boolean;
+  /** The table itself shows the players: nothing beside it does, and nothing points out whose turn it is. */
+  plain?: boolean;
+  /** The end of the game is still being shown on the table; the result waits for it. */
+  finale?: boolean;
 };
 
 /** One game on the shared table: players, table in 2D or 3D, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -61,21 +66,21 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
-      overview={<TablePlayers match={match} note={note} info={info} points={points} desk={desk} />}
+      overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} desk={desk} />} plain={plain}
       canResign={ready} onResign={player ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
       menuActions={<>
         {menu}
-        <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>
+        {rules && <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>}
       </>}>
-      <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active ? "mine" : undefined}>
+      <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} units={ACROSS} Table={Things3D}
-            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, label, onPick: pick, desk }}>
+            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }}>
             <FlatTable art={art} ground={ground} things={things} deep={deep} active={choosing} label={label} onPick={pick} />
           </TableView>
         </div>
-        {g.phase === "playing" && <BottomBar className="table-actions" mine={active}>
+        {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
           <div className="table-say">
             <p role="status" aria-live="polite">{status}</p>
             <div className="table-buttons">{between
@@ -92,10 +97,10 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
         </GameDialog>}
-        {reading && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
+        {reading && rules && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
           <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
         </GameDialog>}
-        <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected} players={g.players} winnerIds={g.winnerIds}
+        <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected && !finale} players={g.players} winnerIds={g.winnerIds}
           result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}
           playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)} scores={points ? g.scores : undefined} notes={note && seats.map(note)}>
           {summary}
@@ -104,10 +109,15 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
     </MatchRoomShell>
   );
 }
+/** Says why nobody can play right now, if that is so. */
+export function holdup({ room, t, paused, connected }: Pick<TableMatchState, "room" | "t" | "paused" | "connected">): string {
+  if (connected && room.loading) return t("곧 시작해요.");
+  return !connected || paused ? t("참가자가 다시 연결되기를 기다리고 있어요.") : "";
+}
 /** Says whose turn it is while the viewer waits. */
 export function waiting({ room, game, t, paused, connected, turn, seats, name }: TableMatchState): string {
-  if (connected && room.loading) return t("곧 시작해요.");
-  if (!connected || paused) return t("참가자가 다시 연결되기를 기다리고 있어요.");
+  const halted = holdup({ room, t, paused, connected });
+  if (halted) return halted;
   const others = seats.filter(turn);
   if (others.length !== 1) return t(game.turnIds.length ? "다른 참가자를 기다리고 있어요." : "잠시만 기다려 주세요.");
   return `${name(others[0])} · ${t("차례를 기다리고 있어요.")}`;

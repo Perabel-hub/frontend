@@ -51,6 +51,7 @@ export function useTableGame<View, Hand>({ room, game }: TableGameProps<View, Ha
     },
     send,
     name: (at: number) => memberName(room, game.players[at], viewerId, profile.name),
+    photo: (at: number) => (game.players[at] === viewerId ? profile.photo : room.memberProfiles?.[game.players[at]]?.photo) ?? "",
     /** How many places after the viewer a seat is. Spectators look from the first seat. */
     rel: (at: number) => (at - home + count) % count,
     seats: game.players.map((_, at) => at),

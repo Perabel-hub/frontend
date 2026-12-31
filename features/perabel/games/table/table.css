@@ -82,5 +82,9 @@
 .table-loading-bar { width: min(220px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: #ffffff22; }
 .table-loading-bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: #e6a94e; animation: table-loading-bar 1.3s ease-in-out infinite; }
 @keyframes table-loading-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.table-loading-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: min(560px, 88vw); margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.table-loading-players li { display: flex; align-items: baseline; gap: 7px; padding: 6px 12px; border-radius: 16px; background: #ffffff14; }
+.table-loading-players small { color: #d9c3a0; }
+.table-loading-players [data-ready="true"] small { color: #9fe0b8; }
 .table-loading button { min-height: 44px; padding: 0 18px; border: 1px solid #e9c98f80; border-radius: 12px; background: #ffffff14; color: inherit; font-size: 14px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .table-loading, .table-loading i { animation: none; transition: none; } }

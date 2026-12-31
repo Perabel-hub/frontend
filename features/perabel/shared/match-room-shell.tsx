@@ -33,9 +33,11 @@ type Props = {
   menuActions?: ReactNode;
   view3d: View3D;
   desk: Desk;
+  /** The game itself shows its players, so the menu does not list them. */
+  plain?: boolean;
 };
 
-export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", actions = [], menuActions, view3d, desk }: Props) {
+export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", actions = [], menuActions, view3d, desk, plain }: Props) {
   const t = useTranslation();
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
@@ -64,7 +66,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   );
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}><MatchActions value={all}>
     <section className="gm-game" data-game={room.gameType}>
-      <MatchTools room={room} players={game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
+      <MatchTools room={room} players={plain ? [] : game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
       <aside className="gm-controls" aria-label={t("대국 정보")}>
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}><h2>{room.name}</h2>{overview}</div>
         <FlatDesk desk={desk} />

@@ -9,12 +9,12 @@ import type { Stage } from "@/features/perabel/games/table/stage/stage";
 import { Table3D } from "@/features/perabel/games/table/table-3d";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
 
-export type Things3DProps = TableShape & { art: Art; ground: string; things: Thing[]; active: boolean; label: string; desk: Desk; onPick: (index: number) => void };
+export type Things3DProps = TableShape & { art: Art; ground: string; things: Thing[]; active: boolean; quiet?: boolean; label: string; desk: Desk; onPick: (index: number) => void };
 
 /** Any game of cards, tiles or dice on the shared 3D table. */
-export function Things3D({ art, ground, things, deep, tilt, over, tray, active, ...rest }: Things3DProps & Live3D) {
+export function Things3D({ art, ground, things, deep, tilt, over, tray, active, quiet, ...rest }: Things3DProps & Live3D) {
   const t = useTranslation();
   const build = useCallback((stage: Stage) => buildThings(stage, art, ground, { deep, tilt, over, tray }), [art, ground, deep, tilt, over, tray]);
-  return <Table3D {...rest} build={build} state={{ things, active }} active={active} hint={t("방향키로 고르고 Enter로 선택합니다.")}
+  return <Table3D {...rest} build={build} state={{ things, active, quiet }} active={active} hint={t("방향키로 고르고 Enter로 선택합니다.")}
     describe={(index) => things[index]?.label ?? things[index]?.text?.title ?? ""} />;
 }
