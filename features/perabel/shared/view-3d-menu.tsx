@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { BookOpen, Coffee, House, RectangleHorizontal, RotateCcw, Wine } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { placeNames, places } from "@/features/perabel/games/table/places";
@@ -29,8 +30,8 @@ export function PlaceSetting({ view3d }: { view3d: View3D }) {
 }
 
 /** One round button that holds everything about the 3D view. The settings can be chosen before 3D is turned on.
- *  A game with surroundings of its own passes `table={false}`; the space bar and the places belong to the tables. */
-export function View3DMenu({ view3d, onReset, onOpen, table = true }: { view3d: View3D; onReset: () => void; onOpen?: () => void; table?: boolean }) {
+ *  A game with surroundings of its own passes what the player can choose about them; the space bar and the places belong to the tables. */
+export function View3DMenu({ view3d, onReset, onOpen, children }: { view3d: View3D; onReset: () => void; onOpen?: () => void; children?: ReactNode }) {
   const t = useTranslation();
   return (
     <RoundMenu label={t("3D 설정")} face="3D" className="view-3d-menu" on={view3d.enabled} onOpen={onOpen}>
@@ -42,11 +43,11 @@ export function View3DMenu({ view3d, onReset, onOpen, table = true }: { view3d: 
       <button type="button" className="view-3d-reset" disabled={!view3d.enabled} onClick={onReset}>
         <RotateCcw size={16} aria-hidden="true" />
         <span>{t("화면 원위치")}</span>
-        {table && <kbd>{t("스페이스바")}</kbd>}
+        {!children && <kbd>{t("스페이스바")}</kbd>}
       </button>
       <BrightnessSetting view3d={view3d} />
       <GraphicsSetting view3d={view3d} />
-      {table && <>
+      {children ?? <>
         <span className="view-3d-heading">{t("배경")}</span>
         <PlaceSetting view3d={view3d} />
       </>}

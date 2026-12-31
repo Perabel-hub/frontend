@@ -6,6 +6,11 @@ export const BLOCK_COLORS = ["#20daff", "#ffcd32", "#ae68ff", "#4986ff", "#ff813
 export const SAMPLE: readonly number[] = ["4000000000", "4440000005", "0220000055", "6220300775", "6613334770", "0611144440"].join("").padStart(COLUMNS * ROWS, "0").split("").map(Number);
 export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
+/** Points for a spin that clears this many rows, instead of the usual ones. */
+const SPIN_POINTS = [400, 800, 1200, 1600, 2000];
+const MINI_POINTS = [100, 200, 400, 600, 800];
+/** A block on the ground stays loose a little longer after a turn, but not for ever. */
+export const MOST_TURNS = 15;
 
 type Cell = readonly [x: number, y: number];
 /** Cells of each block inside a square of the given size. */
@@ -18,6 +23,29 @@ const SHAPES: readonly { size: number; cells: readonly Cell[] }[] = [
   { size: 3, cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
   { size: 3, cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
 ];
+
+/** Steps aside that a turned block tries in this order until it fits, to the right and up. They follow the usual rotation system. */
+type Kicks = Readonly<Record<string, readonly Cell[]>>;
+const KICKS: Kicks = {
+  "01": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], "10": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+  "12": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], "21": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  "23": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], "32": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  "30": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], "03": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+};
+const LONG_KICKS: Kicks = {
+  "01": [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], "10": [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+  "12": [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], "21": [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+  "23": [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], "32": [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+  "30": [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]], "03": [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+};
+const HALF_KICKS: Kicks = {
+  "02": [[0, 0], [0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0]], "20": [[0, 0], [0, -1], [-1, -1], [1, -1], [-1, 0], [1, 0]],
+  "13": [[0, 0], [1, 0], [1, 2], [1, 1], [0, 2], [0, 1]], "31": [[0, 0], [-1, 0], [-1, 2], [-1, 1], [0, 2], [0, 1]],
+};
+/** Letters by which players know the blocks. */
+export const LETTERS = ["I", "O", "T", "J", "L", "S", "Z"];
+/** A block that was turned into a place it could not have fallen into. A mini one is easier and worth less. */
+export type Spin = { kind: number; mini: boolean };
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
 export const modes = {
@@ -50,6 +78,15 @@ export type BlockState = {
   cleared: number[];
   /** How many rows came up from below with the most recent landing. */
   risen: number;
+  /** Which kick the last turn needed, from 1 on, or 0 when the block has moved in another way since. */
+  twist: number;
+  /** Turns of the falling block that ended on the ground or lifted it. Turns in the air do not count. */
+  turns: number;
+  /** The spin of the most recent landing. */
+  spin: Spin | null;
+  /** The last rows were cleared by a spin or four at once, and so were the most recent ones as well. */
+  strong: boolean;
+  chained: boolean;
   over: boolean;
 };
 export type BlockAction = "left" | "right" | "turn" | "counter" | "flip" | "down" | "drop" | "hold";
@@ -99,13 +136,13 @@ function enter(state: BlockState): BlockState {
   let { queue, seed } = state;
   if (queue.length <= PREVIEWS) [queue, seed] = refill(queue, seed);
   const piece = entering(queue[0]);
-  return { ...state, queue: queue.slice(1), seed, piece, over: !fits(state.board, piece) };
+  return { ...state, queue: queue.slice(1), seed, piece, twist: 0, turns: 0, over: !fits(state.board, piece) };
 }
 export function newGame(seed: number, mode: Mode = "classic"): BlockState {
   let below: number[] = [];
   if (mode === "rising") [below, seed] = risingRows(RISING_ROWS, seed);
   const board = [...Array(COLUMNS * ROWS - below.length).fill(0), ...below];
-  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, over: false });
+  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, twist: 0, turns: 0, spin: null, strong: false, chained: false, over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
@@ -116,6 +153,20 @@ export function landing({ board, piece }: BlockState): Piece {
   let y = piece.y;
   while (fits(board, { ...piece, y: y + 1 })) y++;
   return { ...piece, y };
+}
+/** The spin the block would score if it landed here. */
+export function spinOf(state: BlockState): Spin | null {
+  const { board, piece, twist } = state, { kind, x, y, turn } = piece;
+  if (!twist || kind === 2 || !isGrounded(state)) return null;
+  if (kind !== 3) {
+    // The others count when they are stuck on every side.
+    const stuck = [[-1, 0], [1, 0], [0, -1]].every(([dx, dy]) => !fits(board, { ...piece, x: x + dx, y: y + dy }));
+    return stuck ? { kind, mini: false } : null;
+  }
+  // Three of the four corners around the middle of a T have to be filled, clockwise from the top left.
+  const corners = [[x, y], [x + 2, y], [x + 2, y + 2], [x, y + 2]].map(([cx, cy]) => cx < 0 || cx >= COLUMNS || cy >= ROWS || (cy >= 0 && board[cy * COLUMNS + cx] > 0));
+  if (corners.filter(Boolean).length < 3) return null;
+  return { kind, mini: !(corners[turn] && corners[(turn + 1) % 4]) && twist !== 5 };
 }
 function land(state: BlockState): BlockState {
   const board = [...state.board];
@@ -130,14 +181,19 @@ function land(state: BlockState): BlockState {
   // Every cleared row from below is followed by a new one, so there are always as many to dig through.
   const risen = state.mode === "rising" ? cleared.filter(y => rows[y].includes(RISING)).length : 0;
   const [below, seed] = risingRows(risen, state.seed);
+  const spin = spinOf(state), strong = cleared.length === 4 || (!!spin && cleared.length > 0), chained = strong && state.strong;
+  const points = (spin ? (spin.mini ? MINI_POINTS : SPIN_POINTS) : LINE_POINTS)[cleared.length] * (chained ? 1.5 : 1);
   const next = {
     ...state,
+    spin,
+    chained,
+    strong: cleared.length ? strong : state.strong,
     seed,
     cleared,
     risen,
     board: [...Array((cleared.length - risen) * COLUMNS).fill(0), ...remaining, ...below],
     canHold: true,
-    score: state.score + LINE_POINTS[cleared.length] * levelOf(state),
+    score: state.score + points * levelOf(state),
     lines: state.lines + cleared.length,
     landed: state.landed + 1,
   };
@@ -148,35 +204,38 @@ function land(state: BlockState): BlockState {
 /** One row down by itself. A block that can not fall any further lands. */
 export function fall(state: BlockState): BlockState {
   if (state.over) return state;
-  return isGrounded(state) ? land(state) : { ...state, piece: { ...state.piece, y: state.piece.y + 1 } };
+  return isGrounded(state) ? land(state) : { ...state, twist: 0, piece: { ...state.piece, y: state.piece.y + 1 } };
 }
 export function play(state: BlockState, action: BlockAction): BlockState {
   if (state.over) return state;
   const { board, piece } = state;
   if (action === "drop") {
     const end = landing(state);
-    return land({ ...state, piece: end, score: state.score + (end.y - piece.y) * 2 });
+    return land({ ...state, piece: end, twist: end.y > piece.y ? 0 : state.twist, score: state.score + (end.y - piece.y) * 2 });
   }
   if (action === "down") return isGrounded(state) ? state : { ...fall(state), score: state.score + 1 };
   if (action === "hold") {
     if (!state.canHold) return state;
-    const next = { ...state, held: piece.kind, canHold: false };
+    const next = { ...state, held: piece.kind, canHold: false, twist: 0, turns: 0 };
     if (state.held === null) return enter(next);
     const back = entering(state.held);
     return { ...next, piece: back, over: !fits(board, back) };
   }
   if (action === "turn" || action === "counter" || action === "flip") {
-    // Test the final orientation directly, including half turns in tight spaces.
     const turns = action === "turn" ? 1 : action === "counter" ? 3 : 2;
     const turned = { ...piece, turn: (piece.turn + turns) % 4 };
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1]]) {
-      const moved = { ...turned, x: turned.x + dx, y: turned.y + dy };
-      if (fits(board, moved)) return { ...state, piece: moved };
+    const kicks = piece.kind === 2 ? [[0, 0]] : (turns === 2 ? HALF_KICKS : piece.kind === 1 ? LONG_KICKS : KICKS)[`${piece.turn}${turned.turn}`];
+    for (const [at, [dx, dy]] of kicks.entries()) {
+      const moved = { ...turned, x: turned.x + dx, y: turned.y - dy };
+      const lifted = moved.y < piece.y;
+      // A block cannot climb for ever.
+      if (lifted && state.turns >= MOST_TURNS) continue;
+      if (fits(board, moved)) return { ...state, piece: moved, twist: at + 1, turns: state.turns + Number(lifted || isGrounded({ ...state, piece: moved })) };
     }
     return state;
   }
   const moved = { ...piece, x: piece.x + (action === "left" ? -1 : 1) };
-  return fits(board, moved) ? { ...state, piece: moved } : state;
+  return fits(board, moved) ? { ...state, piece: moved, twist: 0 } : state;
 }
 
 /** Catch up even after the browser throttles background timers. */

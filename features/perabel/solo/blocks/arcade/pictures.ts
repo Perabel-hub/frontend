@@ -20,10 +20,10 @@ export function neonText(text: string, color: string, width = 1024, height = 256
 }
 
 /** The lit sign on top of the cabinet. */
-export function marquee(title: string, colors: readonly string[]) {
+export function marquee(title: string, colors: readonly string[], ground: readonly string[]) {
   return picture(1280, 208, c => {
     const back = c.createLinearGradient(0, 0, 1280, 208);
-    back.addColorStop(0, "#160a4d"); back.addColorStop(.5, "#4a1487"); back.addColorStop(1, "#0a2a72");
+    ground.forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, 1280, 208);
     // Rays from behind the letters
     c.save(); c.translate(640, 150);
@@ -86,10 +86,10 @@ export function carpet() {
 }
 
 /** The dark back of the board with a thin line around every cell. */
-export function well(columns: number, rows: number) {
+export function well(columns: number, rows: number, [near, between, edge]: readonly string[]) {
   return picture(columns * 48, rows * 48, c => {
     const w = columns * 48, h = rows * 48, back = c.createRadialGradient(w / 2, h * .2, 20, w / 2, h * .4, h * .8);
-    back.addColorStop(0, "#1b2c62"); back.addColorStop(.55, "#0d1437"); back.addColorStop(1, "#0a0820");
+    back.addColorStop(0, near); back.addColorStop(.55, between); back.addColorStop(1, edge);
     c.fillStyle = back; c.fillRect(0, 0, w, h);
     c.strokeStyle = "#86b6ff2b"; c.lineWidth = 2;
     c.beginPath();
@@ -119,14 +119,18 @@ export function tile(steel: boolean) {
 }
 
 /** Printed art of the control panel and the sides. */
-export function panelArt(width: number, height: number, seed: number) {
+export function panelArt(width: number, height: number, seed: number, ground: readonly string[] = ["#1c1560", "#2d1470", "#0b2f69"], shapes: readonly string[] = NEON, waves = false) {
   return picture(width, height, c => {
     const random = seeded(seed), back = c.createLinearGradient(0, 0, width, height);
-    back.addColorStop(0, "#1c1560"); back.addColorStop(.5, "#2d1470"); back.addColorStop(1, "#0b2f69");
+    ground.forEach((color, at) => back.addColorStop(at / 2, color));
     c.fillStyle = back; c.fillRect(0, 0, width, height);
-    for (let i = 0; i < 26; i++) {
+    if (waves) for (let i = 0; i < 9; i++) {
+      c.strokeStyle = shapes[i % shapes.length]; c.globalAlpha = .35 + random() * .35; c.lineWidth = 6 + random() * 14; c.beginPath();
+      for (let x = -20; x <= width + 20; x += 8) c.lineTo(x, (i + .5) * height / 9 + Math.sin(x / width * Math.PI * 8 + i) * height * .035);
+      c.stroke();
+    } else for (let i = 0; i < 26; i++) {
       const x = random() * width, high = 24 + random() * 120, tilt = high * .55;
-      c.fillStyle = NEON[i % NEON.length]; c.globalAlpha = .16 + random() * .3;
+      c.fillStyle = shapes[i % shapes.length]; c.globalAlpha = .16 + random() * .3;
       const y = random() * height, wide = 8 + random() * 30;
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + wide, y); c.lineTo(x + wide - tilt, y + high); c.lineTo(x - tilt, y + high); c.fill();
     }

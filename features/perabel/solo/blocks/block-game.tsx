@@ -6,9 +6,12 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, Play, Repeat2, Rotat
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
+import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBest } from "@/features/perabel/solo/blocks/block-best";
+import { callOf } from "@/features/perabel/solo/blocks/block-calls";
+import { saveBlockTheme, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
 import { actions, keyName, labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
@@ -52,7 +55,7 @@ function Preview({ kind, gold = false }: { kind: number | null; gold?: boolean }
   );
 }
 
-const ImpactFX = memo(function ImpactFX({ impact }: { impact: Impact }) {
+const ImpactFX = memo(function ImpactFX({ impact, call }: { impact: Impact; call: ReturnType<typeof callOf> }) {
   const { end, cleared, distance, points, hard } = impact;
   const cells = pieceCells(end);
   const bottom = Math.max(...cells.map(([, y]) => y));
@@ -82,7 +85,10 @@ const ImpactFX = memo(function ImpactFX({ impact }: { impact: Impact }) {
           })}
         </div>;
       })}
-      {cleared.length > 0 && <b style={{ top: row(Math.max(3, cleared[0] - 1)) }}>+{points.toLocaleString()}</b>}
+      {impact.spin && <span className="block-whirl" style={{ left: center * 10 + "%", top: row(bottom) }}><i /><i /></span>}
+      {(cleared.length > 0 || impact.spin) && <b data-call={call ? "" : undefined} style={{ top: row(Math.min(ROWS - 4, Math.max(3, (cleared[0] ?? bottom) - 2))) }}>
+        {call && <strong>{call.name}</strong>}+{points.toLocaleString()}{call?.extra && <small>{call.extra}</small>}
+      </b>}
     </div>
   );
 });
@@ -94,7 +100,7 @@ export function BlockGame() {
 
 function BlockSession({ userId }: { userId: string | null }) {
   const t = useTranslation();
-  const { state, ready, countdown, running, impact, start, press, release, sound, watch, settings: preferences } = useBlockGame(userId);
+  const { state, ready, countdown, running, impact, start, press, release, sound, watch, setWet, settings: preferences } = useBlockGame(userId);
   const [settings, setSettings] = useState(false);
   const best = useBlockBest();
   const [mode, setMode] = useState<Mode>("classic");
@@ -107,15 +113,18 @@ function BlockSession({ userId }: { userId: string | null }) {
 
   const view3d = useView3D(), { bright } = view3d;
   const [stage, setStage] = useState<HTMLElement | null>(null);
-  const [shown, setShown] = useState(false);
+  const theme = useBlockTheme(), scene = `${theme} ${view3d.quality}`;
+  const [shown, setShown] = useState("");
   const home = useRef<(() => void) | null>(null);
   const onCabinet = useCallback((cabinet: Parameters<ComponentProps<typeof Arcade3D>["onCabinet"]>[0]) => {
     home.current = cabinet?.resetView ?? null;
     watch(cabinet?.press ?? null);
   }, [watch]);
   // The flat game stays until the first picture of the cabinet is complete.
-  const standing = view3d.enabled && shown;
-  if (shown && !view3d.enabled) setShown(false);
+  const standing = view3d.enabled && shown === scene;
+  if (shown && !view3d.enabled) setShown("");
+  useEffect(() => { setWet(standing && theme === "sea"); }, [setWet, standing, theme]);
+  const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
   const readings = useMemo((): Reading[] => {
     const lines = { label: t("지운 줄"), value: target ? `${state.lines}/${target}` : String(state.lines), color: "#70f4ff", share: target ? state.lines / target : state.lines % 10 / 10 };
@@ -128,7 +137,18 @@ function BlockSession({ userId }: { userId: string | null }) {
     board: ready ? SAMPLE : state.board, piece: ready || state.over ? null : state.piece,
     held: state.held, canHold: state.canHold, queue: state.queue, landed: state.landed, risen: state.risen,
   }), [ready, state]);
-  const words = useMemo(() => ({ title: t("블록 쌓기"), hold: t("홀드"), next: t("다음") }), [t]);
+  const ended = state.over, record = ended && state.mode === "classic" && state.score > 0 && state.score >= best;
+  const cover = useMemo((): Cover | null => {
+    if (countdown) return { count: countdown };
+    if (!ready && !ended) return null;
+    return {
+      title: ended ? t(title) : "", name: t(modes[mode].label), emblem: ready, button: t(ready ? "시작하기" : "다시 하기"),
+      lines: ready ? [t(modes[mode].text)] : [
+        ...(target ? [`${t("경과 시간")} ${formatTime(seconds)}`] : []), `${t("점수")} ${state.score.toLocaleString()}`, ...(record ? [t("최고 기록이에요!")] : []),
+      ],
+    };
+  }, [countdown, ready, ended, title, mode, target, seconds, state.score, record, t]);
+  const words = useMemo(() => ({ title: t("테트리스"), hold: t("홀드"), next: t("다음") }), [t]);
   const high = !ready && !state.over && state.board.slice(0, COLUMNS * 5).some(Boolean);
 
   return (
@@ -137,13 +157,13 @@ function BlockSession({ userId }: { userId: string | null }) {
       <main className="pb-page pb-lobby block-page" data-view={standing ? "3d" : "flat"}
         style={{ "--shade": Math.max(0, 1 - bright / 100), "--shine": Math.max(1, bright / 100) } as CSSProperties}>
         {view3d.enabled && stage && (
-          <div className="block-arcade" data-shown={shown}>
-            <Arcade3D key={view3d.quality} slot={stage} quality={view3d.quality} words={words} label={`${t("아케이드 게임기")}: ${t("블록 게임판")}`}
-              blocks={blocks} readings={readings} impact={impact} onCabinet={onCabinet}
-              onReady={() => setShown(true)} onUnavailable={view3d.markUnavailable} />
+          <div className="block-arcade" data-shown={standing}>
+            <Arcade3D key={scene} slot={stage} quality={view3d.quality} theme={theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`}
+              blocks={blocks} readings={readings} cover={cover} impact={impact} call={call} onCabinet={onCabinet} onStart={() => start(mode)}
+              onReady={() => setShown(scene)} onUnavailable={view3d.markUnavailable} />
           </div>
         )}
-        <BlockNav mode={mode} playing={running} view3d={view3d} onReset={() => home.current?.()} onSettings={() => setSettings(true)}
+        <BlockNav mode={mode} playing={running} view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)}
           onMode={id => {
             if (id === mode) return;
             setMode(id);
@@ -156,10 +176,10 @@ function BlockSession({ userId }: { userId: string | null }) {
               <Preview kind={state.held} />
             </div>
             <div className="block-frame" data-high={high || undefined}>
-              <div className="block-board" role="img" aria-label={t("블록 게임판")} data-ready={ready}
+              <div className="block-board" role="img" aria-label={t("테트리스 게임판")} data-ready={ready}
                 data-hit={impact && (impact.hard || impact.cleared.length) ? state.landed % 2 : undefined}>
                 {!standing && <Cells state={state} ready={ready} />}
-                {!standing && impact && <ImpactFX key={state.landed} impact={impact} />}
+                {!standing && impact && <ImpactFX key={state.landed} impact={impact} call={call} />}
               </div>
               {countdown > 0 && <div className="block-cover block-count" role="status"><b key={countdown}>{countdown}</b></div>}
               {(ready || state.over) && (
@@ -170,7 +190,7 @@ function BlockSession({ userId }: { userId: string | null }) {
                   {ready && <p>{t(modes[mode].text)}</p>}
                   {state.over && target > 0 && <p>{t("경과 시간")} <b>{formatTime(seconds)}</b></p>}
                   {state.over && <p>{t("점수")} <b>{state.score.toLocaleString()}</b></p>}
-                  {state.over && state.mode === "classic" && state.score > 0 && state.score >= best && <p>{t("최고 기록이에요!")}</p>}
+                  {record && <p>{t("최고 기록이에요!")}</p>}
                   <button type="button" onClick={() => start(mode)}>
                     <Play size={17} fill="currentColor" />{t(ready ? "시작하기" : "다시 하기")}
                   </button>

@@ -6,12 +6,16 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import { createHall } from "@/features/perabel/solo/blocks/arcade/hall";
 import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
-import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
+import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
+import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
+import { createTiles, type Blocks, type Call } from "@/features/perabel/solo/blocks/arcade/tiles";
 
 export type ArcadeOptions = {
   /** The part of the page in which the cabinet is shown. The room around it fills the canvas. */
@@ -19,34 +23,34 @@ export type ArcadeOptions = {
   graphics: Graphics;
   reducedMotion: boolean;
   words: Words;
+  theme: Theme;
   onReady: () => void;
-  /** Where the board is seen, in pixels of the window. */
-  onBoard: (left: number, top: number, width: number, height: number) => void;
+  /** The button on the screen of the machine was pressed. */
+  onStart: () => void;
 };
 const FIELD_OF_VIEW = 34;
-/** The player stands a little above the middle of the screen. */
-const HOME = { azimuth: 0, polar: .05, zoom: 1 };
 const IDLE_MS = 40, SLOW_MS = 36, SLOW_TIMES = 14;
 const { clamp } = THREE.MathUtils;
 
-/** An arcade with one cabinet in the middle, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, onReady, onBoard }: ArcadeOptions) {
+/** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
+export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onStart }: ArcadeOptions) {
+  const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = skin.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 420);
-  const hall = createHall(scene, graphics.textures);
-  // Lacquer and blocks mirror the neon of the room.
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
+  const around = (theme === "sea" ? createSea : createHall)(scene, graphics.textures);
+  // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
-  const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, 420);
+  const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);
   maker.dispose();
   scene.environment = mirror.texture;
-  scene.environmentIntensity = .5;
+  scene.environmentIntensity = skin.mirror;
   // A lamp over the head of the player shines into the cabinet.
-  const lamp = new THREE.SpotLight(0xfff0e2, 1500, 0, .5, .7, 2);
+  const lamp = new THREE.SpotLight(skin.lamp.color, skin.lamp.intensity, 0, .5, .7, 2);
   lamp.position.set(-9, 22, 40);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(graphics.shadow);
@@ -58,24 +62,24 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   scene.add(lamp, lamp.target);
 
   let layout: Layout | null = null, cabinet: ReturnType<typeof createCabinet> | null = null, tiles: ReturnType<typeof createTiles> | null = null;
-  let last: { blocks: Blocks; readings: Reading[] } | null = null;
+  let last: { blocks: Blocks; readings: Reading[]; cover: Cover | null } | null = null;
   function build(next: Layout) {
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
-    cabinet = createCabinet(scene, next, words);
-    tiles = createTiles(cabinet, next, reducedMotion);
-    if (last) { tiles.update(last.blocks, null); cabinet.score.draw(last.readings); }
+    cabinet = createCabinet(scene, next, words, skin);
+    tiles = createTiles(cabinet, next, reducedMotion, skin.wet);
+    if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.cover); }
   }
 
   const composer = effects ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })) : null;
   if (composer) {
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), .3, .5, 1));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), skin.bloom, .5, 1));
     composer.addPass(new OutputPass());
   }
 
   const view = { ...HOME }, goal = { ...HOME };
-  let budget = graphics.pixels, fitted = "", distance = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 }, middle = new THREE.Vector3(), seen = "";
+  let budget = graphics.pixels, fitted = "", distance = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 }, middle = new THREE.Vector3();
   function fit() {
     const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect();
     if (!full.width || !full.height || box.width < 40 || box.height < 40) return;
@@ -99,28 +103,14 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     size = { w: full.width, h: full.height };
     shift = { x: full.width / 2 - (box.left - full.left + box.width / 2), y: full.height / 2 - (box.top - full.top + box.height / 2) };
     camera.aspect = full.width / full.height;
-    seen = "";
     invalidate();
   }
-  const corner = new THREE.Vector3();
   function look() {
     const { azimuth, polar, zoom } = view, angle = LEAN + polar, away = distance / zoom;
     camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(middle);
     camera.lookAt(middle);
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
-    const key = [azimuth, polar, zoom].map(n => n.toFixed(4)).join();
-    if (key === seen || !layout || !cabinet) return;
-    seen = key;
-    cabinet.face.updateWorldMatrix(true, false);
-    const { x, y, w, h } = layout.board, xs: number[] = [], ys: number[] = [];
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      corner.set(x + a * w / 2, y + b * h / 2, 0).applyMatrix4(cabinet.face.matrixWorld).project(camera);
-      xs.push((corner.x + 1) / 2 * size.w);
-      ys.push((1 - corner.y) / 2 * size.h);
-    }
-    const from = canvas.getBoundingClientRect(), left = Math.min(...xs), top = Math.min(...ys);
-    onBoard(left + from.left, top + from.top, Math.max(...xs) - left, Math.max(...ys) - top);
   }
 
   let frame = 0, before = 0, drawn = 0, slow = 0, dirty = true, disposed = false, ready = false;
@@ -146,10 +136,11 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     }
     if (tiles?.step(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
+    if (cabinet?.cover.step(passed, now, reducedMotion || !graphics.particles)) moving = true;
     const busy = moving || dirty;
     // While nothing else moves, the other screens go on at their own pace.
     if (busy || (graphics.particles && !reducedMotion && now - drawn > IDLE_MS)) {
-      if (graphics.particles && !reducedMotion && now - drawn > IDLE_MS / 2) hall.step(now / 1000);
+      if (graphics.particles && !reducedMotion && now - drawn > IDLE_MS / 2) around.step(now / 1000);
       dirty = false;
       drawn = now;
       draw();
@@ -164,6 +155,22 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     else before = performance.now();
   }
 
+  // The button on the screen is met by a ray from the eye through the finger.
+  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
+  let pressed: { x: number; y: number } | null = null;
+  function meets(event: PointerEvent) {
+    if (!cabinet || !ready) return false;
+    const box = canvas.getBoundingClientRect();
+    ray.setFromCamera(spot.set((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2), camera);
+    return cabinet.cover.meets(ray);
+  }
+  function point(event: PointerEvent) {
+    const over = meets(event);
+    canvas.toggleAttribute("data-press", over);
+    cabinet?.cover.point(over, !!pressed);
+    invalidate();
+  }
+
   // Dragging looks around the cabinet; two fingers or the wheel come closer.
   const fingers = new Map<number, { x: number; y: number }>();
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -172,19 +179,34 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     canvas.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.dataset.dragging = "true";
+    pressed = fingers.size === 1 && meets(event) ? { x: event.clientX, y: event.clientY } : null;
+    point(event);
   };
   const move = (event: PointerEvent) => {
     const finger = fingers.get(event.pointerId);
-    if (!finger) return;
+    if (!finger) { if (event.pointerType === "mouse") point(event); return; }
+    // A finger that rests on the button does not turn the view.
+    if (pressed) {
+      if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 8) return;
+      pressed = null;
+      point(event);
+    }
     const old = fingers.size === 2 ? apart() : 0, dx = event.clientX - finger.x, dy = event.clientY - finger.y;
     finger.x = event.clientX;
     finger.y = event.clientY;
     if (old) return zoom(apart() / old);
     goal.azimuth = clamp(goal.azimuth - dx * .005, -.95, .95);
-    goal.polar = clamp(goal.polar + dy * .004, -.28, .5);
+    goal.polar = clamp(goal.polar + dy * .004, -.24, .5);
     invalidate();
   };
-  const up = (event: PointerEvent) => { fingers.delete(event.pointerId); if (!fingers.size) delete canvas.dataset.dragging; };
+  const up = (event: PointerEvent) => {
+    fingers.delete(event.pointerId);
+    if (!fingers.size) delete canvas.dataset.dragging;
+    const start = !!pressed && event.type === "pointerup" && meets(event);
+    pressed = null;
+    point(event);
+    if (start) onStart();
+  };
   const wheel = (event: WheelEvent) => { event.preventDefault(); zoom(Math.exp(-event.deltaY * .001)); };
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
@@ -207,9 +229,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   });
 
   return {
-    update(blocks: Blocks, readings: Reading[], impact: Impact | null) {
-      last = { blocks, readings };
-      tiles?.update(blocks, impact);
+    update(blocks: Blocks, readings: Reading[], cover: Cover | null, impact: Impact | null, call: Call | null) {
+      last = { blocks, readings, cover };
+      tiles?.update(blocks, impact, call);
+      cabinet?.cover.draw(cover);
       cabinet?.score.draw(readings);
       invalidate();
     },
