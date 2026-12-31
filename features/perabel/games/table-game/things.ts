@@ -93,19 +93,27 @@ export const ownHand = (deep: number = CARD_TABLE.deep): [number, number] => [0,
 /** Where a seat plays its card. */
 export const trickPlace = (count: number, rel: number): [number, number] => around(count, rel, count > 6 ? 2.05 : 1.7, count > 6 ? 1.45 : 1.2, -0.05);
 
-const LEAN = 104, HOLD = 2.3;
+const LEAN = 104, OPEN_LEAN = 58, HOLD = 2.3;
+export type OpenCard = { id: string; face: string; label: string };
 /** Cards in the hand of somebody else: they stand upright in a fan and show their backs, tipped up a little, to everyone else. */
-export function heldCards(id: string, count: number, { at: [x, z], turn }: Seat, { w = 1, d = 1.4, face = "back" } = {}): Thing[] {
-  const shown = Math.min(count, 15), step = shown > 1 ? Math.min(7, 54 / (shown - 1)) : 0, seat = -turn * Math.PI / 180, lean = LEAN * Math.PI / 180;
+export function heldCards(id: string, count: number, { at: [x, z], turn }: Seat, { w = 1, d = 1.4, face = "back", lean: leaning = LEAN } = {}): Thing[] {
+  const shown = Math.min(count, 15), step = shown > 1 ? Math.min(7, 54 / (shown - 1)) : 0, seat = -turn * Math.PI / 180, lean = leaning * Math.PI / 180;
   return Array.from({ length: shown }, (_, i) => {
     const tip = (i - (shown - 1) / 2) * step, a = tip * Math.PI / 180, along = Math.sin(a) * HOLD, up = (Math.cos(a) - 1) * HOLD;
     // Each card is held a little closer to its owner than the one before, so that they never cut through each other.
     const back = i * 0.014 - up * Math.cos(lean);
     return {
-      id: `${id}-${i}`, kind: "card", face, still: true, w, d, turn, lean: LEAN, tip, lift: 0.16 + up * Math.sin(lean),
+      id: `${id}-${i}`, kind: "card", face, still: true, w, d, turn, lean: leaning, tip, lift: 0.16 + up * Math.sin(lean),
       x: x + Math.cos(seat) * along + Math.sin(seat) * back, z: z - Math.sin(seat) * along + Math.cos(seat) * back,
     };
   });
+}
+/** The same fan with its faces to the viewer, for spectators who may see every hand. */
+export function openCards(cards: OpenCard[], { at: [x, z] }: Seat, { w = 0.86, d = 1.2, deep = CARD_TABLE.deep as number } = {}): Thing[] {
+  // Wholly on the table, above the name at the near edge, and over the edge of a card played next to them.
+  const aside = ACROSS / 2 - 1.28 - w / 2, far = deep / 2 - d / 2 - 0.1;
+  const at: [number, number] = [Math.max(-aside, Math.min(aside, x)), Math.max(-far, Math.min(far - 0.45, z))];
+  return heldCards("", cards.length, { at, turn: 0, name: at }, { w, d, lean: OPEN_LEAN }).map((thing, i) => ({ ...thing, ...cards[i], still: false, layer: 14 }));
 }
 export function namePlate(seat: number, [x, z]: [number, number], text: PlateText, w = 2.45): Thing {
   return { id: `name-${seat}`, kind: "plate", x, z, w, d: text.sub ? 0.86 : 0.56, layer: 18, text: { tone: seatColor(seat), ...text } };

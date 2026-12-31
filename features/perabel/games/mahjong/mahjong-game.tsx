@@ -56,6 +56,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const riichi = turn && declaring === g.step && !!can.riichi, open = (riichi ? can.riichi : can.discard) ?? [];
   const chosen = turn && open.includes(picks[0]) ? picks[0] : undefined;
   const names = (tiles: number[]) => tiles.map((tile) => t(tileName(tile))).join(" ");
+  const tilesOf = (held: MahjongHand) => [...held.tiles, ...(held.drawn === null ? [] : [held.drawn])];
   const windOf = (seat: number) => t(WINDS[(seat - v.dealer + 4) % 4]);
   const between = stage === "roundEnd" || g.phase === "finished";
 
@@ -77,10 +78,10 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       });
     });
     if (inHand) {
-      const shown = between ? v.result?.wins.find((win) => win.seat === seat)?.tiles ?? v.result?.tenpai.find((one) => one.seat === seat)?.tiles : undefined;
+      const shown = between ? v.result?.wins.find((win) => win.seat === seat)?.tiles ?? v.result?.tenpai.find((one) => one.seat === seat)?.tiles : undefined, open = shown ?? (match.hands && tilesOf(match.hands[seat]));
       const start = -(own.count - 1) / 2 * 0.4 - own.melds.length * 0.35;
-      for (let i = 0; i < own.count; i++) things.push(shown?.[i] !== undefined
-        ? { id: `tile-${shown[i]}`, kind: "tile", face: String(shown[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 3.85), label: t(tileName(shown[i])) }
+      for (let i = 0; i < own.count; i++) things.push(open?.[i] !== undefined
+        ? { id: `tile-${open[i]}`, kind: "tile", face: String(open[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 3.85), label: `${name(seat)}: ${t(tileName(open[i]))}` }
         : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: true, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
     }
     let x = inHand ? 4.2 : 4.75;
@@ -101,8 +102,8 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const dora = Math.min(0.42, 1.7 / v.indicators.length - 0.02);
   v.indicators.forEach((tile, i) => things.push({ id: `dora-${i}`, kind: "tile", face: String(tile), w: dora, d: dora * 1.36, x: (i - (v.indicators.length - 1) / 2) * (dora + 0.02), z: 0, label: `${t("도라 표시패")}: ${t(tileName(tile))}` }));
 
-  const held = !hand ? [] : [...hand.tiles, ...(hand.drawn === null ? [] : [hand.drawn])].map((tile) => ({
-    id: `tile-${tile}`, face: String(tile), label: t(tileName(tile)), pick: turn && open.includes(tile) ? String(tile) : undefined, selected: chosen === tile, dim: turn && !open.includes(tile), apart: tile === hand.drawn,
+  const front = match.front, held = !front ? [] : tilesOf(front).map((tile) => ({
+    id: `tile-${tile}`, face: String(tile), label: t(tileName(tile)), pick: turn && open.includes(tile) ? String(tile) : undefined, selected: chosen === tile, dim: turn && !open.includes(tile), apart: tile === front.drawn,
   }));
   const throwTile = (tile = chosen) => { if (tile !== undefined) void match.send({ type: riichi ? "riichi" : "discard", tile }); };
   const pick = (value: string) => { const tile = Number(value); if (tile === chosen) throwTile(); else match.choose([tile]); };

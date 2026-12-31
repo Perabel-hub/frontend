@@ -53,6 +53,8 @@ export interface TableGameView<View = unknown, Hand = unknown> {
   view: View;
   /** The viewer's own cards; null for spectators. */
   hand: Hand | null;
+  /** Every hand by seat, only for spectators of a room that opened them. */
+  hands?: Hand[];
 }
 export function isTableGameView(value: unknown): value is TableGameView {
   if (!value || typeof value !== "object") return false;
@@ -68,7 +70,8 @@ export function isTableGameView(value: unknown): value is TableGameView {
     Number.isFinite(g.startedAt) && (g.finishedAt === null || Number.isFinite(g.finishedAt)) &&
     typeof g.result === "string" && Array.isArray(g.log) && g.log.every((e) => !!e && typeof e.kind === "string" && Number.isInteger(e.n)) &&
     !!g.options && typeof g.options === "object" && !!g.view && typeof g.view === "object" &&
-    (g.hand === null || typeof g.hand === "object");
+    (g.hand === null || typeof g.hand === "object") &&
+    (g.hands === undefined || (Array.isArray(g.hands) && g.hands.length === g.players.length && g.hands.every((hand) => !!hand && typeof hand === "object")));
 }
 export interface BoardMove { from?: number; to?: number; pass?: boolean; promotion?: string }
 export interface BoardView {
