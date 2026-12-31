@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
-import { books, plant, shade } from "@/features/perabel/games/table/stage/places/kit";
+import { books, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { attract } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { fuzz, potted } from "@/features/perabel/solo/blocks/arcade/props";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const DESK = -14.4;
@@ -18,7 +20,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const stuff = createStuff(detailed), room = group(scene, [0, DESK * (1 - LARGE), 0]), random = seeded(33), screens = attract(), time = { value: 0 };
   screens.draw(1.4);
   room.scale.setScalar(LARGE);
-  const wood = stuff("wood", 0xffffff, .5, { map: grain("#a8713f", "#5d3516", 1, 21, 260) }, { mirror: .3, depth: 1.2 }), cream = stuff("plain", 0xd9d2bd, .5, {}, { depth: .5 }), black = stuff("plain", 0x1c1b22, .4), grey = stuff("plain", 0x8d8a84, .5), chrome = stuff("metal", 0xb8bcc4, .3, { metalness: .9 });
+  const wood = stuff("wood", 0xffffff, .5, { map: grain("#a8713f", "#5d3516", 1, 21, 260) }, { mirror: .3, depth: 1.2 }), cream = stuff("plastic", 0xd9d2bd, .5, {}, { depth: .5 }), black = stuff("plastic", 0x1c1b22, .4), grey = stuff("plastic", 0x8d8a84, .5), chrome = stuff("metal", 0xb8bcc4, .3, { metalness: .9 });
   const top = put(room, slab(118, 46, 1.6, 1, .25), wood, [0, DESK, -9]);
   top.userData.moves = true;
   // Wallpaper with a pattern of its time, a shelf, posters and the evening in the window
@@ -48,8 +50,8 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const shelf = group(room, [-34, 7, BACK + 3]);
   put(shelf, box(40, 1.1, 7), wood, [0, 0, 0]);
   books(group(shelf, [-8, .6, 0]), 20, 1, 9, TONES, 5);
-  put(shelf, slab(5, 5, 5, .4, .2), stuff("plain", 0xe8504f, .4), [8, 5.6, .5], { y: .4 });
-  plant(shelf, [15, .6, 0], 2.2, cream as THREE.Material, stuff("leather", 0x4d8a4f, .6), 8);
+  put(shelf, slab(5, 5, 5, .4, .2), stuff("plastic", 0xe8504f, .4), [8, 5.6, .5], { y: .4 });
+  potted(shelf, [15, .6, 0], 1.9, cream, stuff("foliage", 0x4d9a4f, .5, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), 8);
 
   // The television: a wooden box, a bulging glass, knobs and a pair of ears
   const tv = group(room, [-25, DESK, -21], .42);
@@ -76,7 +78,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(machine, slab(10.5, 7, 2, .8, .2), cream, [0, 2.1, 0]);
   put(machine, box(9.4, .5, 2.6), grey, [0, 2.2, -1.2]);
   put(machine, box(5, 2.4, .9), black, [0, 3.1, -1.4]); put(machine, box(4, 1.7, .1), stuff("paper", TONES[1], .6), [0, 3.3, -.92]);
-  for (const x of [-3.4, 3.4]) put(machine, box(1.6, .35, .9), stuff("plain", TONES[0], .4), [x, 2.3, 2]);
+  for (const x of [-3.4, 3.4]) put(machine, box(1.6, .35, .9), stuff("plastic", TONES[0], .4), [x, 2.3, 2]);
   put(machine, box(.5, .2, .2), shine(0xff4030, 2.6), [0, 1.2, 3.55]);
   const pad = group(room, [18.5, DESK, 2.2], -.42);
   shade(pad, 0, .05, 0, 12, 8, .75);
@@ -87,7 +89,12 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (const x of [-.6, .4]) put(pad, box(.7, .16, .28), grey, [x, 1.2, .5]);
   put(room, tube([[17.6, DESK + .4, .4], [12, DESK + .2, -7], [22, DESK + .2, -11], [8, DESK + .2, -14], [-8, DESK + .2, -12], [-15, DESK + .8, -9]], .16), black);
   // Cassettes in a heap, a lava lamp, and an alarm clock with red numbers
-  const cassette = (at: Place3, turn: number, tone: number, tilt = 0) => { const c = group(room, at, turn); c.rotation.z = tilt; put(c, slab(4.4, 4, .8, .25, .08), grey, [0, .8, 0]); put(c, box(3.4, .04, 2.6), stuff("paper", TONES[tone], .6), [0, .82, -.3]); put(c, box(2.4, .05, .5), stuff("paper", 0xfff4dc, .7), [0, .84, -.7]); };
+  const cassette = (at: Place3, turn: number, tone: number, tilt = 0) => { const c = group(room, at, turn); c.rotation.z = tilt; put(c, slab(4.4, 4, .8, .25, .08), grey, [0, .8, 0]); put(c, box(3.4, .04, 2.6), stuff("paper", TONES[tone], .6), [0, .82, -.3]); put(c, box(2.4, .05, .5), stuff("paper", 0xfff4dc, .7), [0, .84, -.7]);
+    // The window with its two reels, and the screws
+    put(c, box(1.7, .05, .7), black, [0, .845, .25]);
+    for (const x of [-.52, .52]) { put(c, rod(.27, .06, .27, 20), cream, [x, .86, .25]); put(c, rod(.13, .07, .13, 6), black, [x, .87, .25]); }
+    for (const x of [-1.95, 1.95]) for (const z of [-1.7, 1.7]) put(c, rod(.13, .05, .13, 12), chrome, [x, .81, z]);
+    put(c, slab(2.8, .7, .12, .1, .03), grey, [0, .92, 1.6]); };
   shade(room, 19, DESK + .05, -8, 14, 12, .7);
   cassette([20.5, DESK, -7], .3, 0); cassette([20.8, DESK + .84, -7.2], -.25, 2); cassette([20.3, DESK + 1.68, -6.9], .8, 3); cassette([-9.6, DESK, 4.4], .5, 1);
   const lava = group(room, [27, DESK, -19]), goo = new THREE.ShaderMaterial({ uniforms: { time }, transparent: true,
@@ -111,21 +118,44 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(clock, slab(9, 4.4, 3.6, .5, .3), stuff("wood", 0x4a2a18, .4), [0, 3.6, 0]);
   put(clock, new THREE.PlaneGeometry(7.4, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.8, 1.8), map: picture(256, 84, c => { c.fillStyle = "#180404"; c.fillRect(0, 0, 256, 84); c.fillStyle = "#ff3a24"; c.font = "900 78px monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("19:85", 128, 46); }) }), [0, 1.9, 2.3]);
   // A teddy that watches, blocks with letters, crayons on a drawing, and stars that turn over the desk
-  const fur = stuff("cloth", 0xb9793f, 1, {}, { fine: 1.2, depth: 2.4, scatter: 0xd99a5a }), pale = stuff("cloth", 0xecc994, 1, {}, { fine: 1.2, depth: 2.2 }), bear = group(room, [14.5, DESK, -14], -.32);
-  const ball = (parent: THREE.Object3D, r: number, at: Place3, made: THREE.Material, scale: Place3 = [1, 1, 1], turn = {}) => put(parent, new THREE.SphereGeometry(r, 32, 24).scale(...scale), made, at, turn);
+  const bear = group(room, [14.5, DESK, -14], -.32), brown: THREE.BufferGeometry[] = [], pale: THREE.BufferGeometry[] = [], fine = detailed ? 1 : .7;
+  const place = new THREE.Object3D(), ball = (parts: THREE.BufferGeometry[], r: number, at: Place3, [x, y, z]: Place3 = [1, 1, 1], turn: { x?: number; y?: number; z?: number } = {}) => {
+    place.position.set(...at);
+    place.rotation.set(turn.x ?? 0, turn.y ?? 0, turn.z ?? 0);
+    place.updateMatrix();
+    parts.push(new THREE.SphereGeometry(r, Math.round(30 * fine), Math.round(22 * fine)).scale(x, y, z).applyMatrix4(place.matrix));
+  };
   shade(bear, 0, .06, 1, 18, 16, .8);
-  ball(bear, 4.2, [0, 4.1, 0], fur, [1, 1.05, .9]); ball(bear, 2.9, [0, 3.9, 1.6], pale, [1, 1.05, .8]); ball(bear, 3.5, [0, 10.4, .4], fur, [1.08, .96, .95]); ball(bear, 1.6, [0, 9.6, 3.2], pale, [1.15, .9, .8]);
+  ball(brown, 4.1, [0, 4.1, 0], [1, 1.08, .92]); ball(pale, 2.8, [0, 3.9, 1.65], [1, 1.1, .82]); ball(brown, 3.4, [0, 10.4, .4], [1.1, .96, .96]); ball(pale, 1.55, [0, 9.55, 3.15], [1.18, .86, .82]);
   for (const x of [-1, 1]) {
-    ball(bear, 1.35, [x * 2.8, 13.1, 0], fur, [1, 1, .6]); ball(bear, .85, [x * 2.8, 13.1, .55], pale, [1, 1, .5]); ball(bear, .36, [x * 1.35, 11, 3.35], black);
-    ball(bear, 1.35, [x * 4.2, 5.4, 1.4], fur, [.9, 1.9, .9], { z: x * .7, x: -.5 }); ball(bear, 1.7, [x * 3, 1.6, 4], fur, [.95, .95, 1.7], { y: x * .3 }); ball(bear, 1.15, [x * 3.6, 1.9, 6.5], pale, [1, 1, .35], { y: x * .3 });
+    ball(brown, 1.35, [x * 2.8, 13, 0], [1, 1, .55]); ball(pale, .85, [x * 2.78, 12.95, .5], [1, 1, .4]);
+    ball(brown, 1.35, [x * 4.1, 5.4, 1.4], [.92, 1.95, .95], { z: x * .7, x: -.5 }); ball(brown, 1.7, [x * 3, 1.7, 4], [.95, .95, 1.7], { y: x * .3 }); ball(pale, 1.05, [x * 3.62, 1.9, 6.55], [1, 1, .3], { y: x * .3 });
+    const eye = stuff("glaze", 0x120c0a, .06);
+    put(bear, new THREE.SphereGeometry(.42, 24, 18), eye, [x * 1.3, 11, 3.5]);
+    put(bear, new THREE.SphereGeometry(.1, 10, 8), shine(0xffffff, 1), [x * 1.3 + .14, 11.18, 3.86]);
   }
-  ball(bear, .5, [0, 10.2, 4.5], black, [1.3, .9, .8]);
-  for (const x of [-1, 1]) put(bear, new THREE.ConeGeometry(1.1, 1.9, 20), stuff("cloth", 0xe8504f, .8), [x * 1, 7.3, 3.3], { z: x * Math.PI / 2 });
-  ball(bear, .5, [0, 7.3, 3.5], stuff("cloth", 0xc23b3a, .8));
+  fuzz(bear, join(brown), 0xc07f42, { long: .42, layers: detailed ? 16 : 8, dense: 7.5 });
+  fuzz(bear, join(pale), 0xf0d2a0, { long: .24, layers: detailed ? 10 : 6, dense: 8.5 });
+  // A leather nose, a stitched mouth and a bow of satin
+  const thread = stuff("cloth", 0x2a1a14, .8), satin = stuff("cloth", 0xe0403f, .45, { side: THREE.DoubleSide }, { fine: 2, depth: .5, scatter: 0xff8060 });
+  put(bear, dent(lump(.58, 5), at => 1 + .04 * Math.sin(at.x * 9)).scale(1.3, .85, .8), stuff("leather", 0x1c1310, .35, {}, { fine: 3, depth: .7 }), [0, 10.25, 4.42]);
+  put(bear, stem([[0, 9.9, 4.62], [0, 9.4, 4.68], [0, 9.2, 4.62]], () => .07, 8, 6), thread);
+  for (const x of [-1, 1]) {
+    put(bear, stem([[0, 9.2, 4.62], [x * .45, 8.95, 4.5], [x * .85, 9.08, 4.2]], () => .07, 10, 6), thread);
+    const loop = new THREE.SphereGeometry(1, 40, 24), p = loop.getAttribute("position");
+    for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1) / 2, y = p.getY(i), z = p.getZ(i); p.setXYZ(i, u * 2.1, y * (.3 + u * .95) * (1 + .1 * Math.sin(y * 9 + u * 3)), z * (.35 + .35 * u) + .1 * Math.sin(y * 8) * u); }
+    loop.computeVertexNormals();
+    put(bear, loop, satin, [x * .25, 7.3, 3.75], { y: x < 0 ? Math.PI : 0, x: x * .1 });
+    put(bear, stem([[0, 7.1, 3.8], [x * .7, 6.2, 4.3], [x * 1, 5.2, 4.45]], (t, a) => .08 + (.25 + t * .3) * Math.abs(Math.cos(a)), 18, 12), satin);
+  }
+  put(bear, dent(lump(.52, 5), at => 1 + .07 * Math.sin(at.y * 12)).scale(1, 1.1, .8), satin, [0, 7.3, 4]);
   const letter = (at: Place3, turn: number, text: string, tone: number) => {
     const face = stuff("wood", 0xffffff, .5, { map: picture(160, 160, c => { c.fillStyle = "#f0d3a2"; c.fillRect(0, 0, 160, 160); c.strokeStyle = c.fillStyle = `#${TONES[tone].toString(16).padStart(6, "0")}`; c.lineWidth = 13; c.strokeRect(14, 14, 132, 132); c.font = "900 104px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 80, 87); }) }, { depth: .6 });
-    const cube = group(room, at, turn);
-    put(cube, box(4.2, 4.2, 4.2), face, [0, 2.1, 0]);
+    const cube = group(room, at, turn), soft = new THREE.BoxGeometry(4.2, 4.2, 4.2, 12, 12, 12), p = soft.getAttribute("position");
+    // Corners that many hands have worn
+    for (let i = 0; i < p.count; i++) { const c = [p.getX(i), p.getY(i), p.getZ(i)].map(v => THREE.MathUtils.clamp(v, -1.86, 1.86)), d = [p.getX(i) - c[0], p.getY(i) - c[1], p.getZ(i) - c[2]], far = Math.hypot(...d) || 1; if (Math.hypot(...d) > .24) p.setXYZ(i, c[0] + d[0] / far * .24, c[1] + d[1] / far * .24, c[2] + d[2] / far * .24); }
+    soft.computeVertexNormals();
+    put(cube, soft, face, [0, 2.1, 0]);
   };
   shade(room, -13.5, DESK + .05, .6, 13, 11, .7);
   letter([-15, DESK, .4], .35, "A", 0); letter([-10.9, DESK, -1.4], -.25, "B", 1); letter([-13, DESK + 4.2, -.4], .12, "C", 3);
@@ -139,7 +169,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   });
   put(room, new THREE.PlaneGeometry(27, 20).rotateX(-Math.PI / 2), stuff("paper", 0xffffff, .9, { map: drawing }), [1.5, DESK + .05, 2], { y: .1 });
   for (const [x, z, turn, tone] of [[11.4, 5, .9, 0], [13.6, 6.2, .35, 2], [-7.6, 7.2, -.7, 4], [9.4, 7, 1.5, 1]]) {
-    const crayon = group(room, [x, DESK + .5, z], turn), wax = stuff("plain", TONES[tone], .6);
+    const crayon = group(room, [x, DESK + .5, z], turn), wax = stuff("plastic", TONES[tone], .6);
     put(crayon, rod(.46, 5.4, .46, 18), wax, [0, 0, 0], { x: Math.PI / 2 }); put(crayon, rod(.49, 3.6, .49, 18), stuff("paper", 0xfff4dc, .8), [0, 0, -.4], { x: Math.PI / 2 }); put(crayon, rod(.16, .9, .46, 18), wax, [0, 0, 3.1], { x: Math.PI / 2 });
   }
   const mobile = group(room, [2, 12, -13]);

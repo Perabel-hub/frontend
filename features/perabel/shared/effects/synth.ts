@@ -1,7 +1,18 @@
 export type Tone = { type?: OscillatorType; delay?: number; /** From -1 at the left to 1 at the right. */ side?: number };
+/** Something that is heard all the time: noise round one pitch, or a plain `hum`. `sway` is how often it swells in a second. */
+export type Bed = { hz: number; narrow: number; strength: number; sway: number; hum?: boolean };
 /** Sounds that are made on the spot: tones that glide and noise through a filter, over one bus that keeps many of them together from being too loud. Only open it from a gesture of the player. */
 export function createSynth() {
   let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, hiss: AudioBuffer | undefined;
+  /** A second of noise, made once. */
+  function noise(audio: AudioContext) {
+    if (!hiss) {
+      hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const data = hiss.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return hiss;
+  }
   function out(audio: AudioContext, gain: AudioNode, side: number, far: number) {
     const last = side && "StereoPannerNode" in window ? gain.connect(new StereoPannerNode(audio, { pan: Math.max(-1, Math.min(1, side)) })) : gain;
     last.connect(bus!);
@@ -48,13 +59,8 @@ export function createSynth() {
     rush(duration: number, [from, peak, end]: readonly [number, number, number], strength: number, narrow: number, { delay = 0, side = 0 }: Tone = {}, far = 0) {
       if (!context || !bus) return;
       const at = Math.max(context.currentTime, context.currentTime + delay);
-      if (!hiss) {
-        hiss = context.createBuffer(1, context.sampleRate, context.sampleRate);
-        const data = hiss.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      }
       const source = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
-      source.buffer = hiss;
+      source.buffer = noise(context);
       source.loop = true;
       filter.type = "bandpass";
       filter.Q.value = narrow;
@@ -67,6 +73,33 @@ export function createSynth() {
       out(context, source.connect(filter).connect(gain), side, far);
       source.start(at, Math.random());
       source.stop(at + duration);
+    },
+    /** Air or a hum that goes on, and swells and falls by itself. Call the answer to let it fade away. */
+    linger({ hz, narrow, strength, sway, hum }: Bed) {
+      if (!context || !bus) return () => {};
+      const audio = context, at = audio.currentTime, gain = audio.createGain(), swell = audio.createGain(), tide = audio.createOscillator(), reach = audio.createGain();
+      let source: OscillatorNode | AudioBufferSourceNode;
+      if (hum) { source = new OscillatorNode(audio, { frequency: hz }); source.connect(swell); }
+      else {
+        // Longer than a second, so that the ear does not hear it come round.
+        const long = 7 * audio.sampleRate, buffer = audio.createBuffer(1, long, audio.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < long; i++) data[i] = Math.random() * 2 - 1;
+        source = new AudioBufferSourceNode(audio, { buffer, loop: true });
+        source.connect(new BiquadFilterNode(audio, { type: "bandpass", frequency: hz, Q: narrow })).connect(swell);
+      }
+      swell.gain.value = .6; reach.gain.value = .4; tide.frequency.value = sway;
+      tide.connect(reach).connect(swell.gain);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(strength, at + 1.6);
+      swell.connect(gain).connect(bus);
+      source.start(); tide.start();
+      return () => {
+        if (audio.state === "closed") return;
+        const end = audio.currentTime;
+        gain.gain.cancelScheduledValues(end);
+        gain.gain.setTargetAtTime(0, end, .18);
+        source.stop(end + 1); tide.stop(end + 1);
+      };
     },
     dispose() { void context?.close(); context = bus = hall = hiss = undefined; },
   };

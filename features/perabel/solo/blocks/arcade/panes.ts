@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { put } from "@/features/perabel/games/table/stage/shapes";
-import { COLUMNS, ROWS } from "@/features/perabel/solo/blocks/block-engine";
+import { COLUMNS, OPEN, ROWS } from "@/features/perabel/solo/blocks/block-engine";
 import type { Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { DEPTH, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { caption, display, well } from "@/features/perabel/solo/blocks/arcade/pictures";
@@ -16,7 +16,7 @@ export function createPanes(face: THREE.Object3D, layout: Layout, words: Words, 
   }
   // Without the last step of colour grading, clear things come out paler.
   const cover = 1 - clear + (detailed ? 0 : .13), plain = well(1, 1, colors), score = display(layout.score.w, layout.score.h, layout.row, ground);
-  pane(layout.board, well(COLUMNS, ROWS, colors), cover);
+  pane(layout.board, well(COLUMNS, ROWS, colors, OPEN), cover);
   pane(layout.hold, plain, cover - .04);
   pane(layout.next, plain, cover - .04);
   pane(layout.score, score.texture, .95, -.6);
