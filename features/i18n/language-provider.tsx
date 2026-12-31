@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { type Locale, localeCookie, isLocale, resolveBrowserLocale } from "@/features/i18n/locale";
 import { translate } from "@/features/i18n/messages";
 
@@ -38,5 +38,5 @@ export function LanguageProvider({ initialLocale, children }: { initialLocale?: 
 export const useLanguage = () => useContext(LanguageContext);
 export function useTranslation() {
   const {locale} = useLanguage();
-  return (key: string) => translate(locale,key);
+  return useCallback((key: string) => translate(locale,key), [locale]);
 }
