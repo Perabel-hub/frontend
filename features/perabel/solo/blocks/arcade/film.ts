@@ -18,8 +18,9 @@ const waterShader = /* glsl */ `
     vec4 sum = texture2D(drops, at);
     float skin = smoothstep(0.24, 0.36, sum.a);
     #ifdef OVER
-    vec3 back = texture2D(behind, at).rgb;
-    if (skin < 0.004) { gl_FragColor = vec4(back, 1.0); return; }
+    vec4 rear = texture2D(behind, at);
+    vec3 back = rear.rgb;
+    if (skin < 0.004) { gl_FragColor = rear; return; }
     #else
     if (skin < 0.004) discard;
     #endif
@@ -51,7 +52,7 @@ const waterShader = /* glsl */ `
     vec3 made = mix(seen, above, min(glance, 0.72)) + vec3(1.0, 0.95, 0.84) * light;
     made = mix(made, vec3(0.93, 0.97, 1.0) * (0.72 + 0.3 * up.y + 0.14 * bubbles), white * 0.9);
     #ifdef OVER
-    gl_FragColor = vec4(mix(back, made, skin), 1.0);
+    gl_FragColor = vec4(mix(back, made, skin), mix(rear.a, 1.0 + min(light * 0.4, 0.8), skin));
     #else
     gl_FragColor = vec4(made, skin * clamp(0.5 + high(at) * 0.3 + glance + white * 0.4 + min(light, 0.5), 0.0, 0.96));
     #include <tonemapping_fragment>

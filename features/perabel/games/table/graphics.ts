@@ -22,15 +22,20 @@ export type Graphics = {
   subsurface: boolean;
   /** Light that can be seen in the air. */
   beams: boolean;
+  /** Darker corners and fine shadows where things touch, light that is thrown back by what it falls on, patterns in the light of the lamp,
+   *  scratches and dust, and a soft shine around what glows. */
+  depth: boolean;
+  /** What lies behind the game is out of focus, edges are smoothed once more, grain and carving have real depth, glass bends the light and cloth moves. */
+  lens: boolean;
 };
 const low: Graphics = {
   pixels: 2.6e6, shadow: 1024, textures: false, particles: false, colorGrade: false,
-  softShadows: false, reflections: false, subsurface: false, beams: false,
+  softShadows: false, reflections: false, subsurface: false, beams: false, depth: false, lens: false,
 };
-const medium: Graphics = { ...low, pixels: 4e6, shadow: 2048, textures: true, particles: true, colorGrade: true };
+const medium: Graphics = { ...low, pixels: 4e6, shadow: 2048, textures: true, particles: true, colorGrade: true, depth: true };
 export const graphics: Record<Quality, Graphics> = {
   low, medium,
-  high: { ...medium, pixels: 5e6, softShadows: true, reflections: true, subsurface: true, beams: true },
+  high: { ...medium, pixels: 5e6, softShadows: true, reflections: true, subsurface: true, beams: true, lens: true },
 };
 /** Phones start with the picture that spares their battery. */
 export const usualQuality = (small: boolean): Quality => (small ? "low" : "high");

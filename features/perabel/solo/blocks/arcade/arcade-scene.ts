@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
+import { cookie, type Cookie } from "@/features/perabel/games/table/stage/effects/cookies";
+import { createGather, type Gathering } from "@/features/perabel/games/table/stage/effects/gather";
+import { createRipples } from "@/features/perabel/games/table/stage/effects/ripples";
 import { createMirrors, type Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost, type Finish } from "@/features/perabel/games/table/stage/effects/post";
@@ -51,11 +54,19 @@ export type Around = {
 const places = { arcade: createHall, sea: createSea, dojo: createDojo }, frames = { arcade: createCabinet, sea: createStand, dojo: createRack };
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
 const rooms = { arcade: { size: [44, 60, 40], base: FLOOR, clear: 0 }, sea: { size: [34, 26, 30], base: SAND, clear: 0 }, dojo: { size: [42, 38, 34], base: BOARDS, clear: 12.5 } } as const;
+/** Where light is collected in each place, what the light of the lamp passes, and how strongly water plays in it. */
+const lights: Record<Theme, Omit<Gathering, "far"> & { cookie?: Cookie; ripples?: number }> = {
+  arcade: { grid: { at: [0, 14, -30], size: [220, 100, 230], count: [4, 3, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-118, FLOOR, -150], max: [118, FLOOR + 104, 90] }, plane: { at: [0, FLOOR, -30], w: 236, d: 240, strength: .6 } },
+  sea: { grid: { at: [0, -1, -6], size: [76, 26, 56], count: [2, 2, 2], strength: .5 }, probe: { at: [0, 0, 8] }, ripples: .22 },
+  dojo: { grid: { at: [0, 7.4, 12], size: [100, 44, 116], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-50, BOARDS, -46], max: [50, BOARDS + 44, 70] }, plane: { at: [0, BOARDS + .04, 12], w: 100, d: 116, strength: .7 }, cookie: "maple" },
+};
 const FIELD_OF_VIEW = 34;
 /** The time between two pictures while nothing but the place moves; what flows needs all of them. */
 const IDLE_MS = 30, FLOW_MS = 13;
 /** After how many pictures the pace is looked at, the pace that is wanted in milliseconds, and how often the picture may be made smaller. */
 const SAMPLES = 24, WANTED_MS = 17, SLOW_MS = 23, LEAST = 5e5;
+/** The largest blur behind the machine, as a part of the height of the picture. */
+const LENS = .009;
 /** How long the camera takes between the flat page and its place before the machine. */
 const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
@@ -91,11 +102,15 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   scene.add(lamp, lamp.target);
 
   // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, glow, colours and dust.
-  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
   if (mirrors) around.reflect?.(mirrors);
-  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null) : null;
+  const collected = lights[theme], gather = graphics.depth ? createGather(renderer, scene) : null;
+  gather?.prepare(collected.grid);
+  const ripples = graphics.depth && collected.ripples ? createRipples(renderer, collected.ripples, 2) : null;
+  if (graphics.depth) lamp.map = ripples?.texture ?? (collected.cookie ? cookie(collected.cookie) : null);
+  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null, gather) : null;
   surfaces?.light(lamp, skin.lamp.size);
   const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
@@ -169,7 +184,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (gaps.length < SAMPLES) return;
     const usual = gaps.sort((a, b) => a - b)[SAMPLES >> 1];
     gaps = [];
-    if (usual < SLOW_MS || budget <= LEAST) return;
+    if (usual < SLOW_MS) return;
+    if (post?.spare("lens") || (budget <= LEAST && post?.spare("shade"))) { skip = 8; return; }
+    if (budget <= LEAST) return;
     budget = Math.max(LEAST, Math.min(budget, canvas.width * canvas.height) * clamp(WANTED_MS / usual, .3, .8));
     skip = 8;
     fit();
@@ -182,7 +199,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     renderer.shadowMap.needsUpdate = !still;
     if (!post) { renderer.render(scene, camera); return; }
     mirrors?.draw(camera, 1);
-    post.draw(scene, camera, 1, picture => tiles?.over(renderer, picture) ?? picture);
+    // The flat page has no depth, so the lens opens while the camera leaves it.
+    const wide = LENS * (1 - lie.at);
+    post.draw(scene, camera, 1, wide ? { far: camera.position.length() + 22, wide, sky: true } : null, picture => tiles?.over(renderer, picture) ?? picture);
     particles?.draw(renderer, camera, now, 1);
   }
   function render(now: number) {
@@ -212,7 +231,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     // While nothing else moves, the place goes on at its own pace.
     shaded = busy || (lively && now - drawn > rest);
     if (shaded) {
-      if (lively) { around.step(flow); time.value = flow; }
+      if (lively) { around.step(flow); time.value = flow; ripples?.draw(flow); }
       dirty = false;
       drawn = now;
       draw(now, !busy);
@@ -267,6 +286,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   void compiled.catch(() => {}).then(() => {
     hdr?.dispose();
     if (disposed) return;
+    ripples?.draw(flow);
+    // Shadows on the board belong to the blocks that fall there, so the light is collected before the first of them.
+    gather?.bake({ ...collected, far: skin.far });
     ready = true;
     before = performance.now();
     if (tiles) tiles.warm(() => draw(before)); else draw(before);
@@ -304,6 +326,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       post?.dispose();
       mirrors?.dispose();
       surfaces?.dispose();
+      gather?.dispose();
+      ripples?.dispose();
+      if (!ripples) lamp.map?.dispose();
       particles?.dispose();
       lamp.shadow.dispose();
       renderer.dispose();

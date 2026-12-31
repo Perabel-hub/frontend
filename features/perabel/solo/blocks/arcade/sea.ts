@@ -3,9 +3,10 @@ import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirro
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
+import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 const HAZE = 0xbfe6f2;
 
@@ -130,6 +131,9 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   put(dolphin, rod(.95, 5, .45, 12), grey, [16.6, -6.9, 0], { z: -2.4 });
   put(dolphin, new THREE.ConeGeometry(2.1, 5, 4).scale(1, 1, .25), grey, [0, 7, 0], { z: .5 });
   put(dolphin, new THREE.ConeGeometry(4.4, 5, 3).scale(.6, 1, 1.4).rotateZ(Math.PI / 2), grey, [-14.4, -6.6, 0], { z: .9 });
+  // A flag tells how the wind blows.
+  put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
+  const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
   weld(sea);
   sea.traverse(object => { object.castShadow = false; });
 
@@ -141,6 +145,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   scene.background = new THREE.Color(HAZE);
   function step(seconds: number) {
     time.value = seconds;
+    flags.step(seconds);
     boat.position.y = WATER + Math.sin(seconds * .9) * 1.3;
     boat.position.x = 150 + Math.sin(seconds * .05) * 40;
     boat.rotation.z = Math.sin(seconds * .8) * .045;

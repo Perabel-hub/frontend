@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
+import { blurOf, createFocus, createGlow, type Focus } from "@/features/perabel/games/table/stage/effects/lens";
 import { noise, screenVertex } from "@/features/perabel/games/table/stage/effects/noise";
+import { createShading, placeOf, shadeAt } from "@/features/perabel/games/table/stage/effects/shading";
 
 /** The colours of a place, set after the film curve: 0 or white changes nothing. */
 export type Grade = { shadows: number; lights: number; contrast: number; saturation: number; vignette: number };
@@ -12,8 +14,10 @@ export type Beams = { strength: number; rays: number };
 export type Finish = {
   /** Keeps strong colours as they are, where the film curve would pale them. */
   neutral?: boolean;
-  /** How far bright things shine beyond their edges. */
+  /** How far marked things shine beyond their edges. */
   bloom?: number;
+  /** How far one thing darkens another, and how long the fine shadow is where they touch. */
+  shade?: { reach: number; touch: number; strength: number };
   /** Light in the air that is worked out instead of read from the shadows of the lamp: `vec3 lightAt(vec3 here)`, seen up to `reach` away. */
   air?: { light: string; uniforms: Record<string, THREE.IUniform>; reach: number };
 };
@@ -21,7 +25,7 @@ export type Finish = {
 const BEAM_SCALE = 0.5;
 
 const beamShader = /* glsl */ `
-varying vec2 at; uniform sampler2D depth; uniform mat4 back, lampMatrix; uniform vec3 eye, lampAt, lampWay, color; uniform vec4 lampShape; uniform vec2 air; uniform highp sampler2D shadowMap; ${noise}
+varying vec2 at; uniform sampler2D depth; uniform mat4 back, lampMatrix; uniform vec3 eye, lampAt, lampWay, color; uniform vec4 lampShape; uniform vec2 air; uniform highp sampler2D shadowMap; uniform sampler2D cookie; uniform float cookieOn; ${noise}
 void main() {
   vec4 p = back * vec4(vec3(at, texture2D(depth, at).r) * 2.0 - 1.0, 1.0);
   vec3 way = p.xyz / p.w - eye;
@@ -36,6 +40,7 @@ void main() {
     c.xyz /= c.w;
     float open = step(c.z - 0.0006, textureLod(shadowMap, c.xy, 0.0).r);
     float ray = mix(1.0, smoothstep(0.3, 0.75, noise3(vec3(c.xy * 13.0, 2.0)) * 0.6 + noise3(vec3(c.xy * 31.0, 5.0)) * 0.4) * 1.7, air.y);
+    if (cookieOn > 0.0) ray *= 0.4 + 1.2 * (textureLod(cookie, c.xy, 2.0).g - 0.4);
     sum += inside * open * ray * (0.6 + 0.8 * noise3(here * 0.33)) * pace * lampShape.z / (away * away + 40.0);
   }
   // Looking towards the lamp the air is brighter than with the lamp behind.
@@ -59,10 +64,24 @@ void main() {
 const finalShader = /* glsl */ `
 varying vec2 at; uniform sampler2D picture, beams; uniform vec2 beamPixel, use; uniform float stand;
 uniform vec3 shade, light; uniform vec3 grade;
-${noise} ${THREE.ShaderChunk.tonemapping_pars_fragment}
+uniform sampler2D depth, hidden, soft, shining; uniform mat4 unproject; uniform vec2 hiddenPixel; uniform vec3 focus, more;
+${noise} ${placeOf} ${shadeAt} ${blurOf}
+${THREE.ShaderChunk.tonemapping_pars_fragment}
 void main() {
   vec3 color = texture2D(picture, at).rgb;
   float grain = grainAt(gl_FragCoord.xy);
+  if (more.x + more.y > 0.0) {
+    float raw = textureLod(depth, at, 0.0).r, away = -placeOf(depth, unproject, at).z;
+    if (more.x > 0.0 && raw < 1.0) {
+      vec2 open = shadeAt(hidden, at, hiddenPixel, away);
+      // Bright surfaces throw light back into their own corners, and lamps are never dark.
+      float bright = dot(color, vec3(0.2126, 0.7152, 0.0722)), dark = more.x * (1.0 - smoothstep(0.8, 3.0, bright));
+      vec3 back = clamp(color, 0.0, 0.9) * 0.5;
+      color *= mix(vec3(1.0), open.x / (1.0 - back * (1.0 - open.x)), dark) * mix(1.0, 0.62 + 0.38 * open.y, min(1.0, dark));
+    }
+    if (more.y > 0.0) color = mix(color, texture2D(soft, at).rgb, smoothstep(0.02, 0.3, blurOf(raw, away, focus) * more.y));
+  }
+  color += texture2D(shining, at).rgb * more.z;
   if (use.x > 0.0) {
     vec3 air = vec3(0.0);
     for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) air += texture2D(beams, at + (vec2(x, y) - 0.5) * beamPixel).rgb;
@@ -82,15 +101,14 @@ void main() {
   vec2 off = at - 0.5;
   made *= 1.0 - grade.z * smoothstep(0.32, 0.95, length(off * vec2(1.05, 1.0)) * 1.25);
   color = pow(max(mix(seen, made, stand * use.y), 0.0), vec3(2.2));
-  gl_FragColor = vec4(color, 1.0);
-  #include <colorspace_fragment>
+  gl_FragColor = sRGBTransferOETF(vec4(color, 1.0));
   gl_FragColor.rgb += (grain - 0.5) / 255.0;
 }`;
 
 const tint = (color: number) => { const { r, g, b } = new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace); return new THREE.Vector3(r, g, b); };
 
 /** Draws the scene as HDR light first, and then turns it into the picture: beams, film curve and colour grade. */
-export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom, air: own }: Finish = {}) {
+export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9 }, air: own }: Finish = {}) {
   const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   picture.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const beams = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -99,7 +117,7 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     vertexShader: screenVertex, fragmentShader: own ? airShader(own.light, own.reach) : beamShader, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: {
       depth: { value: depth }, back: { value: new THREE.Matrix4() }, lampMatrix: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, lampAt: { value: new THREE.Vector3() },
-      lampWay: { value: new THREE.Vector3() }, color: { value: new THREE.Color() }, lampShape: { value: new THREE.Vector4() }, air: { value: new THREE.Vector2() }, shadowMap: { value: null }, ...own?.uniforms,
+      lampWay: { value: new THREE.Vector3() }, color: { value: new THREE.Color() }, lampShape: { value: new THREE.Vector4() }, air: { value: new THREE.Vector2() }, shadowMap: { value: null }, cookie: { value: null }, cookieOn: { value: 0 }, ...own?.uniforms,
     },
   });
   const final = new THREE.ShaderMaterial({
@@ -107,19 +125,41 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     uniforms: {
       picture: { value: picture.texture }, beams: { value: beams.texture },
       beamPixel: { value: new THREE.Vector2() }, use: { value: new THREE.Vector2() }, stand: { value: 0 }, toneMappingExposure: exposure,
+      depth: { value: depth }, hidden: { value: null }, soft: { value: null }, shining: { value: null }, unproject: { value: new THREE.Matrix4() }, hiddenPixel: { value: new THREE.Vector2() }, focus: { value: new THREE.Vector3() }, more: { value: new THREE.Vector3() },
       shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) },
     },
   });
-  const glow = bloom ? new UnrealBloomPass(new THREE.Vector2(1, 1), bloom, 0.5, 1) : null;
-  const beamQuad = new FullScreenQuad(beam), finalQuad = new FullScreenQuad(final);
+  const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch) : null;
+  const focus = graphics.lens ? createFocus(renderer, depth) : null, smooth = graphics.lens ? new SMAAPass() : null;
+  if (smooth) smooth.renderToScreen = false;
+  // The finished picture, kept for the frames in which only dust moves over it.
+  const done = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }));
+  const show = new THREE.ShaderMaterial({
+    vertexShader: screenVertex, fragmentShader: "varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = vec4(texture2D(picture, at).rgb, 1.0); }", depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { picture: { value: null } },
+  });
+  /** What a slow device goes without. */
+  const spared = { lens: false, shade: false };
+  final.uniforms.shining.value = glow?.texture ?? null;
+  final.uniforms.soft.value = focus?.texture ?? null;
+  final.uniforms.hidden.value = shading?.texture ?? null;
+  const beamQuad = new FullScreenQuad(beam), finalQuad = new FullScreenQuad(final), showQuad = new FullScreenQuad(show);
   const back = new THREE.Matrix4();
   let thick = 0;
 
   function finish(stand: number) {
     final.uniforms.use.value.set(thick, Number(graphics.colorGrade));
     final.uniforms.stand.value = stand;
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(done[0]);
     finalQuad.render(renderer);
+    const smoothed = smooth && !spared.lens;
+    if (smoothed) smooth.render(renderer, done[1], done[0], 0, false);
+    show.uniforms.picture.value = done[Number(!!smoothed)].texture;
+    refresh();
+  }
+  function refresh() {
+    renderer.setRenderTarget(null);
+    showQuad.render(renderer);
   }
   return {
     depth, exposure,
@@ -131,46 +171,65 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
       beam.uniforms.air.value.set(air.strength, air.rays);
     },
     /** `over` may lay something on the drawn scene and returns where the result is. */
-    draw(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stand: number, over?: (picture: THREE.WebGLRenderTarget) => THREE.WebGLRenderTarget) {
+    draw(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stand: number, sharp: Focus | null, over?: (picture: THREE.WebGLRenderTarget) => THREE.WebGLRenderTarget) {
       renderer.getDrawingBufferSize(size);
       if (picture.width !== size.x || picture.height !== size.y) {
         picture.setSize(size.x, size.y);
         beams.setSize(Math.ceil(size.x * BEAM_SCALE), Math.ceil(size.y * BEAM_SCALE));
-        glow?.setSize(size.x, size.y);
+        for (const each of done) each.setSize(size.x, size.y);
+        for (const each of [glow, shading, focus]) each?.resize(size.x, size.y);
+        smooth?.setSize(size.x, size.y);
         final.uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
       }
       exposure.value = renderer.toneMappingExposure;
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
-      const done = over?.(picture) ?? picture;
-      final.uniforms.picture.value = done.texture;
-      glow?.render(renderer, done, done, 0, false);
+      const u = final.uniforms, made = over?.(picture) ?? picture, shaded = shading && !spared.shade && stand > 0, blurred = focus && sharp && !spared.lens && stand > 0;
+      u.picture.value = made.texture;
+      u.unproject.value.copy(camera.projectionMatrixInverse);
+      u.more.value.set(shaded ? shade.strength * stand : 0, blurred ? stand : 0, glow && stand ? bloom * stand : 0);
+      if (glow && stand) glow.draw(made);
+      if (shaded) {
+        shading.draw(camera, lamp);
+        u.hiddenPixel.value.copy(shading.pixel);
+      }
+      if (blurred) {
+        u.focus.value.set(sharp.far, 0, Number(sharp.sky));
+        focus.draw(made, camera, u.focus.value, sharp.wide);
+      }
       back.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
       const { map, matrix, camera: view } = lamp.shadow;
-      const u = beam.uniforms;
-      u.back.value.copy(back);
-      u.eye.value.copy(camera.position);
+      const b = beam.uniforms;
+      b.back.value.copy(back);
+      b.eye.value.copy(camera.position);
       if (thick && stand && own) {
         renderer.setRenderTarget(beams);
         beamQuad.render(renderer);
       } else if (thick && stand && map) {
-        u.lampAt.value.copy(lamp.position);
-        u.lampWay.value.copy(lamp.position).sub(lamp.target.position).normalize();
-        u.lampMatrix.value.copy(matrix);
-        u.lampShape.value.set(Math.cos(lamp.angle), Math.cos(lamp.angle * 0.55), lamp.intensity, view.far);
-        u.color.value.copy(lamp.color);
-        u.shadowMap.value = map.depthTexture;
+        b.lampAt.value.copy(lamp.position);
+        b.lampWay.value.copy(lamp.position).sub(lamp.target.position).normalize();
+        b.lampMatrix.value.copy(matrix);
+        b.lampShape.value.set(Math.cos(lamp.angle), Math.cos(lamp.angle * 0.55), lamp.intensity, view.far);
+        b.color.value.copy(lamp.color);
+        b.shadowMap.value = map.depthTexture;
+        b.cookie.value = lamp.map;
+        b.cookieOn.value = Number(!!lamp.map);
         renderer.setRenderTarget(beams);
         beamQuad.render(renderer);
       }
       finish(stand);
     },
     /** Puts the finished picture on the screen again, for the particles over it. */
-    refresh: finish,
+    refresh,
+    /** Leaves out what a slow device can do without: first the lens, then the shade. Returns false when nothing is left. */
+    spare(part: "lens" | "shade") {
+      if (spared[part] || !graphics[part === "lens" ? "lens" : "depth"]) return false;
+      return spared[part] = true;
+    },
     dispose() {
       picture.depthTexture?.dispose();
-      for (const each of [picture, beams, beam, final, beamQuad, finalQuad]) each.dispose();
-      glow?.dispose();
+      for (const each of [picture, beams, beam, final, show, beamQuad, finalQuad, showQuad, ...done]) each.dispose();
+      for (const each of [glow, shading, focus, smooth]) each?.dispose();
     },
   };
 }

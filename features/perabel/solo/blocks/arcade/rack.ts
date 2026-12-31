@@ -9,7 +9,7 @@ import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout"
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** A frame of black lacquer with golden corners, like a stand for swords, on the boards of the dojo. The samurai is seen through it. */
 export function createRack(scene: THREE.Scene, layout: Layout, words: Words, skin: Skin, detailed: boolean): Cabinet {

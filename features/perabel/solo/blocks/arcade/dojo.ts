@@ -4,9 +4,10 @@ import { paintSky, type Sky } from "@/features/perabel/games/table/stage/effects
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
+import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createSamurai } from "@/features/perabel/solo/blocks/arcade/samurai";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** Height of the floor boards on which the stand and the samurai are. */
 export const BOARDS = -14.6;
@@ -165,6 +166,19 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   put(lantern, rod(2, 4.6, 2, 6), glow, [0, 14.8, 0]);
   put(hall, box(420, 15, 3), wall, [0, 3, -176]);
   put(hall, box(424, 2.6, 8), iron, [0, 11.6, -176]);
+  // Long banners beside the open doors move in the wind from the garden.
+  const crest = (ground: string, ink: string) => picture(128, 384, c => {
+    c.fillStyle = ground; c.fillRect(0, 0, 128, 384);
+    c.fillStyle = ink; c.fillRect(0, 0, 128, 14); c.fillRect(0, 370, 128, 14);
+    c.beginPath(); c.arc(64, 92, 40, 0, 7); c.fill();
+    c.fillStyle = ground;
+    // Three drops that chase each other
+    for (let i = 0; i < 3; i++) { c.save(); c.translate(64, 92); c.rotate(i * 2.094); c.beginPath(); c.arc(0, -17, 12, 0, 7); c.fill(); c.beginPath(); c.moveTo(12, -17); c.quadraticCurveTo(14, 12, -10, 22); c.quadraticCurveTo(4, 4, -6, -8); c.fill(); c.restore(); }
+    c.fillStyle = ink; for (let y = 170; y < 340; y += 44) c.fillRect(40, y, 48, 20);
+  });
+  const banners = createBanners(hall, [[-24.5, "#8f1d25", "#f3e4c4"], [24.5, "#1f2f56", "#f3e4c4"]].map(([x, ground, ink]) => ({
+    at: [x as number, 33.5, -40], w: 6, h: 19, bar: beam, wind: { x: 0, y: 0, z: 15 }, cloth: stuff("cloth", 0xffffff, .9, { map: crest(ground as string, ink as string), side: THREE.DoubleSide }, { fine: .6, scatter: 0xffa060 }),
+  })));
   weld(hall);
   hall.traverse(object => { object.castShadow = false; });
 
@@ -196,7 +210,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   scene.fog = new THREE.Fog(0xe6c4a0, 130, 520);
   let clock = 0;
   return {
-    step(seconds: number) { clock = seconds; },
+    step(seconds: number) { clock = seconds; banners.step(seconds); },
     /** Returns whether the samurai is moving. */
     move: (passed: number) => samurai.step(passed, clock),
     cut: samurai.cut,

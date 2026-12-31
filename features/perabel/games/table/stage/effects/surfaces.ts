@@ -1,22 +1,23 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
+import { gathered, gatherUniforms, type Gather } from "@/features/perabel/games/table/stage/effects/gather";
 import { kinds, surfaceOf, type Kind } from "@/features/perabel/games/table/stage/effects/materials";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { noise, screenVertex } from "@/features/perabel/games/table/stage/effects/noise";
 
 const SIZE = 512;
-/** For each kind: units of the table that one picture covers, how steep its dents are, and how much its gloss and colour vary. */
-const looks: Record<Kind, { span: number; steep: number; gloss: number; tint: number }> = {
-  wood: { span: 5, steep: 0.22, gloss: 0.4, tint: 0.2 },
-  stone: { span: 1.6, steep: 0.18, gloss: 0.5, tint: 0.35 },
-  shell: { span: 1.1, steep: 0.1, gloss: 0.35, tint: 0.16 },
-  cloth: { span: 1.5, steep: 0.55, gloss: 0.15, tint: 0.22 },
-  paper: { span: 2.4, steep: 0.3, gloss: 0.15, tint: 0.07 },
-  leather: { span: 1.5, steep: 0.4, gloss: 0.18, tint: 0.2 },
-  metal: { span: 2.6, steep: 0.3, gloss: 0.6, tint: 0.12 },
-  glaze: { span: 3, steep: 0.12, gloss: 0.4, tint: 0.05 },
-  plain: { span: 2, steep: 0.3, gloss: 0.3, tint: 0.1 },
+/** For each kind: units of the table that one picture covers, how steep and how deep its dents are, how much its gloss and colour vary, and how much scratches and dust show on it. */
+const looks: Record<Kind, { span: number; steep: number; deep: number; gloss: number; tint: number; wear: number }> = {
+  wood: { span: 5, steep: 0.22, deep: 0.035, gloss: 0.4, tint: 0.2, wear: 0.8 },
+  stone: { span: 1.6, steep: 0.18, deep: 0.012, gloss: 0.5, tint: 0.35, wear: 0.6 },
+  shell: { span: 1.1, steep: 0.1, deep: 0.006, gloss: 0.35, tint: 0.16, wear: 0.6 },
+  cloth: { span: 1.5, steep: 0.55, deep: 0.05, gloss: 0.15, tint: 0.22, wear: 0 },
+  paper: { span: 2.4, steep: 0.3, deep: 0.008, gloss: 0.15, tint: 0.07, wear: 0.1 },
+  leather: { span: 1.5, steep: 0.4, deep: 0.035, gloss: 0.18, tint: 0.2, wear: 0.5 },
+  metal: { span: 2.6, steep: 0.3, deep: 0.012, gloss: 0.6, tint: 0.12, wear: 1 },
+  glaze: { span: 3, steep: 0.12, deep: 0, gloss: 0.4, tint: 0.05, wear: 0.8 },
+  plain: { span: 2, steep: 0.3, deep: 0, gloss: 0.3, tint: 0.1, wear: 0.6 },
 };
 /** The height of each kind at `uv`, from 0 to 1. The grain of wood runs along x. */
 const heights: Record<Kind, string> = {
@@ -40,21 +41,35 @@ const heights: Record<Kind, string> = {
 /** How much each kind widens the lamp when it is seen through from the side. */
 const REACH = 0.55;
 
+/** What years of use leave behind: red is scratches, green the smudges of hands and blue specks of dust. */
+const wearShader = `varying vec2 at; ${noise}
+  void main() {
+    float cut = 0.0;
+    for (int i = 0; i < 46; i++) {
+      vec2 k = hash22(vec2(float(i), 3.0)), turn = hash22(vec2(float(i), 9.0));
+      float a = turn.x * 6.2832, half_ = 0.04 + turn.y * turn.y * 0.2;
+      vec2 d = fract(at - k + 0.5) - 0.5, way = vec2(cos(a), sin(a));
+      float along = dot(d, way), off = abs(dot(d, vec2(-way.y, way.x)) + along * along * (k.x - 0.5) * 1.6);
+      cut += smoothstep(0.0016, 0.0004, off) * smoothstep(half_, half_ * 0.3, abs(along)) * (0.3 + 0.7 * k.y);
+    }
+    float smear = smoothstep(0.42, 0.7, fbmTile(at + fbmTile(at, vec2(4.0)) * 0.15, vec2(3.0, 5.0))), dust = smoothstep(0.16, 0.05, cellsTile(at * 70.0, vec2(70.0)).x) * step(0.7, noiseTile(at * 70.0, vec2(70.0)));
+    gl_FragColor = vec4(min(cut, 1.0), smear, dust, 1.0);
+  }`;
+
 /** Red and green lean the normal, blue is the gloss and alpha the colour, all of them seamless. */
-function bake(renderer: THREE.WebGLRenderer, quad: FullScreenQuad, kind: Kind) {
-  const { steep } = looks[kind];
+function bake(renderer: THREE.WebGLRenderer, quad: FullScreenQuad, kind: Kind | null) {
   const target = new THREE.WebGLRenderTarget(SIZE, SIZE, {
     type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
     wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   });
   const paint = new THREE.ShaderMaterial({
     vertexShader: screenVertex, depthTest: false, depthWrite: false, toneMapped: false,
-    fragmentShader: `varying vec2 at; ${noise}
+    fragmentShader: !kind ? wearShader : `varying vec2 at; ${noise}
       float high(vec2 uv) { ${heights[kind]} }
       void main() {
         float e = 1.0 / ${SIZE}.0, h = high(at);
         vec2 lean = vec2(high(at - vec2(e, 0.0)) - high(at + vec2(e, 0.0)), high(at - vec2(0.0, e)) - high(at + vec2(0.0, e)));
-        gl_FragColor = vec4(lean * ${(steep * 4).toFixed(2)}, h - 0.5, fbmTile(at + 0.21, vec2(3.0)) * 0.4 + h * 0.6 - 0.5);
+        gl_FragColor = vec4(lean * ${(looks[kind].steep * 4).toFixed(2)}, h - 0.5, fbmTile(at + 0.21, vec2(3.0)) * 0.4 + h * 0.6 - 0.5);
       }`,
   });
   quad.material = paint;
@@ -89,6 +104,24 @@ vFacing = normal;`;
 /** The picture is laid on from three sides, so no shape needs its own unwrapped map. */
 const relief = /* glsl */ `
 vec3 facing = abs(normalize(vFacing)), spot = vSpot * grainScale;
+#ifdef DEEP
+  // Seen from the side, what is high hides what is low behind it: the line of sight is followed into the grain.
+  vec3 toEye = inFrame(normalize(vViewPosition));
+  float into = facing.y > 0.6 ? toEye.y : facing.x > 0.6 ? toEye.x : toEye.z, fine = max(length(dFdx(spot)), length(dFdy(spot)));
+  float near = smoothstep(0.012, 0.003, fine);
+  if (near > 0.0 && max(facing.x, max(facing.y, facing.z)) > 0.6) {
+    vec3 stride = -toEye / max(abs(into), 0.3) * grainDeep * near / 10.0, at3 = spot;
+    float before = 0.0, level = 1.0;
+    for (int i = 0; i < 10; i++) {
+      vec3 g = grainUp ? at3.yxz : at3;
+      vec2 on = (grainUp ? facing.yxz : facing).y > 0.6 ? g.xz : (grainUp ? facing.yxz : facing).x > 0.6 ? g.zy : g.xy;
+      float under = level - (textureLod(grainMap, on, log2(max(fine * 512.0, 1.0))).b + 0.5);
+      if (under <= 0.0) { at3 -= stride * under / min(under - before, -1e-3); break; }
+      before = under; at3 += stride; level -= 0.1;
+    }
+    spot = at3;
+  }
+#endif
 if (grainUp) { facing = facing.yxz; spot = spot.yxz; }
 facing = facing * facing * facing * facing;
 facing /= facing.x + facing.y + facing.z;
@@ -100,12 +133,52 @@ float broad = texture2D(grainMap, spot.xz * 0.13 + 0.37).a;
 #if defined(ENGRAVED) && defined(USE_MAP)
   vec2 step1 = 1.0 / vec2(textureSize(map, 0));
   vec3 grey = vec3(0.3, 0.5, 0.2);
-  lean.x += (dot(texture2D(map, vMapUv - vec2(step1.x, 0.0)).rgb, grey) - dot(texture2D(map, vMapUv + vec2(step1.x, 0.0)).rgb, grey)) * engraved;
-  lean.z -= (dot(texture2D(map, vMapUv - vec2(0.0, step1.y)).rgb, grey) - dot(texture2D(map, vMapUv + vec2(0.0, step1.y)).rgb, grey)) * engraved;
+  float cutX = dot(texture2D(map, CUT_AT - vec2(step1.x, 0.0)).rgb, grey) - dot(texture2D(map, CUT_AT + vec2(step1.x, 0.0)).rgb, grey);
+  float cutY = dot(texture2D(map, CUT_AT - vec2(0.0, step1.y)).rgb, grey) - dot(texture2D(map, CUT_AT + vec2(0.0, step1.y)).rgb, grey);
+  #ifdef CARVED
+    normal = normalize(normal + (carvedX * cutX + carvedY * cutY) * engraved);
+  #else
+    lean.x += cutX * engraved;
+    lean.z -= cutY * engraved;
+  #endif
 #endif
 normal = normalize(normal + (vFrameX * lean.x + vFrameY * lean.y + cross(vFrameX, vFrameY) * lean.z) * grainDepth);
+vec3 worn = texture2D(wearMap, (abs(vFacing.y) > 0.6 ? vSpot.xz : abs(vFacing.x) > 0.6 ? vSpot.zy : vSpot.xy) * 0.11).rgb * wear;
+normal = normalize(normal + vFrameX * worn.r * 0.05);
+roughnessFactor = clamp(roughnessFactor + worn.r * 0.14 + worn.g * 0.13 + worn.b * 0.2, 0.0, 1.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.47, 0.42), worn.b * 0.1 + worn.r * 0.03);
 roughnessFactor = clamp(roughnessFactor * (1.0 + (look.x + broad) * grainGloss), 0.04, 1.0);
 diffuseColor.rgb *= 1.0 + (look.y + broad * 0.6) * grainTint;`;
+
+const inFrame = "vec3 inFrame(vec3 way) { return vec3(dot(way, vFrameX), dot(way, vFrameY), dot(way, cross(vFrameX, vFrameY))); }";
+/** Dark lines of the picture lie below its surface. The line of sight is followed down to them, so that their walls hide and show with the view. */
+const carving = /* glsl */ `
+vec2 carvedUv = vMapUv; float carvedDark = 1.0;
+vec3 carvedX, carvedY;
+{
+  // How the picture lies on the surface, whichever way that faces
+  vec3 toEye = normalize(vViewPosition), px = -dFdx(vViewPosition), py = -dFdy(vViewPosition), n = normalize(cross(px, py));
+  vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv);
+  vec3 over = cross(py, n), side = cross(n, px);
+  float area = dot(px, over);
+  carvedX = over * ux.x + side * uy.x; carvedY = over * ux.y + side * uy.y;
+  if (abs(area) > 1e-14) {
+    carvedX /= area; carvedY /= area;
+    vec3 slide = -toEye / max(abs(dot(toEye, n)), 0.3) * carveDeep / 14.0;
+    vec2 stride = vec2(dot(carvedX, slide), dot(carvedY, slide));
+    float level = 0.0;
+    for (int i = 0; i < 14; i++) {
+      float deep = 1.0 - smoothstep(0.2, 0.5, dot(textureGrad(map, carvedUv, ux, uy).rgb, vec3(0.3, 0.5, 0.2)));
+      if (level >= deep) break;
+      carvedUv += stride; level += 1.0 / 14.0;
+    }
+    carvedDark = 1.0 - 0.3 * level;
+  }
+  carvedX = normalize(carvedX + 1e-6); carvedY = normalize(carvedY + 1e-6);
+}
+vec4 sampledDiffuseColor = texture2D(map, carvedUv);
+sampledDiffuseColor.rgb *= carvedDark;
+diffuseColor *= sampledDiffuseColor;`;
 
 /** Percentage-closer soft shadows: how far the thing that blocks the lamp is away decides how wide its edge is. */
 const softShadow = /* glsl */ `
@@ -162,11 +235,12 @@ if (normalize(vFacing).y > 0.9) {
 }`;
 
 /** Gives every finish on the table what the graphics level allows: baked relief, soft shadows, light under the skin and mirrored lacquer. */
-export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics, mirrors: Mirrors | null, picture: { exposure: { value: number } } | null) {
+export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics, mirrors: Mirrors | null, picture: { exposure: { value: number } } | null, gather: Gather | null = null) {
   const maps = new Map<Kind, THREE.WebGLRenderTarget>(), known = new WeakSet<THREE.Material>();
   const lampSpread = { value: new THREE.Vector3(1, 1, 2) };
   const quad = new FullScreenQuad();
   if (graphics.textures) for (const kind of kinds) maps.set(kind, bake(renderer, quad, kind));
+  const wear = graphics.depth ? bake(renderer, quad, null) : null;
   quad.dispose();
 
   function sign(material: THREE.Material) {
@@ -183,7 +257,8 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
     const glass = !solid && !material.map;
     const grained = !!map && !glass, mirror = made?.mirror && mirrors ? mirrors.reflect(mesh) : null;
     const lit = graphics.subsurface && !!made?.scatter, soft = graphics.softShadows, cut = grained && !!made.engraved && !!material.map;
-    if (!grained && !mirror && !lit && !soft) return;
+    const carved = cut && graphics.lens, deep = grained && graphics.lens && looks[made.kind].deep > 0;
+    if (!grained && !mirror && !lit && !soft && !gather) return;
     // The side that faces the lamp throws the shadow, so it starts right where a thing touches the table.
     if (soft && material.side === THREE.FrontSide) material.shadowSide = THREE.FrontSide;
     material.onBeforeCompile = shader => {
@@ -203,14 +278,29 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
         set("grainTint", look.tint);
         set("grainUp", !!made.upright);
         set("engraved", made.engraved ?? 0);
-        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved; uniform bool grainUp;\n${cut ? "#define ENGRAVED" : ""}\n${fragment}`
-          .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${relief}`);
+        set("grainDeep", look.deep * (made.depth ?? 1) / look.span);
+        set("wearMap", wear?.texture ?? null);
+        set("wear", wear ? look.wear : 0);
+        set("carveDeep", (made.engraved ?? 0) * 0.13);
+        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved, grainDeep, wear, carveDeep; uniform bool grainUp; uniform sampler2D wearMap;\n${cut ? "#define ENGRAVED" : ""}\n${deep ? "#define DEEP" : ""}\n${carved ? "#define CARVED" : ""}\n#define CUT_AT ${carved ? "carvedUv" : "vMapUv"}\n${fragment}`
+          .replace("void main() {", `${inFrame}\nvoid main() {`)
+          .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${relief}`)
+          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness = min(1.0, material.clearcoatRoughness + worn.r * 0.2 + worn.g * 0.16 + worn.b * 0.2);\n#endif");
+        if (carved) fragment = fragment.replace("#include <map_fragment>", carving);
+      }
+      let lights = THREE.ShaderChunk.lights_fragment_begin;
+      if (gather) {
+        Object.assign(shader.uniforms, gather.uniforms);
+        lights = gathered.begin(lights);
+        fragment = fragment.replace("#include <envmap_physical_pars_fragment>", `${gatherUniforms}\n${gathered.mirror}`).replace("#include <lights_fragment_maps>", gathered.maps);
       }
       if (soft) {
         shader.uniforms.lampSpread = lampSpread;
         fragment = fragment.replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>\n${softShadow}`)
-          .replace("#include <lights_fragment_begin>", `${shadowSlope}\n${THREE.ShaderChunk.lights_fragment_begin.replace("getShadow( spotShadowMap", "softShadow( spotShadowMap")}`);
+          .replace("#include <lights_fragment_begin>", `${shadowSlope}\n#include <lights_fragment_begin>`);
+        lights = lights.replace("getShadow( spotShadowMap", "softShadow( spotShadowMap");
       }
+      fragment = fragment.replace("#include <lights_fragment_begin>", lights);
       if (lit) {
         set("scatterColor", new THREE.Color(made.scatter));
         fragment = `uniform vec3 scatterColor;\n${fragment}`.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${scatter}`);
@@ -221,11 +311,19 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
         vertex = vertex.replace("#include <project_vertex>", "#include <project_vertex>\nvMirror = mirrorMatrix * modelMatrix * vec4(transformed, 1.0);");
         fragment = `uniform sampler2D mirrorMap; uniform float mirrorStrength, mirrorOn; varying vec4 vMirror;\n${fragment}`.replace("#include <opaque_fragment>", `${mirrored}\n#include <opaque_fragment>`);
       }
+      // One point without a number would spread through every blur and every collected light.
+      fragment = fragment.replace("#include <opaque_fragment>", "#include <opaque_fragment>\nif (!(dot(gl_FragColor.rgb, vec3(1.0)) < 200.0)) gl_FragColor.rgb = vec3(0.0);");
       shader.vertexShader = vertex;
       shader.fragmentShader = fragment;
     };
-    const key = ["surface", grained, cut, soft, lit, !!mirror].join();
+    const key = ["surface", grained, cut, soft, lit, !!mirror, deep, carved].join();
     material.customProgramCacheKey = () => key;
+  }
+
+  /** Clear glass bends what is seen through it. */
+  function bend(material: THREE.MeshPhysicalMaterial) {
+    Object.assign(material, { transmission: 1, opacity: 1, transparent: false, thickness: 0.35, ior: 1.5, roughness: Math.min(material.roughness, 0.06), attenuationColor: material.color.clone(), attenuationDistance: 1.2 });
+    material.needsUpdate = true;
   }
 
   return {
@@ -238,7 +336,10 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
           if (known.has(material) || material.userData.own) continue;
           known.add(material);
           if (!material.toneMapped) sign(material);
-          else if (material instanceof THREE.MeshStandardMaterial) dress(material, object);
+          else if (material instanceof THREE.MeshStandardMaterial) {
+            dress(material, object);
+            if (graphics.lens && material instanceof THREE.MeshPhysicalMaterial && surfaceOf(material)?.clear) bend(material);
+          }
         }
       });
     },
@@ -246,6 +347,6 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
     light({ shadow, angle }: THREE.SpotLight, size: number) {
       lampSpread.value.set(size / (2 * Math.tan(angle)), shadow.camera.near, shadow.camera.far);
     },
-    dispose() { for (const map of maps.values()) map.dispose(); },
+    dispose() { wear?.dispose(); for (const map of maps.values()) map.dispose(); },
   };
 }

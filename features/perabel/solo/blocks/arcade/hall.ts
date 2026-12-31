@@ -3,9 +3,10 @@ import { paintSky, pane as skyPane } from "@/features/perabel/games/table/stage/
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, put, rod, shine, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
+import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { attract, carpet, NEON, neonText, panelArt } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** The floor lies this far below the middle of the screen. One unit is about 3 cm. */
 export const FLOOR = -38;
@@ -154,6 +155,15 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   glow(0xff4fb4, 900, [-70, 72, -70]);
   glow(0x35c8ff, 900, [70, 72, -70]);
   glow(0x9a7bff, 800, [0, 82, -100]);
+  // Cloth flags hang from the beams and stir in the air of the room.
+  const flag = (tone: string, name: string) => picture(256, 512, c => {
+    c.fillStyle = tone; c.fillRect(0, 0, 256, 512); c.fillStyle = "#120a34"; c.fillRect(18, 18, 220, 476);
+    c.fillStyle = tone; for (const [x, y] of [[0, 0], [1, 0], [2, 0], [1, 1]]) c.fillRect(50 + x * 54, 70 + y * 54, 48, 48);
+    c.save(); c.translate(128, 340); c.rotate(-Math.PI / 2); c.font = "900 78px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff4d0"; c.fillText(name, 0, 0, 270); c.restore();
+  });
+  const banners = createBanners(hall, [-46, 46].map((x, i) => ({
+    at: [x, 98, -86], w: 15, h: 31, bar: chrome, wind: { x: 0, y: 0, z: 9 }, cloth: stuff("cloth", 0xffffff, .9, { map: flag(NEON[i * 2], i ? "PLAY" : "HERO"), side: THREE.DoubleSide }, { scatter: color(i * 2) }),
+  })));
   weld(hall);
   // Only the cabinet of the player stands in the light that throws shadows.
   hall.traverse(object => { object.castShadow = false; });
@@ -164,6 +174,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   return {
     /** The other games go on, and a sign is a little loose. */
     step(seconds: number) {
+      banners.step(seconds);
       if (seconds - played < .08) return;
       played = seconds;
       screens.draw(seconds);
