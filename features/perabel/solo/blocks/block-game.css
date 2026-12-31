@@ -165,7 +165,7 @@ body .pb-lobby .block-settings .block-sliders h3 { margin: 0; }
 .block-loading[data-leaving] { opacity: 0; pointer-events: none; }
 .block-loading > p { max-width: 90vw; text-align: center; word-break: keep-all; }
 .block-again { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 14px; background: var(--action); color: var(--on-action); font-weight: 750; }
-.block-loading strong { font-size: 30px; font-weight: 800; letter-spacing: .04em; }
+.block-loading strong { max-width: 92vw; font-size: clamp(22px, 7vw, 30px); text-align: center; word-break: keep-all; font-weight: 800; letter-spacing: .04em; }
 .block-loading p { display: flex; gap: 10px; margin: 0; font-size: 14px; color: var(--cover-text); }
 .block-loading b { min-width: 3em; color: var(--action); font-variant-numeric: tabular-nums; }
 .block-loading-bar { width: min(280px, 68vw); height: 8px; overflow: hidden; border-radius: 4px; background: #0007; box-shadow: inset 0 0 0 1px #ffffff1f; }
