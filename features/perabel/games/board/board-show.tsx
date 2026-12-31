@@ -36,14 +36,15 @@ export function BoardCallShow({ game: g, state: { call, step, skip }, names }: C
     if (!step) return play([[`${janggi ? "janggi" : "chess"}-${kind}` as BoardSound, kind === "answer" ? 260 : land]]);
     if (step === 2 && escapes) return play(Array.from({ length: escapes }, (_, k) => ["cross", k * threatTiming.escape + 40]));
     return play([["reason", 0]]);
-  }, [kind, step, escapes, janggi, play]);
+    // `call` is a new one with every move, so a check that answers a check is heard as well.
+  }, [call, kind, step, escapes, janggi, play]);
   if (!call) return null;
   const { threat, answered } = call;
   const words = {
     check: janggi ? answered ? "멍군 장군!" : "장군!" : "체크!",
     answer: "멍군!", mate: janggi ? "외통수!" : "체크메이트!", capture: "킹을 잡았습니다!",
   }[call.kind];
-  if (call.kind !== "mate" || !step || !threat) return <Layer><Stamp key={words} game={g.type} kind={call.kind}>{t(words)}</Stamp></Layer>;
+  if (call.kind !== "mate" || !step || !threat) return <Layer><Stamp key={`${g.moves.length}/${words}`} game={g.type} kind={call.kind}>{t(words)}</Stamp></Layer>;
   const attackers = [...new Set(threat.attackers.map(i => t(names[g.board[i].toLowerCase()])))].join(", ");
   const reasons = [
     { icon: Crosshair, title: `${t(janggi ? "왕을 공격하는 기물" : "킹을 공격하는 기물")}: ${attackers}`, text: t("화살표가 공격하는 길이에요.") },
