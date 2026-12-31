@@ -223,13 +223,19 @@ export function createTiles({ face, body, blaze }: Cabinet, layout: Layout, redu
       if (before && next.landed === before.landed + 1 && impact && !reducedMotion) {
         strike(impact, before, call);
         if (impact.cleared.length) rowTravel(impact.cleared, next.risen).forEach((from, row) => { travel[row] = from; });
+      } else if (before && next.landed === before.landed + 1 && impact && call) {
+        say(impact.points, call, impact.cleared[0] ?? Math.min(...pieceCells(impact.end).map(([, y]) => y)), impact.end.kind);
       } else if (!before || next.landed < before.landed) {
+        said = 0;
+        gain.visible = false;
         travel.fill(0);
         flying = [];
         washed = [];
         front = 1;
         waves?.move(1);
       }
+      // The end of the game has words of its own on the glass.
+      if (!next.piece && before?.piece) said = Math.min(said, .3);
       if (name === turn && piece && before?.piece && !reducedMotion) {
         drift.x += before.piece.x - piece.x;
         drift.y += piece.y - before.piece.y;
@@ -270,9 +276,9 @@ export function createTiles({ face, body, blaze }: Cabinet, layout: Layout, redu
         said = Math.max(0, said - passed / long);
         moving = true;
         gain.material.opacity = Math.min(1, said * 3);
-        gain.position.y += passed * .0011;
+        if (!reducedMotion) gain.position.y += passed * .0011;
         // It jumps at the player and then stands still.
-        gain.scale.setScalar(1 + Math.max(0, said - .86) * 5);
+        gain.scale.setScalar(1 + (reducedMotion ? 0 : Math.max(0, said - .86) * 5));
         gain.visible = said > 0;
       }
       if (whirl) {
