@@ -165,6 +165,11 @@ body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width:
   background: linear-gradient(90deg, #0008, transparent 6% 94%, #0008), var(--well);
 }
 .block-board > i { box-shadow: inset .5px .5px #86b6ff2b, inset -.5px -.5px #86b6ff2b; }
+/* Where a block would land is shown only when the full rows are gone. */
+.block-board[data-hit="0"]:has(.block-clear) > i[data-ghost] { animation: ghost-wait-0 .5s steps(1); }
+.block-board[data-hit="1"]:has(.block-clear) > i[data-ghost] { animation: ghost-wait-1 .5s steps(1); }
+@keyframes ghost-wait-0 { from { opacity: 0; } }
+@keyframes ghost-wait-1 { from { opacity: 0; } }
 .block-game i[data-block] {
   position: relative;
   border: 1px solid #060a2060;
@@ -372,7 +377,7 @@ body.perabel-wood .pb-page.block-page .block-card h2 { position: absolute; inset
 @keyframes block-whirl { from { transform: translate(-50%, -50%) rotate(0) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) rotate(300deg) scale(1.5); opacity: 0; } }
 @keyframes block-points { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .block-game .block-board[data-hit] { animation: none; }
+  .block-game .block-board[data-hit], .block-game .block-board[data-hit] > i[data-ghost] { animation: none; }
   .block-sparks, .block-flash, .block-whirl, .block-streak, .block-perfect { display: none; }
   .block-impact b[data-call] { animation-name: block-fade; }
   .block-clear, .block-impact b { animation-name: block-fade; }
@@ -420,9 +425,12 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 .block-arcade { position: fixed; z-index: -1; inset: 0; opacity: 0; transition: opacity .3s ease-out; }
 .block-arcade[data-shown=true] { opacity: 1; }
 .block-arcade canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; filter: brightness(var(--shine)); }
+.block-arcade canvas[data-pointing] { cursor: pointer; }
 .block-arcade canvas[data-dragging] { cursor: grabbing; }
 .block-page[data-view="3d"] { pointer-events: none; }
-.block-page[data-view="3d"] > :is(.block-arcade, .block-pads, .block-menu, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
+.block-page[data-view="3d"] > :is(.block-arcade, .block-pads, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
+/* On the machine the choice stands on its own screen. */
+.block-page .block-menu[data-screen] { opacity: 0; background: none; backdrop-filter: none; pointer-events: none; animation: none; transition: opacity .35s; }
 /* The machine shows everything itself. The flat game stays for the keyboard and for screen readers. */
 .block-game { transition: opacity .3s ease-out; }
 .block-page[data-view="3d"] .block-game { opacity: 0; transition: opacity .4s .12s ease-in-out; }

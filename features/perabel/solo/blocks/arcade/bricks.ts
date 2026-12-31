@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { BLOCK_COLORS, RISING } from "@/features/perabel/solo/blocks/block-engine";
 import { madeOf, type Kind, type Surface } from "@/features/perabel/games/table/stage/effects/materials";
+import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { cellFace, inlay, tile } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 
@@ -15,12 +16,11 @@ export type Bricks = {
 const matrix = new THREE.Matrix4();
 const at = (x: number, y: number, z: number, scale: number) => matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
 
-type Look = Exclude<Skin["blocks"], "jelly">;
+type Look = Exclude<Skin["blocks"], "jelly" | "mallow">;
 /** What the blocks of the other places are made of. `stone` is the colour of rows that rise from below. */
 const looks: { [look in Look]?: { round: number; stone: number; kind: Kind; surface?: Omit<Surface, "kind">; finish: THREE.MeshPhysicalMaterialParameters } } = {
   crystal: { round: .07, stone: 0x8fa3c4, kind: "glaze", surface: { fine: 2 }, finish: { roughness: .14, metalness: .25, clearcoat: 1, clearcoatRoughness: .05, emissiveIntensity: .85, iridescence: .6, iridescenceIOR: 1.6 } },
   pixel: { round: .035, stone: 0x8b9072, kind: "plain", surface: { depth: .3 }, finish: { roughness: .7, emissiveIntensity: .5 } },
-  cookie: { round: .2, stone: 0x8a6244, kind: "paper", surface: { fine: 2.6, depth: 1.6 }, finish: { roughness: .62, clearcoat: .35, clearcoatRoughness: .45, emissiveIntensity: .2 } },
   pearl: { round: .3, stone: 0x9fb6b4, kind: "shell", surface: { fine: 2 }, finish: { roughness: .16, clearcoat: 1, clearcoatRoughness: .08, iridescence: 1, iridescenceIOR: 1.5, emissiveIntensity: .4 } },
   ice: { round: .13, stone: 0xb9cad6, kind: "glaze", surface: { fine: 1.6, depth: 2 }, finish: { roughness: .1, clearcoat: 1, clearcoatRoughness: .04, emissiveIntensity: .42, sheen: .4 } },
 };
@@ -53,25 +53,22 @@ export function createHard(face: THREE.Object3D, most: number, look: Look): Bric
   };
 }
 
-/** Soft and clear jelly with light inside. Its corners can be pulled about. `clear` is how much it covers in the middle. */
-export function createJelly(face: THREE.Object3D, most: number, clear: number): Bricks {
-  const cube = new RoundedBoxGeometry(.98, .98, .98, 6, .24);
-  const top = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4), bottom = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
-  cube.setAttribute("pullTop", top);
-  cube.setAttribute("pullBottom", bottom);
-  const jelly = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, clearcoat: 1, clearcoatRoughness: .06, transparent: true, opacity: .9 });
-  jelly.userData.own = true;
-  jelly.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 pullTop, pullBottom; varying vec3 inside;")
-      .replace("#include <begin_vertex>", /* glsl */ `
+const PULLS = "#include <common>\nattribute vec4 pullTop, pullBottom; varying vec3 inside;", PULL = /* glsl */ `
         vec3 transformed = position; inside = position;
         vec2 part = position.xy + 0.5;
         vec2 pull = mix(mix(pullBottom.xy, pullBottom.zw, part.x), mix(pullTop.xy, pullTop.zw, part.x), part.y);
         transformed.xy += pull;
         // What is pressed flat swells towards the player, so that it keeps its volume.
         float grown = (pullTop.z + pullBottom.z - pullTop.x - pullBottom.x + pullTop.y + pullTop.w - pullBottom.y - pullBottom.w) * 0.5;
-        transformed.z *= 1.0 - clamp(grown, -0.5, 0.5) * 0.8;`);
+        transformed.z *= 1.0 - clamp(grown, -0.5, 0.5) * 0.8;`;
+
+/** Soft and clear jelly with light inside. Its corners can be pulled about. `clear` is how much it covers in the middle. */
+export function createJelly(face: THREE.Object3D, most: number, clear: number): Bricks {
+  const cube = new RoundedBoxGeometry(.98, .98, .98, 6, .24);
+  const jelly = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, clearcoat: 1, clearcoatRoughness: .06, transparent: true, opacity: .9 });
+  jelly.userData.own = true;
+  jelly.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", PULLS).replace("#include <begin_vertex>", PULL);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 inside;\nfloat bubble(vec2 p, vec2 at, float r) { float far = length(p - at) / r; return smoothstep(1.0, 0.8, far) * (0.35 + 0.65 * smoothstep(0.35, 0.95, far)); }")
       .replace("#include <emissivemap_fragment>", /* glsl */ `#include <emissivemap_fragment>
@@ -86,7 +83,35 @@ export function createJelly(face: THREE.Object3D, most: number, clear: number): 
         totalEmissiveRadiance += vec3(0.62) * smoothstep(1.0, 0.45, dot(pane, pane)) * step(0.3, inside.z);
         diffuseColor.a = mix(${clear.toFixed(2)}, 1.0, max(rim, gathered * 0.6));`);
   };
-  const mesh = new THREE.InstancedMesh(cube, jelly, most), tones = BLOCK_COLORS.map((color, i) => new THREE.Color(i + 1 === RISING ? 0x9fc0d8 : color));
+  return createSoft(face, most, cube, jelly, BLOCK_COLORS.map((color, i) => new THREE.Color(i + 1 === RISING ? 0x9fc0d8 : color)));
+}
+
+/** Marshmallows: thick cushions with powder on them, into which light sinks. They give way like jelly. */
+export function createMallow(face: THREE.Object3D, most: number): Bricks {
+  const cube = new RoundedBoxGeometry(1, 1, 1, 8, .37), milk = new THREE.Color(0xfff6ec);
+  const soft = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .92, sheen: 1, sheenRoughness: .55, sheenColor: 0xfff3e4 });
+  soft.userData.own = true;
+  soft.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", PULLS).replace("#include <begin_vertex>", PULL);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 inside;\n${noise}`)
+      .replace("#include <normal_fragment_maps>", /* glsl */ `#include <normal_fragment_maps>
+        // Small hollows, as in something that was beaten full of air
+        { vec3 q = inside * 7.0; float e = 0.35, n = noise3(q); normal = normalize(normal - 0.11 * vec3(noise3(q + vec3(e, 0.0, 0.0)) - n, noise3(q + vec3(0.0, e, 0.0)) - n, 0.0) / e); }`)
+      .replace("#include <emissivemap_fragment>", /* glsl */ `#include <emissivemap_fragment>
+        float seen = abs(dot(normal, normalize(vViewPosition))), rim = pow(1.0 - seen, 1.5);
+        // Light comes through at the edges, and powder lies on top.
+        totalEmissiveRadiance += diffuseColor.rgb * (0.13 + 0.3 * rim) + vec3(0.09) * smoothstep(0.1, 0.5, inside.y) * (0.5 + noise3(inside * 24.0));`);
+  };
+  return createSoft(face, most, cube, soft, BLOCK_COLORS.map((color, i) => i + 1 === RISING ? new THREE.Color(0xb48a68) : new THREE.Color(color).lerp(milk, .3)));
+}
+
+/** Cells whose corners can be pulled about, each in the colour of its block. */
+function createSoft(face: THREE.Object3D, most: number, cube: THREE.BufferGeometry, material: THREE.Material, tones: THREE.Color[]): Bricks {
+  const top = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4), bottom = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+  cube.setAttribute("pullTop", top);
+  cube.setAttribute("pullBottom", bottom);
+  const mesh = new THREE.InstancedMesh(cube, material, most);
   mesh.setColorAt(0, tones[0]);
   mesh.castShadow = true;
   mesh.frustumCulled = false;

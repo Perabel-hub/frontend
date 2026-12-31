@@ -7,6 +7,7 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { flatSize, tall, waitingAt, wide, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
+import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/block-best";
@@ -70,6 +71,8 @@ const Waiting = memo(function Waiting({ kind, spot }: { kind: number; spot?: CSS
   );
 });
 
+/** Places where every block of a full row goes its own way: as water, as cream or as smoke. */
+const MELTING = new Set<Theme>(["sea", "cafe", "lodge"]);
 const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impact; call: Call | null; theme: Theme }) {
   const { end, cleared, distance, points, hard, combo, perfect } = impact;
   const cells = pieceCells(end);
@@ -84,7 +87,7 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
         </span>
       ))}
       {cleared.map((y, cut) => <span key={y} className="block-clear" style={{ top: row(y), "--cut": cut, "--fall": ROWS - y } as CSSProperties}>
-        {theme === "sea" && Array.from({ length: COLUMNS }, (_, x) => <i key={x} style={{ left: x * 10 + "%", animationDelay: Math.abs(x - 4.5) * 6 + x * 37 % 24 + "ms" }} />)}
+        {MELTING.has(theme) && Array.from({ length: COLUMNS }, (_, x) => <i key={x} style={{ left: x * 10 + "%", animationDelay: Math.abs(x - 4.5) * 6 + x * 37 % 24 + "ms", "--side": (x - 4.5) / 4.5, "--grow": 1 + x * 7 % 5 / 9 } as CSSProperties} />)}
         {theme === "dojo" && <><i /><i /></>}
       </span>)}
       {(cleared.length ? cleared : [bottom]).map(y => {
@@ -134,6 +137,9 @@ function BlockSession({ userId }: { userId: string | null }) {
   const result = !state.over ? 0 : !target ? state.score : state.lines >= target ? state.elapsed : 0;
   useEffect(() => { saveBlockBest(mode, result); }, [mode, result]);
   const menu = ready ? "first" : state.over ? "over" : paused ? "paused" : null;
+
+  const box = useRef<HTMLDivElement>(null), [choice, setChoice] = useState<Menu | null>(null);
+  const buttons = () => box.current?.querySelectorAll("button");
 
   const view3d = useView3D(), { bright } = view3d;
   const [stage, setStage] = useState<HTMLElement | null>(null);
@@ -188,12 +194,12 @@ function BlockSession({ userId }: { userId: string | null }) {
         {(view3d.enabled || drawn) && stage && (
           <div className="block-arcade" data-shown={standing}>
             <Arcade3D key={scene} slot={stage} quality={view3d.quality} theme={theme} words={words} label={`${t("아케이드 게임기")}: ${t("테트리스 게임판")}`}
-              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} onCabinet={onCabinet}
+              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
               flat={flat || !view3d.enabled} onFlat={() => { if (!view3d.enabled) setFlat(true); }} onReady={() => setMade(scene)} onUnavailable={view3d.markUnavailable} />
           </div>
         )}
         <BlockNav mode={menu ? null : mode} onMenu={pause} view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => setSettings(true)} />
-        {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} onStart={start} onResume={resume} />}
+        {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onScreen={standing} onShow={setChoice} onStart={start} onResume={resume} />}
         <div className="block-stage" ref={setStage}>
           <div className="block-game" style={spots.game}>
             <div className="block-plate" aria-hidden="true" />

@@ -18,7 +18,7 @@ export type Skin = {
   polar: number;
   far: number;
   /** What the blocks are made of, and what becomes of a full row: it bursts, turns into water or is cut in two. */
-  blocks: "plastic" | "jelly" | "lacquer" | "crystal" | "pixel" | "cookie" | "pearl" | "ice";
+  blocks: "plastic" | "jelly" | "lacquer" | "crystal" | "pixel" | "mallow" | "pearl" | "ice";
   /** Room above and below the board on a wide screen, in cells. */
   over: number;
   under: number;
@@ -53,13 +53,13 @@ export const skins: Record<Theme, Skin> = {
   },
   retro: {
     well: ["#3f5226", "#2c3c1a", "#1c2810"], pane: { clear: 0, ground: "#26321c", ink: "#d6f08e" }, lamp: { color: 0xffe2b8, intensity: 1250, size: 1.3 },
-    mirror: .5, exposure: 1.04, bloom: .26, polar: -.05, far: 500, blocks: "pixel", over: 3.4, under: 5,
+    mirror: .5, exposure: 1.04, bloom: .26, polar: -.05, far: 500, blocks: "pixel", over: 4.2, under: 8,
     grade: { shadows: 0xf2ecff, lights: 0xfff5e4, contrast: .18, saturation: 1.06, vignette: .3 }, beams: { strength: .0022, rays: 0 },
     drift: { look: "dust", count: 70, color: 0xffd9a0, size: .14, strength: .45 },
   },
   cafe: {
     well: ["#6b4630", "#4a2e1f", "#362016"], pane: { clear: .2, ground: "#3b2417e6", ink: "#ffe6bd" }, lamp: { color: 0xffeccd, intensity: 1150, size: 1.6 },
-    mirror: .5, exposure: 1.02, bloom: .16, polar: -.07, far: 700, blocks: "cookie", over: 5, under: 4,
+    mirror: .5, exposure: 1.02, bloom: .16, polar: -.07, far: 700, blocks: "mallow", over: 5, under: 4,
     grade: { shadows: 0xfff4ea, lights: 0xfffaf0, contrast: .16, saturation: 1.06, vignette: .2 }, beams: { strength: .0024, rays: 0 },
     drift: { look: "dust", count: 80, color: 0xffe9bd, size: .14, strength: .5 },
   },

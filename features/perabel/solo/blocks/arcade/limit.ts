@@ -22,6 +22,8 @@ export function createLimit(face: THREE.Object3D, { board }: Layout) {
   };
   show();
   return {
+    /** It gives way to the menu, which stands in the same place. */
+    show(seen: boolean) { root.visible = seen; },
     /** The blocks have come close to the line. */
     warn(close: boolean) { if (close !== near) { near = close; seconds = 0; show(); } },
     step(passed: number) { if (near) { seconds += passed / 1000; show(); } return near; },
