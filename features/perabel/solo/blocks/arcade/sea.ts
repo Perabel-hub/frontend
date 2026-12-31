@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, finish, group, lathe, matte, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { box, finish, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
@@ -82,7 +82,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   put(sea, stem([[33.4, SAND + .8, .6], [34.6, SAND + 2, 1.4], [35, SAND + 3.1, 1.2]], t => .3 * (1 - t * .7), 20, 10), drift);
 
   // Things for a day at the beach
-  const white = finish(0xffffff, .4), coral = finish(0xff6b4a, .4), sun = finish(0xffcf3f, .4), aqua = finish(0x1fb8d0, .35);
+  const white = finish(0xffffff, .4), coral = finish(0xff6b4a, .4), sun = finish(0xffcf3f, .4);
   const stripes = picture(512, 256, c => ["#ffffff", "#ff6b4a", "#ffffff", "#ffcf3f", "#ffffff", "#1fb8d0"].forEach((color, i) => { c.fillStyle = color; c.fillRect(i * 86, 0, 87, 256); }));
   shade(sea, -17.6, SAND + .2, -3.6, 7, 6, .5);
   put(sea, new THREE.SphereGeometry(2.1, 32, 24), finish(0xffffff, .3, { map: stripes, clearcoat: .6 }), [-18, SAND + 2.05, -4], { x: .5, z: .5 });
