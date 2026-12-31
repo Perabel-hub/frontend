@@ -29,6 +29,8 @@ const looks: Record<Kind, { span: number; steep: number; deep: number; gloss: nu
   plaster: { span: 6, steep: 0.5, deep: 0.01, gloss: 0.12, tint: 0.12, wear: 0.2 },
   plastic: { span: 0.9, steep: 0.12, deep: 0, gloss: 0.35, tint: 0.05, wear: 0.9 },
 };
+/** How much one spot of a large rich surface differs from another; woven and moulded things are even. */
+const stains: Partial<Record<Kind, number>> = { cloth: .12, plain: .15, glaze: .1, plastic: .1, metal: .3, brushed: .3, skin: .3, paper: .3, leather: .4, rock: 1, bark: 1, foliage: .9, plaster: .9 };
 /** What the colour is multiplied with in the hollows and on the heights of rich surfaces. */
 const tones: Partial<Record<Kind, [number, number]>> = {
   wood: [0x9a7f70, 0xfffaf0], stone: [0xb4b0b8, 0xfffdf6], cloth: [0xa7a0ae, 0xffffff], leather: [0x9b8f8f, 0xfffaf4], sand: [0xc9ab8c, 0xfffdf4], bark: [0x5d4a44, 0xfff2da],
@@ -194,7 +196,7 @@ diffuseColor.rgb *= 1.0 + (look.y + broad * 0.6) * grainTint;
 #ifdef RICH
   // Hollows are dark and keep another colour than the heights, and no two spots of a large thing are alike.
   float height = look.x + 0.5, hollow = smoothstep(0.62, 0.16, height) * min(1.0, grainDepth);
-  float patchy = texture2D(grainMap, spot.xz * 0.043 + spot.y * 0.031 + 0.11).a + texture2D(grainMap, spot.zx * 0.017 + 0.53).a;
+  float patchy = stain * (texture2D(grainMap, spot.xz * 0.043 + spot.y * 0.031 + 0.11).a + texture2D(grainMap, spot.zx * 0.017 + 0.53).a);
   diffuseColor.rgb *= mix(mix(toneLow, toneHigh, smoothstep(0.12, 0.72, height + patchy * 0.4)), vec3(1.0), 0.25) * (1.0 + patchy * grainTint * 0.7);
   diffuseColor.rgb *= 1.0 - hollow * grainTint * 1.3;
   roughnessFactor = clamp(roughnessFactor + hollow * 0.18 + patchy * grainGloss * 0.12, 0.04, 1.0);
@@ -341,9 +343,9 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
         set("wearMap", wear?.texture ?? null);
         set("wear", wear ? look.wear : 0);
         const [low, high] = tones[made.kind] ?? [0xd8d8dc, 0xffffff];
-        if (rich) { set("toneLow", new THREE.Color(low)); set("toneHigh", new THREE.Color(high)); }
+        if (rich) { set("stain", stains[made.kind] ?? .5); set("toneLow", new THREE.Color(low)); set("toneHigh", new THREE.Color(high)); }
         set("carveDeep", (made.engraved ?? 0) * 0.13);
-        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved, grainDeep, wear, carveDeep; uniform bool grainUp; uniform sampler2D wearMap;\n${rich ? "#define RICH\nuniform vec3 toneLow, toneHigh;" : ""}\n${cut ? "#define ENGRAVED" : ""}\n${deep ? "#define DEEP" : ""}\n${carved ? "#define CARVED" : ""}\n#define CUT_AT ${carved ? "carvedUv" : "vMapUv"}\n${fragment}`
+        fragment = `uniform sampler2D grainMap; uniform float grainScale, grainDepth, grainGloss, grainTint, engraved, grainDeep, wear, carveDeep; uniform bool grainUp; uniform sampler2D wearMap;\n${rich ? "#define RICH\nuniform vec3 toneLow, toneHigh; uniform float stain;" : ""}\n${cut ? "#define ENGRAVED" : ""}\n${deep ? "#define DEEP" : ""}\n${carved ? "#define CARVED" : ""}\n#define CUT_AT ${carved ? "carvedUv" : "vMapUv"}\n${fragment}`
           .replace("void main() {", `${inFrame}\nvoid main() {`)
           .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${relief}`)
           .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness = min(1.0, material.clearcoatRoughness + worn.r * 0.2 + worn.g * 0.16 + worn.b * 0.2);\n#endif");

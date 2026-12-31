@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
-import { box, group, lathe, put, rod, tube } from "@/features/perabel/games/table/stage/shapes";
-import { seeded } from "@/features/perabel/games/table/stage/textures";
+import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createRuin } from "@/features/perabel/solo/blocks/arcade/ruin";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
@@ -71,38 +72,57 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
   giant.userData.moves = true;
 
   // Rocks that tumble, some near and many far
-  const stone = stuff("stone", 0x827a78, .95, {}, { fine: .5, depth: 2.6 }), rocks = Array.from({ length: 16 }, (_, i) => {
-    const size = i < 4 ? 1.6 + random() * 1.8 : 1 + random() * 4, made = new THREE.IcosahedronGeometry(size, 3), at = made.getAttribute("position"), way = new THREE.Vector3();
-    for (let k = 0; k < at.count; k++) {
-      way.fromBufferAttribute(at, k).normalize();
-      const dent = Math.sin(way.x * 4 + i) * Math.sin(way.y * 5 + i * 2) * Math.sin(way.z * 4.4 + i * 3), fine = Math.sin(way.x * 13 + i) * Math.sin(way.y * 12) * Math.sin(way.z * 14);
-      way.multiplyScalar(size * (1 + dent * .34 + fine * .07)).multiply(new THREE.Vector3(1.2, .8, 1)).toArray(at.array as Float32Array, k * 3);
-    }
-    made.computeVertexNormals();
+  const stone = stuff("rock", 0x9a908a, .95, {}, { fine: 1.1, depth: 1.3 }), rocks = Array.from({ length: 16 }, (_, i) => {
+    const size = i < 4 ? 1.6 + random() * 1.8 : 1 + random() * 4, holes = Array.from({ length: 9 }, () => ({ at: new THREE.Vector3(random() - .5, random() - .5, random() - .5).normalize(), wide: .16 + random() ** 2 * .4 })), way = new THREE.Vector3();
+    // A lump that has been hit many times: every crater has a floor and a raised edge.
+    const made = dent(lump(size, i < 10 ? 18 : 10), at => {
+      way.copy(at).normalize();
+      let k = 1 + .26 * Math.sin(way.x * 3.4 + i) * Math.sin(way.y * 4 + i * 2) * Math.sin(way.z * 3.6 + i * 3) + .1 * Math.sin(way.x * 6 + i) * Math.sin(way.z * 7) + .025 * Math.sin(way.x * 21 + i) * Math.sin(way.y * 19) * Math.sin(way.z * 23);
+      for (const { at: hole, wide } of holes) { const far = way.distanceTo(hole) / wide; if (far < 1.5) k += wide * (far < 1 ? -.3 * (1 - far ** 3) + .07 : .07 * (1 - (far - 1) * 2)); }
+      return k;
+    }).scale(1.2, .8, 1);
     const side = i % 2 ? 1 : -1, rock = put(space, made, stone, [side * (i < 4 ? 27 + i * 4 : 34 + random() * 90), (random() - .3) * (i < 4 ? 26 : 80), i < 4 ? -14 - i * 4 : -60 - random() * 110]);
     rock.userData.moves = true;
     return rock;
   });
   // An astronaut on a line
-  const man = group(space, [-29, 6, -13], .5), suit = stuff("cloth", 0xe9edf2, .8, {}, { fine: 1.2, depth: 1.2 }), orange = stuff("cloth", 0xff7a2c, .7), dark = stuff("metal", 0x3a4352, .5, { metalness: .5 }), visor = new THREE.MeshPhysicalMaterial({ color: 0xc98a24, metalness: .95, roughness: .06, clearcoat: 1 });
+  const man = group(space, [-29, 6, -13], .5), suit = stuff("cloth", 0xe9edf2, .8, {}, { fine: 1.2, depth: 1.2 }), orange = stuff("cloth", 0xff7a2c, .7), dark = stuff("plastic", 0x3a4352, .5), visor = new THREE.MeshPhysicalMaterial({ color: 0xc98a24, metalness: .95, roughness: .06, clearcoat: 1 });
   man.userData.moves = true;
-  put(man, new THREE.SphereGeometry(1.35, 32, 24), suit, [0, 3.3, 0]);
-  put(man, new THREE.SphereGeometry(1.06, 32, 24).scale(1, .84, .8), visor, [0, 3.34, .62]);
-  put(man, new THREE.CapsuleGeometry(1.35, 1.7, 8, 24).scale(1, 1, .82), suit, [0, .7, 0]);
-  put(man, box(2.6, 3.4, 1.4), suit, [0, 1.1, -1.5]);
-  put(man, box(1.4, .9, .5), dark, [0, 1, 1.1]);
-  for (const [i, tone] of [0xff4d3d, 0x4dffa6, 0x35e6ff].entries()) put(man, new THREE.SphereGeometry(.12, 10, 8), stuff("glaze", tone, .3, { emissive: tone, emissiveIntensity: 1.6 }), [(i - 1) * .4, 1.1, 1.38]);
+  const white = stuff("plastic", 0xf4f6f8, .3), flat = stuff("glaze", 0x20304c, .2);
+  // Helmet with a rim and lamps, the ring at the neck, and a suit that bulges between its seams
+  put(man, new THREE.SphereGeometry(1.36, 40, 28), white, [0, 3.3, 0]);
+  put(man, new THREE.SphereGeometry(1.1, 40, 28).scale(1, .84, .78), visor, [0, 3.34, .6]);
+  put(man, new THREE.TorusGeometry(.98, .13, 12, 40).scale(1.05, .9, 1), white, [0, 3.34, .92]);
+  for (const s of [-1, 1]) { put(man, new THREE.CapsuleGeometry(.22, .5, 6, 14).rotateX(Math.PI / 2), white, [s * 1.36, 3.7, .3]); put(man, new THREE.CircleGeometry(.17, 18), stuff("glaze", 0xeaf6ff, .2, { emissive: 0xdff2ff, emissiveIntensity: 2 }), [s * 1.36, 3.7, .78]); put(man, rod(.42, .3, .42, 20).rotateZ(Math.PI / 2), dark, [s * 1.34, 3.25, 0]); }
+  put(man, new THREE.TorusGeometry(.92, .16, 12, 36).rotateX(Math.PI / 2), dark, [0, 2.12, 0]);
+  put(man, stem([[0, -1.1, 0], [0, -.2, 0], [0, .9, 0], [0, 1.7, 0], [0, 2.15, 0]], (t, a) => (1.02 + .42 * Math.sin(Math.min(1, t * 1.2) * 2.6) - t * .32) * (1 + .018 * Math.sin(t * 42) + .02 * Math.sin(a * 6 + t * 8)), 60, 36).scale(1.08, 1, .82), suit);
+  put(man, slab(2.7, 1.3, 3.6, .4, .2), white, [0, 3, -1.55]);
+  for (const x of [-.75, .75]) put(man, new THREE.CapsuleGeometry(.42, 2, 6, 18), stuff("brushed", 0xc9d2de, .35, { metalness: .8 }), [x, 1.2, -2.25]);
+  put(man, slab(1.7, .55, 1.15, .16, .08), white, [0, 1.62, 1.2]);
+  put(man, box(.7, .42, .06), flat, [-.35, 1.2, 1.5]);
+  for (const [i, tone] of [0xff4d3d, 0x4dffa6, 0x35e6ff].entries()) put(man, new THREE.SphereGeometry(.09, 12, 10), stuff("glaze", tone, .3, { emissive: tone, emissiveIntensity: 1.6 }), [.25 + i * .24, 1.32, 1.5]);
+  put(man, rod(.13, .16, .13, 6).rotateX(Math.PI / 2), orange, [.5, .85, 1.5]);
   for (const s of [-1, 1]) {
-    put(man, tube([[s * 1.1, 1.8, 0], [s * 2.3, 1.3, .3], [s * 2.8, 2.6 + s * .7, 1]], .5), suit);
-    put(man, new THREE.SphereGeometry(.56, 16, 12), orange, [s * 2.8, 2.9 + s * .8, 1.05]);
-    put(man, tube([[s * .6, -.7, 0], [s * .85, -2.3, .6 + s * .3], [s * .8, -3.9, -.2]], .6), suit);
-    put(man, new THREE.SphereGeometry(.74, 16, 12).scale(.85, .6, 1.2), dark, [s * .8, -4.2, 0]);
-    put(man, new THREE.TorusGeometry(.56, .1, 8, 24), orange, [s * .84, -2.3, .5 + s * .3], { x: 1.4 });
+    const bellows = (r: number, folds: number) => (t: number, a: number) => r * (1.12 - t * .24) * (1 + .045 * Math.abs(Math.sin(t * folds)) + .015 * Math.sin(a * 4 + t * 11)), hand: Place3 = [s * 2.85, 2.95 + s * .75, 1.05];
+    put(man, stem([[s * .95, 1.75, 0], [s * 1.75, 1.35, .15], [s * 2.4, 1.6 + s * .1, .55], [s * 2.8, 2.6 + s * .7, 1]], bellows(.55, 26), 70, 20), suit);
+    put(man, tube([[s * .9, 1.95, .55], [s * 1.0, .8, 1.02], [s * .5, -.5, .95]], .09), orange);
+    put(man, new THREE.TorusGeometry(.46, .1, 10, 28), dark, [hand[0], hand[1] - .32, hand[2] - .05], { x: Math.PI / 2 });
+    // A glove with a thumb and four fingers
+    put(man, dent(lump(.46, 6), at => 1 + .03 * Math.sin(at.y * 20)).scale(1, .95, .62), orange, hand);
+    for (let k = 0; k < 4; k++) put(man, stem([[hand[0] + (k - 1.5) * .2, hand[1] + .25, hand[2]], [hand[0] + (k - 1.5) * .25, hand[1] + .62, hand[2] + .06], [hand[0] + (k - 1.5) * .27, hand[1] + .9 - Math.abs(k - 1.5) * .08, hand[2] + .2]], t => .125 * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - .8) / .2) ** 2)), 18, 10), orange);
+    put(man, stem([[hand[0] - s * .3, hand[1] - .1, hand[2] + .1], [hand[0] - s * .62, hand[1] + .14, hand[2] + .22], [hand[0] - s * .72, hand[1] + .42, hand[2] + .3]], t => .14 * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - .8) / .2) ** 2)), 16, 10), orange);
+    put(man, stem([[s * .58, -.7, 0], [s * .74, -1.6, .35 + s * .15], [s * .85, -2.4, .55 + s * .3], [s * .84, -3.2, .15 + s * .1], [s * .8, -3.95, -.2]], bellows(.7, 30), 80, 22), suit);
+    put(man, new THREE.TorusGeometry(.62, .09, 10, 30), orange, [s * .82, -2, .45 + s * .24], { x: 1.4 });
+    put(man, dent(lump(.8, 7), at => 1 + (at.y < -.2 ? .04 : .012) * Math.sin(at.z * 16)).scale(.82, .66, 1.3), white, [s * .8, -4.2, .15]);
+    put(man, slab(1.25, 2.1, .22, .5, .06), dark, [s * .8, -4.5, .18]);
   }
   const line = put(space, tube([[-29, 6.5, -14.4], [-24, 1, -17], [-19, 5, -13], [-13, 3, -7]], .1), orange);
   line.userData.moves = true;
   // A station far away
-  const station = group(space, [96, 34, -150], .5), hull = stuff("metal", 0xdfe5ec, .4, { metalness: .4 }), panel = stuff("glaze", 0x1d3c86, .25, { emissive: 0x0b1f55 });
+  const station = group(space, [96, 34, -150], .5), hull = stuff("brushed", 0xdfe5ec, .4, { metalness: .4 }, { fine: .5 }), panel = stuff("glaze", 0xffffff, .22, { map: picture(256, 128, c => {
+    c.fillStyle = "#c9d2de"; c.fillRect(0, 0, 256, 128);
+    for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) { const shine = c.createLinearGradient(x * 32, y * 32, x * 32 + 32, y * 32 + 32); shine.addColorStop(0, "#2b56b4"); shine.addColorStop(.5, "#15307c"); shine.addColorStop(1, "#0d2058"); c.fillStyle = shine; c.fillRect(x * 32 + 1.5, y * 32 + 1.5, 29, 29); c.strokeStyle = "#8fb0ff55"; for (let k = 6; k < 30; k += 6) { c.beginPath(); c.moveTo(x * 32 + k, y * 32 + 2); c.lineTo(x * 32 + k, y * 32 + 30); c.stroke(); } }
+  }), metalness: .3 });
   put(station, rod(3, 26, 3, 24), hull, [0, 0, 0], { z: Math.PI / 2 });
   put(station, rod(2.4, 18, 2.4, 24), hull, [0, 0, 0], { x: Math.PI / 2 });
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });

@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { body, dent, fin, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const BED = -13.6;
@@ -28,33 +29,31 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   });
   ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
   ripples.repeat.set(20, 15);
-  put(deep, ground, stuff("stone", 0xffffff, .95, { map: ripples }, { fine: .4 })).userData.moves = true;
-  const rock = stuff("stone", 0x6d7f80, .95, {}, { fine: .35, depth: 2.4 }), corals = [0xff6f7d, 0xff9a4d, 0xb565ff, 0xffd25c, 0xff5fae, 0x5fd6c0].map(color => stuff("stone", color, .75, {}, { depth: 1.8, scatter: color }));
+  put(deep, ground, stuff("sand", 0xffffff, .95, { map: ripples }, { fine: .45, depth: .7 })).userData.moves = true;
+  const rock = stuff("rock", 0x8a9896, .95, {}, { fine: .8 }), corals = [0xff6f7d, 0xff9a4d, 0xb565ff, 0xffd25c, 0xff5fae, 0x5fd6c0].map(color => stuff("plaster", color, .75, {}, { fine: 3, depth: 1.4, scatter: color }));
+  const pale = corals.map(each => { const made = each.clone() as THREE.MeshStandardMaterial; made.color.lerp(new THREE.Color(0xffffff), .55); return made; });
   const boulder = (at: Place3, size: number, wide = 1.4) => {
-    const made = new THREE.IcosahedronGeometry(size, 4), p = made.getAttribute("position"), way = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) { way.fromBufferAttribute(p, i); const k = 1 + .22 * Math.sin(way.x * 3 / size + at[0]) * Math.sin(way.y * 4 / size) + .1 * Math.sin(way.z * 9 / size + way.x * 7 / size); p.setXYZ(i, way.x * k * wide, way.y * k * .8, way.z * k); }
-    made.computeVertexNormals();
+    const made = dent(lump(size, 14), spot => { const [x, y, z] = [spot.x / size, spot.y / size, spot.z / size]; return 1 + .2 * Math.sin(x * 3 + at[0]) * Math.sin(y * 4 + 1) + .1 * Math.sin(z * 6 + x * 4 + at[0]) + .045 * Math.sin(x * 13 + at[0]) * Math.sin(y * 11) * Math.sin(z * 12) - .05 * Math.abs(Math.sin(y * 7 + x * 2)); }).scale(wide, .8, 1);
     put(deep, made, rock, at);
   };
   /** Three kinds of coral: branches, heads with furrows, and tubes. */
   const coral = (kind: number, at: Place3, size: number, made: THREE.Material) => {
-    const root = group(deep, at, random() * 6);
+    const root = group(deep, at, random() * 6), tip = pale[corals.indexOf(made)];
     if (kind === 0) {
       const grow = (from: THREE.Vector3, way: THREE.Vector3, long: number, left: number) => {
         const to = from.clone().addScaledVector(way, long);
-        put(root, tube([[from.x, from.y, from.z], [(from.x + to.x) / 2 + .1 * long, (from.y + to.y) / 2, (from.z + to.z) / 2], [to.x, to.y, to.z]], long * .13), made);
-        if (!left) { put(root, new THREE.SphereGeometry(long * .16, 8, 6), made, [to.x, to.y, to.z]); return; }
+        put(root, stem([[from.x, from.y, from.z], [(from.x + to.x) / 2 + .1 * long, (from.y + to.y) / 2, (from.z + to.z) / 2], [to.x, to.y, to.z]], (t, a) => long * (.15 - t * .045) * (1 + .09 * Math.sin(a * 5 + t * 14)), 14, 12), made);
+        if (!left) { put(root, dent(lump(long * .17, 3), at => 1 + .12 * Math.sin(at.x * 40 / long) * Math.sin(at.y * 37 / long)), tip, [to.x, to.y, to.z]); return; }
         for (let i = 0; i < 3; i++) grow(to, way.clone().add(new THREE.Vector3(Math.cos(i * 2.1 + left) * .7, .3, Math.sin(i * 2.1 + left) * .7)).normalize(), long * .72, left - 1);
       };
       grow(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), size * .42, detailed ? 2 : 1);
     } else if (kind === 1) {
-      const head = new THREE.SphereGeometry(size * .62, detailed ? 48 : 24, detailed ? 32 : 16), p = head.getAttribute("position"), way = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) { way.fromBufferAttribute(p, i); const k = 1 + .07 * Math.sin(way.x * 9 / size + Math.sin(way.y * 8 / size) * 3) * Math.sin(way.z * 9 / size + 1); p.setXYZ(i, way.x * k, way.y * k * .75, way.z * k); }
-      head.computeVertexNormals();
+      // Winding furrows, like a brain
+      const head = dent(new THREE.SphereGeometry(size * .62, size > 2.6 ? 84 : 48, size > 2.6 ? 56 : 32), at => { const [x, y, z] = [at.x / size, at.y / size, at.z / size]; const bend = Math.sin(x * 7 + Math.sin(z * 6) * 1.6) + Math.sin(y * 8 + Math.sin(x * 5) * 1.8) + Math.sin(z * 7 + Math.sin(y * 7) * 1.4); return 1 + .05 * Math.sin(x * 3 + 1) + .035 * Math.tanh(Math.sin(bend * 5.5) * 2.2); }).scale(1, .76, 1);
       put(root, head, made, [0, size * .2, 0]);
     } else for (let i = 0; i < 7; i++) {
-      const tall = size * (.5 + random() * .7), r = size * .13;
-      put(root, lathe([[r * .7, 0], [r, tall * .6], [r * 1.25, tall], [r * .95, tall], [r * .6, tall * .5], [0, tall * .4]], 18), made, [Math.cos(i * 2.4) * size * .3, 0, Math.sin(i * 2.4) * size * .3], { x: (random() - .5) * .3, z: (random() - .5) * .3 });
+      const tall = size * (.5 + random() * .7), r = size * .13, tubeOf = lathe([[r * .7, 0], [r * .95, tall * .3], [r, tall * .6], [r * 1.12, tall * .92], [r * 1.32, tall], [r * 1.2, tall * 1.02], [r * .95, tall * .95], [r * .6, tall * .5], [0, tall * .4]], 27);
+      put(root, dent(tubeOf, at => 1 + .05 * Math.sin(Math.atan2(at.z, at.x) * 9 + at.y * 2 / size)), made, [Math.cos(i * 2.4) * size * .3, 0, Math.sin(i * 2.4) * size * .3], { x: (random() - .5) * .3, z: (random() - .5) * .3 });
     }
   };
   for (const [x, z, size] of [[-25, -16, 5], [-33, -10, 6.5], [28, -18, 6], [36, -9, 5], [-14, -44, 6], [17, -50, 7.5], [-52, -44, 12], [56, -50, 13]]) {
@@ -63,7 +62,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   }
   for (const [kind, x, z, size, tone] of [[1, -17, -4, 3, 3], [2, 17.5, -5, 3.4, 2], [0, -20.5, 0, 3.6, 0], [0, 21, 1, 3.4, 4]]) coral(kind, [x, high(x, z), z], size, corals[tone]);
   // Ribs of a ship, a mast, a jar and a chest of gold
-  const old = stuff("wood", 0x4c4236, .95, {}, { depth: 2.6 }), brass = stuff("metal", 0xe0ac4d, .35, { metalness: .9, emissive: 0x3a2404 }), clay = stuff("stone", 0xb0714c, .9, {}, { depth: 1.4 }), ship = group(deep, [-4, BED + 1, -72], .28);
+  const old = stuff("wood", 0x86694a, .95, { side: THREE.DoubleSide }, { depth: 2.2 }), brass = stuff("metal", 0xe0ac4d, .35, { metalness: .9, emissive: 0x3a2404 }), clay = stuff("stone", 0xb0714c, .9, {}, { depth: 1.4 }), ship = group(deep, [-6, BED + 1, -66], .75);
   for (let i = 0; i < 9; i++) { const wide = 13 - Math.abs(i - 4) * 1.6, tall = 20 - i % 3 * 5; for (const s of [-1, 1]) put(ship, tube([[(i - 4) * 7, 0, 0], [(i - 4) * 7, 3, s * wide * .8], [(i - 4) * 7, tall, s * wide]], .8), old); }
   put(ship, box(66, 1.6, 2), old, [0, 0, 0]);
   put(ship, rod(1, 42, .7, 14), old, [8, 17, 0], { z: -.42 });
@@ -71,7 +70,11 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   const chest = group(deep, [13.5, BED, -9], -.5);
   shade(chest, 0, .15, 0, 10, 8, .6);
   put(chest, box(5, 2.6, 3.4), old, [0, 1.2, 0]);
-  put(chest, new THREE.CylinderGeometry(1.7, 1.7, 5, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), old, [0, 3, -1.9], { x: -.9 });
+  const lid = group(chest, [0, 2.5, -1.7]);
+  lid.rotation.x = -1.15;
+  put(lid, new THREE.CylinderGeometry(1.7, 1.7, 5, 30, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), old, [0, 0, 1.7]);
+  for (const x of [-2, 0, 2]) put(lid, new THREE.CylinderGeometry(1.78, 1.78, .4, 30, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), brass, [x, 0, 1.7]);
+  put(chest, slab(1, .3, 1.1, .1, .05), brass, [0, 2.4, 1.8]);
   for (const x of [-2, 2]) put(chest, box(.4, 2.7, 3.5), brass, [x, 1.2, 0]);
   for (let i = 0; i < 46; i++) put(chest, rod(.36, .1, .36, 14), brass, [(random() - .5) * 4.2, 2.5 + random() * .7, (random() - .5) * 2.6], { x: random() * 1.2, z: random() * 1.2 });
   for (let i = 0; i < 7; i++) put(chest, rod(.36, .1, .36, 14), brass, [(random() - .5) * 7, .1, 2.4 + random() * 2]);
@@ -89,12 +92,14 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
     material.customProgramCacheKey = () => key;
     return material;
   };
+  const veins = picture(64, 256, c => { const across = c.createLinearGradient(0, 0, 64, 0); across.addColorStop(0, "#a8b48c"); across.addColorStop(.42, "#ffffff"); across.addColorStop(.5, "#c9d49a"); across.addColorStop(.58, "#ffffff"); across.addColorStop(1, "#a8b48c"); c.fillStyle = across; c.fillRect(0, 0, 64, 256); for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? "#2f401a22" : "#fff8d833"; c.fillRect(random() * 64, random() * 256, 1 + random() * 2, 4 + random() * 22); } });
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), at = new THREE.Vector3(), axis = new THREE.Vector3(0, 1, 0);
   for (const [color, many, long, wide, strength] of [[0x2c9a5e, 170, 7, .55, .014], [0x9a8a2e, 80, 15, .9, .006], [0x54c088, 240, 2.6, .28, .03]] as const) {
-    const blade = new THREE.PlaneGeometry(wide, long, 1, 10).translate(0, long / 2, 0), p = blade.getAttribute("position");
-    for (let i = 0; i < p.count; i++) { const t = p.getY(i) / long; p.setX(i, p.getX(i) * Math.sin(Math.min(1, .25 + (1 - t) * .9) * Math.PI / 2) + Math.sin(t * 14) * wide * .14); }
+    const blade = new THREE.PlaneGeometry(1, long, 4, 22).translate(0, long / 2, 0), p = blade.getAttribute("position");
+    // A rib in the middle, edges that ripple, and a point at the top
+    for (let i = 0; i < p.count; i++) { const t = p.getY(i) / long, u = p.getX(i) * 2, half = wide / 2 * Math.min(1, .35 + t * 2.4) * Math.sqrt(Math.max(0, 1 - t ** 3)); p.setX(i, u * half + Math.sin(t * 9) * wide * .22); p.setZ(i, Math.abs(u) * half * .4 + Math.sin(t * 34 + u * 1.5) * wide * .16 * Math.abs(u)); }
     blade.computeVertexNormals();
-    const weed = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ color, roughness: .55, side: THREE.DoubleSide, emissive: color, emissiveIntensity: .12 }), strength), many);
+    const weed = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ color, roughness: .55, side: THREE.DoubleSide, map: veins, emissive: color, emissiveIntensity: .12 }), strength), many);
     for (let i = 0; i < many; i++) {
       const patch = i % 9, x = (patch % 2 ? 1 : -1) * (15 + patch * 5.4) + (random() - .5) * 8, z = (patch < 3 ? -4 : -14 - patch * 5) + (random() - .5) * 9;
       weed.setMatrixAt(i, matrix.compose(at.set(x, high(x, z) - .1, z), turn.setFromAxisAngle(axis, random() * 6), size.setScalar(.6 + random() * .7)));
@@ -104,12 +109,31 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
     deep.add(weed);
   }
   // Fish. One drawing for each kind; their tails beat in the shader.
-  const body = new THREE.SphereGeometry(1, 16, 12).scale(1.15, .62, .24), tail = new THREE.ConeGeometry(.52, .8, 3).scale(1, 1, .16).rotateZ(-Math.PI / 2).translate(-1.35, 0, 0), fin = new THREE.ConeGeometry(.4, .7, 3).scale(1.5, 1, .12).rotateZ(.3).translate(-.1, .7, 0);
-  const parts = [body, tail, fin].map(each => each.toNonIndexed()), many = parts.reduce((sum, each) => sum + each.getAttribute("position").count, 0), fish = new THREE.BufferGeometry();
-  for (const [name, width] of [["position", 3], ["normal", 3], ["uv", 2]] as const) { const all = new Float32Array(many * width); let k = 0; for (const each of parts) { all.set(each.getAttribute(name).array as Float32Array, k); k += each.getAttribute(name).array.length; } fish.setAttribute(name, new THREE.BufferAttribute(all, width)); }
-  for (const each of [...parts, body, tail, fin]) each.dispose();
+  const flesh = body([[1.32, -.03, 0, 0, 0], [1.24, -.02, .09, .08, .06], [1, 0, .27, .25, .15], [.62, .02, .46, .43, .23], [.15, .03, .58, .55, .26], [-.35, .03, .52, .5, .21], [-.8, .02, .31, .31, .12], [-1.08, .01, .17, .18, .06], [-1.2, 0, .15, .16, .03], [-1.24, 0, 0, 0, 0]], 20, 12);
+  const web = (rows: Parameters<typeof fin>[0]) => { const made = fin(rows, 3, 6), uv = made.getAttribute("uv"); for (let i = 0; i < uv.count; i++) uv.setXY(i, .97, uv.getX(i)); return made; };
+  const fish = join([flesh, web([[-1.12, .1, 0, -1.3, -.02, 0, .08], [-1.32, .42, 0, -1.7, .26, 0, .05], [-1.6, .72, 0, -1.86, .7, 0, .02]]), web([[-1.12, -.1, 0, -1.3, .02, 0, .08], [-1.32, -.42, 0, -1.7, -.26, 0, .05], [-1.6, -.72, 0, -1.86, -.7, 0, .02]]),
+    web([[.5, .46, 0, -.75, .3, 0, .07], [.22, .78, 0, -.82, .56, 0, .04], [-.1, .92, 0, -.9, .74, 0, .02]]), web([[-.05, -.5, 0, -.72, -.3, 0, .06], [-.3, -.76, 0, -.86, -.56, 0, .02]]),
+    ...[-1, 1].map(s => web([[.42, -.08, s * .2, .3, -.24, s * .2, .05], [.2, -.1, s * .44, 0, -.34, s * .42, .03], [-.02, -.14, s * .6, -.12, -.3, s * .56, .01]]))]);
+  /** Along x from the nose to the tail; from below, around the back, to below again. */
+  const coat = (color: number, stripe: string, kind: number) => picture(512, 256, c => {
+    const tone = new THREE.Color(color), css = (light: number) => `#${tone.clone().multiplyScalar(light).getHexString()}`, round = c.createLinearGradient(0, 0, 0, 256);
+    for (const [at, light] of [[0, 1], [.25, 1.25], [.5, 1], [.75, .62], [1, 1]] as const) round.addColorStop(at, css(light));
+    c.fillStyle = round; c.fillRect(0, 0, 512, 256);
+    c.fillStyle = stripe;
+    if (kind === 1) { c.beginPath(); c.moveTo(60, 128); c.quadraticCurveTo(280, 84, 480, 116); c.lineTo(480, 140); c.quadraticCurveTo(280, 160, 60, 128); c.fill(); for (const y of [0, 236]) c.fillRect(120, y, 330, 20); }
+    else for (const [x, w] of kind === 0 ? [[118, 34], [260, 42], [420, 24]] : kind === 2 ? [[92, 26], [196, 34], [310, 34], [410, 24]] : [[300, 14]]) { c.fillStyle = kind === 0 ? "#1a1410" : stripe; c.beginPath(); c.ellipse(x + w / 2, 128, w / 2 + (kind === 0 ? 7 : 0), 190, 0, 0, 7); c.fill(); c.fillStyle = stripe; c.beginPath(); c.ellipse(x + w / 2, 128, w / 2, 190, 0, 0, 7); c.fill(); }
+    // Scales, the cover of the gills, and an eye on each side
+    c.lineWidth = 1.4;
+    for (let x = 100, k = 0; x < 470; x += 9, k++) for (let y = k % 2 * 6; y < 256; y += 12) { c.strokeStyle = (x + y) % 5 ? "#ffffff2e" : "#0000002a"; c.beginPath(); c.arc(x, y, 6, -1.4, 1.4); c.stroke(); }
+    for (const y of [0, 128, 256]) {
+      c.strokeStyle = "#00000055"; c.lineWidth = 3; c.beginPath(); c.arc(70, y, 38, -.9, .9); c.stroke();
+      for (const [r, ink] of [[13, "#f6f0dc"], [9, "#0c0d12"], [3, "#ffffff"]] as const) { c.fillStyle = ink; c.beginPath(); c.ellipse(r === 3 ? 60 : 56, y - 14 * (y === 128 ? 1 : -1) - (r === 3 ? 3 : 0), r * .8, r, 0, 0, 7); c.fill(); }
+    }
+    c.fillStyle = css(.8); c.fillRect(478, 0, 34, 256);
+    c.strokeStyle = "#ffffff55"; for (let y = 0; y < 256; y += 10) { c.beginPath(); c.moveTo(478, y); c.lineTo(512, y); c.stroke(); }
+  });
   const shoals = ([[0xffa02e, "#fff", 22, .8, [-30, -1, -26], 11], [0x3fb4ff, "#ffe45c", 40, .55, [30, 7, -34], 15], [0xffe45c, "#28334f", 14, 1.15, [4, 15, -42], 24], [0xb9d6e6, "#fff", 60, .5, [-24, 16, -60], 26]] as const).map(([color, stripe, count, scale, middle, wide], i) => {
-    const skin = new THREE.MeshStandardMaterial({ roughness: .35, metalness: .25, side: THREE.DoubleSide, map: picture(128, 64, c => { c.fillStyle = new THREE.Color(color).getStyle(); c.fillRect(0, 0, 128, 64); c.fillStyle = stripe; for (const x of [18, 50, 86]) c.fillRect(x, 0, 9, 64); }) });
+    const map = coat(color, stripe, i), skin = new THREE.MeshStandardMaterial({ roughness: .32, metalness: .15, side: THREE.DoubleSide, map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .3 });
     skin.userData.own = true;
     skin.onBeforeCompile = shader => { shader.uniforms.time = time; shader.vertexShader = `uniform float time;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "vec3 transformed = position; transformed.z += sin(time * 9.0 + position.x * 2.2 + instanceMatrix[3].x) * 0.14 * smoothstep(0.9, -1.6, position.x);"); };
     skin.customProgramCacheKey = () => "fish";
@@ -122,8 +146,11 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   // Jellyfish: a bell that beats, and threads behind it
   const glass = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: .2, transparent: true, opacity: .5, emissive: color, emissiveIntensity: .7, side: THREE.DoubleSide, depthWrite: false });
   const jellies = ([[-23, 9, -20, 1.9, 0xff8fd2], [26, 12, -24, 1.6, 0x9ab0ff], [-36, 17, -44, 3, 0x7ff0e2], [40, 1, -40, 2.4, 0xffc0a0]] as const).map(([x, y, z, big, color], i) => {
-    const jelly = group(deep, [x, y, z]), clear = glass(color), bell = put(jelly, lathe([[0, 1], [.5, .9], [.86, .55], [1, .05], [.86, .12], [.6, .5], [0, .7]], 32), clear);
-    for (let k = 0; k < 8; k++) { const a = k * .785; put(jelly, tube([[Math.cos(a) * .8, .1, Math.sin(a) * .8], [Math.cos(a) * .6, -1, Math.sin(a) * .7], [Math.cos(a + .5) * .8, -2.1, Math.sin(a + .5) * .7], [Math.cos(a) * .5, -3.2, Math.sin(a) * .5]], .035), clear); }
+    const jelly = group(deep, [x, y, z]), clear = glass(color), bell = put(jelly, dent(lathe([[0, 1], [.3, .97], [.62, .82], [.86, .52], [.98, .2], [1, .04], [.93, .02], [.86, .18], [.7, .46], [.4, .7], [0, .78]], 64), at => 1 + (at.y < .3 ? .035 : .012) * Math.cos(Math.atan2(at.z, at.x) * 16)), clear);
+    // Four rings inside the bell, frilled arms in the middle and fine threads around them
+    for (let k = 0; k < 4; k++) put(jelly, new THREE.TorusGeometry(.17, .05, 8, 24).rotateX(Math.PI / 2), clear, [Math.cos(k * 1.57) * .28, .72, Math.sin(k * 1.57) * .28]);
+    for (let k = 0; k < 5; k++) { const a = k * 1.257; put(jelly, stem([[Math.cos(a) * .18, .6, Math.sin(a) * .18], [Math.cos(a + .4) * .26, -.4, Math.sin(a + .4) * .26], [Math.cos(a + 1) * .2, -1.4, Math.sin(a + 1) * .24], [Math.cos(a + 1.6) * .34, -2.4, Math.sin(a + 1.6) * .3]], (t, b) => (.02 + .15 * (1 - t) * Math.abs(Math.cos(b))) * (1 + .35 * Math.sin(t * 60)), 70, 8), clear); }
+    for (let k = 0; k < 18; k++) { const a = k * .349, long = 2.4 + k * 7 % 5 * .4; put(jelly, stem([[Math.cos(a) * .92, .06, Math.sin(a) * .92], [Math.cos(a + .1) * .8, -long * .33, Math.sin(a + .1) * .84], [Math.cos(a + .35) * .92, -long * .66, Math.sin(a + .35) * .84], [Math.cos(a + .2) * .7, -long, Math.sin(a + .2) * .7]], t => .016 * (1.2 - t), 18, 5), clear); }
     jelly.scale.setScalar(big);
     jelly.userData.moves = true;
     return { jelly, bell, y, i };

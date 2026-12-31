@@ -89,9 +89,9 @@ const BRONZE = { color: 0xd9a55a, metal: .8 };
 /** What stands around the board in the places that share this frame. Heights are those of their ground. */
 export const styles = {
   space: {
-    main: stuff => stuff("metal", 0xc9d2de, .42, { metalness: .55 }, { fine: .5, depth: .3 }), side: stuff => stuff("metal", 0x56657d, .45, { metalness: .6 }, { depth: .3 }), trim: { color: 0x49e3ff, glow: 1.5 }, thick: .6,
+    main: stuff => stuff("brushed", 0xc9d2de, .42, { metalness: .55 }, { fine: .5, depth: .3 }), side: stuff => stuff("metal", 0x56657d, .45, { metalness: .6 }, { depth: .3 }), trim: { color: 0x49e3ff, glow: 1.5 }, thick: .6,
     more({ face, stuff, top, half }) {
-      const white = stuff("metal", 0xe4e9f0, .4, { metalness: .3 }, { depth: .3 }), dark = stuff("metal", 0x263041, .5, { metalness: .6 }), cell = stuff("glaze", 0x16306e, .2, { emissive: 0x0a2050 }), gold = stuff("metal", 0xe0a53f, .3, { metalness: .9 });
+      const white = stuff("brushed", 0xe4e9f0, .4, { metalness: .3 }, { depth: .3 }), dark = stuff("metal", 0x263041, .5, { metalness: .6 }), cell = stuff("glaze", 0x16306e, .2, { emissive: 0x0a2050 }), gold = stuff("metal", 0xe0a53f, .3, { metalness: .9 });
       // A satellite carries the board: a truss behind it, wings that gather the sun, a dish and small engines
       for (const y of [top + .8, -top - .8]) { put(face, box(half * 2 + 1.6, .8, 1.6), white, [0, y, -1.1]); for (let i = -3; i <= 3; i++) put(face, box(.7, .5, .1), dark, [i * half / 3.4, y, -.28]); }
       for (const side of [-1, 1]) {
@@ -108,9 +108,9 @@ export const styles = {
     },
   },
   retro: {
-    main: stuff => stuff("plain", 0x4b4a57, .5, {}, { depth: .4 }), trim: { color: 0x9bd84c, glow: .5 }, thick: .7, ground: -14.4,
+    main: stuff => stuff("plastic", 0x4b4a57, .5, {}, { depth: .4 }), trim: { color: 0x9bd84c, glow: .5 }, thick: .7, ground: -14.4,
     more({ face, body, layout, stuff, ground, top, half }) {
-      const shell = stuff("plain", 0xd8d4c6, .55, {}, { fine: .5, depth: .35 }), grey = stuff("plain", 0x9d9a8f, .6), black = stuff("plain", 0x24232c, .45), red = stuff("glaze", 0xb01f56, .32), lamp = stuff("glaze", 0xff3b30, .3, { emissive: 0xff2a20, emissiveIntensity: 2 });
+      const shell = stuff("plastic", 0xd8d4c6, .55, {}, { fine: .5, depth: .35 }), grey = stuff("plastic", 0x9d9a8f, .6), black = stuff("plastic", 0x24232c, .45), red = stuff("glaze", 0xb01f56, .32), lamp = stuff("glaze", 0xff3b30, .3, { emissive: 0xff2a20, emissiveIntensity: 2 });
       // The whole board is the screen of a hand-held machine that stands on the desk.
       const shape = new THREE.Shape(), a = half + 1.7, high = top + 1.9, low = ground, r = 1.6;
       shape.moveTo(-a + r, low); shape.lineTo(a - r * 2.4, low); shape.quadraticCurveTo(a, low, a, low + r * 2.4); shape.lineTo(a, high - r); shape.quadraticCurveTo(a, high, a - r, high);
@@ -176,7 +176,7 @@ export const styles = {
   deep: {
     main: stuff => stuff("metal", 0xa87b45, .5, { metalness: .75 }, { depth: 1.5 }), side: stuff => stuff("metal", 0x7f9a86, .6, { metalness: .5 }, { depth: 1.6 }), trim: { color: 0x7ff5e4, glow: .8 }, round: true, thick: .8, ground: -13.6,
     more({ face, body, stuff, ground, top, half }) {
-      const brass = stuff("metal", 0xd8a85a, .4, { metalness: .85 }), corals = [0xff6f7d, 0xffa552, 0xc06bff, 0xffd86b].map(color => stuff("stone", color, .7, {}, { depth: 1.6, scatter: color })), weed = stuff("leather", 0x2f9a68, .6, { side: THREE.DoubleSide });
+      const brass = stuff("metal", 0xd8a85a, .4, { metalness: .85 }), corals = [0xff6f7d, 0xffa552, 0xc06bff, 0xffd86b].map(color => stuff("plaster", color, .7, {}, { depth: 1.6, scatter: color })), weed = stuff("leather", 0x2f9a68, .6, { side: THREE.DoubleSide });
       // Old brass from a sunken ship, on which the reef has begun to grow
       for (const x of [-1, 1]) for (const y of [-1, 1]) {
         put(face, new THREE.TorusGeometry(1, .26, 14, 36), brass, [x * (half + .35), y * (top + .6), -.5]);
@@ -197,9 +197,9 @@ export const styles = {
     },
   },
   lodge: {
-    main: stuff => stuff("wood", 0x7a4a2b, .8, {}, { depth: 2.4, fine: .8 }), side: stuff => stuff("wood", 0xa06c40, .75, {}, { depth: 1.8 }), trim: { color: 0xffc46b, glow: .5 }, round: true, thick: .85, ground: -13.8,
+    main: stuff => stuff("bark", 0x8a5c3c, .9, {}, { fine: 1.3 }), side: stuff => stuff("wood", 0xa06c40, .75, {}, { depth: 1.8 }), trim: { color: 0xffc46b, glow: .5 }, round: true, thick: .85, ground: -13.8,
     more({ face, body, stuff, top, half }) {
-      const snow = stuff("cloth", 0xf6fbff, .9, {}, { fine: .8, depth: .8, scatter: 0x9fc4ff }), green = stuff("cloth", 0x2e6b43, .95, {}, { depth: 2 }), red = stuff("cloth", 0xb7282f, .9, {}, { depth: 1.8 }), wire = stuff("plain", 0x20302a, .8), gold = stuff("metal", 0xe0b050, .3, { metalness: .9 });
+      const snow = stuff("snow", 0xf6fbff, .85, {}, { fine: 1.2, scatter: 0x9fc4ff }), green = stuff("cloth", 0x2e6b43, .95, {}, { depth: 2 }), red = stuff("cloth", 0xb7282f, .9, {}, { depth: 1.8 }), wire = stuff("plastic", 0x20302a, .8), gold = stuff("metal", 0xe0b050, .3, { metalness: .9 });
       // Snow on the upper beam, a garland with small lights, and a knitted scarf
       for (let i = 0; i < 15; i++) put(face, new THREE.SphereGeometry(1, 18, 12).scale(1.2 + i % 3 * .3, .34 + (i * 7 % 5) * .05, .75), snow, [(i - 7) * (half + 1) / 7.2, top + 1.08, -1.05]);
       const hang = (t: number) => { const u = t * 4 % 1; return top - .1 - Math.sin(u * Math.PI) * 1.1; }, points: Place3[] = Array.from({ length: 41 }, (_, i) => [(i / 40 - .5) * (half * 2 + 1.4), hang(i / 40 * .9999) + 1, .15]);

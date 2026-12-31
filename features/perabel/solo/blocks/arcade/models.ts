@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { seeded } from "@/features/perabel/games/table/stage/textures";
 
@@ -64,6 +64,16 @@ export function stem(points: Place3[], radius: (t: number, a: number) => number,
     curve.getPointAt(t, at);
     out.copy(at).addScaledVector(frames.normals[i], Math.cos(a) * r).addScaledVector(frames.binormals[i], -Math.sin(a) * r);
   });
+}
+/** A round lump without an edge, to be dented into a stone, a bush or a berry. */
+export function lump(r: number, fine = 4) {
+  const made = new THREE.IcosahedronGeometry(r, fine), place = made.getAttribute("position"), uv = made.getAttribute("uv");
+  for (let i = 0; i < place.count; i++) uv.setXY(i, 0, 0);
+  made.deleteAttribute("normal");
+  const whole = mergeVertices(made, r * 1e-4);
+  made.dispose();
+  whole.computeVertexNormals();
+  return whole;
 }
 /** Pushes every point of a shape in or out. */
 export function dent(made: THREE.BufferGeometry, by: (at: THREE.Vector3) => number) {

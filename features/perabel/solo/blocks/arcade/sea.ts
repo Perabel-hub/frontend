@@ -7,24 +7,32 @@ import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
+import { body, dent, dye, fin, frond, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
 const HAZE = 0xbfe6f2;
 
-function palm(parent: THREE.Object3D, at: Place3, high: number, lean: number, bark: THREE.Material, green: THREE.Material[], seed: number) {
-  const made = group(parent, at, seed), random = seeded(seed + 3), top: Place3 = [lean, high, 0];
-  put(made, tube([[0, -4, 0], [lean * .12, high * .35, 0], [lean * .45, high * .7, 0], top], high * .024), bark);
-  for (let i = 0; i < 11; i++) {
-    const long = high * (.44 + random() * .14), blade = new THREE.PlaneGeometry(long * .2, long, 2, 9).translate(0, long / 2, 0).rotateX(Math.PI / 2 - .5), place = blade.getAttribute("position");
-    for (let k = 0; k < place.count; k++) {
-      const out = place.getZ(k) / long;
-      place.setY(k, place.getY(k) - out * out * long * (.75 + random() * .02) - Math.abs(place.getX(k)) * .5);
-      place.setX(k, place.getX(k) * Math.sin(Math.min(1, out * 1.05 + .12) * Math.PI) * 1.2);
-    }
-    blade.computeVertexNormals();
-    put(made, blade, green[i % green.length], top, { y: i / 11 * Math.PI * 2 + random() * .3 });
+/** A palm: a trunk with the rings of old leaves, a crown of feathered fronds, some of them dry, and coconuts. */
+function palm(parent: THREE.Object3D, at: Place3, high: number, lean: number, bark: THREE.Material, green: THREE.Material[], nut: THREE.Material, seed: number, far = false) {
+  const made = group(parent, at, seed), random = seeded(seed + 3), top: Place3 = [lean, high, 0], rings = far ? 24 : 150;
+  put(made, stem([[0, -4, 0], [lean * .1, high * .3, 0], [lean * .42, high * .68, 0], top], t => high * (.021 + .02 * (1 - t) ** 5 + .006 * Math.max(0, t - .92) / .08) * (far ? 1 : 1 + .09 * (1 - t * 26 % 1)), rings, far ? 8 : 18), bark);
+  const many = far ? 11 : 17;
+  for (let i = 0; i < many; i++) {
+    const old = i >= many - 3, long = high * (.42 + random() * .12), young = i % 3 === 0;
+    put(made, frond(long, { pairs: far ? 9 : 26, rise: old ? -.15 : young ? .85 : .42, droop: old ? .75 : young ? .9 : .82, wide: old ? .16 : .3, thin: far ? .05 : .022, seed: seed * 31 + i }), green[old ? green.length - 1 : i % (green.length - 1)], [top[0], top[1] - (old ? high * .015 : 0), 0], { y: i * 2.4 + random() * .4 });
   }
-  for (let i = 0; i < 4; i++) put(made, new THREE.SphereGeometry(high * .03, 10, 8), bark, [lean + Math.cos(i * 1.7) * high * .035, high * .975, Math.sin(i * 1.7) * high * .035]);
+  if (far) return;
+  for (let i = 0; i < 6; i++) put(made, new THREE.SphereGeometry(high * .023, 16, 12).scale(1, 1.18, 1), nut, [lean + Math.cos(i * 1.1) * high * .036, high * (.962 - i % 2 * .02), Math.sin(i * 1.1) * high * .036]);
+}
+/** A sail filled by the wind, sewn from strips. `w` is where its lower corner lies from the mast. */
+function sail(w: number, h: number, belly: number) {
+  const made = new THREE.PlaneGeometry(1, 1, 16, 24), place = made.getAttribute("position");
+  for (let i = 0; i < place.count; i++) {
+    const u = place.getX(i) + .5, v = place.getY(i) + .5, wide = (1 - v) ** 1.08 + .015;
+    place.setXYZ(i, u * wide * w, v * h - u * (1 - v) * 1.5, Math.sin(u * Math.PI) * Math.sin(Math.min(1, v + .12) * Math.PI) * belly);
+  }
+  made.computeVertexNormals();
+  return made;
 }
 
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
@@ -54,58 +62,116 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   }
   ground.setAttribute("color", new THREE.BufferAttribute(tint, 3));
   ground.computeVertexNormals();
-  put(sea, ground, stuff("stone", 0xffffff, .92, { map: grains, vertexColors: true }, { fine: .27, depth: 1.1 })).userData.moves = true;
-  const sand = matte(0xf4dea6), bush = matte(0x3f9a4c), bark = stuff("wood", 0x8d6a45, .85, {}, { depth: 1.6 }), rock = matte(0x8f8a84), post = matte(0x9b6b3d);
-  const leaves = [0x3aa34a, 0x2c8a43, 0x57b552].map(color => stuff("leather", color, .5, { side: THREE.DoubleSide }, { fine: .4, depth: .6, scatter: 0x9fd04a }));
-  palm(sea, [-30, SAND, -20], 33, 7, bark, leaves, 4);
-  palm(sea, [-37, SAND, -27], 25, -4, bark, leaves, 9);
-  palm(sea, [39, SAND, -25], 30, -8, bark, leaves, 14);
+  put(sea, ground, stuff("sand", 0xffffff, .95, { map: grains, vertexColors: true }, { fine: .5 })).userData.moves = true;
+  const sand = stuff("sand", 0xf0d9a4, .95, {}, { fine: .06 }), bark = stuff("wood", 0xa68e72, .9, {}, { fine: 1.4, depth: 3 }), rock = stuff("rock", 0xa39c93, .9, {}, { fine: .5 }), post = stuff("wood", 0x9b6b3d, .5);
+  const bush = [0x3f8f42, 0x579f45, 0x2f7b3e].map(color => stuff("foliage", color, .8, {}, { fine: .12, depth: 1.6 })), nut = stuff("fur", 0x6b4a2c, .85, {}, { fine: 1.6 });
+  const leaves = [0x4aa53f, 0x2f8a3d, 0x6cb648, 0xb08d4a].map(color => stuff("foliage", color, .42, { side: THREE.DoubleSide }, { depth: .5, scatter: 0xa6d64a }));
+  palm(sea, [-30, SAND, -20], 33, 7, bark, leaves, nut, 4);
+  palm(sea, [-37, SAND, -27], 25, -4, bark, leaves, nut, 9);
+  palm(sea, [39, SAND, -25], 30, -8, bark, leaves, nut, 14);
+  // Shells and pebbles that the sea has left, and a log
+  const shells = [0xfbe6d4, 0xf3b9a0, 0xe8d9c6].map(color => stuff("shell", color, .35, {}, { fine: 1.5, scatter: 0xffc0a0 })), random = seeded(77);
+  for (let i = 0; i < 34; i++) {
+    const x = (random() - .5) * 74, z = -14 + random() * 25, r = .16 + random() * .22, y = beach(x, z);
+    if (Math.abs(x) < 12 && z < 3) continue;
+    if (i % 3) put(sea, dent(new THREE.SphereGeometry(r, 14, 10).scale(1.3, .6, 1), at => 1 + .12 * Math.sin(at.x * 9 + i)), rock, [x, y + r * .2, z], { y: i });
+    else put(sea, dent(new THREE.SphereGeometry(r * 1.6, 40, 10, 0, Math.PI * 2, 0, 1.3).scale(1, .55, 1), at => 1 + .07 * Math.cos(Math.atan2(at.z, at.x) * 14)), shells[i / 3 % 3 | 0], [x, y - r * .1, z], { x: .2, y: i });
+  }
+  const drift = stuff("bark", 0xc9b8a0, .95, {}, { fine: .9 });
+  put(sea, stem([[28, SAND + .4, 2], [32, SAND + .7, .6], [36, SAND + .5, .8], [41, SAND + 1.7, -1]], (t, a) => (.75 - t * .4) * (1 + .1 * Math.sin(a * 3 + t * 9)), 60, 16), drift);
+  put(sea, stem([[33.4, SAND + .8, .6], [34.6, SAND + 2, 1.4], [35, SAND + 3.1, 1.2]], t => .3 * (1 - t * .7), 20, 10), drift);
 
   // Things for a day at the beach
   const white = finish(0xffffff, .4), coral = finish(0xff6b4a, .4), sun = finish(0xffcf3f, .4), aqua = finish(0x1fb8d0, .35);
   const stripes = picture(512, 256, c => ["#ffffff", "#ff6b4a", "#ffffff", "#ffcf3f", "#ffffff", "#1fb8d0"].forEach((color, i) => { c.fillStyle = color; c.fillRect(i * 86, 0, 87, 256); }));
   shade(sea, -17.6, SAND + .2, -3.6, 7, 6, .5);
   put(sea, new THREE.SphereGeometry(2.1, 32, 24), finish(0xffffff, .3, { map: stripes, clearcoat: .6 }), [-18, SAND + 2.05, -4], { x: .5, z: .5 });
-  const parasol = group(sea, [25, SAND, -13]);
+  const parasol = group(sea, [25, SAND, -13]), canvas = [0xff6b4a, 0xffffff].map(color => stuff("cloth", color, .85, { side: THREE.DoubleSide }, { fine: .8, scatter: 0xffb08a }));
   parasol.rotation.set(.1, 0, .16);
   shade(sea, 24, SAND + .2, -12, 17, 11, .5);
-  put(parasol, rod(.22, 13, .22, 12), white, [0, 6.2, 0]);
-  for (let i = 0; i < 12; i++) put(parasol, new THREE.ConeGeometry(6.6, 3.1, 3, 1, true, i * Math.PI / 6, Math.PI / 6), stuff("cloth", i % 2 ? 0xffffff : 0xff6b4a, .85, { side: THREE.DoubleSide }, { scatter: 0xffb08a }), [0, 12, 0]);
-  put(parasol, new THREE.SphereGeometry(.4, 12, 10), sun, [0, 13.7, 0]);
+  put(parasol, rod(.2, 14, .2, 14), post, [0, 6.7, 0]);
+  // Cloth that hangs between eight ribs, with a frill along its edge
+  for (let i = 0; i < 8; i++) {
+    const panel = new THREE.PlaneGeometry(1, 1, 12, 14), place = panel.getAttribute("position");
+    for (let k = 0; k < place.count; k++) {
+      const u = place.getX(k) + .5, v = Math.min(1, (.5 - place.getY(k)) * 1.12), hang = Math.max(0, (.5 - place.getY(k)) * 1.12 - 1), a = (i + u) / 8 * Math.PI * 2, r = 6.9 * Math.sin(v * 1.35) / Math.sin(1.35) * (1 - .06 * Math.sin(u * Math.PI) * v);
+      place.setXYZ(k, Math.cos(a) * r, 13.4 - (1 - Math.cos(v * 1.35)) * 4.1 - .34 * Math.sin(u * Math.PI) * v - hang * 6.5 * (.75 + .25 * Math.abs(Math.sin(u * Math.PI * 3))), Math.sin(a) * r);
+    }
+    panel.computeVertexNormals();
+    put(parasol, panel, canvas[i % 2]);
+    const a = i / 8 * Math.PI * 2, at = (v: number): Place3 => [Math.cos(a) * 6.85 * Math.sin(v * 1.35) / Math.sin(1.35), 13.32 - (1 - Math.cos(v * 1.35)) * 4.1, Math.sin(a) * 6.85 * Math.sin(v * 1.35) / Math.sin(1.35)];
+    put(parasol, stem([at(0), at(.35), at(.7), at(1)], () => .07, 14, 6), white);
+    put(parasol, new THREE.SphereGeometry(.16, 10, 8), white, at(1));
+  }
+  put(parasol, lathe([[.5, 13.3], [.42, 13.7], [.16, 13.9], [.3, 14.2], [.22, 14.5], [0, 14.6]], 20), sun);
   const towel = picture(256, 128, c => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#1fb8d0"; c.fillRect(i * 32, 0, 32, 128); } });
-  put(sea, new THREE.PlaneGeometry(8.5, 4.4).rotateX(-Math.PI / 2), stuff("cloth", 0xffffff, .95, { map: towel }, { fine: .7, depth: 1.6 }), [20.5, SAND + .2, -8], { y: -.25 });
+  const spread = new THREE.PlaneGeometry(8.5, 4.4, 60, 30).rotateX(-Math.PI / 2), folds = spread.getAttribute("position");
+  for (let i = 0; i < folds.count; i++) { const x = folds.getX(i), z = folds.getZ(i); folds.setY(i, .1 * Math.sin(x * 1.3 + z * .7) * Math.sin(z * 1.6) + (x > 3.4 ? (x - 3.4) ** 1.4 * .8 : 0)); }
+  spread.computeVertexNormals();
+  put(sea, spread, stuff("cloth", 0xffffff, .95, { map: towel, side: THREE.DoubleSide }, { fine: .9, depth: 1.6 }), [20.5, SAND + .55, -8], { y: -.25 });
   const board = group(sea, [-23.5, SAND + 5.6, -13]);
   board.rotation.set(-.1, .3, -.09);
-  put(board, new THREE.SphereGeometry(1, 28, 24).scale(1.75, 7, .3), aqua);
-  put(board, new THREE.SphereGeometry(1, 28, 24).scale(1.1, 6.5, .33), white);
-  put(board, box(.22, 12.8, .7), coral);
+  // Shaped foam under glass: a point in front, a kick, three fins and a line for the foot
+  const deck = picture(256, 1024, c => {
+    c.fillStyle = "#19a9c4"; c.fillRect(0, 0, 256, 1024);
+    c.fillStyle = "#f7f2e6"; c.beginPath(); c.moveTo(0, 620); c.bezierCurveTo(90, 520, 170, 700, 256, 560); c.lineTo(256, 700); c.bezierCurveTo(170, 830, 90, 640, 0, 760); c.fill();
+    c.fillStyle = "#ff6b4a"; c.beginPath(); c.moveTo(0, 690); c.bezierCurveTo(90, 580, 170, 780, 256, 640); c.lineTo(256, 670); c.bezierCurveTo(170, 800, 90, 610, 0, 725); c.fill();
+    c.fillStyle = "#ffcf3f"; c.beginPath(); c.arc(128, 300, 46, 0, 7); c.fill();
+    for (let i = 0; i < 12; i++) { c.save(); c.translate(128, 300); c.rotate(i * Math.PI / 6); c.fillRect(-5, 56, 10, 26); c.restore(); }
+    c.fillStyle = "#6b4427"; c.fillRect(126, 0, 4, 1024);
+  });
+  const foam = body([[7.1, .25, 0, 0, 0], [6.9, .2, .07, .06, .3], [6, .08, .15, .14, .92], [4, 0, .2, .2, 1.5], [1, -.02, .23, .22, 1.8], [-2, 0, .23, .21, 1.76], [-4.8, .04, .19, .17, 1.4], [-6.4, .12, .12, .1, .84], [-7, .18, .06, .05, .42], [-7.1, .2, 0, 0, 0]], 60, 28), lies = foam.getAttribute("position"), shown = foam.getAttribute("uv");
+  for (let i = 0; i < lies.count; i++) shown.setXY(i, lies.getZ(i) / 3.7 + .5, lies.getX(i) / 14.4 + .5);
+  put(board, foam.rotateZ(Math.PI / 2).rotateY(Math.PI / 2), finish(0xffffff, .16, { map: deck, clearcoat: 1, clearcoatRoughness: .06 }));
+  for (const [x, y] of [[0, -6.2], [-.9, -5.2], [.9, -5.2]]) put(board, fin([[0, .5, 0, 0, -.5, 0, .14], [0, .1, -.6, 0, -.62, -.6, .1], [0, -.5, -1.15, 0, -.86, -1.15, .02]], 8, 10), coral, [x, y, -.15]);
   shade(sea, -23.5, SAND + .2, -12.4, 6, 4.4, .5);
+  const packed = stuff("sand", 0xe2bd7e, 1, {}, { fine: 1.6 }), dark = stuff("sand", 0x6f5433, 1);
   const pail = group(sea, [15.6, SAND + .1, -.5]);
   pail.scale.setScalar(.42);
   shade(pail, 0, .2, 0, 13, 13, .5);
   put(pail, lathe([[0, 0], [2.4, 0], [3.3, 5.6], [3.6, 5.7], [3.5, 6], [3, 5.8], [2.2, .4], [0, .4]], 28), coral);
   put(pail, tube([[-3.3, 5.6, 0], [-2.6, 9, 0], [0, 10.4, 0], [2.6, 9, 0], [3.3, 5.6, 0]], .2), white);
-  put(pail, new THREE.SphereGeometry(2.9, 18, 10).scale(1, .5, 1), matte(0xf0d9a0), [0, 5.2, 0]);
-  const castle = group(sea, [-14.5, SAND, -9.5]), packed = stuff("stone", 0xe2c07f, .95, {}, { depth: 1.6 });
-  put(castle, box(5, 2, 4), packed, [0, 1, 0]);
+  put(pail, new THREE.SphereGeometry(2.9, 18, 10).scale(1, .5, 1), packed, [0, 5.2, 0]);
+  const castle = group(sea, [-14.5, SAND, -9.5]);
+  // Walls and towers that small hands have patted, with battlements, a gate and a ditch
+  const pat = (made: THREE.BufferGeometry, own: number) => dent(made, at => 1 + .022 * Math.sin(at.x * 5 + own) * Math.sin(at.y * 6 + own * 2) + .014 * Math.sin(at.z * 11 + at.y * 9));
+  put(castle, pat(new THREE.BoxGeometry(5, 2, 4, 20, 8, 16), 1), packed, [0, 1, 0]);
+  for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) { put(castle, pat(new THREE.BoxGeometry(.6, .5, .5, 4, 4, 4), i), packed, [i * .95, 2.2, s * 1.75]); if (Math.abs(i) < 2) put(castle, pat(new THREE.BoxGeometry(.5, .5, .6, 4, 4, 4), i + 7), packed, [s * 2.25, 2.2, i * .95]); }
   for (const x of [-2.5, 2.5]) for (const z of [-2, 2]) {
-    put(castle, rod(1, 3.3, .85, 16), packed, [x, 1.6, z]);
-    put(castle, new THREE.ConeGeometry(1, 1.3, 16), packed, [x, 3.9, z]);
+    const tall = 3.3 + (x + z > 4 ? .9 : x < 0 && z < 0 ? .5 : 0);
+    put(castle, pat(rod(1.05, tall, .86, 28), x + z), packed, [x, tall / 2, z]);
+    put(castle, pat(lathe([[.86, 0], [1.02, .1], [1.02, .42], [.8, .42], [.8, .2], [0, .2]], 28), x), packed, [x, tall - .1, z]);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; put(castle, box(.26, .3, .22), packed, [x + Math.cos(a) * .9, tall + .42, z + Math.sin(a) * .9], { y: -a }); }
+    if (x < 0 || z < 0) put(castle, new THREE.ConeGeometry(.72, 1.4, 24), packed, [x, tall + .8, z]);
+    put(castle, box(.24, .55, .1), dark, [x, tall * .62, z + Math.sign(z) * .93]);
   }
+  put(castle, rod(.62, .3, .62, 24).rotateX(Math.PI / 2), dark, [0, .85, 1.95]);
+  put(castle, box(1.24, .85, .3), dark, [0, .42, 1.95]);
+  put(castle, dent(new THREE.TorusGeometry(4.6, .5, 10, 60).rotateX(Math.PI / 2).scale(1, .5, .86), at => 1 + .03 * Math.sin(at.x * 4) * Math.sin(at.z * 5)), packed, [0, 0, 0]);
   put(castle, rod(.06, 2.4, .06, 6), white, [0, 3.1, 0]);
   put(castle, box(1.3, .8, .06), coral, [.65, 3.9, 0]);
   shade(sea, -14.5, SAND + .2, -8.8, 10, 8, .5);
-  for (const [x, z, material] of [[-13, 1.5, coral], [18.5, 2.5, sun]] as const) {
-    const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .4 : 1, a = i * Math.PI / 5; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
-    put(sea, new THREE.ExtrudeGeometry(star, { depth: .1, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }).rotateX(-Math.PI / 2), material, [x, SAND + .2, z], { y: x });
+  // Starfish with rough backs
+  for (const [x, z, color] of [[-13, 1.5, 0xf0683f], [18.5, 2.5, 0xe8a23a]] as const) {
+    const star = new THREE.SphereGeometry(1, 80, 24), place = star.getAttribute("position");
+    for (let i = 0; i < place.count; i++) {
+      const px = place.getX(i), py = place.getY(i), pz = place.getZ(i), a = Math.atan2(pz, px), arm = .42 + .85 * Math.abs(Math.cos(a * 2.5)) ** 2.6, r = Math.hypot(px, pz);
+      place.setXYZ(i, px * arm, py * .3 * (1.15 - r * .55) + (py > .1 ? .025 * Math.sin(px * 26) * Math.sin(pz * 26) : 0), pz * arm);
+    }
+    star.computeVertexNormals();
+    put(sea, star, stuff("leather", color, .75, {}, { fine: 3, depth: 1.6, scatter: 0xff9060 }), [x, SAND + .16, z], { y: x });
   }
 
   // An island on the left, a rock with a lighthouse on the right
   const island = group(sea, [-235, WATER - 6, -330]);
-  put(island, new THREE.SphereGeometry(1, 40, 16).scale(150, 19, 74), sand);
-  for (const [x, y, z, r] of [[-40, 16, -12, 34], [8, 15, -22, 27], [44, 12, -14, 22]]) put(island, new THREE.IcosahedronGeometry(r, 3).scale(1, .58, .8), bush, [x, y, z]);
-  for (const [x, z, high, lean] of [[34, 18, 74, 18], [62, 10, 60, 22], [-8, 24, 84, -16], [-52, 26, 66, -20], [90, 4, 48, 14]]) palm(island, [x, 13, z], high, lean, bark, leaves, Math.round(x + 100));
-  const cape = group(sea, [150, WATER - 7, -470]), cliff = matte(0xc9bda9, { vertexColors: true, flatShading: true });
+  put(island, new THREE.SphereGeometry(1, 60, 24).scale(150, 19, 74), sand);
+  for (let i = 0; i < 46; i++) {
+    const x = Math.sin(i * 2.4) * 62 * Math.sqrt(i / 46) - 4, z = Math.cos(i * 2.4) * 22 * Math.sqrt(i / 46) - 16, r = 9 + i * 7 % 5 * 2.2;
+    put(island, dent(lump(r, 5), at => 1 + .16 * Math.sin(at.x * .8 + i) * Math.sin(at.y * .9 + i) * Math.sin(at.z * .8) + .07 * Math.sin(at.x * 2.1) * Math.sin(at.y * 2.3 + i) * Math.sin(at.z * 2)).scale(1, .72, 1), bush[i % 3], [x, 15 + (1 - i / 46) * 9, z]);
+  }
+  for (const [x, z, high, lean] of [[34, 18, 74, 18], [62, 10, 60, 22], [-8, 24, 84, -16], [-52, 26, 66, -20], [90, 4, 48, 14]]) palm(island, [x, 13, z], high, lean, bark, leaves, nut, Math.round(x + 100), true);
+  for (let i = 0; i < 9; i++) put(island, dent(lump(5 + i % 3 * 3, 3), at => 1 + .2 * Math.sin(at.x * .9 + i) * Math.sin(at.y * 1.1) + .1 * Math.sin(at.z * 2)), rock, [-96 + i * 25 + Math.sin(i * 5) * 6, 5, 58 - Math.abs(i - 4) * 5]);
+  const cape = group(sea, [150, WATER - 7, -470]), cliff = stuff("rock", 0xd8cab4, .95, { vertexColors: true }, { fine: .14, depth: 1.4 });
   // Broken rock, wet and dark at the water, with grass where it is flat
   for (const [x, z, r, high, own] of [[0, 0, 62, 34, 1], [52, 14, 34, 20, 5], [-52, 10, 36, 17, 9], [18, 34, 26, 12, 14]]) {
     const made = new THREE.CylinderGeometry(r * .62, r, high, 40, 12), at = made.getAttribute("position"), tone = new Float32Array(at.count * 3);
@@ -150,15 +216,26 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   for (const x of [-7, 0, 7]) put(home, x ? box(3, 3.4, .4) : box(3, 6.4, .4), iron, [x, x ? 5 : 3.2, 6.6]);
 
   // Whatever moves by itself
-  const boat = group(sea, [-70, WATER, -290], .5), gulls: { bird: THREE.Group; wings: THREE.Mesh[] }[] = [], cloth = matte(0xffffff, { side: THREE.DoubleSide });
+  const boat = group(sea, [-70, WATER, -290], .5), gulls: { bird: THREE.Group; wings: THREE.Mesh[] }[] = [];
   boat.userData.moves = true;
-  put(boat, new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(30, 11, 9), white, [0, 6, 0]);
-  put(boat, new THREE.CylinderGeometry(1, 1, .8, 28).scale(30, 1, 9), matte(0xb9824c), [0, 6, 0]);
-  put(boat, rod(.7, 74), post, [2, 42, 0]);
-  for (const [points, color] of [[[[4, 12], [4, 76], [31, 14]], cloth], [[[0, 14], [0, 70], [-27, 13]], matte(0xff8a62, { side: THREE.DoubleSide })]] as const) put(boat, new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))), color);
+  // A sloop: a white hull with a red line, a deck of planks, a cabin, and sails that the wind fills
+  const hull = body([[31, 9.4, .2, .3, .1], [29, 8.6, .5, 3, 1.3], [24, 7.6, .7, 6, 3.6], [14, 6.8, .7, 8.4, 6.6], [2, 6.4, .7, 9.2, 8], [-10, 6.5, .7, 8.4, 7.8], [-20, 6.9, .7, 6.2, 6.6], [-27, 7.4, .7, 3.4, 5.2], [-28.4, 7.6, .5, 2.4, 4.8], [-28.5, 7.6, 0, 0, 0]], 80, 120);
+  dye(hull, (at, _, out) => out.setHex(at.y < .8 ? 0xb8402c : at.y > 6 && at.y < 6.9 ? 0x274b66 : 0xfbf8f0));
+  put(boat, hull, new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .25, clearcoat: .8 }));
+  put(boat, dent(new THREE.SphereGeometry(1, 40, 20).scale(27, .5, 6.8), () => 1), post, [0, 7.3, 0]);
+  put(boat, slab(15, 7.4, 3.4, 2.4, .7), white, [-3, 10.6, 0]);
+  for (const x of [-7, -3, 1]) for (const z of [-3.74, 3.74]) put(boat, new THREE.SphereGeometry(1, 14, 10).scale(1.1, .6, .12), iron, [x, 9.2, z]);
+  put(boat, rod(.55, 76, .34, 12), post, [6, 44, 0]);
+  put(boat, rod(.34, 30, .28, 10), post, [-8.6, 13.4, 0], { z: Math.PI / 2 - .03 });
+  for (const to of [[30, 9, 0], [-28, 8, 0], [6, 7, 7.6], [6, 7, -7.6]] as Place3[]) put(boat, tube([[6, 80, 0], [(6 + to[0]) / 2, 44, to[2] / 2], to], .08), iron);
+  const strips = (ground: string, line: string) => picture(256, 512, c => { c.fillStyle = ground; c.fillRect(0, 0, 256, 512); c.strokeStyle = line; c.lineWidth = 2; for (let y = 20; y < 512; y += 46) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y - 14); c.stroke(); } });
+  put(boat, sail(-29, 62, -4.5), stuff("cloth", 0xffffff, .9, { map: strips("#f27a4e", "#b34d2a88"), side: THREE.DoubleSide }, { fine: .3, scatter: 0xffa070 }), [5.2, 15, 0]);
+  put(boat, sail(23, 58, -4), stuff("cloth", 0xffffff, .9, { map: strips("#fffaf0", "#b9ad9688"), side: THREE.DoubleSide }, { fine: .3, scatter: 0xffe8c0 }), [6.8, 12, 0]);
+  const plume = dye(body([[2.9, .06, 0, 0, 0], [2.7, .05, .1, .09, .09], [2.3, .1, .16, .14, .15], [2.1, .16, .36, .3, .3], [1.6, .16, .46, .42, .4], [.9, .04, .6, .62, .56], [-.4, 0, .62, .66, .58], [-1.6, .06, .36, .34, .4], [-2.4, .1, .1, .1, .5], [-3.1, .12, 0, 0, .56]], 30, 16), (at, _, out) => out.setHex(at.x > 2.2 ? 0xf2a531 : at.y > .22 && at.x < 1.2 ? 0xc3ccd4 : 0xffffff));
+  const feathers = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .8, side: THREE.DoubleSide }), wing = (s: number) => dye(fin([[.9, .2, s * .3, -.7, .16, s * .3, .2], [1.15, .5, s * 2.2, -.55, .42, s * 2.2, .14], [.7, .62, s * 4.2, -.62, .56, s * 4.2, .08], [-.4, .5, s * 6.2, -.9, .48, s * 6.2, .02]], 16, 10), (at, _, out) => out.setHex(Math.abs(at.z) > 5 ? 0x2e3338 : 0xc9d2da));
   for (let i = 0; i < 6; i++) {
-    const bird = group(sea, [0, 0, 0]), wings = [-1, 1].map(side => put(bird, new THREE.PlaneGeometry(6.4, 1.9).rotateX(-Math.PI / 2).translate(side * 3.2, 0, 0), cloth));
-    put(bird, new THREE.SphereGeometry(1, 10, 8).scale(.75, .7, 2.3), white);
+    const bird = group(sea, [0, 0, 0]), wings = [-1, 1].map(side => put(bird, wing(side).rotateY(-Math.PI / 2), feathers));
+    put(bird, plume.clone().rotateY(-Math.PI / 2), feathers);
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }

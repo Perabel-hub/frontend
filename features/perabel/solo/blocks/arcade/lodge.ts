@@ -5,6 +5,8 @@ import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { bough } from "@/features/perabel/solo/blocks/arcade/props";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const HEARTH = -13.8;
@@ -17,7 +19,7 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   scene.background = sky.texture;
   const vista = paintView(renderer, evening, detailed ? 3072 : 2048);
   scene.add(createVista(vista, 540));
-  const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("stone", color, .9, {}, { fine: .5, depth: 2.4 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("cloth", 0xe9f1ff, .95, {}, { fine: .3, depth: .5 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 }), pine = stuff("cloth", 0x25603d, .95, {}, { fine: .8, depth: 2.4 });
+  const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("rock", color, .9, {}, { fine: 1.1, depth: 1.2 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), green = stuff("cloth", 0x2f6d4c, .9, {}, { depth: 1.8 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("snow", 0xeef4ff, .9, {}, { fine: .5, scatter: 0x9fc4ff }), needle = [0x2c6b3f, 0x3c7f45, 0x235a38].map(color => stuff("plain", color, .7, { side: THREE.DoubleSide }, { depth: .3 })), white = stuff("plain", 0xeef4ff, .8, { side: THREE.DoubleSide }), rind = stuff("bark", 0x7a573d, .95, {}, { fine: 1.1 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 });
   const length = FRONT - BACK, middle = (FRONT + BACK) / 2, floor = planks(["#8d5f3a", "#7d5231", "#996842", "#865a37"], "#3b2413", 12, 2, 1);
   floor.repeat.set(1.6, 1.8);
   put(house, new THREE.PlaneGeometry(SIDE * 2, length).rotateX(-Math.PI / 2), stuff("wood", 0xffffff, .5, { map: floor }, { mirror: .3, depth: 1 }), [0, HEARTH, middle]).userData.moves = true;
@@ -47,15 +49,16 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
     made.setAttribute("color", new THREE.BufferAttribute(tint, 3)); made.computeVertexNormals();
     put(house, made, peak, [x, HEARTH + h / 2 - 10, z]).userData.moves = true;
   }
-  const fir = (x: number, y: number, z: number, size: number, white: boolean) => {
-    const tree = group(house, [x, y, z], x);
-    put(tree, rod(size * .05, size * .3, size * .04, 10), post, [0, size * .1, 0]);
-    for (let k = 0; k < 7; k++) {
-      const r = size * (.36 - k * .046), h = size * (.2 + k * .125), many = 14 - k;
-      for (let i = 0; i < many; i++) { const a = i / many * 6.283 + k; put(tree, new THREE.ConeGeometry(size * .05, r * 1.15, 6).rotateZ(-Math.PI / 2 - .38).translate(r * .52, 0, 0), pine, [0, h, 0], { y: a }); }
-      if (white) put(tree, new THREE.ConeGeometry(r * .72, size * .07, 14), snow, [0, h + size * .05, 0]);
+  const full = [0, 1, 2, 3].map(i => bough(1, { twigs: detailed ? 6 : 4, needles: detailed ? 26 : 16, seed: i + 1, length: .11 + i * .03 })), sparse = [0, 1].map(i => bough(1, { twigs: 4, needles: 11, seed: i + 9, length: .2, thick: .02 }));
+  const fir = (x: number, y: number, z: number, size: number, white_: boolean) => {
+    const tree = group(house, [x, y, z], x), shapes = white_ ? sparse : full;
+    put(tree, stem([[0, 0, 0], [size * .008, size * .5, 0], [0, size * 1.08, 0]], t => size * (.036 * (1 - t) + .004), 24, 12), rind);
+    // Boughs in a spiral, long ones below that hang and short ones on top that rise
+    const many = white_ ? 64 : 132;
+    for (let i = 0; i < many; i++) {
+      const t = i / many, up = 1 - (1 - t) ** 1.25, long = size * (.4 * (1 - up) + .045);
+      put(tree, shapes[Math.min(shapes.length - 1, Math.floor(up * shapes.length))], white_ && i % 3 === 0 ? white : needle[i % 3], [0, size * (.15 + up * .9), 0], { y: i * 2.4, x: .22 - up * .75 }).scale.setScalar(long);
     }
-    put(tree, new THREE.ConeGeometry(size * .035, size * .18, 8), pine, [0, size * 1.05, 0]);
     return tree;
   };
   for (const [x, z, s] of [[-38, -66, 26], [-24, -92, 32], [2, -104, 30], [18, -74, 25], [34, -96, 34], [-60, -100, 36]]) fir(x, HEARTH - 6, z, s, true);
@@ -65,12 +68,15 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (let y = 0; y < 13; y++) for (let i = 0; i < 8; i++) {
     const x = (i - 3.5) * 3 + (y % 2) * .7, high = y * 2.5 + 1.2;
     if (high < 13 && Math.abs(x) < 6.6) continue;
-    put(hearth, slab(2.9, 7, 2.4, .7, .3), stone[(i * 5 + y * 3) % 3], [x + (random() - .5) * .3, high + 1.2, (random() - .5) * .5]);
+    // Field stones: no two alike, with rounded corners
+    put(hearth, dent(lump(1, 8), at => { const w = Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)); return (.62 + .38 / w) * (1 + .05 * Math.sin(at.x * 5 + i * 3) * Math.sin(at.y * 4 + y * 2) + .03 * Math.sin(at.z * 11 + i)); }).scale(1.5 + random() * .12, 1.2, 3.4), stone[(i * 5 + y * 3) % 3], [x + (random() - .5) * .2, high, (random() - .5) * .5]);
   }
   put(hearth, box(26, 1.8, 10), post, [0, 16.4, .6]);
-  put(hearth, box(26, 1, 11), stone[1], [0, .4, 2]);
+  put(hearth, slab(26, 11, 1.1, .5, .3), stone[1], [0, .9, 2]);
+  put(hearth, box(24, 32, 4), stuff("plaster", 0x4c443e, 1), [0, 27.5, -1.4]);
+  for (const s of [-1, 1]) put(hearth, box(5, 13, 4), stuff("plaster", 0x4c443e, 1), [s * 9.6, 6, -1.4]);
   put(hearth, box(14, 13, .5), iron, [0, 6.6, -2.8]);
-  for (const [x, r, y] of [[-1.6, .3, 1.8], [1.8, -.35, 1.9], [0, .06, 3.2]]) put(hearth, rod(.95, 8, .9, 14), log, [x * .3, y, .6], { z: Math.PI / 2, y: r });
+  for (const [x, r, y] of [[-1.6, .3, 1.8], [1.8, -.35, 1.9], [0, .06, 3.2]]) put(hearth, stem([[0, -4, 0], [.2, 0, .1], [0, 4, 0]], (t, a) => .92 * (1 + .06 * Math.sin(a * 4 + t * 5)), 14, 16), rind, [x * .3, y, .6], { z: Math.PI / 2, y: r });
   const flames = [0, 1, 2].map(i => {
     const flame = put(hearth, new THREE.PlaneGeometry(11, 10.5).translate(0, 5.2, 0), new THREE.ShaderMaterial({ uniforms: { time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -86,15 +92,21 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   const embers = stuff("stone", 0x3a1408, .9, { emissive: 0xff4a12, emissiveIntensity: 1.5 });
   for (let i = 0; i < 22; i++) put(hearth, new THREE.IcosahedronGeometry(.3 + random() * .35, 0), embers, [(random() - .5) * 9, 1.1, (random() - .3) * 3]);
   // Stockings, a clock and candles on the mantel
-  for (let i = 0; i < 4; i++) { const sock = group(hearth, [-8.4 + i * 5.6, 15.4, 6]); const made = i % 2 ? pine : red; put(sock, new THREE.CapsuleGeometry(.85, 2.6, 6, 16), made, [0, -2.3, 0]); put(sock, new THREE.CapsuleGeometry(.75, 1.1, 6, 16).rotateZ(Math.PI / 2 - .2), made, [.7, -4, 0]); put(sock, rod(1.05, 1, 1.05, 18), wool, [0, -.7, 0]); }
+  for (let i = 0; i < 4; i++) {
+    const sock = group(hearth, [-8.4 + i * 5.6, 15.4, 6]), made = i % 2 ? green : red;
+    put(sock, stem([[0, .1, 0], [0, -1.6, 0], [.02, -2.9, 0], [.35, -3.75, 0], [1.1, -4.1, 0], [1.75, -4.1, 0]], (t, a) => (.86 + .12 * Math.sin(t * 5)) * (t > .86 ? Math.sqrt(Math.max(0, 1 - ((t - .86) / .14) ** 2)) : 1) * (1 + .03 * Math.sin(a * 18)), 46, 40).scale(1, 1, .72), made);
+    put(sock, dent(new THREE.TorusGeometry(.62, .42, 14, 40).rotateX(Math.PI / 2).scale(1, 1.25, .8), at => 1 + .03 * Math.sin(at.x * 14) * Math.sin(at.y * 13)), wool, [0, 0, 0]);
+    put(sock, dent(lump(.34, 4), at => 1 + .08 * Math.sin(at.x * 30) * Math.sin(at.z * 27)), wool, [1.95, -4.05, 0]);
+  }
   put(hearth, lathe([[0, 0], [2.4, 0], [2, .7], [0, .7]], 28), brass, [0, 17.3, 1]); put(hearth, new THREE.CylinderGeometry(2.2, 2.2, 1.4, 36).rotateX(Math.PI / 2), brass, [0, 20, 1]); put(hearth, new THREE.CircleGeometry(1.85, 32), wool, [0, 20, 1.72]);
   for (const [x, h] of [[-8, 3.4], [-6.2, 2.2], [7, 3], [9, 4]]) { put(hearth, rod(.6, h, .6, 18), wool, [x, 17.3 + h / 2, 1.6]); const tip = put(hearth, new THREE.SphereGeometry(.26, 12, 10).scale(1, 2, 1), stuff("glaze", 0xffd080, .4, { emissive: 0xffa53a, emissiveIntensity: 2.8 }), [x, 17.9 + h, 1.6]); tip.castShadow = false; }
   // The tree at the left, with presents
   const tree = fir(-33, HEARTH, -20, 27, false), tones = [0xff5a4a, 0xffd05a, 0x5ab8ff, 0xf4f0e6];
   shade(tree, 0, .08, 0, 24, 24, .7);
   for (let i = 0; i < 74; i++) {
-    const t = i / 74, a = i * 2.4, r = 27 * (.42 * (1 - t) + .02), y = 27 * (.16 + t * .86), tone = tones[i % 4];
-    if (i % 2) put(tree, new THREE.SphereGeometry(.72 - t * .2, 20, 14), stuff("glaze", tone, .16, { metalness: .5 }), [Math.cos(a) * r, y, Math.sin(a) * r]);
+    const t = i / 74, a = i * 2.4, r = 27 * (.36 * (1 - t) + .025), y = 27 * (.13 + t * .88), tone = tones[i % 4];
+    if (i % 2) put(tree, rod(.16, .3, .16, 10), brass, [Math.cos(a) * r, y + .72 - t * .2, Math.sin(a) * r]);
+    if (i % 2) put(tree, new THREE.SphereGeometry(.72 - t * .2, 20, 14), stuff("glaze", tone, .12, { metalness: .65 }), [Math.cos(a) * r, y, Math.sin(a) * r]);
     else put(tree, new THREE.SphereGeometry(.26, 12, 10), stuff("glaze", 0xffd890, .3, { emissive: 0xffb04a, emissiveIntensity: 2.6 }), [Math.cos(a) * r, y, Math.sin(a) * r]);
   }
   const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .8 : 2, a = i * Math.PI / 5 + Math.PI / 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
@@ -104,13 +116,19 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
     shade(gift, 0, .06, 0, w * 1.8, w * 1.8, .6);
     put(gift, slab(w, w, h, .15, .06), stuff("paper", tone, .6), [0, h, 0]);
     put(gift, box(w + .1, h + .06, .8), ribbon, [0, h / 2, 0]); put(gift, box(.8, h + .06, w + .1), ribbon, [0, h / 2, 0]);
-    for (const s of [-1, 1]) put(gift, new THREE.TorusGeometry(.75, .2, 8, 24).scale(1.3, .8, 1), ribbon, [s * .85, h + .5, 0], { z: s * .4 });
+    // A bow of soft loops, and two ends that curl
+    for (const s of [-1, 1]) for (const k of [0, 1]) put(gift, stem([[0, h + .1, 0], [s * 1.1, h + 1.2 - k * .3, k * .7 - .2], [s * 1.9, h + .75, k * 1.1 - .4], [s * 1, h + .2, k * .6 - .2], [0, h + .1, 0]], (t, a) => .1 + .2 * Math.abs(Math.cos(a)), 30, 10), ribbon);
+    put(gift, lump(.36, 3), ribbon, [0, h + .3, 0]);
+    for (const s of [-1, 1]) put(gift, stem([[0, h + .1, 0], [s * .8, h + .16, 1.1], [s * 1.2, h + .5, 1.8], [s * 1.5, h + .1, 2.2]], (t, a) => .04 + .2 * Math.abs(Math.cos(a)), 24, 8), ribbon);
   }
+  const rings = picture(128, 128, c => { c.fillStyle = "#fff"; c.fillRect(0, 0, 128, 128); c.strokeStyle = "#a9793f"; for (let r = 5; r < 62; r += 5 + random() * 3) { c.lineWidth = 1 + random() * 1.6; c.beginPath(); c.ellipse(64 + random() * 2, 64, r, r * .94, .3, 0, 7); c.stroke(); } });
   // A woollen rug, a cup of cocoa, and firewood
-  put(house, new THREE.CircleGeometry(24, 64).rotateX(-Math.PI / 2).scale(1.3, 1, .7), wool, [0, HEARTH + .1, 2]);
-  const ring = put(house, new THREE.RingGeometry(20, 22, 64).rotateX(-Math.PI / 2).scale(1.3, 1, .7), red, [0, HEARTH + .16, 2]);
+  put(house, lathe([[24, 0], [24, .1], [23.6, .4], [22.6, .5], [0, .5]], 96).scale(1.3, 1, .7), wool, [0, HEARTH, 2]);
+  for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2; put(house, rod(.1, 1.5, .16, 5), wool, [Math.cos(a) * 24.6 * 1.3, HEARTH + .14, 2 + Math.sin(a) * 24.6 * .7], { z: Math.PI / 2, y: -a }); }
+  const ring = put(house, new THREE.RingGeometry(20, 22, 96).rotateX(-Math.PI / 2).scale(1.3, 1, .7), red, [0, HEARTH + .54, 2]);
   ring.castShadow = false;
-  for (let i = 0; i < 9; i++) put(house, rod(1, 7, .95, 14), log, [18.6 + (i % 3) * 2.1 + (i > 5 ? 1 : 0), HEARTH + 1 + Math.floor(i / 3) * 1.8, -24], { x: Math.PI / 2 });
+  for (let i = 0; i < 9; i++) put(house, stem([[0, -3.5, 0], [.1, 0, .05], [0, 3.5, 0]], (t, a) => .98 * (1 + .05 * Math.sin(a * 3 + i)), 10, 16), rind, [18.6 + (i % 3) * 2.1 + (i > 5 ? 1 : 0), HEARTH + 1 + Math.floor(i / 3) * 1.8, -24], { x: Math.PI / 2 });
+  for (let i = 0; i < 9; i++) put(house, new THREE.CylinderGeometry(.94, .94, .1, 24).rotateX(Math.PI / 2), stuff("wood", 0xd8b483, .8, { map: rings }), [18.6 + (i % 3) * 2.1 + (i > 5 ? 1 : 0), HEARTH + 1 + Math.floor(i / 3) * 1.8, -20.5]);
   put(house, tube([[-46, 27, -38], [-30, 22, -37], [-8, 25.4, -37], [10, 22, -37], [26, 26, -37]], .1), iron);
   weld(house);
   house.traverse(object => { object.castShadow = false; });
