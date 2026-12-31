@@ -36,7 +36,7 @@ function harness(filename, component, props, extra = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${filename}`, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key}; if (name in dependencies) return dependencies[name]; throw new Error(name); },
+  }).outputText, { exports, require: name => {if(name==='@/features/i18n/language-provider') return {useTranslation:()=>key=>key,useLanguage:()=>({locale:'ko',setLocale:code=>calls.push(code)})}; if (name in dependencies) return dependencies[name]; throw new Error(name); },
     FormData: class { constructor(values) { this.values = values; } get(key) { return this.values[key] ?? null; } },
     Error, setTimeout, clearTimeout, ...extra,
   });
@@ -149,4 +149,21 @@ test("profile editing waits for persistence, disables repeated saves and retains
   assert.equal(h.find(node => node.type === "form"), undefined);
   assert.equal(saves[1].bio, "오목 한 판");
   assert.equal(saves[1].name, "새 이름");
+});
+
+test("choosing a language applies it and closes the profile menu", () => {
+  const profile = harness("features/perabel/room/room-profile.tsx", "RoomProfileMenu", { profile: { name: "나", photo: "" }, viewerId: "a", save() {} });
+  const events = [];
+  profile.find(node => node.type === "details").props.ref.current = {
+    removeAttribute: name => events.push(`remove ${name}`),
+    querySelector: name => ({ focus: () => events.push(`focus ${name}`) }),
+  };
+  const { onSelected } = profile.find(node => typeof node.props?.onSelected === "function").props;
+  const language = harness("features/perabel/room/room-profile.tsx", "LanguageMenu", { onSelected });
+  language.find(node => node.type === "button").props.onClick(); language.render();
+  assert.deepEqual(events, []);
+  language.find(node => node.props?.lang === "en").props.onClick(); language.render();
+  assert.deepEqual(language.calls, ["en"]);
+  assert.deepEqual(events, ["remove open", "focus summary"]);
+  assert.equal(language.find(node => node.props?.lang === "en"), undefined);
 });
