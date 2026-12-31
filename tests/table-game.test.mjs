@@ -17,7 +17,7 @@ function load(name) {
   }).outputText, { exports, require: load, Float32Array, Set, Map, WeakMap });
   return exports;
 }
-const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'dixit', 'quoridor'];
+const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'quoridor'];
 const { ACROSS, CARD_TABLE, heldCards, openCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
 const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
@@ -80,7 +80,7 @@ test('opened hands lie on the table with their faces to the spectator', () => {
 
 test('hands are opened only by the host, and only a complete set of them is accepted', () => {
   const offered = Object.keys(gameOptions.GAME_OPTIONS).filter(type => gameOptions.GAME_OPTIONS[type].some(({ key }) => key === 'openHands'));
-  assert.deepEqual(offered.sort(), ['dixit', 'mahjong', 'mighty', 'skullking', 'tichu']);
+  assert.deepEqual(offered.sort(), ['mahjong', 'mighty', 'skullking', 'tichu']);
   for (const type of offered) assert.equal(gameOptions.optionValue(gameOptions.GAME_OPTIONS[type].find(({ key }) => key === 'openHands'), undefined), false);
   const game = { id: 'g', type: 'tichu', phase: 'playing', players: ['a', 'b', 'c', 'd'], stage: 'play', step: 1, turnIds: ['a'], turnSeconds: 60, startedAt: 1, finishedAt: null,
     absent: [], scores: [0, 0, 0, 0], winnerIds: [], result: '', log: [], options: {}, view: {}, hand: null };
@@ -124,8 +124,7 @@ test('the shared table game knows nothing about any one game', () => {
 
 test('every game has a screen, a picture, a category and options with a valid default', () => {
   const listed = catalog.GAME_CATEGORIES.flatMap(category => Array.from(category.games));
-  assert.deepEqual([...listed, ...catalog.PUT_AWAY_GAMES].sort(), Object.keys(types.PLAYER_COUNTS).sort());
-  assert.ok(!listed.includes('dixit') && catalog.GAME_CATEGORIES.every(({ games }) => games.length));
+  assert.deepEqual([...listed].sort(), Object.keys(types.PLAYER_COUNTS).sort());
   const room = readFileSync(new URL('features/perabel/room/perabel-room.tsx', root), 'utf8'), pictures = readdirSync(new URL('public/textures/game-previews/', root));
   for (const type of listed) assert.ok(pictures.includes(`${type}.webp`), type);
   for (const type of games) assert.ok(room.includes(`games/${type}/${type}-game"`), type);
@@ -138,12 +137,12 @@ test('rules, settings and results of the games are translated', () => {
     const source = readFileSync(new URL(`features/perabel/games/${game}/${game}-game.tsx`, root), 'utf8');
     return [...source.matchAll(/^ {2}"(.*[가-힣].*)",$/gm)].map(([, text]) => text);
   });
-  assert.ok(texts.length > 40);
+  assert.ok(texts.length > 30);
   for (const options of Object.values(gameOptions.GAME_OPTIONS)) for (const option of options)
     texts.push(option.label, ...(option.note ? [option.note] : []), ...(gameOptions.isSwitch(option) ? [] : Array.from(option.choices, ([, name]) => name)));
-  texts.push(...games.map(type => catalog.gameDetails(type).label), '10라운드를 모두 마쳤어요.', '30점에 먼저 도착했어요.', '3판을 모두 마쳤어요.');
+  texts.push(...games.map(type => catalog.gameDetails(type).label), '10라운드를 모두 마쳤어요.', '3판을 모두 마쳤어요.');
   for (const text of texts) for (const locale of ['en', 'ja']) assert.doesNotMatch(translate(locale, text), /[가-힣]/, text);
-  assert.equal(translate('en', '30점에 먼저 도착했어요.'), 'First to reach 30 points.');
+  assert.equal(translate('en', '3판을 모두 마쳤어요.'), 'All 3 hands are finished.');
   assert.equal(translate('ko', '개 (윷)'), '개');
 });
 

@@ -36,7 +36,7 @@
   테트리스 테마를 더할 때는 `block-theme.ts`에 이름, `arcade/skins.ts`에 색과 블록 재질, `arcade/frame.ts`의 `styles`에 틀, `arcade/<장소>.ts`에 배경, `arcade-scene.ts`의 표에 장소와 조명, `block-places.css`에 2D 모습을 넣고 배경 그림을 `public/tetris/<테마>.webp`에 둡니다.
 - `features/perabel/styles/`: 게임 공통 스타일과 테마.
 
-현재 지원 게임은 오목, 바둑, 장기, 체스, 오셀로와 야추, 스컬킹, 티츄, 마작, 윷놀이, 마이티, 쿼리도입니다. 딕싯은 코드만 두고 `game-catalog.ts`의 `PUT_AWAY_GAMES`로 잠시 내려 두었습니다. 뒤의 일곱 게임과 딕싯은 `games/table-game/`의 공통 틀을 씁니다. 게임은 판 위에 놓인 것의 목록(`Thing[]`)과 그림(`Art`)만 만들고, 2D 판(`flat-table.tsx`)과 3D 판(`scene/`)이 같은 목록을 그립니다. 플레이어, 시계, 버튼, 규칙 안내, 라운드 결과와 최종 결과는 `table-match.tsx`가 맡습니다.
+현재 지원 게임은 오목, 바둑, 장기, 체스, 오셀로와 야추, 스컬킹, 티츄, 마작, 윷놀이, 마이티, 쿼리도입니다. 뒤의 일곱 게임은 `games/table-game/`의 공통 틀을 씁니다. 게임은 판 위에 놓인 것의 목록(`Thing[]`)과 그림(`Art`)만 만들고, 2D 판(`flat-table.tsx`)과 3D 판(`scene/`)이 같은 목록을 그립니다. 플레이어, 시계, 버튼, 규칙 안내, 라운드 결과와 최종 결과는 `table-match.tsx`가 맡습니다.
 
 이 틀을 쓰는 게임을 추가하는 순서는 다음과 같습니다.
 

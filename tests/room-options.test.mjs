@@ -33,7 +33,7 @@ test("room settings preserve existing protection until the password field is cha
   assert.equal("password" in h.calls[0], false); assert.equal(h.calls[0].name, "renamed"); assert.equal("gomokuAllowUndo" in h.calls[0], false);
 });
 test("every table game offers its own options and saves only values that exist", async () => {
-  for (const type of ["yacht", "skullking", "tichu", "mahjong", "yutnori", "mighty", "dixit", "quoridor"]) {
+  for (const type of ["yacht", "skullking", "tichu", "mahjong", "yutnori", "mighty", "quoridor"]) {
     const options = gameOptions.GAME_OPTIONS[type], h = harness("game", type);
     assert.equal(h.fields[0], "turnSeconds");
     assert.deepEqual([...h.fields.slice(1)].sort(), Array.from(options, option => `option-${option.key}`).sort(), type);

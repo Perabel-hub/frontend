@@ -43,7 +43,6 @@ const bannerPieces: Partial<Record<GameType, string[]>> = {
   mighty: ["♠", "♦", "♥", "♣"],
   yacht: ["⚀", "⚁", "⚂", "⚃", "⚄"],
   mahjong: ["東", "南", "西", "北", "中"],
-  dixit: ["☾", "✦", "☁"],
 };
 /** Games whose own 3D table stands in the banner instead of a few signs. */
 const bannerPhotos: Partial<Record<GameType, string>> = { quoridor: "/textures/quoridor-table.webp" };
