@@ -77,7 +77,7 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
         p.x += (noise3(vec3(p.x * 2.0, p.y * 3.0 - t, t * 0.3)) - 0.5) * 0.7 * p.y;
         float tongue = fbm3(vec3(p.x * 3.2, p.y * 2.2 - t * 1.1, t * 0.4)), body = 1.0 - smoothstep(0.1, 0.95, abs(p.x)); float heat = body * (1.25 - p.y * 1.3) + (tongue - 0.5) * 1.5 - 0.12;
         vec3 color = mix(vec3(1.4, 0.18, 0.02), vec3(2.0, 0.85, 0.14), smoothstep(0.15, 0.5, heat)); color = mix(color, vec3(2.6, 2.0, 0.9), smoothstep(0.55, 0.95, heat));
-        gl_FragColor = vec4(color * smoothstep(0.05, 0.35, heat) * ${(1 - i * .24).toFixed(2)}, 0.0); }` }), [(i - 1) * .7, 1.8, .4 + i * .5], { y: (i - 1) * .12 });
+        gl_FragColor = vec4(color * 0.6 * smoothstep(0.05, 0.35, heat) * ${(1 - i * .24).toFixed(2)}, 1.0); }` }), [(i - 1) * .7, 1.8, .4 + i * .5], { y: (i - 1) * .12 });
     flame.userData.moves = flame.userData.unlit = true;
     return flame;
   });

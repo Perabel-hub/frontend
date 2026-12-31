@@ -137,7 +137,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   const lit = ground.clone().translate(0, .06, 0);
   const nets = put(deep, lit, new THREE.ShaderMaterial({ uniforms: { time }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: "varying vec3 here; void main() { vec4 p = modelMatrix * vec4(position, 1.0); here = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-    fragmentShader: `uniform float time; varying vec3 here; ${noise} ${net} void main() { gl_FragColor = vec4(vec3(0.6, 1.0, 0.92) * netAt(here, time) * 0.34 * smoothstep(90.0, 10.0, length(here.xz)), 0.0); }` }));
+    fragmentShader: `uniform float time; varying vec3 here; ${noise} ${net} void main() { gl_FragColor = vec4(vec3(0.6, 1.0, 0.92) * netAt(here, time) * 0.12 * smoothstep(90.0, 10.0, length(here.xz)), 1.0); }` }));
   nets.userData.moves = nets.userData.unlit = true;
   const water = put(deep, new THREE.SphereGeometry(300, 40, 24), new THREE.ShaderMaterial({ uniforms: { time }, side: THREE.BackSide, depthWrite: false,
     vertexShader: "varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
