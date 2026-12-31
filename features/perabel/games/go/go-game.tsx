@@ -1,16 +1,15 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { BoardMatch, BoardLines } from "@/features/perabel/games/board/board-match";
+import { BoardMatch } from "@/features/perabel/games/board/board-match";
 import {
   useBoardMatch,
   type BoardGameProps,
   stoneMoves,
 } from "@/features/perabel/games/board/use-board-match";
 
-import { useState, type PointerEvent } from "react";
+import { useState } from "react";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { Check } from "lucide-react";
-import "@/features/perabel/games/go/go.css";
 
 export function GoGame(props: BoardGameProps) {
   const t = useTranslation();
@@ -26,19 +25,6 @@ export function GoGame(props: BoardGameProps) {
     if (selected === to) return;
     setCandidate(moves.destinations.has(to) ? { id: g.id, ply: g.moves.length, to } : null);
   }
-  function drag(event: PointerEvent<HTMLDivElement>) {
-    if (!match.canMove || event.pointerType === "mouse" || !event.isPrimary) return;
-    const surface = event.currentTarget;
-    if (event.type === "pointerdown") surface.setPointerCapture(event.pointerId);
-    if (!surface.hasPointerCapture(event.pointerId)) return;
-    const rect = surface.getBoundingClientRect();
-    const x = Math.floor((event.clientX - rect.left) * g.width / rect.width);
-    const y = Math.floor((event.clientY - rect.top) * g.height / rect.height);
-    if (x < 0 || x >= g.width || y < 0 || y >= g.height) setCandidate(null);
-    else preview(y * g.width + x);
-  }
-  const starInset = g.width === 9 ? 2 : 3;
-  const starPoints = [starInset, Math.floor(g.width / 2), g.width - starInset - 1];
   function click(i: number) {
     if (scoring && g.board[i]) {
       void move({ action: "dead", to: i });
@@ -60,17 +46,10 @@ export function GoGame(props: BoardGameProps) {
       destinations={moves.destinations}
       click={click}
       selected={selected}
-      placement={confirm ? { drag, cancel: () => setCandidate(null) } : undefined}
-      overhead
       passLabel={t("패스")}
       scoreNote="집계에 덤이 포함되었어요."
       actions={
-        confirm ? (
-          <button type="button" className="gm-place-button" disabled={place.disabled} onClick={place.onPress}>
-            <Check size={18} />
-            {place.label}
-          </button>
-        ) : g.phase === "scoring" && match.player && (
+        g.phase === "scoring" && match.player && (
           <>
             <button
               className="primary-button"
@@ -95,14 +74,6 @@ export function GoGame(props: BoardGameProps) {
         {g.score && <>면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집 포함<br /></>}
         {t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
       </p>}
-    >
-      <BoardLines game={g}>
-        {starPoints.flatMap((y) =>
-          starPoints.map((x) => (
-            <circle key={x + "-" + y} cx={x + 0.5} cy={y + 0.5} r=".075" />
-          )),
-        )}
-      </BoardLines>
-    </BoardMatch>
+    />
   );
 }

@@ -1,12 +1,11 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { useState, type PointerEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { GoMatchOverview } from "@/features/perabel/games/go/go-match-overview";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { Calculator, Undo2, Handshake } from "lucide-react";
-import type { BoardView } from "@/features/perabel/shared/types";
 
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
@@ -21,54 +20,15 @@ import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 
 const columns = "ABCDEFGHJKLMNOPQRST";
 
-export function BoardLines({
-  game: g,
-  children,
-}: {
-  game: BoardView;
-  children?: ReactNode;
-}) {
-  return (
-    <svg
-      className="board-lines"
-      viewBox={`0 0 ${g.width} ${g.height}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {Array.from({ length: g.height }, (_, i) => (
-        <line
-          key={`h${i}`}
-          x1=".5"
-          y1={i + 0.5}
-          x2={g.width - 0.5}
-          y2={i + 0.5}
-        />
-      ))}
-      {Array.from({ length: g.width }, (_, i) => (
-        <line
-          key={`v${i}`}
-          x1={i + 0.5}
-          y1=".5"
-          x2={i + 0.5}
-          y2={g.height - 0.5}
-        />
-      ))}
-      {children}
-    </svg>
-  );
-}
-
 type Props = {
   match: BoardMatchState;
   labels: [string, string];
-  pieces?: { names: Record<string, string>; symbol: (code: string) => ReactNode };
+  /** What the kinds of pieces are called; without them the board is played with stones. */
+  pieceNames?: Record<string, string>;
   selected?: number | null;
   flipped?: boolean;
   destinations: Set<number | undefined>;
   click: (i: number) => void;
-  children: ReactNode;
-  overhead?: boolean;
-  placement?: { drag: (event: PointerEvent<HTMLDivElement>) => void; cancel: () => void };
   actions?: ReactNode;
   info?: ReactNode;
 
@@ -76,21 +36,18 @@ type Props = {
   /** How the points in the result were counted. */
   scoreNote?: string;
   passLabel?: string;
-  /** Confirms the place that was chosen by touch. */
+  /** Confirms the place that was chosen by touch, with a button on the table. */
   place?: MatchAction;
 };
 
 export function BoardMatch({
   match,
   labels,
-  pieces,
+  pieceNames,
   selected = null,
   flipped = false,
   destinations,
   click,
-  children,
-  overhead = false,
-  placement,
   actions,
   info,
 
@@ -112,7 +69,6 @@ export function BoardMatch({
     player,
     paused,
     canMove,
-    scoring,
     move,
   } = match;
   const called = useBoardCall(g), count = useGoCount(g);
@@ -124,9 +80,6 @@ export function BoardMatch({
   const draw = g.drawRequest;
   const agreement = undo ?? draw;
   const canAct = player && !pending && !paused && status === 'connected' && g.phase === 'playing';
-  const cells = Array.from({ length: g.board.length }, (_, i) =>
-    flipped ? g.board.length - 1 - i : i,
-  );
   const coordinate = (i: number) =>
     `${columns[i % g.width]}${g.height - Math.floor(i / g.width)}`;
   const isChecked = (i: number) =>
@@ -134,8 +87,13 @@ export function BoardMatch({
   function pieceAt(i: number) {
     const p = g.board[i];
     if (!p) return t("빈 칸");
-    if (!pieces) return p === "b" ? t("흑돌") : t("백돌");
-    return `${t(labels[p === p.toUpperCase() ? 0 : 1])} ${t(pieces.names[p.toLowerCase()] ?? "")}`;
+    if (!pieceNames) return p === "b" ? t("흑돌") : t("백돌");
+    return `${t(labels[p === p.toUpperCase() ? 0 : 1])} ${t(pieceNames[p.toLowerCase()] ?? "")}`;
+  }
+  function hintAt(i: number) {
+    if (isChecked(i)) return t("장군");
+    if (canMove && !go && destinations.has(i)) return g.board[i] ? t("잡을 수 있는 기물") : t("이동 가능");
+    return g.board[i] && g.moves.at(-1)?.to === i ? t("마지막 착수") : "";
   }
   const counting = draw?.kind === "score", waited = g.drawLocked?.includes(viewerId);
   const request = undo ? { icon: <Undo2 />, title: "무르기 요청", text: "상대방이 마지막 착수의 무르기를 요청했어요.", no: "undoReject", yes: "undoAccept" }
@@ -146,7 +104,7 @@ export function BoardMatch({
   const offers: MatchAction[] = [
     ...(place ? [place] : []),
     { kind: "undo", label: t("무르기 요청"), asked: undo?.playerId === viewerId, disabled: !canAct || !g.canUndo || !!agreement, onPress: () => void move({ action: "undoRequest" }) },
-    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel), 
+    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel),
       // In Go the button does not flicker with every turn: out of turn it says when it can be used.
       disabled: go ? !player || g.phase !== "playing" : !canMove || !!agreement || !g.legalMoves.some(m => m.pass),
       onPress: () => { if (canMove) void move({ pass: true }); else setNotice(notice + 1); } }] : []),
@@ -188,7 +146,6 @@ export function BoardMatch({
         className="board-match"
         data-game={g.type}
         data-phase={g.phase}
-        data-overhead={overhead}
         data-turn={turnState}
       >
         {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog icon={request.icon} title={t(request.title)} onClose={() => answer(request.no)}>
@@ -199,7 +156,7 @@ export function BoardMatch({
           </div>
         </GameDialog>}
         {dialog}
-        <BoardCallShow game={g} state={called} names={pieces?.names ?? {}} />
+        <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />
         <GoCountShow game={g} room={room} count={count} />
         {notice > 0 && <BoardNotice key={notice} onDone={() => setNotice(0)}>{t(g.turnId === viewerId ? "지금은 패스할 수 없어요." : "내 차례에 패스할 수 있어요.")}</BoardNotice>}
         <div className="board-match-main">
@@ -226,92 +183,11 @@ export function BoardMatch({
               dead: g.deadStones,
               ...count.scene,
             },
-            describe: (i) => `${coordinate(i)} ${pieceAt(i)}`,
+            describe: (i) => [`${coordinate(i)} ${pieceAt(i)}`, hintAt(i)].filter(Boolean).join(", "),
             onPick: click,
             desk,
-          }}><div className="board-table">
-            <div
-              className="board-coordinate-files"
-              aria-hidden="true"
-              style={{ gridTemplateColumns: `repeat(${g.width},1fr)` }}
-            >
-              {cells.slice(0, g.width).map((i) => (
-                <span key={i}>{columns[i % g.width]}</span>
-              ))}
-            </div>
-            <div
-              className="board-coordinate-ranks"
-              aria-hidden="true"
-              style={{ gridTemplateRows: `repeat(${g.height},1fr)` }}
-            >
-              {Array.from({ length: g.height }, (_, y) => (
-                <span key={y}>{flipped ? y + 1 : g.height - y}</span>
-              ))}
-            </div>
-            <div
-              data-placement={!!placement}
-              onPointerDown={placement?.drag}
-              onPointerMove={placement?.drag}
-              onPointerUp={placement?.drag}
-              onPointerCancel={placement?.cancel}
-              data-white={!pieces && match.ownSide === 1}
-              className={`board-surface ${pieces ? "piece-board" : "stone-board"} ${g.type}`}
-              style={{ gridTemplateColumns: `repeat(${g.width},minmax(0,1fr))` }}
-              role="group"
-              aria-label={`${t(detail.label)} ${t("게임판")}`}
-            >
-              {children}
-              {cells.map((i) => {
-                const p = g.board[i],
-                  x = i % g.width,
-                  y = Math.floor(i / g.width),
-                  last = !!p && g.moves.at(-1)?.to === i,
-                  dead = g.deadStones?.includes(i);
-                const label = p && pieces?.symbol(p);
-                const checked = isChecked(i);
-                const hint = checked ? t("장군")
-                  : canMove && !go && destinations.has(i) ? (p ? t("잡을 수 있는 기물") : t("이동 가능"))
-                  : last ? t("마지막 착수") : "";
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    className={`board-cell ${(x + y) % 2 ? "dark" : "light"}`}
-                    data-selected={selected === i}
-                    data-legal={!go && canMove && destinations.has(i)}
-                    data-last={last}
-                    data-check={checked}
-                    data-capture={!!p && canMove && destinations.has(i)}
-                    disabled={!(canMove || scoring)}
-                    onClick={(event) => {
-                      // A short drag may synthesize a click at the initial contact point.
-                      // Pointer capture already resolved the final touch or pen location.
-                      if (placement && event?.detail && (event.nativeEvent as globalThis.PointerEvent).pointerType !== "mouse") return;
-                      click(i);
-                    }}
-                    aria-label={`${coordinate(i)} ${pieceAt(i)}${hint ? `, ${hint}` : ""}`}
-                    aria-pressed={selected === i}
-                  >
-                    {go && selected === i && <span className={`board-piece board-preview ${match.ownSide === 1 ? "white" : "black"}`} aria-hidden="true" />}
-                    {p && (
-                      <span
-                        className={`board-piece ${pieces ? (p === p.toUpperCase() ? "first" : "second") : p === "b" ? "black" : "white"}`}
-                        data-kind={p.toLowerCase()}
-                        data-dead={dead}
-                        aria-hidden="true"
-                      >
-                        {label}
-                      </span>
-                    )}
-                    {!go && !p && canMove && destinations.has(i) && (
-                      <span className="board-legal-dot" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div></BoardPlace>
-          {(actions || info) && g.phase !== "finished" && <BottomBar onDesk={!!place && g.phase === "playing"}>{info}{actions}</BottomBar>}
+          }} />
+          {(actions || info) && g.phase !== "finished" && <BottomBar>{info}{actions}</BottomBar>}
         </div>
         <GameResultDialog
           gameId={g.id}

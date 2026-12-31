@@ -140,7 +140,7 @@
 
 body.perabel-wood .pb-page.gm-room-page[data-place] :is(.primary-button, .gm-place-button) { color: var(--on-action); }
 /* The colours already fade; a second fade on each button would trail behind. */
-.pb-page.gm-room-page :is(.quick-actions, .gm-sidebar, .room-drawer, .perabel-header) :is(button, summary) { transition: none; }
+.pb-page.gm-room-page :is(.gm-sidebar, .room-drawer, .perabel-header) :is(button, summary) { transition: none; }
 
 /* The panels are glass over the room. */
 .gm-room-page[data-place] :is(.gm-sidebar > .room-chat, .perabel-header),

@@ -88,7 +88,7 @@ export function createDesk() {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    /** The 3D table says how to return to the player's place; without one there is nothing to return from. */
+    /** The table says how to return to the player's place; without one there is nothing to return from. */
     seat(reset: (() => void) | null) { looks = reset; },
     resetView() { looks?.(); },
   };

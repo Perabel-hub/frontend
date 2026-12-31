@@ -33,7 +33,7 @@ type Press = { id: number; index: number; row: number; x: number; y: number; way
 const OUT = 70;
 
 /**
- * The player's own hand, held in front of the table in 2D and 3D alike. A card grows under the mouse or the finger;
+ * The player's own hand, held in front of the table. A card grows under the mouse or the finger;
  * a tap chooses it, and pulling it up plays it.
  */
 export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label, onPick, onThrow }: Hand & { art: Art; active: boolean; label: string }) {

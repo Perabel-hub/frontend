@@ -54,7 +54,7 @@
 .table-actions:has(.card-hand) .table-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; width: fit-content; max-width: 100%; padding: 7px 16px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 4px 14px #0005; }
 .table-actions:has(.card-hand) .table-buttons:empty { display: none; }
 @media (min-width: 901px) {
-  .gm-room-page[data-desk] > .table-actions:has(.card-hand) { width: min(1000px, calc(100% - var(--chat, 0px) - 32px)); }
+  .gm-room-page > .table-actions:has(.card-hand) { width: min(1000px, calc(100% - var(--chat, 0px) - 32px)); }
 }
 @media (max-width: 900px) {
   .gm-room-page > .table-actions:has(.card-hand) { gap: 8px; }

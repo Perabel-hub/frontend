@@ -2,14 +2,10 @@ import { useState, useSyncExternalStore } from "react";
 import { isQuality, usualQuality, type Quality } from "@/features/perabel/games/table/graphics";
 import { isPlace, places, type Place } from "@/features/perabel/games/table/places";
 
-const key = "perabel:view-3d";
-/** Where the choice was kept while every game still started flat. */
-const oldKeys = ["perabel:3d", "perabel:go-3d"];
 const placeKey = "perabel:3d-place";
 const qualityKey = "perabel:3d-quality";
 const brightKey = "perabel:brightness";
 const changed = "perabel:3d-change";
-let current: boolean | null | undefined;
 let around: Place | undefined;
 let detail: Quality | undefined;
 let light: number | undefined;
@@ -19,17 +15,6 @@ const range = brightness.most - brightness.least;
 /** Players see this range as 0 to 100 per cent. The saved value stays the real one. */
 export const shownBrightness = (bright: number) => Math.round((bright - brightness.least) / range * 100);
 export const realBrightness = (shown: number) => brightness.least + shown / 100 * range;
-function read() {
-  if (current === undefined) {
-    let saved: string | null = null;
-    try {
-      // Turning 3D off back then does not keep a game from starting the way it does now.
-      saved = localStorage.getItem(key) ?? (oldKeys.some(old => localStorage.getItem(old) === "true") ? "true" : null);
-    } catch { /* The usual view of the game is used instead. */ }
-    current = saved === null ? null : saved === "true";
-  }
-  return current;
-}
 function readPlace() {
   if (around === undefined) {
     let saved: string | null = null;
@@ -64,25 +49,19 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(changed, listener);
 }
 
-/** Each player chooses their own view and place for every game; they are never sent to the room.
- *  Games are played in 3D by players who have not chosen yet. */
+/** Each player chooses their own place, graphics and brightness for every game; they are never sent to the room. */
 export function useView3D() {
-  const chosen = useSyncExternalStore(subscribe, () => read() ?? true, () => false);
   const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
   const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
   const bright = useSyncExternalStore(subscribe, readBrightness, () => brightness.usual);
   const [unavailable, setUnavailable] = useState(false);
   return {
-    enabled: chosen && !unavailable,
+    /** True once the device has turned out to be unable to draw in 3D. */
     unavailable,
     place,
     quality,
     bright,
     markUnavailable: () => setUnavailable(true),
-    toggle(next: boolean) {
-      current = next;
-      save(key, String(next));
-    },
     moveTo(next: Place) {
       around = next;
       save(placeKey, next);

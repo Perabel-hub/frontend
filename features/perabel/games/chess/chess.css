@@ -1,7 +1,3 @@
-.chess .board-cell { container-type: inline-size; }
-.chess .board-cell.light { background: linear-gradient(140deg, #ffeebfb8, #f7dc9fb0), url('/textures/gomoku-kaya.webp') center / 300%; }
-.chess .board-cell.dark { background: linear-gradient(140deg, #9c5128e0, #84401fe6), url('/textures/gomoku-kaya.webp') center / 300%; }
-.chess.board-surface { box-shadow: 0 0 0 1.5px #1c1008cc; }
 .chess-piece {
   --edge-tone: #e4d9bd;
   --lit-tone: #fffef4;
@@ -31,7 +27,6 @@
 .chess-piece[data-dark=true] .glint { stroke: #f3e4d25e; }
 .chess-piece .cut { stroke: var(--detail); fill: none; stroke-width: 2; }
 .chess-piece[data-dark=true] .cut { stroke-width: 1.55; }
-.chess .board-cell[data-selected=true] .chess-piece { transform: translateY(-4%); }
 .board-promotion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .board-promotion button { display: grid; place-items: center; gap: 5px; font-size: 12px; padding: 8px 3px; }
 .board-promotion .chess-piece { width: min(100%, 58px); height: auto; }

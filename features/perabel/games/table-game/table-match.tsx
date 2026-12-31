@@ -1,7 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Award, BookOpenText } from "lucide-react";
-import { FlatTable } from "@/features/perabel/games/table-game/flat-table";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
@@ -54,7 +53,7 @@ type Props = {
   finale?: boolean;
 };
 
-/** One game on the shared table: players, table in 2D or 3D, controls, rules and results. */
+/** One game on the shared table: players, table, controls, rules and results. */
 export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
@@ -77,10 +76,8 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
       </>}>
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
-          <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} units={ACROSS} Table={Things3D}
-            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }}>
-            <FlatTable art={art} ground={ground} things={things} deep={deep} active={choosing} label={label} onPick={pick} />
-          </TableView>
+          <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
+            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
           <div className="table-say">

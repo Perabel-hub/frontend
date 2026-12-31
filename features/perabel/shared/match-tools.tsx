@@ -29,7 +29,6 @@ export function MatchTools({ room, players, name, view3d, desk, menu }: Props) {
   const close = useCallback(() => setOpen(false), []);
   return <>
     <header className="gm-mobile-header">
-      <h2 className="gm-mobile-room-title" title={room.name}>{room.name}</h2>
       <nav className="gm-mobile-toolbar" aria-label={t("대국 도구")}>
         <View3DMenu view3d={view3d} onReset={desk.resetView} onOpen={close} />
         <MobileRoomChat room={room} onOpen={close} />

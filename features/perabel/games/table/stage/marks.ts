@@ -34,7 +34,7 @@ export function createMarks(scene: THREE.Object3D, geometry: THREE.BufferGeometr
   };
 }
 
-/** A thin green edge that says it is the viewer's turn, like the glow of the flat table. */
+/** A thin green edge that says it is the viewer's turn. */
 export function createTurnMark(scene: THREE.Object3D, across: number, deep: number) {
   const corners = (dx: number, dz: number, signs: number[][]) => signs.map(([x, y]) => new THREE.Vector2(x * dx, y * dz));
   const edge = new THREE.Shape(corners(across / 2, deep / 2, [[-1, -1], [1, -1], [1, 1], [-1, 1]]));

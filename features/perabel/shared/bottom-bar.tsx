@@ -6,12 +6,11 @@ import "@/features/perabel/shared/bottom-bar.css";
 /**
  * What the player presses to play, always at the bottom of the window and never on the board.
  * It leaves an empty place of its size where it was put, so that nothing lies under it.
- * In 3D it is hidden when all it offers lies on the table as well (`onDesk`).
  */
-export function BottomBar({ className = "", label, mine, onDesk, children }: { className?: string; label?: string; mine?: boolean; onDesk?: boolean; children: ReactNode }) {
+export function BottomBar({ className = "", label, mine, children }: { className?: string; label?: string; mine?: boolean; children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const page = slot?.closest("main"), spare = onDesk ? "" : undefined;
+  const page = slot?.closest("main");
   useEffect(() => {
     const own = bar.current;
     if (!slot || !page || !own) return;
@@ -32,6 +31,6 @@ export function BottomBar({ className = "", label, mine, onDesk, children }: { c
     };
   }, [slot, page]);
   return <div ref={setSlot} className="bottom-space">
-    {page && createPortal(<div ref={bar} className={`bottom-bar ${className}`} role={label ? "group" : undefined} aria-label={label} data-turn={mine ? "mine" : undefined} data-on-desk={spare}>{children}</div>, page)}
+    {page && createPortal(<div ref={bar} className={`bottom-bar ${className}`} role={label ? "group" : undefined} aria-label={label} data-turn={mine ? "mine" : undefined}>{children}</div>, page)}
   </div>;
 }

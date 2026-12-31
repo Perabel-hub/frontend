@@ -1,4 +1,4 @@
-/** How five in a row is shown, on the flat board and in 3D. All times are milliseconds after the last stone was played. */
+/** How five in a row is shown. All times are milliseconds after the last stone was played. */
 export const winTiming = {
   /** The first stone answers when the last one has landed; the others follow one after another. */
   start: 300,
