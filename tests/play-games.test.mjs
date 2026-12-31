@@ -277,3 +277,69 @@ test('blocks: rows on the cabinet travel from where they were', () => {
   assert.deepEqual([...falls.slice(0, 2), falls[17]], [0, -1, -1]);
   assert.deepEqual([...rises.slice(14)], [0, 0, 1, 1], 'the row under the gap moves up and a new one follows');
 });
+
+/** A piece that turns into place with `action`, wherever the kicks let it start from. */
+function turnedInto(board, target, action) {
+  const from = (target.turn + (action === 'turn' ? 3 : action === 'counter' ? 1 : 2)) % 4;
+  for (let dy = -3; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const piece = { ...target, turn: from, x: target.x + dx, y: target.y + dy }, start = at([], piece, { board });
+    if (!blocks.pieceCells(piece).every(([x, y]) => x >= 0 && x < COLUMNS && y >= 0 && y < ROWS && !board[y * COLUMNS + x])) continue;
+    const next = blocks.play(start, action);
+    if (next !== start && JSON.stringify(next.piece) === JSON.stringify(target)) return next;
+  }
+}
+/** Full rows at the bottom with room for one piece. */
+function moldOf(target, rows, more = []) {
+  const board = Array(COLUMNS * (ROWS - rows)).fill(0).concat(Array(COLUMNS * rows).fill(1));
+  for (const [x, y] of blocks.pieceCells(target)) board[y * COLUMNS + x] = 0;
+  for (const [x, y] of more) board[y * COLUMNS + x] = 1;
+  return board;
+}
+test('tetris: a T turned under an overhang scores a T-spin double, and one dropped into place does not', () => {
+  const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
+  const spun = turnedInto(board, target, 'turn');
+  assert.deepEqual(blocks.spinOf(spun), { kind: 3, mini: false });
+  const next = blocks.play(spun, 'drop');
+  assert.deepEqual([next.lines, next.score, next.spin, next.chained], [2, 1200, { kind: 3, mini: false }, false]);
+  const again = blocks.play({ ...spun, strong: next.strong, lines: 0 }, 'drop');
+  assert.deepEqual([again.score, again.chained], [1800, true]);
+  const fallen = blocks.play({ ...spun, twist: 0 }, 'drop');
+  assert.deepEqual([fallen.score, fallen.spin], [300, null]);
+});
+test('tetris: S, Z, J, L and I count as spins when they are turned into a place they cannot leave', () => {
+  const targets = [{ kind: 7, turn: 2, x: 3, y: 15 }, { kind: 6, turn: 2, x: 3, y: 15 }];
+  for (const target of targets) {
+    const spun = ['turn', 'counter'].map(action => turnedInto(moldOf(target, 2), target, action)).find(Boolean);
+    assert.ok(spun, `piece ${target.kind} can be turned in`);
+    const next = blocks.play(spun, 'drop');
+    assert.deepEqual([next.spin, next.lines, next.score], [{ kind: target.kind, mini: false }, 2, 1200]);
+  }
+  for (const kind of [1, 4, 5]) {
+    const piece = blocks.landing({ board: Array(COLUMNS * ROWS).fill(0), piece: { kind, turn: 0, x: 3, y: 2 } });
+    const roof = blocks.pieceCells(piece).map(([x, y]) => [x, y - 1]).filter(([x, y]) => !blocks.pieceCells(piece).some(([a, b]) => a === x && b === y));
+    const stuck = at([], piece, { board: moldOf(piece, 2, roof), twist: 1 });
+    assert.equal(blocks.spinOf(stuck)?.kind, kind);
+    assert.equal(blocks.spinOf({ ...stuck, board: Array(COLUMNS * ROWS).fill(0) }), null, 'a loose piece is no spin');
+  }
+});
+test('tetris: a move after the turn ends the spin, and a square never spins', () => {
+  const state = at([], { kind: 3, turn: 0, x: 3, y: 5 });
+  const turned = blocks.play(state, 'turn');
+  assert.deepEqual([turned.twist, turned.turns], [1, 1]);
+  for (const action of ['left', 'right', 'down']) assert.equal(blocks.play(turned, action).twist, 0);
+  assert.equal(blocks.fall(turned).twist, 0);
+  assert.equal(blocks.play(turned, 'drop').spin, null);
+  assert.equal(blocks.play(turned, 'drop').turns, 0);
+  const square = { kind: 2, turn: 0, x: 4, y: 16 };
+  assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, 15], [5, 15]]), twist: 1 })), null);
+});
+const calls = await import(address(source('../features/perabel/solo/blocks/block-calls.ts')
+  .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
+test('tetris: techniques are called by name', () => {
+  const call = (spin, count, chained = false) => calls.callOf({ spin, cleared: Array(count).fill(0), chained }, text => text);
+  assert.equal(call(null, 3), null);
+  assert.deepEqual(call(null, 4), { name: '테트리스!', extra: '' });
+  assert.deepEqual(call({ kind: 3, mini: false }, 2, true), { name: 'T스핀 더블', extra: '연속 기술 ×1.5' });
+  assert.equal(call({ kind: 3, mini: true }, 1).name, 'T스핀 미니 싱글');
+  assert.equal(call({ kind: 7, mini: false }, 0).name, 'Z스핀');
+});

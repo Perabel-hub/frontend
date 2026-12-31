@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
-import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, newGame, play, type BlockAction, type Piece } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 
 const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
-export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean };
+export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean; spin: Spin | null; chained: boolean };
 
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
@@ -23,6 +23,9 @@ export function useBlockGame(userId: string | null) {
   const [impact, setImpact] = useState<Impact | null>(null);
   const watcher = useRef<Watcher | null>(null);
   const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
+  /** Rows are washed away, which has a sound of its own. */
+  const wet = useRef(false);
+  const setWet = useCallback((next: boolean) => { wet.current = next; }, []);
   const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
@@ -84,13 +87,16 @@ export function useBlockGame(userId: string | null) {
     setState(next);
     if (next.landed !== before.landed) {
       const end = landing(before);
-      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop" });
-      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length);
-    } else if (action !== "gravity") sound.play(action, controls.volume);
+      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained });
+      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length, wet.current);
+      if (next.spin) sound.play("spin", controls.volume, next.cleared.length);
+    } else if (next.turns !== before.turns && spinOf(next)) sound.play("twist", controls.volume);
+    else if (action !== "gravity") sound.play(action, controls.volume);
     if (next.over) sound.play("over", controls.volume);
   }, [controls, sound, syncClock]);
 
-  // Lateral moves do not extend the lock delay.
+  // A turn gives a block on the ground more time, so that it can be spun into a gap. Moves to the side do not.
+  const turns = Math.min(state.turns, MOST_TURNS);
   useEffect(() => {
     if (!running) return;
     const delay = fallDelay(level);
@@ -98,7 +104,7 @@ export function useBlockGame(userId: string | null) {
       move(!grounded && input.dropping ? "down" : "gravity");
     }, grounded ? Math.max(450, delay) : delay);
     return () => clearTimeout(timer);
-  }, [round, running, level, grounded, state.piece.y, state.landed, state.held, move, input]);
+  }, [round, running, level, grounded, state.piece.y, turns, state.landed, state.held, move, input]);
 
   const press = useCallback((id: string, action: BlockAction) => {
     if (!running) return;
@@ -160,5 +166,5 @@ export function useBlockGame(userId: string | null) {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch };
+  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch, setWet };
 }
