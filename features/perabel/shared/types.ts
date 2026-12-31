@@ -9,7 +9,6 @@ export const PLAYER_COUNTS = {
   mahjong: [4],
   yutnori: [2, 3, 4],
   mighty: [5],
-  dixit: [3, 4, 5, 6, 7, 8],
   quoridor: [2, 4],
 } as const satisfies Record<string, readonly number[]>;
 export type GameType = keyof typeof PLAYER_COUNTS;

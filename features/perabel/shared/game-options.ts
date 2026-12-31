@@ -68,12 +68,6 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
     openHands,
     seating,
   ],
-  dixit: [
-    pick("target", "목표 점수", 30, [[15, "15점"], [20, "20점"], [30, "30점"]]),
-    pick("hand", "손패", 6, [[5, "5장"], [6, "6장"], [7, "7장"]]),
-    openHands,
-    seating,
-  ],
   quoridor: [
     pick("size", "판 크기", 9, [[7, "7 × 7"], [9, "9 × 9"], [11, "11 × 11"]]),
     pick("walls", "벽 개수", 20, [[12, "12개"], [16, "16개"], [20, "20개"], [24, "24개"]], "모두 합친 개수예요. 참가자가 똑같이 나눠 가져요."),
