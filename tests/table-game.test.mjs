@@ -124,7 +124,8 @@ test('the shared table game knows nothing about any one game', () => {
 
 test('every game has a screen, a picture, a category and options with a valid default', () => {
   const listed = catalog.GAME_CATEGORIES.flatMap(category => Array.from(category.games));
-  assert.deepEqual([...listed].sort(), Object.keys(types.PLAYER_COUNTS).sort());
+  assert.deepEqual([...listed, ...catalog.PUT_AWAY_GAMES].sort(), Object.keys(types.PLAYER_COUNTS).sort());
+  assert.ok(!listed.includes('dixit') && catalog.GAME_CATEGORIES.every(({ games }) => games.length));
   const room = readFileSync(new URL('features/perabel/room/perabel-room.tsx', root), 'utf8'), pictures = readdirSync(new URL('public/textures/game-previews/', root));
   for (const type of listed) assert.ok(pictures.includes(`${type}.webp`), type);
   for (const type of games) assert.ok(room.includes(`games/${type}/${type}-game"`), type);
