@@ -17,8 +17,8 @@ export type Impact = {
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
 
-export function useBlockGame(userId: string | null) {
-  const settings = useControls(userId);
+export function useBlockGame() {
+  const settings = useControls();
   const { controls } = settings;
   const [state, setState] = useState(() => newGame(1));
   // A frame can contain several moves before React paints the next board.

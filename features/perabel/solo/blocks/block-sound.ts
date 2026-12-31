@@ -85,6 +85,12 @@ export function createSound() {
           // It gushes down, and breaks on the plank and on the sand a moment later.
           rush(1.05 + cleared * .1, [420, 2300, 520], .6, .45);
           rush(.95 + cleared * .1, [900, 5200, 1300], .3, .35, .22);
+          // Four rows call a great wave: it rolls in, breaks and hisses back over the sand.
+          if (cleared > 3) {
+            rush(2.6, [70, 260, 120], 1.1, .5, .3);
+            rush(2.1, [500, 3400, 700], .55, .35, 1.7);
+            rush(2.4, [2600, 5200, 3000], .16, .4, 2.6);
+          }
           for (let i = 0; i < 6; i++) strike(380 + i * 137 % 520, 720 + i * 211 % 700, .07, .05, "sine", .4 + i * .09);
         } else if (cleared && wet) rush(.42 + cleared * .07, [520, 2800, 380], .62, .6);
         else if (cleared && cream) {
@@ -97,7 +103,14 @@ export function createSound() {
           strike(880, 1320, .5, .07, "sine", .16);
         }
         else if (cleared && sword) for (let cut = 0; cut < cleared; cut++) slash(meets(cut) / 1000);
-        else if (cleared) {
+        else if (cleared && theme === "space") {
+          // Rock cracks and bursts, and meteors rush by.
+          rush(.3, [900, 2600, 700], .28, .8);
+          strike(150, 32, .9, .5, "sine", .1);
+          rush(1, [420, 700, 60], .75, .5, .1);
+          for (let i = 0; i < 1 + cleared; i++) rush(.6, [3800, 2200, 500], .1, 2.4, .2 + i * .16);
+          strike(510 + cleared * 110, 1380, .3, .12, "triangle", .04);
+        } else if (cleared) {
           strike(510 + cleared * 110, 1380, .24, .19, "triangle", .04);
           strike(1650, 1630, .3 + cleared * .07, .095, "sine", .07);
         }

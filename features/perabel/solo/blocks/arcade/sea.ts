@@ -5,6 +5,7 @@ import { box, finish, group, lathe, matte, put, rod, tube, type Place3 } from "@
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
+import { createTide } from "@/features/perabel/solo/blocks/arcade/tide";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -28,7 +29,7 @@ function palm(parent: THREE.Object3D, at: Place3, high: number, lean: number, ba
 
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
 export function createSea(scene: THREE.Scene, detailed: boolean) {
-  const { time, water, sky, mirror } = createOcean(detailed), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
+  const { time, swash, water, sky, mirror } = createOcean(detailed), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
   const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 260 : 150, detailed ? 260 : 150).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
   surface.renderOrder = -1;
@@ -135,6 +136,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
   const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
   weld(sea);
+  const tide = createTide(sea, detailed);
   sea.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0xe6f7ff, 0x7fc0bf, 1.05));
@@ -166,6 +168,13 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   step(4.2);
   return {
     step, flows: true,
+    /** Four rows at once call a great wave. */
+    cleared(rows: number) { if (rows > 3) tide.call(); },
+    move(passed: number) {
+      const moving = tide.step(passed / 1000);
+      swash.value = tide.swash;
+      return moving;
+    },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {
       // Gaps between palms and clouds let the sun through in slanting shafts.

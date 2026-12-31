@@ -31,7 +31,6 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "기본값 복원":["Reset defaults","初期設定に戻す"],
 "완료":["Done","完了"],
 "설정을 저장하지 못했어요.":["Could not save settings.","設定を保存できませんでした。"],
-"설정 다시 불러오기":["Reload settings","設定を再読み込み"],
 "불러오는 중":["Loading…","読み込み中"],
 "모드":["Mode","モード"],
 "모드 선택":["Choose a mode","モード選択"],

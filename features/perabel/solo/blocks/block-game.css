@@ -193,87 +193,65 @@ body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width:
 .block-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: color-mix(in srgb, var(--cover) 42%, transparent); }
 .block-cover > b { color: #ffe07a; font-size: 6.25em; font-weight: 900; line-height: 1; text-shadow: 0 .03em #a2481c, 0 0 .3em #ffb52e; }
 
-/* The choice of modes lies over the place; the board waits behind it. */
+/* The choice of modes stands on the glass of the board, as it does on the machine in 3D. One em is one cell. */
 .block-menu {
-  position: fixed;
-  z-index: 15;
-  inset: var(--head) 0 0;
-  display: grid;
-  padding: 68px 16px 20px;
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--cover) 72%, transparent), color-mix(in srgb, var(--cover) 38%, transparent));
-  backdrop-filter: blur(9px);
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--cover) 84%, transparent);
   outline: none;
 }
-.block-menu-panel { width: min(840px, 100%); margin: auto; padding: 30px 30px 32px; border: 1px solid color-mix(in srgb, var(--accent-line) 45%, transparent); border-radius: 28px; background: linear-gradient(#ffffff14, transparent 34%), color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: inset 0 1px #ffffff30, 0 30px 80px #0009; text-align: center; }
-.block-menu header { display: flex; flex-direction: column; align-items: center; gap: 7px; }
-.block-menu header small { padding: 4px 13px; border-radius: 99px; background: var(--action-soft); color: var(--action); font-size: 13px; font-weight: 750; }
-body.perabel-wood .pb-page.block-page .block-menu h2 { margin: 0; color: #fff; font-size: clamp(28px, 5vw, 40px); font-weight: 850; letter-spacing: -.02em; line-height: 1.15; text-shadow: 0 0 26px color-mix(in srgb, var(--action) 60%, transparent); }
-body.perabel-wood .pb-page.block-page .block-menu h3 { margin: 24px 0 0; color: var(--text-secondary); font-size: 14px; font-weight: 700; }
-.block-menu header p { display: flex; align-items: center; gap: 6px; margin: 0; color: #ffd666; font-size: 15px; font-weight: 750; }
-.block-menu dl { display: flex; justify-content: center; gap: 10px; margin: 18px 0 0; }
-.block-menu dl div { min-width: 136px; padding: 10px 18px; border-radius: 15px; background: #0004; }
-.block-menu dt { color: var(--text-muted); font-size: 12px; font-weight: 650; }
-.block-menu dd { margin: 2px 0 0; color: #fff; font-size: 25px; font-weight: 800; }
-.block-resume { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 250px; min-height: 58px; margin-top: 20px; padding: 0 26px; border-radius: 17px; background: var(--start); box-shadow: inset 0 2px #fff8c5, 0 5px #bd5527, 0 12px 28px #ff941640; color: #3a1d0c; font-size: 19px; font-weight: 850; }
-.block-resume:hover { filter: brightness(1.06); }
-.block-resume:active { transform: translateY(4px); box-shadow: inset 0 2px #fff8c5, 0 1px #bd5527; }
-.block-menu .block-resume kbd { border-color: #3a1d0c40; background: #3a1d0c1f; box-shadow: none; color: inherit; }
-.block-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-top: 22px; }
-h3 + .block-choices { margin-top: 12px; }
+.block-menu-panel { width: 100%; margin: auto; padding: .4em .5em; text-align: center; }
+.block-menu header { display: flex; flex-direction: column; align-items: center; }
+.block-menu header small { color: var(--caption, var(--action)); font-size: .62em; font-weight: 750; line-height: 1.3; }
+body.perabel-wood .pb-page.block-page .block-menu h2 { margin: 0; color: #fff; font-size: 1.4em; font-weight: 850; letter-spacing: -.02em; line-height: 1.3; text-shadow: 0 0 .5em color-mix(in srgb, var(--action) 70%, transparent); }
+.block-menu header p { display: flex; align-items: center; gap: .3em; margin: 0; color: #ffd666; font-size: .62em; font-weight: 750; line-height: 1.5; }
+.block-menu header p svg { width: 1.1em; height: 1.1em; }
+.block-menu dl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .3em; margin: .25em 0 0; }
+.block-menu dl div { padding: .2em .2em .25em; border-radius: .25em; background: #0005; }
+.block-menu dt { color: var(--text-secondary); font-size: .5em; font-weight: 650; }
+.block-menu dd { margin: 0; color: #fff; font-size: .82em; font-weight: 800; line-height: 1.2; }
+.block-choices { display: grid; gap: .36em; margin-top: .5em; }
 .block-choices button {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 5px;
-  padding: 24px 8px 18px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--tone) 38%, var(--line));
-  border-radius: 20px;
-  background: radial-gradient(ellipse 90% 60% at 50% 0, color-mix(in srgb, var(--tone) 30%, transparent), transparent), color-mix(in srgb, var(--surface-subtle) 88%, transparent);
-  color: var(--text);
-  transition: transform .16s, border-color .16s, box-shadow .16s;
+  column-gap: .5em;
+  padding: .32em .4em;
+  border: .09em solid var(--tone);
+  border-radius: .3em;
+  background: linear-gradient(#ffffff1f, transparent 45%), color-mix(in srgb, var(--tone) 24%, #050a18);
+  box-shadow: 0 .12em 0 #0006;
+  color: #fff;
+  font-size: 1em;
+  text-align: left;
+  transition: transform .14s, background .14s, box-shadow .14s;
 }
-.block-choices button:is(:hover, :focus-visible) { transform: translateY(-4px); border-color: var(--tone); outline: none; box-shadow: 0 0 0 1px var(--tone), 0 14px 32px color-mix(in srgb, var(--tone) 30%, transparent); }
-.block-choices button:active { transform: scale(.97); }
-.block-choices button[data-last=true] { border-color: var(--tone); }
+.block-choices button:is(:hover, :focus-visible) { transform: translateY(-.06em); outline: none; background: linear-gradient(#ffffff2e, transparent 45%), color-mix(in srgb, var(--tone) 46%, #050a18); box-shadow: 0 .12em 0 #0006, 0 0 .6em color-mix(in srgb, var(--tone) 60%, transparent); }
+.block-choices button:active { transform: translateY(.1em); box-shadow: none; }
 /* The sign of a mode is a block of the game. */
-.block-choices span { display: grid; place-items: center; width: 66px; height: 66px; margin-bottom: 8px; border-radius: 17px; background: linear-gradient(140deg, #fff8, transparent 38%, #0004), var(--tone); box-shadow: inset 0 3px #ffffff75, inset 0 -5px #0003, 0 9px 22px color-mix(in srgb, var(--tone) 42%, transparent); color: #0b1129; }
-.block-choices b { font-size: 18px; font-weight: 800; white-space: nowrap; }
-.block-choices small { display: grid; gap: 1px; color: var(--text-muted); font-size: 12px; }
-.block-choices em { color: var(--text); font-size: 15px; font-style: normal; font-weight: 750; }
-@media (max-width: 640px) {
-  .block-menu { padding: 60px 12px 16px; }
-  .block-menu-panel { padding: 22px 16px 18px; border-radius: 24px; }
-  .block-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .block-choices button { padding: 17px 8px 14px; }
-  .block-choices span { width: 54px; height: 54px; margin-bottom: 4px; }
-  .block-resume { width: 100%; }
-}
-@media (max-height: 560px) {
-  .block-menu { padding: 8px 12px; }
-  .block-menu-panel { padding: 12px 18px 14px; }
-  body.perabel-wood .pb-page.block-page .block-menu h2 { font-size: 23px; }
-  body.perabel-wood .pb-page.block-page .block-menu h3 { margin-top: 9px; }
-  .block-menu header { flex-direction: row; justify-content: center; gap: 12px; }
-  .block-menu dl { margin-top: 8px; }
-  .block-menu dl div { display: flex; align-items: baseline; gap: 9px; min-width: 0; padding: 4px 14px; }
-  .block-menu dd { font-size: 18px; }
-  .block-resume { min-height: 42px; margin-top: 10px; font-size: 16px; }
-  .block-choices, h3 + .block-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-  .block-choices button { padding: 10px 6px 8px; }
-  .block-choices span { width: 40px; height: 40px; margin-bottom: 1px; border-radius: 11px; }
-  .block-choices span svg { width: 22px; }
-}
-@media (pointer: coarse) { .block-resume kbd { display: none; } }
+.block-choices button > span { grid-row: 1 / 3; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: .26em; background: linear-gradient(140deg, #fff8, transparent 38%, #0004), var(--tone); color: #0b1129; }
+.block-choices button > span svg { width: 1em; height: 1em; }
+.block-choices b { align-self: end; overflow: hidden; font-size: .76em; font-weight: 800; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.block-choices small { align-self: start; overflow: hidden; color: #ffffffbf; font-size: .5em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.block-choices em { margin-left: .5em; color: #fff; font-style: normal; font-weight: 750; }
+.block-menu:not([data-kind=first]) .block-choices { gap: .27em; margin-top: .36em; }
+.block-menu:not([data-kind=first]) .block-choices button { padding: .2em .4em; }
+.block-menu:not([data-kind=first]) .block-choices button > span { width: 1.45em; height: 1.45em; }
+.block-choices button.block-resume b { grid-row: 1 / 3; align-self: center; }
 @media (prefers-reduced-motion: no-preference) {
   .block-menu { animation: menu-in .22s ease-out; }
-  .block-menu-panel { animation: menu-rise .34s cubic-bezier(.2, .9, .3, 1); }
-  .block-menu[data-kind=over], .block-menu[data-kind=over] .block-menu-panel { animation-delay: .35s; animation-fill-mode: backwards; }
+  .block-choices button { animation: menu-rise .34s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .block-choices button:nth-child(2) { animation-delay: .05s; }
+  .block-choices button:nth-child(3) { animation-delay: .1s; }
+  .block-choices button:nth-child(4) { animation-delay: .15s; }
+  .block-choices button:nth-child(5) { animation-delay: .2s; }
+  .block-menu[data-kind=over] { animation-delay: .35s; animation-fill-mode: backwards; }
   @keyframes menu-in { from { opacity: 0; } }
-  @keyframes menu-rise { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+  @keyframes menu-rise { from { opacity: 0; transform: translateY(.8em) scale(.96); } }
 }
 
 /* The windows beside the board */
@@ -422,15 +400,16 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 .block-settings .block-bindings button:last-child { grid-column: 1 / -1; }
 
 /* The game on a cabinet: the picture lies behind the page, and only its cover is still drawn over it. */
-.block-arcade { position: fixed; z-index: -1; inset: 0; opacity: 0; transition: opacity .3s ease-out; }
+.block-arcade { position: fixed; z-index: -1; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
+/* One place fades in over the other. */
+.block-arcade[data-over=true] { transition-duration: .6s; transition-timing-function: ease-in-out; }
 .block-arcade[data-shown=true] { opacity: 1; }
 .block-arcade canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; filter: brightness(var(--shine)); }
 .block-arcade canvas[data-pointing] { cursor: pointer; }
 .block-arcade canvas[data-dragging] { cursor: grabbing; }
 .block-page[data-view="3d"] { pointer-events: none; }
-.block-page[data-view="3d"] > :is(.block-arcade, .block-pads, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
+.block-page[data-view="3d"] > :is(.block-arcade[data-shown=true], .block-pads, dialog), .block-page[data-view="3d"] .block-top > * { pointer-events: auto; }
 /* On the machine the choice stands on its own screen. */
-.block-page .block-menu[data-screen] { opacity: 0; background: none; backdrop-filter: none; pointer-events: none; animation: none; transition: opacity .35s; }
 /* The machine shows everything itself. The flat game stays for the keyboard and for screen readers. */
 .block-game { transition: opacity .3s ease-out; }
 .block-page[data-view="3d"] .block-game { opacity: 0; transition: opacity .4s .12s ease-in-out; }

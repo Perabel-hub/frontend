@@ -253,7 +253,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   /** Clouds where full rows were: soft ones that push each other away, or steam that is drawn up like smoke. */
   function vapour() {
     if (!puffs || wet) return;
-    const each = Math.max(2, Math.floor((detailed ? 1 : .6) * (cloudy ? 50 : 90) / leaving.length / COLUMNS * 2));
+    const each = Math.max(2, Math.floor((detailed ? 1 : .6) * (cloudy ? 32 : 90) / leaving.length / COLUMNS * 2));
     for (const { row, cells } of leaving) cells.forEach((kind, column) => {
       if (!kind) return;
       const [x, y] = cellAt(area, column, row), near = Math.abs(column - 4.5) / 4.5, color = new THREE.Color(BLOCK_COLORS[kind - 1]);
@@ -261,7 +261,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         const a = Math.random() - .5, b = Math.random() - .5;
         if (cloudy) puffs.add({
           x: x + a * .7, y: y + b * .6, z: z + .5 + Math.random() * .9, vx: a * 6, vy: 1.5 + Math.random() * 3.5, vz: 2 + Math.random() * 3.5,
-          size: .7 + Math.random() * .6, grown: 1.5, wait: fade / 1000 * (.36 + near * .27) + Math.random() * .05, life: .85 + Math.random() * .55, thick: .95, tone: color.clone().lerp(CREAM, .62 + Math.random() * .3),
+          size: .62 + Math.random() * .5, grown: 1.4, wait: fade / 1000 * (.36 + near * .27) + Math.random() * .05, life: .6 + Math.random() * .45, thick: .72, tone: color.clone().lerp(CREAM, .62 + Math.random() * .3),
         });
         // The first steam still holds the glow of the fire.
         else puffs.add({

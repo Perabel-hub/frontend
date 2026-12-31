@@ -3,6 +3,7 @@ import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, tube } from "@/features/perabel/games/table/stage/shapes";
 import { seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { createRuin } from "@/features/perabel/solo/blocks/arcade/ruin";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 const SUN = new THREE.Vector3(-.62, .42, .66).normalize();
@@ -106,6 +107,7 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });
   for (const s of [-1, 1]) { put(station, box(17, 7, .3), panel, [s * 23, 5, 0]); put(station, box(17, 7, .3), panel, [s * 23, -5, 0]); put(station, lathe([[0, 0], [3, 0], [2, 3], [0, 3]], 20), hull, [s * 13, 0, 0], { z: -s * Math.PI / 2 }); }
   weld(space);
+  const ruin = createRuin(space, detailed, SUN);
   space.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0x8fa9e6, 0x2f6fc4, .7));
@@ -116,6 +118,8 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
   scene.add(day, back);
   scene.background = new THREE.Color(0x02040c);
   return {
+    cleared(rows: number) { ruin.call(rows); },
+    move(passed: number) { return ruin.step(passed / 1000); },
     step(seconds: number) {
       time.value = seconds;
       rocks.forEach((rock, i) => rock.rotation.set(seconds * (.05 + i % 5 * .02) + i, seconds * (.04 + i % 3 * .03) + i * 2, 0));

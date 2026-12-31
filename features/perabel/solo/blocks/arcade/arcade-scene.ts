@@ -31,6 +31,8 @@ import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 
+/** How far the player has turned the view from where it stands by itself. The next place takes it over. */
+export type Turned = { azimuth: number; polar: number; zoom: number };
 export type ArcadeOptions = {
   /** The part of the page in which the cabinet is shown. The room around it fills the canvas. */
   slot: HTMLElement;
@@ -38,6 +40,9 @@ export type ArcadeOptions = {
   reducedMotion: boolean;
   words: Words;
   theme: Theme;
+  /** It begins over the flat page and rises from there. Otherwise it stands in its place at once. */
+  flat: boolean;
+  turned: Turned;
   onReady: () => void;
   /** The picture lies exactly over the flat page again. */
   onFlat: () => void;
@@ -55,6 +60,8 @@ export type Around = {
   move?(passed: number): boolean;
   /** Rows at these heights are cut. */
   cut?(heights: readonly number[]): void;
+  /** So many rows were cleared at once. */
+  cleared?(rows: number): void;
   /** Hands over the mirrors, for surfaces with a shader of their own. */
   reflect?(mirrors: Mirrors): void;
   /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
@@ -90,7 +97,7 @@ const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat, onPoint, onPick }: ArcadeOptions) {
+export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, flat, turned, onReady, onFlat, onPoint, onPick }: ArcadeOptions) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -147,9 +154,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.count); }
   }
 
-  const view = { ...HOME }, goal = { ...HOME };
+  const goal = { azimuth: turned.azimuth, polar: HOME.polar + turned.polar, zoom: turned.zoom }, view = { ...goal };
+  const keep = () => { turned.azimuth = goal.azimuth; turned.polar = goal.polar - HOME.polar; turned.zoom = goal.zoom; };
   /** 1 while the camera stands where the picture lies over the flat page, 0 in its place before the machine. */
-  const lie = { at: 1, goal: 1 };
+  const lie = { at: Number(flat), goal: Number(flat) };
   /** How near the camera is to the screen while a mode is chosen there, from 0 to 1, and how much nearer that is. */
   const dive = { at: 0, by: 1 };
   let budget = graphics.pixels, fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
@@ -194,12 +202,12 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const flows = around.flows === true, lively = !reducedMotion && (graphics.particles || flows), rest = flows && graphics.particles ? FLOW_MS : IDLE_MS;
   /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
   let flow = 4.2;
-  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, ready = false, shaded = false, laid = true;
+  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = false, ready = false, shaded = false, laid = true;
   /** Times between pictures that followed each other at once. The first ones after a change still wait for the device. */
   let gaps: number[] = [], skip = 8;
   function invalidate() {
     dirty = true;
-    if (!frame && !disposed && ready) frame = requestAnimationFrame(render);
+    if (!frame && !disposed && !resting && ready) frame = requestAnimationFrame(render);
   }
   /** Shades as many pixels as the device can draw in time. It is worked out at once, because every change of size costs a moment itself. */
   function pace(gap: number) {
@@ -230,7 +238,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   }
   function render(now: number) {
     frame = 0;
-    if (disposed) return;
+    if (disposed || resting) return;
     const gap = now - before, passed = Math.min(50, gap);
     before = now;
     flow += passed / 1000;
@@ -274,7 +282,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   // Dragging looks around the cabinet; two fingers or the wheel come closer.
   const fingers = new Map<number, { x: number; y: number }>();
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const zoom = (by: number) => { goal.zoom = clamp(goal.zoom * by, .55, 1.7); invalidate(); };
+  const zoom = (by: number) => { goal.zoom = clamp(goal.zoom * by, .55, 1.7); keep(); invalidate(); };
   /** The plate of the menu under the pointer, and the one on which it went down. */
   const point = new THREE.Vector2();
   const under = (event: PointerEvent) => {
@@ -308,6 +316,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (old) return zoom(apart() / old);
     goal.azimuth = clamp(goal.azimuth - dx * .005, -.95, .95);
     goal.polar = clamp(goal.polar + dy * .004, -.24, .5);
+    keep();
     invalidate();
   };
   const up = (event: PointerEvent) => {
@@ -353,11 +362,15 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
 
   return {
     update(blocks: Blocks, readings: Reading[], count: number, impact: Impact | null, call: Call | null, menu: Menu | null) {
+      const landed = last && blocks.landed === last.blocks.landed + 1;
       last = { blocks, readings, count, menu };
       choice?.draw(menu);
+      // A place that takes over from another one begins as near as that one was.
+      if (!flat && !ready) { dive.at = Number(!!menu); choice?.step(0, true); }
       cabinet?.limit.show(!menu);
       if (!menu) hover(-1);
       tiles?.update(blocks, impact, call);
+      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length);
       cabinet?.cover.draw(count);
       cabinet?.limit.warn(!!blocks.piece && isBlocked(blocks.board, GATE.rows + 4));
       cabinet?.score.draw(readings);
@@ -365,8 +378,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     },
     /** Lies down over the flat page, or rises from it. */
     lay(flat: boolean) { lie.goal = Number(flat); laid = false; invalidate(); },
+    /** Keeps its last picture while another place fades in over it. */
+    rest(still: boolean) { resting = still; if (still) { cancelAnimationFrame(frame); frame = 0; } else invalidate(); },
     press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
-    resetView() { Object.assign(goal, HOME); invalidate(); },
+    resetView() { Object.assign(goal, HOME); keep(); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
