@@ -1,5 +1,5 @@
 "use client";
-import { Coffee, Fish, Gamepad2, Joystick, Rocket, Settings2, Snowflake, Swords, Waves } from "lucide-react";
+import { Coffee, Fish, Gamepad2, Joystick, Rocket, Settings, Snowflake, Swords, Waves } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { View3DMenu } from "@/features/perabel/shared/view-3d-menu";
@@ -30,7 +30,7 @@ export function BlockNav({ view3d, theme, onTheme, onReset, onSettings }: {
             })}
           </div>
         </View3DMenu>
-        <button type="button" className="round-button" aria-label={t("게임 설정")} title={t("게임 설정")} onClick={onSettings}><Settings2 size={20} aria-hidden="true" /></button>
+        <button type="button" className="round-button" aria-label={t("게임 설정")} title={t("게임 설정")} onClick={onSettings}><Settings size={20} aria-hidden="true" /></button>
       </div>
     </div>
   );

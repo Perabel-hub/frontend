@@ -222,6 +222,17 @@ export function paintTurn(c: CanvasRenderingContext2D, { text, time, mine, urgen
   if (time) write(time, middle, h * 0.68, h * 0.5, count, 800, "center", free);
 }
 
+/** The name plate below the clock: the word for a turn, and who has it. */
+export function paintWhose(c: CanvasRenderingContext2D, { label, name, tone, mine }: NonNullable<DeskState["whose"]>) {
+  const { width: w, height: h } = c.canvas, write = writer(c), size = h * 0.44, pad = h * 0.2;
+  c.fillStyle = mine ? "#b8661f" : "#fbf3e1";
+  c.fillRect(0, 0, w, h);
+  write(label, pad, h * 0.52, size * 0.86, mine ? "#ffe3b8" : WARM, 800, "left", w * 0.3);
+  const from = pad * 2 + Math.min(w * 0.3, c.measureText(label).width), r = h * 0.13;
+  pebble(c, tone, from + r, h * 0.5, r);
+  write(name, from + r * 2 + pad * 0.6, h * 0.52, size, mine ? "#fff8ea" : INK, 800, "left", w - from - r * 2 - pad * 1.6);
+}
+
 /** The bars of a lit digit: top, upper right, lower right, bottom, lower left, upper left, middle. */
 const BARS: Record<string, string> = { 0: "1111110", 1: "0110000", 2: "1101101", 3: "1111001", 4: "0110011", 5: "1011011", 6: "1011111", 7: "1110000", 8: "1111111", 9: "1111011", "–": "0000001" };
 /** The front of the clock: lit digits on dark glass, and a small name below them. `halo` is the light around the digits. */

@@ -93,6 +93,8 @@ export function createMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
         return mirror.meshes.length > 0;
       });
     },
+    /** Gives back the memory of the pictures until the next one is drawn. */
+    release() { for (const { target } of mirrors) target.setSize(1, 1); },
     dispose() { for (const { target } of mirrors) target.dispose(); mirrors = []; },
   };
 }

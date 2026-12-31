@@ -181,6 +181,13 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
   const back = new THREE.Matrix4();
   let thick = 0;
 
+  function resize(width: number, height: number) {
+    picture.setSize(width, height);
+    beams.setSize(Math.ceil(width * BEAM_SCALE), Math.ceil(height * BEAM_SCALE));
+    for (const each of done) each.setSize(width, height);
+    for (const each of [glow, shading, focus]) each?.resize(width, height);
+    smooth?.setSize(width, height);
+  }
   function finish(stand: number) {
     final.uniforms.use.value.set(thick, Number(graphics.colorGrade));
     final.uniforms.stand.value = stand;
@@ -208,11 +215,7 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     draw(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stand: number, sharp: Focus | null, over?: (picture: THREE.WebGLRenderTarget) => THREE.WebGLRenderTarget) {
       renderer.getDrawingBufferSize(size);
       if (picture.width !== size.x || picture.height !== size.y) {
-        picture.setSize(size.x, size.y);
-        beams.setSize(Math.ceil(size.x * BEAM_SCALE), Math.ceil(size.y * BEAM_SCALE));
-        for (const each of done) each.setSize(size.x, size.y);
-        for (const each of [glow, shading, focus]) each?.resize(size.x, size.y);
-        smooth?.setSize(size.x, size.y);
+        resize(size.x, size.y);
         final.uniforms.beamPixel.value.set(1 / beams.width, 1 / beams.height);
       }
       exposure.value = renderer.toneMappingExposure;
@@ -260,6 +263,8 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
       if (spared[part] || !graphics[part === "lens" ? "lens" : "depth"]) return false;
       return spared[part] = true;
     },
+    /** Gives back the memory of its pictures until the next one is drawn. */
+    release() { resize(4, 4); },
     dispose() {
       picture.depthTexture?.dispose();
       for (const each of [picture, beams, beam, final, show, beamQuad, finalQuad, showQuad, ...done]) each.dispose();

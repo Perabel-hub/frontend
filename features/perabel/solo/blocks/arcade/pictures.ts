@@ -82,16 +82,21 @@ export function carpet() {
 }
 
 /** The dark back of the board with a thin line around every cell. */
-export function well(columns: number, rows: number, [near, between, edge]: readonly string[]) {
+/** The ground of a board with a fine net. The first `open` rows lie over the field: they have no net, and a soft line parts them from it. */
+export function well(columns: number, rows: number, [near, between, edge]: readonly string[], open = 0) {
   return picture(columns * 48, rows * 48, c => {
     const w = columns * 48, h = rows * 48, back = c.createRadialGradient(w / 2, h * .2, 20, w / 2, h * .4, h * .8);
     back.addColorStop(0, near); back.addColorStop(.55, between); back.addColorStop(1, edge);
     c.fillStyle = back; c.fillRect(0, 0, w, h);
     c.strokeStyle = "#86b6ff2b"; c.lineWidth = 2;
     c.beginPath();
-    for (let x = 1; x < columns; x++) { c.moveTo(x * 48, 0); c.lineTo(x * 48, h); }
-    for (let y = 1; y < rows; y++) { c.moveTo(0, y * 48); c.lineTo(w, y * 48); }
+    for (let x = 1; x < columns; x++) { c.moveTo(x * 48, open * 48); c.lineTo(x * 48, h); }
+    for (let y = open + 1; y < rows; y++) { c.moveTo(0, y * 48); c.lineTo(w, y * 48); }
     c.stroke();
+    if (!open) return;
+    const line = c.createLinearGradient(0, 0, w, 0);
+    line.addColorStop(0, "#dcebff80"); line.addColorStop(.5, "#dcebff38"); line.addColorStop(1, "#dcebff80");
+    c.fillStyle = line; c.fillRect(0, open * 48 - 2, w, 4);
   });
 }
 

@@ -1,10 +1,11 @@
 /** Rules of the falling block game. Every function returns a new state, so the same seed and moves always give the same game. */
 export const COLUMNS = 10;
-export const ROWS = 18;
-/** Rows over the board that are not seen. At the sides blocks may be stacked up into them. */
-export const HIDDEN = 4;
-/** Where every new block enters: these columns of the first rows. A game ends when a block comes to rest in here, and nowhere else. */
-export const GATE = { from: 3, to: 7, rows: 2 };
+/** The field is twenty rows high. New blocks enter in the open rows over it, which are seen as well, and blocks may be stacked up through them. */
+export const FIELD = 20, OPEN = 2;
+/** All rows that are seen, from the top. */
+export const ROWS = FIELD + OPEN;
+/** Rows over them that are not seen. What is pushed or stacked up into them is kept and comes down again: forty rows in all. */
+export const HIDDEN = 18;
 export const BLOCK_COLORS = ["#20daff", "#ffcd32", "#ae68ff", "#4986ff", "#ff813b", "#45e6a3", "#ff467d", "#62728d"];
 /** What the board shows before the first game. */
 export const SAMPLE: readonly number[] = ["4000000000", "4440000005", "0220000055", "6220300775", "6613334770", "0611144440"].join("").padStart(COLUMNS * ROWS, "0").split("").map(Number);
@@ -140,19 +141,23 @@ function refill(queue: readonly number[], seed: number): [number[], number] {
   }
   return [[...queue, ...bag], seed];
 }
-const entering = (kind: number): Piece => ({ kind, turn: 0, x: Math.floor((COLUMNS - SHAPES[kind - 1].size) / 2), y: kind === 1 ? -1 : 0 });
+const entering = (kind: number): Piece => ({ kind, turn: 0, x: Math.floor((COLUMNS - SHAPES[kind - 1].size) / 2), y: 0 });
 type Field = { board: readonly number[]; above?: readonly number[] };
 const filled = ({ board, above }: Field, x: number, y: number) => !!(y < 0 ? above?.[(y + HIDDEN) * COLUMNS + x] : board[y * COLUMNS + x]);
 const fits = (field: Field, piece: Piece) =>
   pieceCells(piece).every(([x, y]) => x >= 0 && x < COLUMNS && y < ROWS && y >= -HIDDEN && !filled(field, x, y));
-/** A block lies this many rows under the top, or higher, in the columns where new ones enter. */
-export const isBlocked = (board: readonly number[], rows = GATE.rows) => board.some((cell, at) => cell > 0 && at < rows * COLUMNS && at % COLUMNS >= GATE.from && at % COLUMNS < GATE.to);
-
+/** Brings a block in. The game ends when others lie in its place (block out); right after a clear it may enter higher up instead. */
+function admit(state: BlockState, kind: number): BlockState {
+  const piece = entering(kind), highest = state.cleared.length ? -HIDDEN : 0;
+  let y = piece.y;
+  while (y > highest && !fits(state, { ...piece, y })) y--;
+  const free = fits(state, { ...piece, y });
+  return { ...state, piece: free ? { ...piece, y } : piece, twist: 0, turns: 0, over: !free };
+}
 function enter(state: BlockState): BlockState {
   let { queue, seed } = state;
   if (queue.length <= PREVIEWS) [queue, seed] = refill(queue, seed);
-  const piece = entering(queue[0]);
-  return { ...state, queue: queue.slice(1), seed, piece, twist: 0, turns: 0, over: isBlocked(state.board) };
+  return admit({ ...state, queue: queue.slice(1), seed }, queue[0]);
 }
 export function newGame(seed: number, mode: Mode = "classic"): BlockState {
   let below: number[] = [];
@@ -186,8 +191,8 @@ export function spinOf(state: BlockState): Spin | null {
 }
 function land(state: BlockState): BlockState {
   // The hidden rows and the board as one field
-  const field = [...state.above, ...state.board];
-  for (const [x, y] of pieceCells(state.piece)) field[(y + HIDDEN) * COLUMNS + x] = state.piece.kind;
+  const field = [...state.above, ...state.board], cells = pieceCells(state.piece);
+  for (const [x, y] of cells) field[(y + HIDDEN) * COLUMNS + x] = state.piece.kind;
   const rows = Array.from({ length: HIDDEN + ROWS }, (_, y) => field.slice(y * COLUMNS, (y + 1) * COLUMNS));
   const cleared = rows.flatMap((row, y) => row.includes(0) ? [] : [y - HIDDEN]);
   const remaining = rows.filter(row => row.includes(0)).flat();
@@ -215,7 +220,9 @@ function land(state: BlockState): BlockState {
     landed: state.landed + 1,
   };
   const { target } = modes[state.mode];
-  return target && next.lines >= target ? { ...next, over: true } : enter(next);
+  // A block that comes to rest entirely over the field ends the game (lock out), unless it clears something.
+  const out = !cleared.length && cells.every(([, y]) => y < OPEN);
+  return out || (target && next.lines >= target) ? { ...next, over: true } : enter(next);
 }
 
 /** One row down by itself. A block that can not fall any further lands. */
@@ -233,9 +240,9 @@ export function play(state: BlockState, action: BlockAction): BlockState {
   if (action === "down") return isGrounded(state) ? state : { ...fall(state), score: state.score + 1 };
   if (action === "hold") {
     if (!state.canHold) return state;
-    const next = { ...state, held: piece.kind, canHold: false, twist: 0, turns: 0 };
+    const next = { ...state, held: piece.kind, canHold: false, cleared: [] };
     if (state.held === null) return enter(next);
-    return { ...next, piece: entering(state.held) };
+    return admit(next, state.held);
   }
   if (action === "turn" || action === "counter" || action === "flip") {
     const turns = action === "turn" ? 1 : action === "counter" ? 3 : 2;
