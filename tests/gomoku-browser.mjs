@@ -295,13 +295,15 @@ try {
       await waitFor("!!window.fixture");
       await evaluate("window.fixture.localePage('locale')");
       await waitFor("!!document.querySelector('.lounge-profile summary')");
-      await click(".lounge-profile summary");
       for (const locale of ["en","ja"]) {
+        await click(".lounge-profile summary");
+        await waitFor("document.querySelector('.lounge-profile details').open");
         await evaluate("document.querySelector('.profile-language > button').click()");
         await waitFor("!!document.querySelector('.profile-language-options')");
         await screenshot(`profile-language-${locale}-${width}`);
         await evaluate(`document.querySelector('.profile-language-options button[lang=${locale}]').click()`);
         await waitFor(`document.documentElement.lang === '${locale}'`);
+        assert.equal(await evaluate("document.querySelector('.lounge-profile details').open"),false);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);
         await evaluate("document.querySelector('.site-footer').scrollIntoView({block:'end'})");
         await screenshot(`locale-${locale}-${width}`);
