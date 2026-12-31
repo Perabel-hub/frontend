@@ -501,3 +501,58 @@ test('petris: only a block that comes to rest where new ones enter ends the game
     assert.ok(blocks.pieceCells(next).every(([x, y]) => x >= GATE.from && x < GATE.to && y >= 0 && y < GATE.rows));
   }
 });
+const sparks = await import(address(source('../features/perabel/shared/effects/sparks.ts')));
+const shows = await import(address(source('../features/perabel/solo/blocks/block-shows.ts')
+  .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
+  .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
+const places = ['arcade', 'sea', 'dojo', 'space', 'retro', 'cafe', 'deep', 'lodge'];
+test('petris: every place clears rows in its own way, stronger with every row, and is done quickly', () => {
+  const full = count => Array.from({ length: count }, (_, i) => ({ row: 17 - i, cells: Array(COLUMNS).fill(1 + i) }));
+  const thrown = (place, show, share = 1) => { const all = []; shows.play(place, show, share, spark => all.push(spark)); return all; };
+  const signs = new Set();
+  for (const place of places) {
+    const [one, four] = [1, 4].map(count => thrown(place, { kind: 'clear', rows: full(count) }));
+    assert.ok(four.length > one.length, place);
+    assert.ok(four.length <= 900, `${place}: ${four.length}`);
+    assert.ok(thrown(place, { kind: 'clear', rows: full(4) }, .35).length < four.length, `${place} spares a slow device`);
+    for (const spark of [...four, ...thrown(place, { kind: 'combo', combo: 9 }), ...thrown(place, { kind: 'start' }), ...thrown(place, { kind: 'grand' })]) {
+      assert.ok(sparks.sparkLooks.includes(spark.look), place);
+      assert.ok((spark.wait ?? 0) + spark.life < 3.5, `${place}: ${spark.look} stays ${spark.life}`);
+      assert.ok([spark.x, spark.y, spark.vx, spark.vy, spark.size].every(Number.isFinite), place);
+    }
+    signs.add([...new Set(four.map(({ look, color }) => look + color))].sort().join());
+  }
+  assert.equal(signs.size, places.length);
+  assert.equal(shows.warmth(1), 0);
+  assert.ok(shows.warmth(3) < shows.warmth(6));
+});
+test('effects: a spark falls, and the air slows it down', () => {
+  const thrown = { x: 0, y: 0, vx: 4, vy: 0 };
+  assert.ok(Math.abs(sparks.sparkAt({ ...thrown, fall: 10 }, 1, 0).y + 5) < 1e-9);
+  assert.ok(sparks.sparkAt({ ...thrown, drag: 2 }, 1, 0).x < sparks.sparkAt(thrown, 1, 0).x);
+});
+test('effects: a spring swings over its goal and comes to rest, however slow the pictures are', async () => {
+  const { createSpring } = await import(address(source('../features/perabel/shared/effects/spring.ts')));
+  for (const step of [1 / 240, 1 / 60, 1 / 12]) {
+    const spring = createSpring(900, 26);
+    spring.goal = 1;
+    let most = 0, steps = 0;
+    while (spring.step(step) && steps++ < 2000) most = Math.max(most, spring.at);
+    assert.ok(most > 1 && most < 2, `${step}: ${most}`);
+    assert.equal(spring.at, 1);
+  }
+});
+test('effects: a slow device gives up effects first, then flying things and pixels', async () => {
+  const { createPace } = await import(address(source('../features/perabel/shared/effects/quality.ts')));
+  let left = 1, sized = 0;
+  const pace = createPace({ wanted: 16, slow: 28, most: 1e6, least: 2e5, spare: () => left-- > 0, onPixels: () => { sized++; } });
+  const run = gap => { for (let i = 0; i < 40; i++) pace.note(gap, pace.pixels); };
+  run(16);
+  assert.deepEqual([pace.crowd, pace.pixels, sized], [1, 1e6, 0]);
+  run(50);
+  assert.ok(pace.crowd < 1);
+  assert.equal(pace.pixels, 1e6);
+  for (let i = 0; i < 20; i++) run(50);
+  assert.deepEqual([pace.crowd, pace.pixels], [.35, 2e5]);
+  assert.ok(sized > 0);
+});

@@ -241,22 +241,21 @@ export function attract() {
 }
 
 export type Reading = { label: string; value: string; color: string; share?: number };
+const COUNT = 380;
 /** Lit numbers beside the board. They are only drawn again when they change. */
 export function display(across: number, down: number, row: boolean, ground = "#070a1f") {
   const width = Math.round(across * 64), height = Math.round(down * 64), { context: c, texture } = sheet(width, height);
-  let shown = "";
-  return {
-    texture,
-    draw(all: Reading[]) {
-      const readings = row ? all.slice(0, 3) : all;
-      const next = JSON.stringify(readings);
-      if (next === shown) return false;
-      shown = next;
+  const count = (value: string) => (/^\d[\d,]*$/.test(value) ? Number(value.replaceAll(",", "")) : null);
+  let shown = "", goal: Reading[] = [], waited = 0;
+  /** Where every number began to count, and for how many milliseconds it has been counting. */
+  const steps = new Map<string, { from: number; to: number; age: number }>();
+  function draw() {
+      const readings = goal.map(each => { const step = steps.get(each.label); return step && step.age < COUNT ? { ...each, value: Math.round(step.from + (step.to - step.from) * (1 - (1 - step.age / COUNT) ** 3)).toLocaleString(), pop: 1 - step.age / COUNT } : { ...each, pop: 0 }; });
       c.clearRect(0, 0, width, height);
       c.fillStyle = ground; c.fillRect(0, 0, width, height);
       c.fillStyle = "#ffffff05"; for (let y = 0; y < height; y += 6) c.fillRect(0, y, width, 2);
       const step = (row ? width : height) / readings.length;
-      readings.forEach(({ label, value, color, share }, i) => {
+      readings.forEach(({ label, value, color, share, pop }, i) => {
         c.save();
         if (row) c.translate(i * step, 0); else c.translate(0, i * step);
         const wide = row ? step : width, high = row ? height : step, big = row ? 58 : Math.min(78, high * .46);
@@ -264,8 +263,9 @@ export function display(across: number, down: number, row: boolean, ground = "#0
         c.textAlign = "center"; c.textBaseline = "alphabetic";
         c.font = `700 ${row ? 27 : 32}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
         c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : big * .42), wide - 20);
-        c.font = `800 ${big}px Consolas, Menlo, monospace`;
-        c.shadowColor = color; c.shadowBlur = 20; c.fillStyle = color;
+        // A number that grows jumps up and shines while it counts.
+        c.font = `800 ${big * (1 + pop * .16)}px Consolas, Menlo, monospace`;
+        c.shadowColor = color; c.shadowBlur = 20 + pop * 30; c.fillStyle = color;
         c.fillText(value, wide / 2, high / 2 + (row ? 36 : big * .6), wide - 24);
         c.shadowBlur = 0;
         if (share !== undefined) {
@@ -276,6 +276,29 @@ export function display(across: number, down: number, row: boolean, ground = "#0
         c.restore();
       });
       texture.needsUpdate = true;
+  }
+  return {
+    texture,
+    draw(all: Reading[]) {
+      const next = JSON.stringify(all);
+      if (next === shown) return;
+      shown = next;
+      goal = row ? all.slice(0, 3) : all;
+      for (const { label, value } of goal) {
+        const to = count(value), old = steps.get(label);
+        if (to === null) steps.delete(label);
+        else if (!old) steps.set(label, { from: to, to, age: COUNT });
+        else if (old.to !== to) steps.set(label, { from: to > old.to ? old.to : to, to, age: to > old.to ? 0 : COUNT });
+      }
+      draw();
+    },
+    /** Counts on. The numbers are drawn thirty times in a second at the most. */
+    step(passed: number) {
+      const counting = [...steps.values()].filter(step => step.age < COUNT);
+      if (!counting.length) return false;
+      for (const step of counting) step.age += passed;
+      waited += passed;
+      if (waited > 32 || counting.some(step => step.age >= COUNT)) { waited = 0; draw(); }
       return true;
     },
   };

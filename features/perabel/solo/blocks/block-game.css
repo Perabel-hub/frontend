@@ -295,64 +295,48 @@ body.perabel-wood .pb-page.block-page .block-card h2 { position: absolute; inset
 .block-flash, .block-clear { position: absolute; width: 10%; height: calc(100% / 18); background: #fffee4; animation: block-fade .23s ease-out both; }
 .block-flash { border-radius: 18%; box-shadow: 0 0 18px var(--tile); }
 .block-flash i { position: absolute; inset: auto 0 100%; background: linear-gradient(transparent, var(--tile)); opacity: .55; }
-.block-clear { width: 100%; background: linear-gradient(90deg,#ffac4f,#fff8b8,#fff,#fff8b8,#ffac4f); box-shadow: 0 0 24px #ffe189; animation: block-sweep .62s ease-out both; }
-.block-sparks { position: absolute; width: 100%; }
-.block-sparks i {
-  position: absolute;
-  width: clamp(3px, 1.5cqw, 7px);
-  aspect-ratio: 1;
-  border-radius: 25%;
-  background: var(--tile);
-  box-shadow: 0 0 8px var(--tile);
-  animation: block-spark .54s cubic-bezier(.16,.68,.38,1) both;
-}
-.block-sparks i:nth-child(odd) { background: #fff6c4; box-shadow: 0 0 9px #ffdb9a; border-radius: 50%; }
-.block-sparks i:nth-child(3n) {
-  width: 3cqw;
-  background: white;
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  animation-duration: .68s;
-}
+.block-clear { width: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--sweep) 55%, #fff) 0 40%, #fff 46% 54%, var(--sweep) 60%) 100% 0 / 260% 100%; box-shadow: 0 0 1em var(--sweep); animation: block-sweep .5s calc(var(--cut) * 35ms) ease-out both; }
+.block-sparks { position: absolute; z-index: 3; left: -3em; bottom: -2em; width: calc(100% + 6em); height: calc(100% + 5em); pointer-events: none; }
 .block-impact b { position: absolute; left: 50%; color: #ffdf8a; font-size: 26px; text-shadow: 0 2px 4px #170e02; animation: block-points .8s both; }
 .block-impact b[data-call] { display: grid; justify-items: center; width: 96%; font-size: clamp(18px, 9cqw, 34px); line-height: 1.15; text-align: center; word-break: keep-all; animation: block-call 1.1s both; }
 .block-impact b strong { color: #fff; font-size: 1.1em; text-shadow: 0 0 14px var(--tile), 0 0 28px var(--tile), 0 2px 3px #12042e; }
 .block-impact b small { color: #9ff3ff; font-size: .55em; }
 .block-impact b[data-call=grand] { font-size: 12cqw; animation-duration: 2.2s; }
 .block-impact b[data-call=grand] strong { color: #fff3c4; text-shadow: 0 0 .4em #ffb52e, 0 0 1em #ff8a1e, 0 .06em .1em #4a1c00; }
-/* Sparks climb the sides while clears follow each other. */
-.block-streak i { position: absolute; width: 1.8cqw; height: 5cqw; border-radius: 50%; background: linear-gradient(#fff, var(--glow, #35e6ff)); box-shadow: 0 0 2cqw var(--glow, #35e6ff); animation: block-climb .62s ease-out both; }
-@keyframes block-climb { from { opacity: 0; } 15% { opacity: 1; } to { opacity: 0; transform: translate(var(--dx), -62cqw) scale(.3); } }
+/* The board turns to stone when the game is lost. */
+.block-board > i { transition: filter .6s; }
+.block-frame[data-over] .block-board > i[data-block] { filter: grayscale(.85) brightness(.62); }
 /* An empty board: a wave of light runs up, and pieces of every colour fly. */
 .block-perfect > i { position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, #fff6cf 10%, #ffcf5a99 32%, transparent); mix-blend-mode: screen; animation: block-wash .9s cubic-bezier(.3, 0, .5, 1) both; }
-.block-perfect > span { position: absolute; left: 50%; bottom: 22%; width: 3.4cqw; height: 5cqw; border-radius: 18%; background: linear-gradient(135deg, #fff9, transparent 45%), var(--tile); animation: block-toss 1.9s cubic-bezier(.12, .7, .4, 1) both; }
 @keyframes block-wash { from { transform: translateY(100%); } to { transform: translateY(-260%); } }
-@keyframes block-toss { from { opacity: 0; transform: scale(.3); } 8% { opacity: 1; } 55% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) * .6)); opacity: 1; } to { opacity: 0; transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 70cqw)) rotate(var(--spin)); } }
 .block-whirl { position: absolute; }
 .block-whirl i { position: absolute; width: 52cqw; aspect-ratio: 1; border: 4px solid var(--tile); border-color: var(--tile) transparent #fff transparent; border-radius: 50%; box-shadow: 0 0 24px var(--tile); animation: block-whirl .7s ease-out both; }
 .block-whirl i + i { width: 32cqw; animation-delay: .08s; animation-direction: normal; }
 .block-board[data-hit="0"] { animation: block-hit .16s; }
 .block-board[data-hit="1"] { animation: block-hit-alt .16s; }
+/* More rows at once push harder, and four of them part the colours for a moment. */
+.block-board[data-rows="2"] { --push: 1.4; }
+.block-board[data-rows="3"] { --push: 2; }
+.block-board[data-rows="4"] { --push: 2.8; }
 /* Where a block would land is shown only when the full rows are gone. The board keeps the time, so a move afterwards does not hide it again. */
-.block-board[data-hit="0"]:has(.block-clear) { animation: block-hit .16s, ghost-wait-0 .5s; }
-.block-board[data-hit="1"]:has(.block-clear) { animation: block-hit-alt .16s, ghost-wait-1 .5s; }
+.block-board[data-hit="0"]:has(.block-clear) { animation: block-hit .22s, ghost-wait-0 .5s; }
+.block-board[data-hit="1"]:has(.block-clear) { animation: block-hit-alt .22s, ghost-wait-1 .5s; }
+.block-board[data-hit="0"][data-rows="4"] { animation: block-hit .22s, ghost-wait-0 .5s, block-part-0 .42s ease-out; }
+.block-board[data-hit="1"][data-rows="4"] { animation: block-hit-alt .22s, ghost-wait-1 .5s, block-part-1 .42s ease-out; }
+@keyframes block-part-0 { from, 30% { filter: drop-shadow(.16em 0 #ff2f6b99) drop-shadow(-.16em 0 #22e4ff99); } to { filter: drop-shadow(0 0 #ff2f6b00) drop-shadow(0 0 #22e4ff00); } }
+@keyframes block-part-1 { from, 30% { filter: drop-shadow(.16em 0 #ff2f6b99) drop-shadow(-.16em 0 #22e4ff99); } to { filter: drop-shadow(0 0 #ff2f6b00) drop-shadow(0 0 #22e4ff00); } }
 @keyframes ghost-wait-0 { from, to { --ghost: 0; } }
 @keyframes ghost-wait-1 { from, to { --ghost: 0; } }
-@keyframes block-hit { 22% { transform: translateY(4px); } 60% { transform: translateY(-1px); } }
-@keyframes block-hit-alt { 22% { transform: translateY(4px); } 60% { transform: translateY(-1px); } }
+@keyframes block-hit { 22% { transform: translateY(calc(4px * var(--push, 1))) scaleY(calc(1 - .004 * var(--push, 1))); } 60% { transform: translateY(calc(-1px * var(--push, 1))); } }
+@keyframes block-hit-alt { 22% { transform: translateY(calc(4px * var(--push, 1))) scaleY(calc(1 - .004 * var(--push, 1))); } 60% { transform: translateY(calc(-1px * var(--push, 1))); } }
 @keyframes block-fade { to { opacity: 0; } }
-@keyframes block-sweep { 30% { transform: scaleY(.35); } to { transform: scale(1.3,.05); opacity: 0; } }
-@keyframes block-spark {
-  from { opacity: 0; transform: scale(.4); }
-  12% { opacity: 1; }
-  65% { transform: translate(var(--dx),var(--dy)) rotate(105deg); opacity: .95; }
-  to { opacity: 0; transform: translate(calc(var(--dx) * 1.18),calc(var(--dy) + 5cqw)) rotate(180deg) scale(.15); }
-}
+@keyframes block-sweep { 50% { background-position: 0 0; transform: none; opacity: 1; } to { background-position: 0 0; transform: scale(1.16, .05); opacity: 0; } }
 @keyframes block-call { from { transform: translate(-50%, 0) scale(1.8); opacity: 0; } 14%, 70% { transform: translate(-50%, -6px); opacity: 1; } to { transform: translate(-50%, -40px); opacity: 0; } }
 @keyframes block-whirl { from { transform: translate(-50%, -50%) rotate(0) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) rotate(300deg) scale(1.5); opacity: 0; } }
 @keyframes block-points { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .block-game .block-board[data-hit] { animation: none; }
-  .block-sparks, .block-flash, .block-whirl, .block-streak, .block-perfect { display: none; }
+  .block-flash, .block-whirl, .block-perfect { display: none; }
   .block-impact b[data-call] { animation-name: block-fade; }
   .block-clear, .block-impact b { animation-name: block-fade; }
 }

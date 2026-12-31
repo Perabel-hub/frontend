@@ -14,10 +14,11 @@ export function createCover(face: THREE.Object3D, { board }: Layout) {
     const made = put(root, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...look }), [0, 0, z]);
     made.castShadow = made.receiveShadow = false;
     made.renderOrder = 2;
+    return made;
   };
   plane(board.w, board.h, { color: 0x050a24, opacity: .4 }, 0);
-  plane(board.w, board.w, { map: texture }, .01);
-  let shown = 0;
+  const number = plane(board.w, board.w, { map: texture }, .01);
+  let shown = 0, age = 1;
   return {
     draw(count: number) {
       if (count === shown) return;
@@ -32,6 +33,14 @@ export function createCover(face: THREE.Object3D, { board }: Layout) {
       c.fillStyle = "#ffe07a"; c.shadowColor = "#ffb52e"; c.shadowBlur = 160; c.fillText(text, middle, middle);
       c.shadowBlur = 0;
       texture.needsUpdate = true;
+      age = 0;
+    },
+    /** The number falls onto the glass and gives a little. */
+    step(passed: number, still: boolean) {
+      if (!root.visible || age >= 1) return false;
+      age = Math.min(1, age + passed / 420);
+      number.scale.setScalar(still ? 1 : 1 + 1.1 * Math.exp(-age * 5) * Math.cos(age * 11) * (1 - age));
+      return true;
     },
   };
 }

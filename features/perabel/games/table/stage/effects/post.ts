@@ -4,6 +4,7 @@ import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { blurOf, createFocus, createGlow, type Focus } from "@/features/perabel/games/table/stage/effects/lens";
 import { noise, screenVertex } from "@/features/perabel/games/table/stage/effects/noise";
+import type { Screen } from "@/features/perabel/shared/effects/screen";
 import { createShading, placeOf, shadeAt } from "@/features/perabel/games/table/stage/effects/shading";
 
 /** The colours of a place, set after the film curve: 0 or white changes nothing. */
@@ -20,6 +21,8 @@ export type Finish = {
   shade?: { reach: number; touch: number; strength: number; far?: number };
   /** Light in the air that is worked out instead of read from the shadows of the lamp: `vec3 lightAt(vec3 here)`, seen up to `reach` away. */
   air?: { light: string; uniforms: Record<string, THREE.IUniform>; reach: number };
+  /** Waves, parted colours and light at the edges, as `createScreen` moves them. */
+  screen?: Screen["uniforms"];
 };
 
 const BEAM_SCALE = 0.5;
@@ -62,13 +65,37 @@ void main() {
 }`;
 
 const finalShader = /* glsl */ `
-varying vec2 at; uniform sampler2D picture, beams; uniform vec2 beamPixel, use; uniform float stand;
+varying vec2 seat; uniform sampler2D picture, beams; uniform vec2 beamPixel, use; uniform float stand;
 uniform vec3 shade, light; uniform vec3 grade;
-uniform sampler2D depth, hidden, soft, shining; uniform mat4 unproject; uniform vec2 hiddenPixel; uniform vec3 focus, more;
+uniform sampler2D depth, hidden, soft, shining; uniform mat4 unproject;
+#ifdef SCREEN
+uniform vec4 waves[3], energy; uniform float split;
+/** Where the light of a pixel comes from while waves run over the picture. */
+vec2 bent(vec2 at) {
+  vec2 size = vec2(textureSize(picture, 0)), wide = vec2(size.x / size.y, 1.0), to = at;
+  for (int i = 0; i < 3; i++) {
+    if (waves[i].w <= 0.0) continue;
+    vec2 off = (at - waves[i].xy) * wide; float far = length(off), front = (far - waves[i].z) / 0.055;
+    to -= off / max(far, 1e-3) / wide * exp(-front * front) * front * waves[i].w * 0.018;
+  }
+  return clamp(to, 0.001, 0.999);
+}
+#endif
+  uniform vec2 hiddenPixel; uniform vec3 focus, more;
 ${noise} ${placeOf} ${shadeAt} ${blurOf}
 ${THREE.ShaderChunk.tonemapping_pars_fragment}
 void main() {
+  #ifdef SCREEN
+  vec2 at = bent(seat);
+  vec3 color = textureLod(picture, at, 0.0).rgb;
+  if (split > 0.0) {
+    vec2 part = (seat - 0.5) * split * 0.014;
+    color.r = textureLod(picture, at + part, 0.0).r; color.b = textureLod(picture, at - part, 0.0).b;
+  }
+  #else
+  vec2 at = seat;
   vec3 color = texture2D(picture, at).rgb;
+  #endif
   float grain = grainAt(gl_FragCoord.xy);
   if (more.x + more.y > 0.0) {
     float raw = textureLod(depth, at, 0.0).r, away = -placeOf(depth, unproject, at).z;
@@ -87,6 +114,13 @@ void main() {
     for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) air += texture2D(beams, at + (vec2(x, y) - 0.5) * beamPixel).rgb;
     color += air / 16.0 * stand;
   }
+  #ifdef SCREEN
+  if (energy.w > 0.0) {
+    // The place lights up from its edges, most at the sides of the board.
+    vec2 rim = abs(seat - 0.5) * 2.0;
+    color += energy.rgb * energy.w * (pow(max(rim.x, rim.y), 3.5) * 0.22 + 0.006) * (0.75 + 0.5 * noise3(vec3(seat * 3.0, energy.w * 4.0)));
+  }
+  #endif
   #ifdef NEUTRAL
   color = NeutralToneMapping(color);
   #else
@@ -108,7 +142,7 @@ void main() {
 const tint = (color: number) => { const { r, g, b } = new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace); return new THREE.Vector3(r, g, b); };
 
 /** Draws the scene as HDR light first, and then turns it into the picture: beams, film curve and colour grade. */
-export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own }: Finish = {}) {
+export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own, screen }: Finish = {}) {
   const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   picture.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const beams = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -121,12 +155,12 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     },
   });
   const final = new THREE.ShaderMaterial({
-    vertexShader: screenVertex, fragmentShader: finalShader, defines: neutral ? { NEUTRAL: "" } : {}, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: screenVertex.replaceAll("at", "seat"), fragmentShader: finalShader, defines: { ...(neutral ? { NEUTRAL: "" } : {}), ...(screen ? { SCREEN: "" } : {}) }, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: {
       picture: { value: picture.texture }, beams: { value: beams.texture },
       beamPixel: { value: new THREE.Vector2() }, use: { value: new THREE.Vector2() }, stand: { value: 0 }, toneMappingExposure: exposure,
       depth: { value: depth }, hidden: { value: null }, soft: { value: null }, shining: { value: null }, unproject: { value: new THREE.Matrix4() }, hiddenPixel: { value: new THREE.Vector2() }, focus: { value: new THREE.Vector3() }, more: { value: new THREE.Vector3() },
-      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) },
+      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) }, ...screen,
     },
   });
   const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch, shade.far) : null;

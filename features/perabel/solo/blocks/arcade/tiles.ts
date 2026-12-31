@@ -1,14 +1,21 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sheet } from "@/features/perabel/games/table/stage/textures";
-import { BLOCK_COLORS, COLUMNS, ROWS, landing, pieceCells, shapeCells, type Piece } from "@/features/perabel/solo/blocks/block-engine";
-import { createHard, createJelly, createMallow } from "@/features/perabel/solo/blocks/arcade/bricks";
+import type { Screen } from "@/features/perabel/shared/effects/screen";
+import { createSparks } from "@/features/perabel/shared/effects/spark-system";
+import { createSpring } from "@/features/perabel/shared/effects/spring";
+import { BLOCK_COLORS, COLUMNS, RISING, ROWS, landing, pieceCells, shapeCells, type Piece } from "@/features/perabel/solo/blocks/block-engine";
+import { createHard, createJelly, createMallow, type Pose } from "@/features/perabel/solo/blocks/arcade/bricks";
 import type { Cabinet } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { DEPTH, cellAt, rowTravel, waitingAt, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createHalves, cutAt } from "@/features/perabel/solo/blocks/arcade/halves";
 import { clearAfter } from "@/features/perabel/solo/blocks/arcade/kata";
 import { createPuffs, type Weather } from "@/features/perabel/solo/blocks/arcade/puffs";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
+import { heatOf, play, sweepOf, waitOf, warmth, type Show } from "@/features/perabel/solo/blocks/block-shows";
+import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
+import { createLightRuns } from "@/features/perabel/solo/blocks/arcade/light-runs";
+import { createShout } from "@/features/perabel/solo/blocks/arcade/shout";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createWater } from "@/features/perabel/solo/blocks/arcade/water";
 import { createWobble } from "@/features/perabel/solo/blocks/arcade/wobble";
@@ -26,6 +33,8 @@ export type Blocks = {
   landed: number;
   risen: number;
   combo: number;
+  /** The goal of a race is reached. */
+  won: boolean;
 };
 const MOST = COLUMNS * ROWS + 40, SPARKS = 420;
 /** How fast a block follows its place, and rows close up, in milliseconds. */
@@ -40,8 +49,6 @@ const WEATHER: { [look in Skin["blocks"]]?: Weather } = {
   mallow: { rise: 5.5, drag: 2.1, swirl: 7, plump: true, firm: 1, light: 0xfffaf0, shadow: 0xe2b7a4 },
   ice: { rise: 15, drag: 1.5, swirl: 24, firm: 0, light: 0xfff1dc, shadow: 0x8b93b8 },
 };
-/** The glow around the board while the player clears with one block after another. */
-const HEAT = ["#35e6ff", "#4dffa6", "#ffd23f", "#ff9a3c", "#ff4f7b", "#c46bff"];
 const FOAM = new THREE.Color(.86, 1.02, 1.1), CREAM = new THREE.Color(0xfff2e2);
 /** Chips of wood, and sparks from the blade. */
 const WOOD = new THREE.Color(0xb07c44), EMBER = new THREE.Color(0xffb04a).multiplyScalar(2.6);
@@ -53,12 +60,18 @@ type Options = {
   reducedMotion: boolean;
   blocks: Skin["blocks"];
   detailed: boolean;
+  theme: Theme;
+  /** How many small things fly at the most, and how many of them the device can take just now, from 0 to 1. */
+  crowd: { most: number; share: () => number };
+  /** The whole picture answers as well: `project` gives the place of a point of the front on it. */
+  screen: Screen;
+  project: (x: number, y: number) => { x: number; y: number };
   /** Rows at these heights of the world are to be cut. */
   onCut?: (heights: number[]) => void;
 };
 
 /** Every block on the board: those that lie, the falling one, its shadow and the ones that wait. */
-export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, onCut }: Options) {
+export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut }: Options) {
   const fall = SPRAY[blocks]?.fall ?? 34;
   const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
   const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : cloudy ? createMallow(face, MOST) : createHard(face, MOST, blocks as Exclude<typeof blocks, "jelly" | "mallow">);
@@ -80,7 +93,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   sparks.count = 0;
   sparks.setColorAt(0, new THREE.Color());
   face.add(sparks);
-  type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; life: number; color: THREE.Color };
+  type Spark = { wait?: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; life: number; color: THREE.Color };
   let flying: Spark[] = [];
   const water = wet ? createWater(scene, face, area, z, detailed, (x, y, sz, fast, sand) => {
     // Where it breaks, white drops jump up and mist hangs in the air for a moment.
@@ -97,17 +110,11 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     face.add(mesh);
     return mesh;
   });
-  const streaks = Array.from({ length: 4 }, () => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(.94, 1), light());
-    mesh.visible = false;
-    face.add(mesh);
-    return mesh;
-  });
+  const runs = createLightRuns(face, z), sparks3 = createSparks(face, { most: crowd.most, quiet: { x: area.x, y: area.y, w: COLUMNS / 2, h: ROWS / 2 } });
   // Points and the name of a technique, called out over the board
-  const points = sheet(1024, 512), gain = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 4.9), new THREE.MeshBasicMaterial({ map: points.texture, transparent: true, depthTest: false }));
-  gain.renderOrder = 5;
-  gain.visible = false;
-  face.add(gain);
+  const shout = createShout(face, COLUMNS - .5, reducedMotion);
+  /** The place throws its own things into the air. */
+  const show = (what: Show) => play(theme, what, crowd.share(), spark => sparks3.add({ ...spark, x: area.x - COLUMNS / 2 + spark.x, y: area.y - ROWS / 2 + spark.y }));
   // Light along the edge of the board, and a wave of it that washes an empty board
   const rim = sheet(320, 512), edge = new THREE.Mesh(new THREE.PlaneGeometry(COLUMNS + 2.5, ROWS + 2.5), new THREE.MeshBasicMaterial({ map: rim.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
   {
@@ -137,14 +144,21 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     return mesh;
   });
 
-  let now: Blocks | null = null, turn = "", glow = 0, shown = 0, kick = 0, said = 0, long = 1, whirl = 0, sparked = 0, heat = 0, washed = 0;
+  let now: Blocks | null = null, turn = "", shown = 0, whirl = 0, sparked = 0, heat = 0, beat = 0, washed = 0, clock = 0;
+  /** For a moment after a great blow what flies almost stands still. The game goes on meanwhile. */
+  let stop = 0;
+  /** The game is over, and for how many milliseconds. */
+  let ended = -1;
+  const kick = createSpring(900, 26), squash = createSpring(1100, 17), kept = createSpring(700, 20);
+  /** The cells that landed last, which give way under the blow. */
+  let pressed: readonly (readonly [number, number])[] = [], slide = 0;
   /** Full rows on their way out, for how many milliseconds they have been leaving, and when they are gone. */
   let leaving: { row: number; cells: number[] }[] = [], left = 0, gone = 0;
   /** How far the falling block and the rows are from their places. */
-  const drift = { x: 0, y: 0 }, travel = new Float32Array(ROWS);
+  const drift = { x: 0, y: 0, turn: 0 }, travel = new Float32Array(ROWS);
   const matrix = new THREE.Matrix4(), spot = new THREE.Vector3(), spin = new THREE.Quaternion(), axis = new THREE.Vector3(.5, .7, .5).normalize(), size = new THREE.Vector3();
 
-  const place = (kind: number, x: number, y: number, scale = 1, pulled?: readonly number[]) => bricks.place(kind, x, y, z, scale, pulled);
+  const place = (kind: number, x: number, y: number, scale = 1, pulled?: readonly number[], pose?: Pose) => bricks.place(kind, x, y, z, scale, pulled, pose);
   function waiting(kind: number, pane: Pane, y: number, scale: number) {
     const cells = shapeCells(kind), xs = cells.map(cell => cell[0]), ys = cells.map(cell => cell[1]);
     const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
@@ -154,16 +168,22 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   const waits = () => (water || halves || fade ? leaving.length > 0 : shown >= .6);
   /** On the little screen everything moves by whole dots. */
   const dot = (value: number) => (dotted ? Math.round(value * 4) / 4 : value);
+  /** The middle of a block. */
+  const heart = (cells: readonly (readonly [number, number])[]) => cells.reduce(([x, y], cell) => [x + cell[0] / cells.length, y + cell[1] / cells.length], [0, 0]);
   function lay() {
     if (!now) return;
     bricks.begin();
     ghost.count = 0;
+    const ground = pressed.length ? cellAt(area, 0, Math.max(...pressed.map(([, row]) => row)))[1] - .5 : 0, tall = 1 + squash.at;
     now.board.forEach((kind, at) => {
       if (!kind) return;
       const row = Math.floor(at / COLUMNS), [x, y] = cellAt(area, at % COLUMNS, row);
       const from = y - dot(travel[row]);
       if (Math.abs(from - area.y) >= ROWS / 2) return;
-      place(kind, x, from, 1, soft ? lying.corners(at % COLUMNS, row, corners) : undefined);
+      const gives = squash.at && !soft && pressed.some(([a, b]) => a === at % COLUMNS && b === row);
+      // From below upwards the blocks turn to stone when the game is lost.
+      const stone = ended >= 0 && (ROWS - 1 - row) * 42 < ended;
+      place(stone ? RISING : kind, x, gives ? ground + (from - ground) * tall : from, 1, soft ? lying.corners(at % COLUMNS, row, corners) : undefined, gives ? { turn: 0, tall } : undefined);
     });
     leaving.forEach(({ row, cells }, at) => cells.forEach((kind, column) => {
       const [x, y] = cellAt(area, column, row);
@@ -188,9 +208,10 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     }));
     if (now.piece) {
       const { piece } = now, end = landing({ board: now.board, above: now.above, piece });
-      for (const [column, row] of pieceCells(piece)) {
-        const [x, y] = cellAt(area, column, row);
-        if (y + drift.y < area.y + ROWS / 2 - .3) place(piece.kind, x + dot(drift.x), y + dot(drift.y), 1, soft ? loose.corners(column - piece.x, row - piece.y, corners) : undefined);
+      const own = pieceCells(piece), [mx, my] = heart(own), cos = Math.cos(drift.turn), sin = Math.sin(drift.turn);
+      for (const [column, row] of own) {
+        const [x0, y0] = cellAt(area, mx, my), dx = column - mx, dy = my - row, x = x0 + dx * cos - dy * sin, y = y0 + dx * sin + dy * cos;
+        if (y + drift.y < area.y + ROWS / 2 - .3) place(piece.kind, x + dot(drift.x), y + dot(drift.y), 1, soft ? loose.corners(column - piece.x, row - piece.y, corners) : undefined, drift.turn ? { turn: drift.turn, tall: 1 } : undefined);
       }
       // The shadow waits until full rows are gone, and then comes down together with the rows it lies on.
       if (end.y > piece.y && !waits()) {
@@ -202,9 +223,12 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         }
       }
     }
-    if (now.held) waiting(now.held, layout.hold, layout.hold.y - .3, small * (now.canHold ? 1 : .82));
+    if (now.held) waiting(now.held, layout.hold, layout.hold.y - .3, small * (now.canHold ? 1 : .82) * (1 + kept.at));
     const { next } = layout;
-    now.queue.slice(0, 5).forEach((kind, at) => { const { down, scale } = waitingAt(layout, at); waiting(kind, next, next.y + next.h / 2 - down, scale); });
+    now.queue.slice(0, 5).forEach((kind, at) => {
+      const to = waitingAt(layout, at), from = waitingAt(layout, at + 1), down = to.down + (from.down - to.down) * slide, scale = to.scale + (from.scale - to.scale) * slide;
+      waiting(kind, next, next.y + next.h / 2 - down, scale * (at === 4 ? 1 - slide : 1));
+    });
     bricks.end();
     ghost.instanceMatrix.needsUpdate = true;
     ghost.visible = ghost.count > 0;
@@ -219,41 +243,39 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       flying.push({ x: x + Math.random() - .5, y: y + Math.random() - .5, z, vx: (Math.random() - .5) * 15 * force, vy: (Math.random() * 11 + 1) * force, vz: (Math.random() * 15 + 3) * force, size: .12 + Math.random() * .22, life: 1, color });
     }
   }
+  /** Every block falls apart into eight pieces of its own colour, from the middle of the row outwards. */
+  function shatter(rows: { row: number; cells: number[] }[]) {
+    const strength = .75 + rows.length * .16;
+    for (const { row, cells } of rows) cells.forEach((kind, column) => {
+      if (!kind) return;
+      const [x, y] = cellAt(area, column, row), color = new THREE.Color(BLOCK_COLORS[kind - 1]).multiplyScalar(1.35), wait = waitOf(theme, 0) + Math.abs(column - 4.5) * .016;
+      for (let i = 0; i < 8 && flying.length < SPARKS; i++) {
+        const [a, b, c] = [i & 1 ? .25 : -.25, i & 2 ? .25 : -.25, i & 4 ? .25 : -.25];
+        flying.push({ wait, x: x + a, y: y + b, z: z + c, vx: ((column - 4.5) * .9 + a * 22 + (Math.random() - .5) * 5) * strength, vy: (fall ? 4 : 0) * strength + b * 24 + Math.random() * 5, vz: (5 + Math.random() * 13) * strength, size: .47, life: .72 + Math.random() * .28, color });
+      }
+    });
+  }
   function say(won: number, call: Call | null, row: number, kind: number) {
-    const c = points.context, big = call?.grand ? 150 : call ? 128 : 110;
-    c.clearRect(0, 0, 1024, 512);
-    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-    const write = (text: string, y: number, size: number, color: string, edge: string) => {
-      c.font = `italic 900 ${size}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif`;
-      c.lineWidth = size * .2; c.strokeStyle = edge; c.strokeText(text, 512, y, 960);
-      c.fillStyle = color; c.fillText(text, 512, y, 960);
-    };
-    const edge = wet ? "#053a63" : halves ? "#4a0d10" : "#2a0a4d";
-    if (call) {
-      write(call.name, 150, big, "#ffffff", BLOCK_COLORS[kind - 1]);
-      if (call.extra) write(call.extra, 412, 62, halves ? "#ffd9a0" : "#9ff3ff", edge);
-    }
-    if (won) write(`+${won.toLocaleString()}`, call ? 296 : 256, call ? 108 : big, "#ffe25a", edge);
-    points.texture.needsUpdate = true;
-    gain.position.set(area.x, cellAt(area, 0, Math.min(ROWS - 4, Math.max(3, row - 2)))[1], .7);
-    gain.visible = true;
-    said = 1;
-    long = call?.grand ? 2200 : call ? 1000 : 640;
+    const edge = wet ? "#053a63" : halves ? "#4a0d10" : "#2a0a4d", big = call?.grand ? 1.5 : 1.25;
+    shout.say([
+      ...(call ? [{ text: call.name, size: big, color: "#fff3c4", edge: BLOCK_COLORS[kind - 1] }] : []),
+      ...(won ? [{ text: `+${won.toLocaleString()}`, size: call ? 1.05 : 1.15, color: "#ffd23f", edge }] : []),
+      ...(call?.extra ? [{ text: call.extra, size: .62, color: halves ? "#ffd9a0" : "#9ff3ff", edge }] : []),
+    ], area.x, cellAt(area, 0, Math.min(ROWS - 4, Math.max(3, row - 2)))[1], call?.grand ? 2.2 : call ? 1.05 : .7);
   }
   /** The board is empty: a wave of light runs up over it, and pieces of every colour fly out of it. */
   function celebrate() {
-    washed = 1;
-    whirl = 1;
+    washed = whirl = 1;
     for (const ring of rings) { ring.position.set(area.x, area.y - 2, .4); ring.material.color.setRGB(2.4, 1.9, .9); ring.visible = true; }
-    for (let i = 0; i < 230 && flying.length < SPARKS; i++) {
-      const turn = i * 2.4, fast = 6 + i % 9 * 2.2;
-      flying.push({ x: area.x + Math.cos(turn) * 2, y: area.y - 6 + i % 12, z: .3, vx: Math.cos(turn) * fast, vy: 12 + i % 7 * 3.4, vz: Math.sin(turn) * fast * .7 + 6, size: .2 + i % 5 * .06, life: 1.7, color: new THREE.Color(i % 4 ? BLOCK_COLORS[i % 7] : 0xfff2b8).multiplyScalar(1.7) });
-    }
+    show({ kind: "grand" });
+    for (let i = 0; i < 3; i++) screen.wave(project(area.x, area.y), .8, i * .14);
+    screen.split(.7);
+    blaze();
   }
   /** Clouds where full rows were: soft ones that push each other away, or steam that is drawn up like smoke. */
   function vapour() {
     if (!puffs || wet) return;
-    const each = Math.max(2, Math.floor((detailed ? 1 : .6) * (cloudy ? 32 : 90) / leaving.length / COLUMNS * 2));
+    const each = Math.max(2, Math.floor((detailed ? 1 : .6) * (cloudy ? 30 : 64) / leaving.length / COLUMNS * 2));
     for (const { row, cells } of leaving) cells.forEach((kind, column) => {
       if (!kind) return;
       const [x, y] = cellAt(area, column, row), near = Math.abs(column - 4.5) / 4.5, color = new THREE.Color(BLOCK_COLORS[kind - 1]);
@@ -266,7 +288,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         // The first steam still holds the glow of the fire.
         else puffs.add({
           x: x + a * .8, y: y + b * .5, z: z + .5 + Math.random() * .6, vx: a * 2, vy: 1 + Math.random() * 2, vz: 1 + Math.random() * 1.6,
-          size: .5 + Math.random() * .5, grown: 3.4, wait: fade / 1000 * (.12 + near * .2 + i / each * .62), life: 1 + Math.random() * .7, thick: .28 + Math.random() * .16,
+          size: .5 + Math.random() * .5, grown: 3.4, wait: fade / 1000 * (.12 + near * .2 + i / each * .62), life: .75 + Math.random() * .5, thick: .24 + Math.random() * .14,
           tone: new THREE.Color(1.25, 1.05, .86).lerp(color, .16),
         });
       }
@@ -276,22 +298,18 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     const cells = pieceCells(end), old = [...before.board];
     for (const [x, y] of cells) if (y >= 0) old[y * COLUMNS + x] = end.kind;
     if (hard) {
-      kick = 1;
-      cells.filter(([x, y]) => !cells.some(([a, b]) => a === x && b < y)).forEach(([x, y], at) => {
-        const [sx, sy] = cellAt(area, x, y), long = Math.min(distance, y + 1), streak = streaks[at];
-        streak.visible = long > 0;
-        streak.scale.y = Math.max(long, .01);
-        streak.position.set(sx, sy + .5 + long / 2, z);
-        streak.material.color.set(BLOCK_COLORS[end.kind - 1]);
-      });
-      glow = 1;
+      const color = BLOCK_COLORS[end.kind - 1];
+      kick.hit(-(2.6 + Math.min(12, distance) * .28) * (soft ? .5 : 1));
+      screen.impulse(.5 + Math.min(12, distance) * .06);
+      runs.drop(cells.map(([x, y]) => { const [a, b] = cellAt(area, x, y); return { x: a, y: b, top: !cells.some(([c, d]) => c === x && d < y) }; }), Math.min(distance, ROWS), color);
+      show({ kind: "drop", cells, color, distance });
       const bottom = Math.max(...cells.map(([, y]) => y)), x_ = (column: number) => cellAt(area, column, 0)[0], y_ = (row: number) => cellAt(area, 0, row)[1];
       for (const [x, y] of cells) if (y === bottom) {
-        burst(end.kind, x, y, wet ? 2 : cloudy ? 1 : 4, soft ? .3 : .55);
         // Powder flies up under a cushion that lands.
         if (cloudy && puffs) for (const side of [-1, 1]) puffs.add({ x: x_(x) + side * .4, y: y_(y) - .4, z: z + .6, vx: side * (2 + Math.random() * 3), vy: .6, vz: 2, size: .34 + Math.random() * .2, grown: 1.7, wait: 0, life: .7, thick: .75, tone: CREAM });
       }
     }
+    if (!cleared.length) { pressed = cells; squash.set(0); squash.hit(hard ? -9 - Math.min(10, distance) * .5 : -4); }
     if (soft) {
       // The blow runs down through everything that lies below.
       const middle = cells.reduce((sum, [x]) => sum + (x + .5) / 4, 0), hit = (hard ? 11 : 4.5) * (cloudy ? .8 : 1);
@@ -312,15 +330,18 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     if (!cleared.length) return;
     if (won || call) say(won, call, perfect ? ROWS / 2 : cleared[0], end.kind);
     if (perfect) celebrate();
-    // Sparks climb the sides of the board, more of them with every further clear.
-    if (combo > 1) for (let i = 0; i < Math.min(70, 10 + combo * 7) && flying.length < SPARKS; i++) {
-      const side = i % 2 ? 1 : -1;
-      flying.push({ x: area.x + side * (COLUMNS / 2 + .1), y: area.y - ROWS / 2 + Math.random() * ROWS * .7, z: .3, vx: side * (1 + Math.random() * 4), vy: 14 + Math.random() * 13, vz: 2 + Math.random() * 5, size: .14 + Math.random() * .16, life: 1, color: new THREE.Color(HEAT[Math.min(HEAT.length, combo - 1) - 1]).multiplyScalar(1.8) });
-    }
+    if (combo > 1) { show({ kind: "combo", combo }); beat = 1; if (combo > 2) blaze(); }
     shown = 1;
-    kick = perfect ? 3.2 : spin || cleared.length > 3 ? 2.6 : Math.min(2.6, 1.3 + combo * .2);
+    const many = cleared.length, middle = cleared.reduce((sum, row) => sum + cellAt(area, 0, row)[1], 0) / many, first = waitOf(theme, 0), full = cleared.map(row => ({ row, cells: old.slice(row * COLUMNS, (row + 1) * COLUMNS) }));
+    // One row is short and clean; each further one adds waves, a push and more light.
+    show({ kind: "clear", rows: full });
+    for (let i = 0; i < many - 1; i++) screen.wave(project(area.x, middle), many > 3 ? 1.15 : .35 + many * .12, first + i * .1);
+    screen.impulse(many > 3 ? 3.4 : many > 2 ? 2 : .7, many > 2 ? (cells[0][0] < COLUMNS / 2 ? 1 : -1) * many * .5 : 0);
+    kick.hit(-(many > 3 || perfect ? 9 : 2 + many + Math.min(3, combo * .4)));
+    if (many > 3) { screen.split(1); stop = .075; blaze(); }
+    if (!dotted) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
     if (water || halves || fade) {
-      leaving = cleared.map(row => ({ row, cells: old.slice(row * COLUMNS, (row + 1) * COLUMNS) }));
+      leaving = full;
       left = sparked = 0;
       gone = water ? MELT : halves ? clearAfter(cleared.length) : fade;
       vapour();
@@ -334,11 +355,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       }
       return;
     }
-    cleared.forEach((row, at) => {
-      flashes[at].visible = true;
-      flashes[at].position.set(area.x, cellAt(area, 0, row)[1], z + .56);
-      for (let x = 0; x < COLUMNS; x++) burst(old[row * COLUMNS + x], x, row, cleared.length > 2 ? 4 : 5, 1);
-    });
+    shatter(full);
   }
 
   return {
@@ -352,8 +369,9 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       } else if (before && next.landed === before.landed + 1 && impact && call) {
         say(impact.points, call, impact.cleared[0], impact.end.kind);
       } else if (!before || next.landed < before.landed) {
-        said = 0;
-        gain.visible = false;
+        shout.clear(); sparks3.clear(); runs.clear(); screen.clear();
+        for (const spring of [kick, squash, kept]) spring.set(0);
+        pressed = []; ended = -1; slide = stop = 0;
         washed = heat = 0;
         wave.visible = edge.visible = false;
         travel.fill(0);
@@ -364,18 +382,31 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         puffs?.clear();
         water?.dry();
       }
+      if (before && !reducedMotion) {
+        if (!before.piece && piece) show({ kind: "start" });
+        if (before.piece && !piece && !next.won) { ended = 0; screen.impulse(2.4, 1.5); }
+        if (next.won && !before.won) celebrate();
+        if (before.piece && piece && next.landed !== before.landed || next.held !== before.held && !before.held) slide = 1;
+        if (next.held !== before.held && next.held) { kept.set(.34); kept.goal = 0; }
+      }
       // The end of the game has words of its own on the glass.
-      if (!next.piece && before?.piece) said = Math.min(said, .3);
+      if (!piece && before?.piece) shout.hush();
+      const old = before?.piece, turned = !!piece && !!old && old.turn !== piece.turn && old.kind === piece.kind && next.landed === before!.landed && next.held === before!.held;
       if (name === turn && piece && before?.piece && !reducedMotion) {
         drift.x += before.piece.x - piece.x;
         drift.y += piece.y - before.piece.y;
         const [dx, dy] = [piece.x - before.piece.x, piece.y - before.piece.y];
         // The upper part of soft jelly comes after the lower one.
         if (soft && (dx || dy)) loose.push((_, row) => [-Math.sign(dx) * (5.5 - row * 1.6), Math.min(3, dy) * (1 + row * .3)]);
+      } else if (turned && !dotted && !reducedMotion) {
+        // It turns around its own middle on the shortest way.
+        const from = heart(pieceCells(old)), to = heart(pieceCells(piece)), by = (piece.turn - old.turn + 4) % 4;
+        drift.x += from[0] - to[0]; drift.y += to[1] - from[1];
+        drift.turn += by === 3 ? -Math.PI / 2 : by * Math.PI / 2;
+        if (soft) loose.push((column, row) => [(row - 1.5) * 3.4, (column - 1.5) * 3.4]);
       } else {
-        drift.x = drift.y = 0;
-        if (soft && !reducedMotion && piece && before?.piece && next.landed === before.landed && piece.kind === before.piece.kind) loose.push((column, row) => [(row - 1.5) * 3.4, (column - 1.5) * 3.4]);
-        else loose.still();
+        drift.x = drift.y = drift.turn = 0;
+        loose.still();
       }
       if (soft) {
         lying.fill((column, row) => !!next.board[row * COLUMNS + column]);
@@ -385,7 +416,11 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       lay();
     },
     /** Draws the first picture with everything in it that is only seen later, so that nothing has to be prepared in the middle of a game. */
-    warm(draw: () => void) { const all = () => (puffs ? puffs.warm(draw) : draw()); if (water) water.warm(all); else all(); },
+    warm(draw: () => void) {
+      const seen = (on: boolean) => { shout.warm(on); runs.warm(on); };
+      const own = () => { seen(true); sparks3.warm(draw); seen(false); }, all = () => (puffs ? puffs.warm(own) : own());
+      if (water) water.warm(all); else all();
+    },
     /** Must be called before each picture. */
     prepare(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) { water?.prepare(renderer, camera); },
     /** Lays water on the drawn scene, and returns where the picture is then. */
@@ -402,6 +437,14 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       };
       drift.x = settle(drift.x, FOLLOW);
       drift.y = settle(drift.y, FOLLOW);
+      drift.turn = settle(drift.turn, FOLLOW * .8);
+      slide = settle(slide, 62);
+      const seconds = passed / 1000;
+      for (const spring of [kick, squash, kept]) if (spring.step(seconds)) moving = true;
+      if (ended >= 0 && ended < ROWS * 42) { ended += passed; moving = true; }
+      const slow = stop > 0 ? .1 : 1;
+      stop = Math.max(0, stop - seconds);
+      if ([sparks3.step(seconds * slow), runs.step(seconds * slow), shout.step(seconds)].some(Boolean)) moving = true;
       // The rows wait until the bright ones are gone.
       if (!waits()) {
         const far = travel.some(from => Math.abs(from) > .6);
@@ -442,22 +485,21 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       if (puffs?.step(passed / 1000)) moving = true;
       if (lying.step(passed / 1000)) moving = true;
       if (loose.step(passed / 1000)) moving = true;
-      if (said) {
-        said = Math.max(0, said - passed / long);
-        moving = true;
-        gain.material.opacity = Math.min(1, said * 3);
-        if (!reducedMotion) gain.position.y += passed * .0011;
-        // It jumps at the player and then stands still.
-        gain.scale.setScalar(1 + (reducedMotion ? 0 : Math.max(0, said - .86) * 5));
-        gain.visible = said > 0;
-      }
       // It stays as long as the player goes on clearing.
-      const combo = now?.combo ?? 0, warm = combo > 1 ? Math.min(1, .45 + combo * .1) : 0;
+      const combo = now?.combo ?? 0, warm = combo > 1 && now?.piece ? Math.min(1, .45 + combo * .1) : 0;
+      if (heat !== warm || heat) screen.warm(heatOf(combo), warm ? warmth(combo) : 0);
       if (heat !== warm) {
         heat = Math.abs(heat - warm) < .01 ? warm : heat + (warm - heat) * (1 - Math.exp(-passed / (warm ? 60 : 220)));
-        if (warm) edge.material.color.set(HEAT[Math.min(HEAT.length, combo - 1) - 1]);
-        edge.material.opacity = heat;
+        if (warm) edge.material.color.set(heatOf(combo));
         edge.visible = heat > 0;
+        moving = true;
+      }
+      if (heat) {
+        // The edge breathes, faster and stronger the longer the series is.
+        clock += seconds;
+        beat *= Math.exp(-seconds * 6);
+        edge.material.opacity = Math.min(1.5, heat * (.78 + .22 * Math.sin(clock * (4 + combo * .7))) + beat * .7);
+        edge.scale.setScalar(1 + (reducedMotion ? 0 : beat * .035));
         moving = true;
       }
       if (washed) {
@@ -480,17 +522,15 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
           ring.visible = whirl > 0;
         });
       }
-      glow = Math.max(0, glow - passed / 210);
-      for (const streak of streaks) { streak.material.opacity = glow * .55; if (!glow) streak.visible = false; }
-      kick = kick * Math.exp(-passed / 55) < .02 ? 0 : kick * Math.exp(-passed / 55);
-      body.position.y = -kick * (soft ? .05 : .17);
-      const t = passed / 1000;
+      body.position.y = kick.at * .55;
+      const t = seconds * slow;
       flying = flying.filter(one => {
+        if (one.wait) { one.wait = Math.max(0, one.wait - t); return true; }
         one.vy -= fall * t; one.x += one.vx * t; one.y += one.vy * t; one.z += one.vz * t; one.life -= t * 1.25;
         return one.life > 0;
       });
       flying.forEach((one, at) => {
-        sparks.setMatrixAt(at, matrix.compose(dotted ? spot.set(...([one.x, one.y, one.z].map(part => Math.round(part * 6) / 6) as [number, number, number])) : spot.set(one.x, one.y, one.z), dotted ? spin.identity() : spin.setFromAxisAngle(axis, one.life * 9), size.setScalar(one.size * (dotted ? 1 : Math.min(1, one.life * 2)))));
+        sparks.setMatrixAt(at, matrix.compose(dotted ? spot.set(...([one.x, one.y, one.z].map(part => Math.round(part * 6) / 6) as [number, number, number])) : spot.set(one.x, one.y, one.z), dotted ? spin.identity() : spin.setFromAxisAngle(axis, one.wait ? 0 : (1 - one.life) * 9), size.setScalar(one.size * (dotted ? 1 : Math.min(1, one.life * 2.6)))));
         sparks.setColorAt(at, one.color);
       });
       sparks.count = flying.length;
@@ -499,7 +539,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
       lay();
       if (water?.step(passed / 1000)) { soak(water.landed); moving = true; }
-      return moving || was > 0 || glow > 0 || kick > 0 || flying.length > 0;
+      return moving || was > 0 || flying.length > 0;
     },
   };
 }

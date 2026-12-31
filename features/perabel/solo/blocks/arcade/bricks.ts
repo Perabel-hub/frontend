@@ -6,15 +6,22 @@ import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { cellFace, inlay, tile } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 
+/** How a cell is turned, and how tall it is drawn while it keeps its volume. */
+export type Pose = { turn: number; tall: number };
 /** Draws all cells of the game. They are laid out anew for every picture. */
 export type Bricks = {
   begin(): void;
   /** `corners` says how far a soft cell is pulled at its corners, as `createWobble` gives them. */
-  place(kind: number, x: number, y: number, z: number, scale: number, corners?: readonly number[]): void;
+  place(kind: number, x: number, y: number, z: number, scale: number, corners?: readonly number[], pose?: Pose): void;
   end(): void;
 };
 const matrix = new THREE.Matrix4();
-const at = (x: number, y: number, z: number, scale: number) => matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
+const turned = new THREE.Matrix4();
+function at(x: number, y: number, z: number, scale: number, pose?: Pose) {
+  if (!pose) return matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
+  const wide = scale / Math.sqrt(pose.tall);
+  return matrix.makeRotationZ(pose.turn).multiply(turned.makeScale(wide, scale * pose.tall, wide)).setPosition(x, y, z);
+}
 
 type Look = Exclude<Skin["blocks"], "jelly" | "mallow">;
 /** What the blocks of the other places are made of. `stone` is the colour of rows that rise from below. */
@@ -24,6 +31,20 @@ const looks: { [look in Look]?: { round: number; stone: number; kind: Kind; surf
   pearl: { round: .3, stone: 0x9fb6b4, kind: "shell", surface: { fine: 2 }, finish: { roughness: .16, clearcoat: 1, clearcoatRoughness: .08, iridescence: 1, iridescenceIOR: 1.5, emissiveIntensity: .4 } },
   ice: { round: .13, stone: 0xb9cad6, kind: "glaze", surface: { fine: 1.6, depth: 2 }, finish: { roughness: .1, clearcoat: 1, clearcoatRoughness: .04, emissiveIntensity: .42, sheen: .4 } },
 };
+
+/** Light that gathers in the bevel and at the sides, as in something poured, with a faint play of colours that changes with the view. */
+const edged = (light: number, play: number): THREE.Material["onBeforeCompile"] => shader => {
+  shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 inCell;").replace("#include <begin_vertex>", "#include <begin_vertex>\ninCell = position;");
+  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 inCell;").replace("#include <emissivemap_fragment>", /* glsl */ `#include <emissivemap_fragment>
+    {
+      vec2 off = abs(inCell.xy); float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0), border = smoothstep(0.4, 0.485, max(off.x, off.y)) * step(0.3, inCell.z);
+      vec3 sheen = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + dot(normal, vec3(0.9, 0.7, 0.4)) * 1.4 + (inCell.x - inCell.y) * 0.5 + rim));
+      totalEmissiveRadiance += diffuse * (rim * 0.9 + border * 0.55) * ${light.toFixed(2)} + sheen * (0.25 + rim) * ${play.toFixed(3)};
+      // A little depth: the middle of the front lies in its own shade below, and is lit from above.
+      totalEmissiveRadiance *= 0.86 + 0.3 * smoothstep(-0.5, 0.5, inCell.y);
+    }`);
+};
+const GLOW: Record<Look, [light: number, play: number]> = { plastic: [.75, .035], lacquer: [.35, .02], crystal: [1, .11], pixel: [.3, 0], pearl: [.45, .12], ice: [.6, .06] };
 
 /** Hard blocks with a bevel: plastic with light inside, as on the machine, or wood under coloured lacquer with a golden line. */
 export function createHard(face: THREE.Object3D, most: number, look: Look): Bricks {
@@ -39,6 +60,7 @@ export function createHard(face: THREE.Object3D, most: number, look: Look): Bric
       color: metal ? 0xa9bbe6 : color, map: skins[Number(metal)], roughness: .3, metalness: metal ? .35 : 0, clearcoat: metal ? .2 : .8, clearcoatRoughness: .15,
       emissive: metal ? 0x7f93c8 : color, emissiveMap: skins[Number(metal)], emissiveIntensity: metal ? .42 : .8,
     }), metal ? "metal" : "glaze", metal ? {} : { fine: 3, scatter: Number(color.replace("#", "0x")) });
+    if (!metal) { made.userData.first = made.onBeforeCompile = edged(...GLOW[look]); made.customProgramCacheKey = () => `edge ${look}`; }
     const mesh = new THREE.InstancedMesh(cube, made, most);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -48,7 +70,7 @@ export function createHard(face: THREE.Object3D, most: number, look: Look): Bric
   });
   return {
     begin() { for (const mesh of kinds) mesh.count = 0; },
-    place(kind, x, y, z, scale) { const mesh = kinds[kind - 1]; mesh.setMatrixAt(mesh.count++, at(x, y, z, scale)); },
+    place(kind, x, y, z, scale, _, pose) { const mesh = kinds[kind - 1]; mesh.setMatrixAt(mesh.count++, at(x, y, z, scale, pose)); },
     end() { for (const mesh of kinds) { mesh.instanceMatrix.needsUpdate = true; mesh.visible = mesh.count > 0; } },
   };
 }
@@ -120,9 +142,9 @@ function createSoft(face: THREE.Object3D, most: number, cube: THREE.BufferGeomet
   const none = [0, 0, 0, 0, 0, 0, 0, 0];
   return {
     begin() { mesh.count = 0; },
-    place(kind, x, y, z, scale, corners = none) {
+    place(kind, x, y, z, scale, corners = none, pose) {
       const i = mesh.count++;
-      mesh.setMatrixAt(i, at(x, y, z, scale));
+      mesh.setMatrixAt(i, at(x, y, z, scale, pose));
       mesh.setColorAt(i, tones[kind - 1]);
       top.setXYZW(i, corners[0], corners[1], corners[2], corners[3]);
       bottom.setXYZW(i, corners[4], corners[5], corners[6], corners[7]);

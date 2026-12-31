@@ -258,10 +258,13 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
     const grained = !!map && !glass, mirror = made?.mirror && mirrors ? mirrors.reflect(mesh) : null;
     const lit = graphics.subsurface && !!made?.scatter, soft = graphics.softShadows, cut = grained && !!made.engraved && !!material.map;
     const carved = cut && graphics.lens, deep = grained && graphics.lens && looks[made.kind].deep > 0;
+    /** What the finish itself does to its shader. */
+    const own = material.userData.first as THREE.Material["onBeforeCompile"] | undefined;
     if (!grained && !mirror && !lit && !soft && !gather) return;
     // The side that faces the lamp throws the shadow, so it starts right where a thing touches the table.
     if (soft && material.side === THREE.FrontSide) material.shadowSide = THREE.FrontSide;
-    material.onBeforeCompile = shader => {
+    material.onBeforeCompile = (shader, at) => {
+      own?.(shader, at);
       let { vertexShader: vertex, fragmentShader: fragment } = shader;
       const set = (name: string, value: unknown) => { shader.uniforms[name] = { value }; };
       if (grained || mirror) {
@@ -316,7 +319,7 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
       shader.vertexShader = vertex;
       shader.fragmentShader = fragment;
     };
-    const key = ["surface", grained, cut, soft, lit, !!mirror, deep, carved].join();
+    const key = ["surface", grained, cut, soft, lit, !!mirror, deep, carved, own ? material.customProgramCacheKey() : ""].join();
     material.customProgramCacheKey = () => key;
   }
 
