@@ -16,8 +16,10 @@ function bestOf(id: Mode, bests: Bests) {
 }
 
 /** The choice of modes before a game, after it, and while it rests. It is drawn on the screen of the machine; this one is unseen, for the keyboard and for screen readers. */
-export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, onResume }: {
+export function BlockMenu({ kind, ready, state, bests, record, box, onShow, onStart, onResume }: {
   kind: "first" | "over" | "paused";
+  /** The loading screen is gone. */
+  ready: boolean;
   state: BlockState;
   bests: Bests;
   record: boolean;
@@ -30,6 +32,8 @@ export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, on
   const t = useTranslation(), opened = useRef(0);
   const { target } = modes[state.mode], title = kind === "first" ? "모드 선택" : kind === "paused" ? "일시 정지" : target && state.lines >= target ? "목표 달성" : "게임 종료";
   useEffect(() => { opened.current = performance.now(); box.current?.focus({ preventScroll: true }); }, [kind, box]);
+  // Nothing takes the focus behind the loading screen, so it comes here afterwards, unless the player is busy elsewhere.
+  useEffect(() => { if (ready && document.activeElement === document.body) box.current?.focus({ preventScroll: true }); }, [ready, box]);
   const early = (event: { timeStamp: number }) => kind === "over" && event.timeStamp - opened.current < GUARD_MS;
   function keys(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];

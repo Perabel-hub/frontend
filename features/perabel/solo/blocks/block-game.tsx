@@ -102,7 +102,7 @@ export function BlockGame() {
           <div className="block-words">
             {countdown > 0 && <p role="status">{countdown}</p>}
             <dl>{readings.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
+            {menu && <BlockMenu key={menu} kind={menu} ready={!loading} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
           </div>
         </div>
         <div className="block-pads">
