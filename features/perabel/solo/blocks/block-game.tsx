@@ -17,7 +17,7 @@ import { BlockMenu, formatTime } from "@/features/perabel/solo/blocks/block-menu
 import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
 import {
-  modes, BLOCK_COLORS, COLUMNS, PREVIEWS, ROWS, SAMPLE, landing, levelOf, pieceCells, shapeCells, type BlockAction,
+  modes, BLOCK_COLORS, COLUMNS, GATE, PREVIEWS, ROWS, SAMPLE, isBlocked, landing, levelOf, pieceCells, shapeCells, type BlockAction,
 } from "@/features/perabel/solo/blocks/block-engine";
 import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
@@ -45,15 +45,18 @@ const spots = {
   waiting: Array.from({ length: PREVIEWS }, (_, at) => sized(layout => waitingAt(layout, at))),
 };
 
-const Cells = memo(function Cells({ board, piece }: Pick<Blocks, "board" | "piece">) {
+const Cells = memo(function Cells({ board, above, piece }: Pick<Blocks, "board" | "above" | "piece">) {
   const at = (cells: ReturnType<typeof pieceCells>) => new Set(cells.map(([x, y]) => y * COLUMNS + x));
-  const falling = at(piece ? pieceCells(piece) : []), ghost = at(piece ? pieceCells(landing({ board, piece })) : []);
+  const falling = at(piece ? pieceCells(piece) : []), ghost = at(piece ? pieceCells(landing({ board, above, piece })) : []);
   return board.map((cell, index) => {
     const active = falling.has(index), kind = active ? piece!.kind : cell, shadow = !kind && ghost.has(index);
     return <i key={index} data-block={kind || undefined} data-active={active || undefined} data-ghost={shadow || undefined}
       style={kind || shadow ? tint(kind || piece!.kind) : undefined} />;
   });
 });
+
+/** The line that must stay free: under it blocks may lie, inside it the game ends. */
+const LIMIT: CSSProperties = { left: `${GATE.from / COLUMNS * 100}%`, width: `${(GATE.to - GATE.from) / COLUMNS * 100}%`, height: `${GATE.rows / ROWS * 100}%` };
 
 /** A waiting block around a point. */
 const Waiting = memo(function Waiting({ kind, spot }: { kind: number; spot?: CSSProperties }) {
@@ -170,11 +173,11 @@ function BlockSession({ userId }: { userId: string | null }) {
       ? [{ label: t("경과 시간"), value: formatTime(seconds), color: "#ff91cb" }, lines]
       : [score, lines, { label: t("단계"), value: String(level), color: "#a6ffca" }, { label: t("최고 점수"), value: Math.max(best, state.score).toLocaleString(), color: "#ff91cb" }];
   }, [t, target, state.lines, state.score, level, seconds, best]);
-  const { board, piece, held, canHold, queue, landed, risen, combo, over } = state;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo }),
-    [ready, board, piece, held, canHold, queue, landed, risen, combo, over]);
+  const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state;
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo }),
+    [ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음") }), [t]);
-  const high = !ready && !state.over && state.board.slice(0, COLUMNS * 5).some(Boolean);
+  const high = !ready && !state.over && isBlocked(state.board, GATE.rows + 4);
 
   return (
     <div className="pb-lobby-shell">
@@ -200,7 +203,8 @@ function BlockSession({ userId }: { userId: string | null }) {
             </div>
             <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-high={high || undefined} data-combo={combo > 1 ? Math.min(7, combo) : undefined}>
               <div className="block-board" role="img" aria-label={t("테트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined}>
-                {!covered && <Cells board={blocks.board} piece={blocks.piece} />}
+                <span className="block-limit" style={LIMIT} aria-hidden="true" />
+                {!covered && <Cells board={blocks.board} above={blocks.above} piece={blocks.piece} />}
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}
               </div>
               {countdown > 0 && <div className="block-cover" role="status"><b key={countdown}>{countdown}</b></div>}

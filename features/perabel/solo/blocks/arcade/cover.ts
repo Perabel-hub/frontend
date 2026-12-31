@@ -13,6 +13,7 @@ export function createCover(face: THREE.Object3D, { board }: Layout) {
   const plane = (w: number, h: number, look: THREE.MeshBasicMaterialParameters, z: number) => {
     const made = put(root, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...look }), [0, 0, z]);
     made.castShadow = made.receiveShadow = false;
+    made.renderOrder = 2;
   };
   plane(board.w, board.h, { color: 0x050a24, opacity: .4 }, 0);
   plane(board.w, board.w, { map: texture }, .01);

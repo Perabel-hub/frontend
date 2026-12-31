@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { put } from "@/features/perabel/games/table/stage/shapes";
 import { COLUMNS, ROWS } from "@/features/perabel/solo/blocks/block-engine";
-import { DEPTH, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
-import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
+import type { Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import { DEPTH, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { caption, display, well } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 

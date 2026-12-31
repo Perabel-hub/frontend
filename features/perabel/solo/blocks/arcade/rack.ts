@@ -3,6 +3,7 @@ import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
+import { createLimit } from "@/features/perabel/solo/blocks/arcade/limit";
 import { BOARDS } from "@/features/perabel/solo/blocks/arcade/dojo";
 import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
@@ -53,10 +54,10 @@ export function createRack(scene: THREE.Scene, layout: Layout, words: Words, ski
   bar([0, top + .45, -1.1], w + 2.6, .5, .5);
   bar([0, -top - .55, -1.1], w + 1, .5, .5);
   weld(body);
-  const cover = createCover(face, layout);
+  const cover = createCover(face, layout), limit = createLimit(face, layout);
   let shine = 0;
   return {
-    body, face, score, cover,
+    body, face, score, cover, limit,
     blaze() { shine = 1; },
     soak() {},
     press() {},

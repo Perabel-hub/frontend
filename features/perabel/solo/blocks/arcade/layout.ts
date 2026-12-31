@@ -1,5 +1,7 @@
 import { COLUMNS, ROWS } from "@/features/perabel/solo/blocks/block-engine";
 
+/** How deep the board lies behind the front. */
+export const DEPTH = 1.35;
 /** A window in the front of the cabinet, by its middle and size. One unit is one cell of the board. */
 export type Pane = { x: number; y: number; w: number; h: number };
 export type Layout = {

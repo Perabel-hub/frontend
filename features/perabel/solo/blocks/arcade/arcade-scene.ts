@@ -5,7 +5,7 @@ import { createParticles } from "@/features/perabel/games/table/stage/effects/pa
 import { createPost, type Finish } from "@/features/perabel/games/table/stage/effects/post";
 import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { clear } from "@/features/perabel/games/table/stage/surroundings";
-import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import { GATE, isBlocked, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
@@ -206,6 +206,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (tiles?.step(passed)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
+    if (cabinet?.limit.step(passed)) moving = true;
     const busy = moving || dirty;
     if ((busy || flows) && shaded && gap < 400) pace(gap);
     // While nothing else moves, the place goes on at its own pace.
@@ -278,6 +279,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       last = { blocks, readings, count };
       tiles?.update(blocks, impact, call);
       cabinet?.cover.draw(count);
+      cabinet?.limit.warn(!!blocks.piece && isBlocked(blocks.board, GATE.rows + 4));
       cabinet?.score.draw(readings);
       invalidate();
     },

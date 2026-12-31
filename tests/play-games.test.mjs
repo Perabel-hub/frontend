@@ -470,3 +470,34 @@ test('tetris: the best of a race is the shortest time, that of the endless mode 
   assert.equal(isBetter('classic', 61, 60), true); assert.equal(isBetter('classic', 59, 60), false);
   assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
 });
+
+test('tetris: only a block that comes to rest where new ones enter ends the game, and the sides may be stacked up over the top', () => {
+  const { GATE, HIDDEN } = blocks;
+  // Full sides up to the top, with one free column so that no row is full
+  const sides = Array.from({ length: ROWS }, () => '###....##.');
+  let state = at(sides, { kind: 2, turn: 0, x: 0, y: -2 });
+  state = blocks.play(state, 'drop');
+  assert.equal(state.over, false, 'a block over the top at the side is no end');
+  assert.deepEqual(plain(state.above.slice(-COLUMNS, -COLUMNS + 3)), [2, 2, 0], 'and it stays where it came to rest');
+  assert.equal(state.above.length, HIDDEN * COLUMNS);
+  // It comes back into sight when rows under it are cleared.
+  const full = [...sides.slice(1), '#########.'];
+  let deep = at(full, { kind: 1, turn: 1, x: 7, y: ROWS - 4 }, { above: state.above });
+  deep = blocks.play(deep, 'drop');
+  assert.deepEqual(plain(deep.cleared), [ROWS - 1]);
+  assert.deepEqual(plain(deep.board.slice(0, 3)), [2, 2, 0]);
+  // The line is exact: a block right under it is fine, one that reaches over it is not.
+  const under = at(Array.from({ length: ROWS - GATE.rows - 2 }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
+  assert.equal(blocks.play(under, 'drop').over, false);
+  const into = at(Array.from({ length: ROWS - GATE.rows }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
+  assert.equal(blocks.play(into, 'drop').over, true);
+  for (let x = 0; x < COLUMNS; x++) for (let y = 0; y < 4; y++) {
+    const board = Array(COLUMNS * ROWS).fill(0); board[y * COLUMNS + x] = 1;
+    assert.equal(blocks.isBlocked(board), x >= GATE.from && x < GATE.to && y < GATE.rows, `${x} ${y}`);
+  }
+  // Every new block fits into the free place.
+  for (let kind = 1; kind <= 7; kind++) {
+    const next = blocks.play({ ...blocks.newGame(1), held: kind }, 'hold').piece;
+    assert.ok(blocks.pieceCells(next).every(([x, y]) => x >= GATE.from && x < GATE.to && y >= 0 && y < GATE.rows));
+  }
+});
