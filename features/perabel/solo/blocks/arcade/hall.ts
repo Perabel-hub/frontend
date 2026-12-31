@@ -160,9 +160,12 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   scene.add(new THREE.HemisphereLight(0xa9a4ff, 0x4a2a6a, 1.35));
   scene.fog = new THREE.Fog(0x140c33, 90, 330);
   scene.background = new THREE.Color(0x0b0820);
+  let played = -1;
   return {
     /** The other games go on, and a sign is a little loose. */
     step(seconds: number) {
+      if (seconds - played < .08) return;
+      played = seconds;
       screens.draw(seconds);
       const loose = Math.sin(seconds * 13) + Math.sin(seconds * 31) > 1.55 && seconds % 7 < 1.2;
       for (const each of blinking) each.color.setScalar(loose ? .5 : 1.7);

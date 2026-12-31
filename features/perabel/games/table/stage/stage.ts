@@ -148,7 +148,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   }
   enter(options.place);
 
-  /** Draws everything. Returns whether it has to be drawn once more, because something was smeared by its speed. */
+  /** Draws everything. */
   function paint(now = performance.now()) {
     const { stand } = view;
     stale = false;
@@ -158,12 +158,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     renderer.shadowMap.needsUpdate = true;
     if (!post) {
       renderer.render(scene, view.camera);
-      return false;
+      return;
     }
     mirrors?.draw(view.camera, stand);
-    const smeared = post.draw(scene, view.camera, now, reducedMotion ? 0 : stand, stand, surroundings.table);
+    post.draw(scene, view.camera, stand);
     particles?.draw(renderer, view.camera, now, stand);
-    return smeared;
   }
   /** Nothing but dust and steam has moved, so the last picture is used again. */
   function breathe() {
@@ -208,13 +207,13 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     const flipping = desk.step(now), busy = (game.step?.(now) ?? false) || flipping;
     const going = moving || motion.busy || busy;
     pace(now, going);
-    const smeared = paint(now);
+    paint(now);
     if (!ready && !waiting) {
       ready = true;
       options.onReady?.();
     }
     if (rising) view.report();
-    if (going || smeared) invalidate();
+    if (going) invalidate();
     else breathe();
   }
 

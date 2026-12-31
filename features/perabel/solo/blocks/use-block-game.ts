@@ -2,13 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
-import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, landing, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
-export type Impact = { end: Piece; distance: number; cleared: number[]; points: number; hard: boolean; spin: Spin | null; chained: boolean };
+export type Impact = {
+  end: Piece; distance: number; cleared: number[]; hard: boolean; spin: Spin | null; chained: boolean; combo: number; perfect: boolean;
+  /** Nothing in a race, where points do not count. */
+  points: number;
+};
 
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
@@ -71,7 +75,7 @@ export function useBlockGame(userId: string | null) {
   }, [sound, controls.volume]);
   useEffect(() => {
     if (!running || state.mode === "classic") return;
-    const timer = setInterval(syncClock, 50);
+    const timer = setInterval(syncClock, 100);
     return () => clearInterval(timer);
   }, [running, state.mode, syncClock]);
 
@@ -88,8 +92,10 @@ export function useBlockGame(userId: string | null) {
     setState(next);
     if (next.landed !== before.landed) {
       const end = landing(before);
-      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained });
+      setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect });
       sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length, place.current);
+      if (next.perfect) sound.play("perfect", controls.volume);
+      else if (next.combo > 1) sound.play("combo", controls.volume, next.combo);
       if (next.spin) sound.play("spin", controls.volume, next.cleared.length);
     } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume);
     else if (action !== "gravity") sound.play(action, controls.volume);

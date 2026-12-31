@@ -233,17 +233,17 @@ export function display(across: number, down: number, row: boolean, ground = "#0
       readings.forEach(({ label, value, color, share }, i) => {
         c.save();
         if (row) c.translate(i * step, 0); else c.translate(0, i * step);
-        const wide = row ? step : width, high = row ? height : step, big = row ? 58 : 78;
+        const wide = row ? step : width, high = row ? height : step, big = row ? 58 : Math.min(78, high * .46);
         if (i) { c.fillStyle = "#6d86d055"; if (row) c.fillRect(0, 18, 2, high - 36); else c.fillRect(22, 0, wide - 44, 2); }
         c.textAlign = "center"; c.textBaseline = "alphabetic";
         c.font = `700 ${row ? 27 : 32}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
-        c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : 34), wide - 20);
+        c.fillStyle = "#b9cbf5"; c.fillText(label, wide / 2, high / 2 - (row ? 22 : big * .42), wide - 20);
         c.font = `800 ${big}px Consolas, Menlo, monospace`;
         c.shadowColor = color; c.shadowBlur = 20; c.fillStyle = color;
-        c.fillText(value, wide / 2, high / 2 + (row ? 36 : 44), wide - 24);
+        c.fillText(value, wide / 2, high / 2 + (row ? 36 : big * .6), wide - 24);
         c.shadowBlur = 0;
         if (share !== undefined) {
-          const y = high / 2 + (row ? 47 : 66), left = 28, long = wide - 56;
+          const y = high / 2 + (row ? 47 : big * .6 + 14), left = 28, long = wide - 56;
           c.fillStyle = "#ffffff1f"; c.fillRect(left, y, long, row ? 6 : 9);
           c.fillStyle = color; c.fillRect(left, y, long * Math.min(1, share), row ? 6 : 9);
         }

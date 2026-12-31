@@ -12,14 +12,15 @@ import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabe
 import type { Cover } from "@/features/perabel/solo/blocks/arcade/cover";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
-import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
+import { flatCell, layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createRack } from "@/features/perabel/solo/blocks/arcade/rack";
 import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
 import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
-import { createTiles, type Blocks, type Call } from "@/features/perabel/solo/blocks/arcade/tiles";
+import type { Call } from "@/features/perabel/solo/blocks/block-calls";
+import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 
 export type ArcadeOptions = {
   /** The part of the page in which the cabinet is shown. The room around it fills the canvas. */
@@ -29,6 +30,8 @@ export type ArcadeOptions = {
   words: Words;
   theme: Theme;
   onReady: () => void;
+  /** The picture lies exactly over the flat page again. */
+  onFlat: () => void;
   /** The button on the screen of the machine was pressed. */
   onStart: () => void;
 };
@@ -36,6 +39,8 @@ export type ArcadeOptions = {
 export type Around = {
   /** Things that go on by themselves, at a time in seconds. */
   step(seconds: number): void;
+  /** Something large never rests here, like the sea: it is drawn at the full pace on every graphics level. */
+  flows?: boolean;
   /** Moves on whatever answers to the game, by some milliseconds. Returns whether it still moves. */
   move?(passed: number): boolean;
   /** Rows at these heights are cut. */
@@ -50,11 +55,16 @@ const places = { arcade: createHall, sea: createSea, dojo: createDojo }, frames 
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
 const rooms = { arcade: { size: [44, 60, 40], base: FLOOR, clear: 0 }, sea: { size: [34, 26, 30], base: SAND, clear: 0 }, dojo: { size: [42, 38, 34], base: BOARDS, clear: 12.5 } } as const;
 const FIELD_OF_VIEW = 34;
-const IDLE_MS = 40, SLOW_MS = 36, SLOW_TIMES = 14;
+/** The time between two pictures while nothing but the place moves; what flows needs all of them. */
+const IDLE_MS = 30, FLOW_MS = 13;
+/** After how many pictures the pace is looked at, the pace that is wanted in milliseconds, and how often the picture may be made smaller. */
+const SAMPLES = 24, WANTED_MS = 17, SLOW_MS = 23, LEAST = 5e5;
+/** How long the camera takes between the flat page and its place before the machine. */
+const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onStart }: ArcadeOptions) {
+export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, onReady, onFlat, onStart }: ArcadeOptions) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
@@ -83,7 +93,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   lamp.shadow.radius = 3;
   scene.add(lamp, lamp.target);
 
-  // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, motion blur, glow, colours and dust.
+  // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, glow, colours and dust.
   const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
@@ -105,7 +115,10 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   }
 
   const view = { ...HOME }, goal = { ...HOME };
-  let budget = graphics.pixels, fitted = "", distance = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 }, middle = new THREE.Vector3();
+  /** 1 while the camera stands where the picture lies over the flat page, 0 in its place before the machine. */
+  const lie = { at: 1, goal: 1 };
+  let budget = graphics.pixels, fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
+  const middle = new THREE.Vector3(), aim = new THREE.Vector3();
   function fit() {
     const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect();
     if (!full.width || !full.height || box.width < 40 || box.height < 40) return;
@@ -122,35 +135,57 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     const over = roomy ? skin.over : .3, under = roomy ? skin.under : .3, beside = roomy ? 1.2 : .2;
     const wide = next.w + beside * 2, high = next.h + over + under;
     const unit = Math.min(box.width / wide, box.height / high);
-    distance = full.height / unit / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
-    middle = new THREE.Vector3(0, (over - under) / 2, 0);
+    const reach = full.height / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
+    distance = reach / unit;
+    close = reach / flatCell(next, box.width, box.height);
+    middle.set(0, (over - under) / 2, 0);
     size = { w: full.width, h: full.height };
     shift = { x: full.width / 2 - (box.left - full.left + box.width / 2), y: full.height / 2 - (box.top - full.top + box.height / 2) };
     camera.aspect = full.width / full.height;
     invalidate();
   }
   function look() {
-    const { azimuth, polar, zoom } = view, angle = LEAN + polar, away = distance / zoom;
-    camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(middle);
-    camera.lookAt(middle);
+    // Straight before the leaning front the board looks as flat as in the page.
+    const open = 1 - lie.at ** 3 * (lie.at * (lie.at * 6 - 15) + 10), azimuth = view.azimuth * open, angle = LEAN + view.polar * open;
+    const away = Math.exp(THREE.MathUtils.lerp(Math.log(close), Math.log(distance / view.zoom), open));
+    aim.copy(middle).multiplyScalar(open);
+    camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(aim);
+    camera.lookAt(aim);
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
   }
 
-  let frame = 0, before = 0, drawn = 0, slow = 0, dirty = true, disposed = false, ready = false;
+  const flows = around.flows === true, lively = !reducedMotion && (graphics.particles || flows), rest = flows && graphics.particles ? FLOW_MS : IDLE_MS;
+  /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
+  let flow = 4.2;
+  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, ready = false, shaded = false, laid = true;
+  /** Times between pictures that followed each other at once. The first ones after a change still wait for the device. */
+  let gaps: number[] = [], skip = 8;
   function invalidate() {
     dirty = true;
     if (!frame && !disposed && ready) frame = requestAnimationFrame(render);
   }
-  function draw(now: number) {
+  /** Shades as many pixels as the device can draw in time. It is worked out at once, because every change of size costs a moment itself. */
+  function pace(gap: number) {
+    if (skip > 0) { skip--; return; }
+    gaps.push(gap);
+    if (gaps.length < SAMPLES) return;
+    const usual = gaps.sort((a, b) => a - b)[SAMPLES >> 1];
+    gaps = [];
+    if (usual < SLOW_MS || budget <= LEAST) return;
+    budget = Math.max(LEAST, Math.min(budget, canvas.width * canvas.height) * clamp(WANTED_MS / usual, .3, .8));
+    skip = 8;
+    fit();
+  }
+  function draw(now: number, still = false) {
     look();
     surfaces?.prepare(scene);
     tiles?.prepare(renderer, camera);
-    renderer.shadowMap.needsUpdate = true;
+    // What moves by itself in a place throws no shadow on the board.
+    renderer.shadowMap.needsUpdate = !still;
     if (!post) { renderer.render(scene, camera); return; }
     mirrors?.draw(camera, 1);
-    // What was smeared by its speed has to be drawn once more.
-    if (post.draw(scene, camera, now, reducedMotion ? 0 : 1, 1, null, picture => tiles?.over(renderer, picture) ?? picture)) dirty = true;
+    post.draw(scene, camera, 1, picture => tiles?.over(renderer, picture) ?? picture);
     particles?.draw(renderer, camera, now, 1);
   }
   function render(now: number) {
@@ -158,6 +193,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (disposed) return;
     const gap = now - before, passed = Math.min(50, gap);
     before = now;
+    flow += passed / 1000;
     let moving = false;
     for (const key of ["azimuth", "polar", "zoom"] as const) {
       const left = goal[key] - view[key];
@@ -165,25 +201,27 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       view[key] += left * (1 - Math.exp(-passed / 90));
       moving = true;
     }
+    if (lie.at !== lie.goal) {
+      const by = passed / (lie.goal ? FALL_MS : RISE_MS);
+      lie.at = reducedMotion ? lie.goal : lie.goal ? Math.min(1, lie.at + by) : Math.max(0, lie.at - by);
+      moving = true;
+    }
     if (tiles?.step(passed)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
     if (cabinet?.cover.step(passed, now, reducedMotion || !graphics.particles)) moving = true;
     const busy = moving || dirty;
-    // While nothing else moves, the other screens go on at their own pace.
-    if (busy || (graphics.particles && !reducedMotion && now - drawn > IDLE_MS)) {
-      if (graphics.particles && !reducedMotion && now - drawn > IDLE_MS / 2) { around.step(now / 1000); time.value = now / 1000 % 3600; }
+    if ((busy || flows) && shaded && gap < 400) pace(gap);
+    // While nothing else moves, the place goes on at its own pace.
+    shaded = busy || (lively && now - drawn > rest);
+    if (shaded) {
+      if (lively) { around.step(flow); time.value = flow; }
       dirty = false;
       drawn = now;
-      draw(now);
-      slow = busy && gap > SLOW_MS && gap < 400 ? slow + 1 : Math.max(0, slow - 2);
-      if (slow >= SLOW_TIMES && budget > 5e5) {
-        slow = 0;
-        budget = Math.min(budget, canvas.width * canvas.height) * .7;
-        fit();
-      }
+      draw(now, !busy);
     }
-    if (moving || dirty || (graphics.particles && !reducedMotion)) frame ||= requestAnimationFrame(render);
+    if (lie.at === 1 && lie.goal === 1 && !laid) { laid = true; onFlat(); }
+    if (moving || dirty || lively) frame ||= requestAnimationFrame(render);
     else before = performance.now();
   }
 
@@ -262,7 +300,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (disposed) return;
     ready = true;
     before = performance.now();
-    draw(before);
+    if (tiles) tiles.warm(() => draw(before)); else draw(before);
     onReady();
     invalidate();
   });
@@ -275,6 +313,8 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       cabinet?.score.draw(readings);
       invalidate();
     },
+    /** Lies down over the flat page, or rises from it. */
+    lay(flat: boolean) { lie.goal = Number(flat); laid = false; invalidate(); },
     press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
     resetView() { Object.assign(goal, HOME); invalidate(); },
     dispose() {

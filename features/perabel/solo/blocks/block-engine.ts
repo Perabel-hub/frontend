@@ -6,9 +6,9 @@ export const BLOCK_COLORS = ["#20daff", "#ffcd32", "#ae68ff", "#4986ff", "#ff813
 export const SAMPLE: readonly number[] = ["4000000000", "4440000005", "0220000055", "6220300775", "6613334770", "0611144440"].join("").padStart(COLUMNS * ROWS, "0").split("").map(Number);
 export const PREVIEWS = 5;
 const LINE_POINTS = [0, 100, 300, 500, 800];
-/** Points for a spin that clears this many rows, instead of the usual ones. */
-const SPIN_POINTS = [400, 800, 1200, 1600, 2000];
-const MINI_POINTS = [100, 200, 400, 600, 800];
+/** Points for a spin that clears this many rows, instead of the usual ones. A spin alone is worth nothing. */
+const SPIN_POINTS = [0, 800, 1200, 1600, 2000];
+const MINI_POINTS = [0, 200, 400, 600, 800];
 /** A block on the ground stays loose a little longer after a turn, but not for ever. */
 export const MOST_TURNS = 15;
 
@@ -48,11 +48,12 @@ export const LETTERS = ["I", "O", "T", "J", "L", "S", "Z"];
 export type Spin = { kind: number; mini: boolean };
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
+/** The modes with a target are races: only the time counts there, not the points. */
 export const modes = {
-  classic: { label: "무제한", text: "끝날 때까지 쌓으며 최고 점수에 도전해요.", target: 0 },
-  sprint: { label: "40줄", text: "40줄을 얼마나 빨리 지우는지 겨뤄요.", target: 40 },
-  marathon: { label: "100줄", text: "100줄을 얼마나 빨리 지우는지 겨뤄요.", target: 100 },
-  rising: { label: "상승 · 100줄", text: "아래에서 한 칸씩 빈 줄이 계속 올라와요.", target: 100 },
+  classic: { label: "무제한", target: 0 },
+  sprint: { label: "40줄", target: 40 },
+  marathon: { label: "100줄", target: 100 },
+  rising: { label: "상승 · 100줄", target: 100 },
 };
 export type Mode = keyof typeof modes;
 /** The number of a cell that came up from below. */
@@ -71,6 +72,7 @@ export type BlockState = {
   canHold: boolean;
   seed: number;
   score: number;
+  /** Full rows so far. In the rising mode only those count that came up from below. */
   lines: number;
   /** How many blocks have landed. */
   landed: number;
@@ -82,7 +84,11 @@ export type BlockState = {
   twist: number;
   /** Turns of the falling block that ended on the ground or lifted it. Turns in the air do not count. */
   turns: number;
-  /** The spin of the most recent landing. */
+  /** How many blocks in a row have cleared something, up to the most recent one. */
+  combo: number;
+  /** The most recent landing left the board empty. */
+  perfect: boolean;
+  /** The spin with which the most recent landing cleared rows. */
   spin: Spin | null;
   /** The last rows were cleared by a spin or four at once, and so were the most recent ones as well. */
   strong: boolean;
@@ -142,14 +148,14 @@ export function newGame(seed: number, mode: Mode = "classic"): BlockState {
   let below: number[] = [];
   if (mode === "rising") [below, seed] = risingRows(RISING_ROWS, seed);
   const board = [...Array(COLUMNS * ROWS - below.length).fill(0), ...below];
-  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, twist: 0, turns: 0, spin: null, strong: false, chained: false, over: false });
+  return enter({ mode, elapsed: 0, board, piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, twist: 0, turns: 0, combo: 0, perfect: false, spin: null, strong: false, chained: false, over: false });
 }
 export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
 /** Milliseconds a block takes to fall one row. */
 export const fallDelay = (level: number) => Math.max(80, Math.round(800 * 0.85 ** (level - 1)));
 export const isGrounded = ({ board, piece }: BlockState) => !fits(board, { ...piece, y: piece.y + 1 });
 
-export function landing({ board, piece }: BlockState): Piece {
+export function landing({ board, piece }: Pick<BlockState, "board" | "piece">): Piece {
   let y = piece.y;
   while (fits(board, { ...piece, y: y + 1 })) y++;
   return { ...piece, y };
@@ -181,10 +187,12 @@ function land(state: BlockState): BlockState {
   // Every cleared row from below is followed by a new one, so there are always as many to dig through.
   const risen = state.mode === "rising" ? cleared.filter(y => rows[y].includes(RISING)).length : 0;
   const [below, seed] = risingRows(risen, state.seed);
-  const spin = spinOf(state), strong = cleared.length === 4 || (!!spin && cleared.length > 0), chained = strong && state.strong;
+  const spin = cleared.length ? spinOf(state) : null, strong = cleared.length === 4 || !!spin, chained = strong && state.strong;
   const points = (spin ? (spin.mini ? MINI_POINTS : SPIN_POINTS) : LINE_POINTS)[cleared.length] * (chained ? 1.5 : 1);
   const next = {
     ...state,
+    combo: cleared.length ? state.combo + 1 : 0,
+    perfect: cleared.length > 0 && !risen && !remaining.some(Boolean),
     spin,
     chained,
     strong: cleared.length ? strong : state.strong,
@@ -194,7 +202,7 @@ function land(state: BlockState): BlockState {
     board: [...Array((cleared.length - risen) * COLUMNS).fill(0), ...remaining, ...below],
     canHold: true,
     score: state.score + points * levelOf(state),
-    lines: state.lines + cleared.length,
+    lines: state.lines + (state.mode === "rising" ? risen : cleared.length),
     landed: state.landed + 1,
   };
   const { target } = modes[state.mode];

@@ -6,6 +6,8 @@ import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 export function createSound() {
   let context: AudioContext | undefined;
   let lastTick = -1;
+  /** One second of noise, from which every rush is cut. */
+  let hiss: AudioBuffer | undefined;
   return {
     unlock(volume: number) {
       if (!volume || !window.AudioContext) return;
@@ -14,7 +16,7 @@ export function createSound() {
         if (context.state === "suspended") void context.resume().catch(() => {});
       } catch { /* Audio is optional on restricted devices. */ }
     },
-    play(action: BlockAction | "land" | "over" | "twist" | "spin", volume: number, cleared = 0, theme: Theme = "arcade") {
+    play(action: BlockAction | "land" | "over" | "twist" | "spin" | "combo" | "perfect", volume: number, cleared = 0, theme: Theme = "arcade") {
       const audio = context;
       if (!audio || !volume) return;
       const now = audio.currentTime, wet = theme === "sea", sword = theme === "dojo";
@@ -34,10 +36,14 @@ export function createSound() {
       /** Noise through a filter that opens from one pitch to the next and dies away. */
       function rush(duration: number, [from, peak, end]: readonly [number, number, number], strength: number, narrow: number, delay = 0) {
         const at = now + delay;
-        const long = Math.ceil(audio!.sampleRate * duration), buffer = audio!.createBuffer(1, long, audio!.sampleRate), data = buffer.getChannelData(0);
-        for (let i = 0; i < long; i++) data[i] = Math.random() * 2 - 1;
+        if (!hiss) {
+          hiss = audio!.createBuffer(1, audio!.sampleRate, audio!.sampleRate);
+          const data = hiss.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
         const source = audio!.createBufferSource(), filter = audio!.createBiquadFilter(), gain = audio!.createGain();
-        source.buffer = buffer;
+        source.buffer = hiss;
+        source.loop = true;
         filter.type = "bandpass";
         filter.Q.value = narrow;
         filter.frequency.setValueAtTime(from, at);
@@ -47,7 +53,8 @@ export function createSound() {
         gain.gain.exponentialRampToValueAtTime(strength * volume / 100, at + duration * .22);
         gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
         source.connect(filter).connect(gain).connect(audio!.destination);
-        source.start(at);
+        source.start(at, Math.random());
+        source.stop(at + duration);
       }
       /** A blade: the air it parts, the ring of its steel, and the wood that gives way. */
       function slash(delay: number) {
@@ -60,13 +67,20 @@ export function createSound() {
         strike(1320, 1980, .16, .13, "sine", .05);
       } else if (action === "spin") {
         [523, 659, 784, 1047, 1319].slice(0, 3 + Math.min(2, cleared)).forEach((hz, at) => strike(hz, hz * 1.02, .3, .2, "triangle", .03 + at * .055));
+      } else if (action === "combo") {
+        // Every further clear is one step higher.
+        const hz = 440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14, 16][Math.min(9, cleared - 2)] / 12);
+        [1, 1.5, 2].forEach((part, at) => strike(hz * part, hz * part * 1.01, .22, .17 - at * .04, "triangle", .05 + at * .05));
+      } else if (action === "perfect") {
+        [523, 659, 784, 1047, 1319, 1568].forEach((hz, at) => strike(hz, hz * 1.005, .5 + at * .06, .2, "triangle", .04 + at * .08));
+        for (const hz of [523, 784, 1047, 1319]) strike(hz, hz * .998, 1.3, .1, "sine", .56);
       } else if (action === "drop" || action === "land") {
         const hard = action === "drop";
         strike(215, 48, hard ? .23 : .14, hard ? .58 : .29);
         strike(930, 190, .065, hard ? .23 : .12, "triangle");
         // Jelly wobbles after it has landed.
         if (wet) { strike(150, 330, .13, .24, "sine", .03); strike(290, 175, .16, .13, "sine", .13); } else strike(336, 170, .09, .11, "triangle", .032);
-        if (cleared && wet) rush(.8 + cleared * .28, [420, 2600, 380], .62, .6);
+        if (cleared && wet) rush(.42 + cleared * .07, [520, 2800, 380], .62, .6);
         else if (cleared && sword) for (let cut = 0; cut < cleared; cut++) slash(meets(cut) / 1000);
         else if (cleared) {
           strike(510 + cleared * 110, 1380, .24, .19, "triangle", .04);
@@ -83,7 +97,7 @@ export function createSound() {
     },
     dispose() {
       void context?.close();
-      context = undefined;
+      context = hiss = undefined;
     },
   };
 }

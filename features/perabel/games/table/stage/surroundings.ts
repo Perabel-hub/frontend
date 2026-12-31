@@ -73,7 +73,6 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
   }
   return {
     /** What stands on the table and never moves. */
-    get table() { return setting?.table ?? null; },
     enter(place: Place) {
       leave();
       setting = builders[place]();

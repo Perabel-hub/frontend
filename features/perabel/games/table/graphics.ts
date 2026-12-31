@@ -22,16 +22,15 @@ export type Graphics = {
   subsurface: boolean;
   /** Light that can be seen in the air. */
   beams: boolean;
-  motionBlur: boolean;
 };
 const low: Graphics = {
   pixels: 2.6e6, shadow: 1024, textures: false, particles: false, colorGrade: false,
-  softShadows: false, reflections: false, subsurface: false, beams: false, motionBlur: false,
+  softShadows: false, reflections: false, subsurface: false, beams: false,
 };
 const medium: Graphics = { ...low, pixels: 4e6, shadow: 2048, textures: true, particles: true, colorGrade: true };
 export const graphics: Record<Quality, Graphics> = {
   low, medium,
-  high: { ...medium, pixels: 5e6, softShadows: true, reflections: true, subsurface: true, beams: true, motionBlur: true },
+  high: { ...medium, pixels: 5e6, softShadows: true, reflections: true, subsurface: true, beams: true },
 };
 /** Phones start with the picture that spares their battery. */
 export const usualQuality = (small: boolean): Quality => (small ? "low" : "high");
