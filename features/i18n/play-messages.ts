@@ -52,6 +52,7 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "테트리스":["Tetris","テトリス"],
 "오락실":["Arcade","ゲームセンター"],
 "바다":["Sea","海"],
+"도장":["Dojo","道場"],
 "테마":["Theme","テーマ"],
 "스핀":["-spin","スピン"],
 "미니":["Mini","ミニ"],

@@ -9,7 +9,9 @@ export type Air = {
 };
 const PUFFS = 14;
 /** Dust stays in this box around the table: half its width, its height and half its depth. */
-const ROOM = [19, 15, 15];
+const ROOM: Place3 = [19, 15, 15];
+/** Where things float: in a box on the height `base`. Petals keep `clear` of the middle. */
+export type Room = { size: Place3; base: number; clear: number };
 
 const shared = /* glsl */ `
   uniform float time, stand, reach; uniform vec2 window; attribute vec4 seed; varying float shown, deep; varying vec4 own;
@@ -35,7 +37,7 @@ const paths = {
     vec3 p = vec3((seed.x * 2.0 - 1.0) * box.x, (1.0 - fall) * box.y, (seed.z * 2.0 - 1.0) * box.z);
     p.xz += vec2(sin(time * 0.6 + seed.w * 30.0), cos(time * 0.45 + seed.x * 30.0)) * 1.3;
     // Petals fall beside the game, never onto it.
-    float beside = 7.5 - abs(p.x);
+    float beside = clear - abs(p.x);
     if (beside > 0.0) p.x += (p.x < 0.0 ? -1.0 : 1.0) * beside;
     shown = smoothstep(0.0, 0.12, fall) * smoothstep(1.0, 0.9, fall);
     place(p, size * (0.7 + 0.6 * seed.w));
@@ -64,7 +66,7 @@ const looks = {
 };
 
 /** Dust, petals, sparks and steam. They move in the shader and are drawn over the finished picture, so a still game costs little. */
-export function createParticles(depth: THREE.Texture, reach: () => number) {
+export function createParticles(depth: THREE.Texture, reach: () => number, room: Room = { size: ROOM, base: 0, clear: 7.5 }) {
   const scene = new THREE.Scene(), clock = { value: 0 }, stand = { value: 0 }, far = { value: 1 }, window = { value: new THREE.Vector2() };
   function add(look: keyof typeof looks, count: number, color: number, size: number, strength: number, from?: Place3[]) {
     const shape = new THREE.BufferGeometry();
@@ -73,8 +75,8 @@ export function createParticles(depth: THREE.Texture, reach: () => number) {
     if (from) shape.setAttribute("from", new THREE.BufferAttribute(Float32Array.from(Array.from({ length: count }, (_, i) => from[i % from.length]).flat()), 3));
     const light = look === "dust" || look === "spark";
     const points = new THREE.Points(shape, new THREE.ShaderMaterial({
-      uniforms: { time: clock, stand, reach: far, window, depth: { value: depth }, box: { value: new THREE.Vector3(...ROOM) }, color: { value: new THREE.Color(color) }, size: { value: size }, strength: { value: strength } },
-      vertexShader: `uniform vec3 box; uniform float size; ${shared} ${paths[look]}`,
+      uniforms: { time: clock, stand, reach: far, window, depth: { value: depth }, box: { value: new THREE.Vector3(...room.size) }, clear: { value: room.clear }, color: { value: new THREE.Color(color) }, size: { value: size }, strength: { value: strength } },
+      vertexShader: `uniform vec3 box; uniform float size, clear; ${shared} ${paths[look]}`,
       fragmentShader: `uniform sampler2D depth; uniform vec3 color; uniform float time, stand, strength; uniform vec2 window; uniform mat4 projectionMatrix; varying float shown, deep; varying vec4 own;
         void main() {
           vec2 p = gl_PointCoord * 2.0 - 1.0; vec3 tint = color;
@@ -89,6 +91,7 @@ export function createParticles(depth: THREE.Texture, reach: () => number) {
       transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: light ? THREE.AdditiveBlending : THREE.NormalBlending,
     }));
     points.frustumCulled = false;
+    points.position.y = room.base;
     scene.add(points);
   }
   function empty() {

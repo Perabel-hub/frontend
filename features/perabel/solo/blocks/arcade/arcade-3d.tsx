@@ -28,17 +28,17 @@ type Props = {
   onUnavailable: () => void;
 };
 
-/** The game on a machine in an arcade or by the sea. It lies behind the page; load it with `next/dynamic`. */
+/** The game on a machine in an arcade, by the sea or in a dojo. It lies behind the page; load it with `next/dynamic`. */
 export function Arcade3D({ slot, quality, theme, words, label, blocks, readings, cover, impact, call, onCabinet, onStart, onReady, onUnavailable }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), arcade = useRef<Arcade | null>(null);
   const latest = useRef({ blocks, readings, cover, onStart, onReady, onUnavailable });
   useEffect(() => { latest.current = { blocks, readings, cover, onStart, onReady, onUnavailable }; });
-  const { title, hold, next } = words;
+  const { hold, next } = words;
   useEffect(() => {
     let made: Arcade;
     try {
       made = createArcade(canvas.current!, {
-        slot, theme, graphics: graphics[quality], words: { title, hold, next },
+        slot, theme, graphics: graphics[quality], words: { hold, next },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onReady: () => latest.current.onReady(),
         onStart: () => latest.current.onStart(),
@@ -56,7 +56,7 @@ export function Arcade3D({ slot, quality, theme, words, label, blocks, readings,
       onCabinet(null);
       made.dispose();
     };
-  }, [slot, quality, theme, title, hold, next, onCabinet]);
+  }, [slot, quality, theme, hold, next, onCabinet]);
   useEffect(() => { arcade.current?.update(blocks, readings, cover, impact, call); }, [blocks, readings, cover, impact, call]);
   return <canvas ref={canvas} role="img" aria-label={label} />;
 }

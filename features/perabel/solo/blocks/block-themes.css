@@ -1,0 +1,167 @@
+/* The other two places of the game. The first one, the arcade, is the look in block-game.css. */
+
+/* By the sea: clear panes, bamboo and jelly */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="sea"]) {
+  --surface: #0b3a55;
+  --surface-subtle: #104763;
+  --surface-muted: #17587a;
+  --line: #2b7598;
+  --line-strong: #4b9dbd;
+  --text: #f3fcff;
+  --text-secondary: #bfe4f0;
+  --text-muted: #9ccfe0;
+  --action: #ffd668;
+  --action-hover: #ffe596;
+  --action-soft: #1b5f74;
+  --on-action: #4a2a08;
+  --action-line: #e0b34e;
+  --accent-line: #7fdcf0;
+  --track: #1a5673;
+  --metal: linear-gradient(160deg, #1f7597, #0c4463 72%);
+  --scene: url("/tetris/sea.webp");
+  --veil: linear-gradient(#06405b2e, #06405b52);
+  --bar: linear-gradient(#0a4a69eb, #0a4a69c4);
+  --bar-line: #ffffff59;
+  --glass: #0b4663d9;
+  --menu: #0a3d58f7;
+  --rim: repeating-linear-gradient(0deg, transparent 0 76px, #8a5f2499 76px 79px, #fff3 79px 80px), linear-gradient(90deg, #a97a34, #f0cf86 1.6%, #c4923f 2.6%, #d9ae5c 50%, #c4923f 97.4%, #f0cf86 98.4%, #a97a34);
+  --rim-glow: #ffffff3d;
+  --well: linear-gradient(#4fa9cf24, transparent 40%), radial-gradient(ellipse at 50% 0, #14789f, #0a4f77 55%, #06375a);
+  --panel: linear-gradient(155deg, #ffffff24, transparent 34%), linear-gradient(160deg, #0f6087e0, #083f5ee0);
+  --cover: #053a58;
+  --cover-text: #d2f0fa;
+  --drop: linear-gradient(#ffe9a3, #ffc44a);
+}
+.block-page[data-theme="sea"][data-view="flat"] .block-frame { border-radius: 16px; }
+.block-page[data-theme="sea"] .block-board > i { border-color: #c9f3ff1c; }
+.block-page[data-theme="sea"] .block-game i[data-block] {
+  border-color: color-mix(in srgb, var(--tile) 60%, #ffffff66);
+  border-radius: 30%;
+  background:
+    radial-gradient(ellipse 34% 13% at 36% 20%, #fffffff2, #fff0 100%),
+    radial-gradient(circle at 72% 80%, color-mix(in srgb, var(--tile) 55%, #fff) 0, transparent 46%),
+    color-mix(in srgb, var(--tile) 80%, transparent);
+  box-shadow: inset 0 0 7px color-mix(in srgb, var(--tile) 40%, #fff), inset 0 -3px 5px color-mix(in srgb, var(--tile) 70%, #04304a);
+}
+.block-page[data-theme="sea"] .block-game i[data-block]::after { display: none; }
+.block-page[data-theme="sea"] .block-game .block-board i[data-block="8"] { background: linear-gradient(150deg, #dff3f8, #7fa9bd); }
+.block-page[data-theme="sea"] .block-board > i[data-ghost] { border-radius: 30%; }
+
+/* In the dojo: black lacquer, gold and dark wood */
+body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="dojo"]) {
+  --surface: #2a1714;
+  --surface-subtle: #371f1a;
+  --surface-muted: #4a2b22;
+  --line: #6a4030;
+  --line-strong: #94603f;
+  --text: #fff4e2;
+  --text-secondary: #ebcfae;
+  --text-muted: #cfab88;
+  --action: #f0bd5a;
+  --action-hover: #ffd685;
+  --action-soft: #5b2a1c;
+  --on-action: #33160a;
+  --action-line: #c4893b;
+  --accent-line: #e59a52;
+  --track: #56352a;
+  --metal: linear-gradient(160deg, #54291f, #2a1310 72%);
+  --scene: url("/tetris/dojo.webp");
+  --veil: linear-gradient(#1a0b0a52, #1a0b0a75);
+  --bar: linear-gradient(#25100def, #1f0d0bd6);
+  --bar-line: #f0bd5a66;
+  --glass: #2a1310de;
+  --menu: #27120ff7;
+  --rim: linear-gradient(120deg, #3a1c17, #150a0b 30%, #3b1a16 52%, #120809 76%, #2f1613);
+  --rim-glow: #ffae5833;
+  --well: radial-gradient(ellipse at 50% 6%, #43241f, #21110f 60%, #170b0c);
+  --panel: linear-gradient(155deg, #ffffff14, transparent 30%), linear-gradient(160deg, #3c1d17eb, #1d0d0ceb);
+  --cover: #1c0c0b;
+  --cover-text: #efd4b2;
+  --start: linear-gradient(#ffe29a, #dfa03a);
+  --drop: linear-gradient(#e2493c, #a81f22);
+}
+.block-page[data-theme="dojo"][data-view="flat"] .block-frame { border-radius: 7px; box-shadow: inset 0 0 0 1.5px #d3a04c, inset 0 2px 5px #fff3, 0 0 44px var(--rim-glow), 0 18px 40px #000a; }
+/* Golden corners */
+.block-page[data-theme="dojo"][data-view="flat"] .block-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background:
+    linear-gradient(#f3cd7c, #a9742b) 0 0, linear-gradient(#f3cd7c, #a9742b) 100% 0, linear-gradient(#f3cd7c, #a9742b) 0 100%, linear-gradient(#f3cd7c, #a9742b) 100% 100%;
+  background-size: 9% 5%;
+  background-repeat: no-repeat;
+}
+.block-page[data-theme="dojo"] .block-board { border-radius: 3px; box-shadow: 0 0 0 1.5px #c9964a, inset 0 0 30px #0009; }
+.block-page[data-theme="dojo"] .block-board > i { border-color: #ffd9a013; }
+.block-page[data-theme="dojo"][data-view="flat"] .block-card { border-color: #d3a04c70; border-radius: 9px; }
+.block-page[data-theme="dojo"] .block-cover { border-radius: 3px; }
+.block-page[data-theme="dojo"] .block-game i[data-block] {
+  border-color: #1c0a08;
+  border-radius: 9%;
+  background: linear-gradient(140deg, #fff7, transparent 30%, #1a040466 92%), repeating-linear-gradient(3deg, #0000 0 3px, #0000001c 3px 4px), color-mix(in srgb, var(--tile) 84%, #5a1f14);
+  box-shadow: inset 0 1.5px #ffffff73, inset 0 -3px #0000004d;
+}
+.block-page[data-theme="dojo"] .block-game i[data-block]::after {
+  inset: 16%;
+  border: 1.5px solid #ffe2a0c4;
+  border-radius: 6%;
+  background: radial-gradient(circle, #ffe9b8d9 0 16%, transparent 19%), radial-gradient(circle, transparent 0 25%, #ffe9b8a6 27% 33%, transparent 35%);
+}
+.block-page[data-theme="dojo"] .block-game .block-board i[data-block="8"]::after { background: repeating-linear-gradient(-45deg, #4c4541 0 3px, #7a706a 3px 6px); border-color: #b8aca2; }
+.block-page[data-theme="dojo"] .block-board > i[data-ghost] { border-radius: 9%; }
+.block-page[data-theme="dojo"] .block-pads button[data-action="drop"] { border-color: #ff9a7d; box-shadow: inset 0 2px #ffb9a3, 0 4px #5d1013; color: #fff3e4; }
+
+/* A full row turns to water and runs down over what lies below. */
+.block-page[data-theme="sea"] .block-clear { background: none; box-shadow: none; animation: none; }
+.block-page[data-theme="sea"] .block-clear i {
+  position: absolute;
+  top: 0;
+  width: 11.6%;
+  height: 106%;
+  margin-left: -.8%;
+  border-radius: 12% 12% 46% 46% / 8% 8% 40% 40%;
+  background: linear-gradient(90deg, #ffffff8c, #7fdcf580 24%, #35b4dcb8 62%, #d8f8ff99), #38b2da8c;
+  transform-origin: top;
+  animation: block-pour .92s cubic-bezier(.5, 0, .85, .6) both;
+}
+@keyframes block-pour {
+  18% { transform: translateY(12%) scale(1.04, .9); }
+  55% { opacity: .92; transform: translateY(calc(var(--fall) * 34%)) scaleY(calc(1 + var(--fall) * .22)); }
+  to { opacity: 0; transform: translateY(calc(var(--fall) * 100%)) scaleY(calc(1 + var(--fall) * .1)); }
+}
+.block-page[data-theme="sea"] .block-sparks i, .block-page[data-theme="sea"] .block-sparks i:nth-child(odd) { border-radius: 60% 60% 50% 50%; background: linear-gradient(#fff, #86def5); box-shadow: none; clip-path: none; }
+
+/* A blade runs along a full row, and its two halves slide apart. */
+.block-page[data-theme="dojo"] .block-clear { background: none; box-shadow: none; animation: none; --at: calc(40ms + var(--cut) * 96ms); }
+.block-page[data-theme="dojo"] .block-clear::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 34% -14%;
+  background: linear-gradient(90deg, transparent, #ffd9a0 20%, #fff 50%, #ffd9a0 80%, transparent);
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+  filter: drop-shadow(0 0 7px #ffb65c);
+  animation: block-slash .3s var(--at) cubic-bezier(.1, .8, .3, 1) both;
+}
+.block-page[data-theme="dojo"] .block-clear i {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #0000 0 calc(10% - 1.5px), #1c0a08 calc(10% - 1.5px) 10%), linear-gradient(#fff6, #0000 30%, #0006), linear-gradient(90deg, #a8382b, #c98a3c, #3d7f62, #b04a2c, #3f6c9b);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 0 66%);
+  animation: block-half .62s var(--at) cubic-bezier(.45, 0, .9, .6) both;
+  --side: 1;
+}
+.block-page[data-theme="dojo"] .block-clear i + i { clip-path: polygon(0 66%, 100% 34%, 100% 100%, 0 100%); --side: -1; }
+.block-page[data-theme="dojo"] .block-sparks i { animation-delay: .1s !important; }
+.block-page[data-theme="dojo"] .block-sparks i:nth-child(even) { height: 3px; aspect-ratio: auto; width: 2.6cqw; background: #c99a5e; box-shadow: none; clip-path: none; }
+@keyframes block-slash { from { opacity: 1; transform: scaleX(0); } 35% { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scale(1.06, .1); } }
+@keyframes block-half {
+  30% { opacity: 1; transform: translate(calc(var(--side) * 3%), calc(var(--side) * -9%)); }
+  to { opacity: 0; transform: translate(calc(var(--side) * 13%), 330%) rotate(calc(var(--side) * 7deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-clear { background: #fff8; animation: block-fade .23s ease-out both; }
+  .block-page:is([data-theme="sea"], [data-theme="dojo"]) .block-clear :is(i, i + i) { display: none; }
+  .block-page[data-theme="dojo"] .block-clear::before { display: none; }
+}

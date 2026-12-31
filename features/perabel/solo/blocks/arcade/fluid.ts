@@ -1,7 +1,7 @@
 /** Water made of many small drops. Drops that come too close push each other apart, those a little further away hold
  *  together, and gravity does the rest (double density relaxation, Clavet et al. 2005). It knows nothing of the picture. */
 export const REACH = .78;
-const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 34, RISE = 13, SLOTS = 4096, MOST_NEAR = 56;
+const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 34, RISE = 1.1, SLOTS = 4096, MOST_NEAR = 56;
 
 export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: readonly [number, number, number]; wait: number };
 /** Moves a drop out of whatever is solid. Returns true when it has reached the ground. */
@@ -73,13 +73,13 @@ export function createFluid(most: number, gravity: readonly [number, number, num
       if (age[i] < 0) continue;
       const fall = Math.hypot(speed[i * 3], speed[i * 3 + 1], speed[i * 3 + 2]), landed = solid(spot, i * 3);
       for (let axis = i * 3; axis < i * 3 + 3; axis++) speed[axis] = (spot[axis] - old[axis]) / STEP;
-      // Drops that were pressed together must not shoot into the sky.
+      // Water is heavy: drops that were pressed together give way to the sides, never upwards.
       speed[i * 3 + 1] = Math.min(RISE, speed[i * 3 + 1]);
       if (landed && !wet[i]) {
-        // The first touch of the ground throws the drop up and aside once.
-        const turn = i * 2.4, out = fall * .2;
+        // The first touch of the ground spreads the drop out; only a few jump a little.
+        const turn = i * 2.4, out = fall * (.16 + (i % 5) * .05);
         speed[i * 3] += Math.cos(turn) * out;
-        speed[i * 3 + 1] += fall * (.12 + (i % 7) * .035);
+        speed[i * 3 + 1] += i % 6 ? 0 : Math.min(5, fall * .2);
         speed[i * 3 + 2] += Math.sin(turn) * out;
       }
       if (landed) for (let axis = i * 3; axis < i * 3 + 3; axis++) speed[axis] *= wet[i] ? .93 : 1;

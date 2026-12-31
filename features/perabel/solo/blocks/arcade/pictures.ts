@@ -20,7 +20,7 @@ export function neonText(text: string, color: string, width = 1024, height = 256
 }
 
 /** The lit sign on top of the cabinet. */
-export function marquee(title: string, colors: readonly string[]) {
+export function marquee(colors: readonly string[]) {
   return picture(1280, 208, c => {
     const back = c.createLinearGradient(0, 0, 1280, 208);
     ["#160a4d", "#4a1487", "#0a2a72"].forEach((color, at) => back.addColorStop(at / 2, color));
@@ -34,25 +34,21 @@ export function marquee(title: string, colors: readonly string[]) {
     }
     c.restore();
     const random = seeded(77), tile = 40;
-    const block = (x: number, y: number, color: string) => {
-      c.fillStyle = color; c.fillRect(x, y, tile - 2, tile - 2);
-      c.fillStyle = "#ffffff66"; c.fillRect(x, y, tile - 2, 6); c.fillRect(x, y, 6, tile - 2);
-      c.fillStyle = "#0000004d"; c.fillRect(x, y + tile - 9, tile - 2, 7); c.fillRect(x + tile - 9, y, 7, tile - 2);
+    const block = (x: number, y: number, color: string, wide = tile) => {
+      c.fillStyle = color; c.fillRect(x, y, wide - 2, wide - 2);
+      c.shadowBlur = 0;
+      c.fillStyle = "#ffffff66"; c.fillRect(x, y, wide - 2, wide * .15); c.fillRect(x, y, wide * .15, wide - 2);
+      c.fillStyle = "#0000004d"; c.fillRect(x, y + wide * .78, wide - 2, wide * .17); c.fillRect(x + wide * .78, y, wide * .17, wide - 2);
     };
     for (let side = 0; side < 2; side++) for (let column = 0; column < 7; column++) {
       const high = Math.max(1, Math.round(4.6 - column * .8 + random() * 1.3));
       for (let k = 0; k < high; k++) block(side ? 1280 - (column + 1) * tile : column * tile, 208 - (k + 1) * tile, colors[Math.floor(random() * 7)]);
     }
-    c.font = '900 142px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-    c.translate(640, 108);
-    const fit = Math.min(1, 740 / c.measureText(title).width);
-    c.scale(fit, fit);
-    c.lineWidth = 34; c.strokeStyle = "#120433"; c.strokeText(title, 0, 8);
-    c.lineWidth = 16; c.strokeStyle = "#ff3fa4"; c.strokeText(title, 0, 0);
-    const face = c.createLinearGradient(0, -60, 0, 60);
-    face.addColorStop(0, "#fffbe0"); face.addColorStop(.48, "#ffe35a"); face.addColorStop(.52, "#ff9d2e"); face.addColorStop(1, "#ffd84a");
-    c.fillStyle = face; c.fillText(title, 0, 0);
+    // A long row of blocks in place of letters
+    const shapes = [[[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 0], [2, 0]], [[0, 0], [1, 0], [2, 0], [2, 1]]], big = 1.35;
+    c.save(); c.translate(306, 40); c.scale(big, big);
+    shapes.forEach((cells, i) => cells.forEach(([x, y]) => { c.shadowColor = colors[i]; c.shadowBlur = 26; block(i * 104 + x * tile * .72, (1 - y) * tile * .72 + 22, colors[i], tile * .72); }));
+    c.restore();
   });
 }
 
@@ -115,6 +111,27 @@ export function tile(steel: boolean) {
     if (!steel) return;
     c.beginPath(); c.rect(22, 22, 84, 84); c.clip(); c.strokeStyle = "#5a5a5a"; c.lineWidth = 12;
     for (let i = -3; i < 6; i++) { c.beginPath(); c.moveTo(i * 28, 128); c.lineTo(i * 28 + 128, 0); c.stroke(); }
+  });
+}
+
+/** One side of a lacquered block: a soft edge, a golden line and a flower with five petals. The first is tinted by the colour of the block. */
+export function inlay(stone: boolean) {
+  return picture(128, 128, c => {
+    c.fillStyle = stone ? "#b5b0aa" : "#e9e9e9"; c.fillRect(0, 0, 128, 128);
+    const random = seeded(stone ? 8 : 3);
+    // Grain of the wood under the lacquer
+    for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? "#ffffff2e" : "#00000024"; c.fillRect(0, random() * 128, 128, 1 + random() * 2.4); }
+    const edge = c.createLinearGradient(0, 0, 128, 128);
+    edge.addColorStop(0, "#ffffff"); edge.addColorStop(.5, "#ffffff00"); edge.addColorStop(.5, "#00000000"); edge.addColorStop(1, "#000000a0");
+    c.strokeStyle = edge; c.lineWidth = 15; c.strokeRect(5, 5, 118, 118);
+    c.strokeStyle = "#fff6cf"; c.lineWidth = 4; c.strokeRect(21, 21, 86, 86);
+    if (stone) {
+      c.strokeStyle = "#4f4a46"; c.lineWidth = 9; c.beginPath(); c.moveTo(38, 38); c.lineTo(90, 90); c.moveTo(90, 38); c.lineTo(38, 90); c.stroke();
+      return;
+    }
+    c.fillStyle = "#fff6cf";
+    for (let i = 0; i < 5; i++) { const turn = i / 5 * TAU - TAU / 4; c.beginPath(); c.arc(64 + Math.cos(turn) * 14, 64 + Math.sin(turn) * 14, 9.5, 0, TAU); c.fill(); }
+    c.fillStyle = "#8a8a8a"; c.beginPath(); c.arc(64, 64, 5, 0, TAU); c.fill();
   });
 }
 

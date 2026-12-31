@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, ChevronsUp, Gamepad2, Infinity as Endless, Settings2, Timer, Waves, Zap } from "lucide-react";
+import { ChevronDown, ChevronsUp, Gamepad2, Infinity as Endless, Settings2, Swords, Timer, Waves, Zap } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoundMenu } from "@/features/perabel/shared/round-menu";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
@@ -8,9 +8,9 @@ import { themeNames, themes, type Theme } from "@/features/perabel/solo/blocks/b
 import { modes, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 
 const icons = { classic: Endless, sprint: Zap, marathon: Timer, rising: ChevronsUp };
-const themeIcons = { arcade: Gamepad2, sea: Waves };
+const themeIcons = { arcade: Gamepad2, sea: Waves, dojo: Swords };
 
-/** The name of the game, and in the corner the mode beside the round buttons that every game has. */
+/** The name of the game for screen readers, and in the corner the mode beside the round buttons that every game has. */
 export function BlockNav({ mode, onMode, playing, view3d, theme, onTheme, onReset, onSettings }: {
   mode: Mode;
   onMode: (mode: Mode) => void;
@@ -25,7 +25,7 @@ export function BlockNav({ mode, onMode, playing, view3d, theme, onTheme, onRese
   const t = useTranslation(), Chosen = icons[mode];
   return (
     <div className="block-top">
-      <h1><i aria-hidden="true" />{t("테트리스")}<i aria-hidden="true" /></h1>
+      <h1>{t("테트리스")}</h1>
       {/* The round menus are drawn by the styles of the game rooms. */}
       <div className="gm-room-page block-tools">
         <RoundMenu className="block-mode" label={t("게임 모드")} face={<>

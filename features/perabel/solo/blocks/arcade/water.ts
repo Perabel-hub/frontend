@@ -4,15 +4,15 @@ import { LEAN } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createFilm } from "@/features/perabel/solo/blocks/arcade/film";
 import { createFluid, type Drop } from "@/features/perabel/solo/blocks/arcade/fluid";
 import { cellAt, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
-import { SAND } from "@/features/perabel/solo/blocks/arcade/sea";
+import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { LEDGE } from "@/features/perabel/solo/blocks/arcade/stand";
 
-const COS = Math.cos(LEAN), SIN = Math.sin(LEAN), PULL = 28, SIZE = .15;
+const COS = Math.cos(LEAN), SIN = Math.sin(LEAN), PULL = 36, SIZE = .15;
 
-/** Rows of jelly that turn into water: it gushes out of the board, runs down over the blocks below and falls on the sand.
+/** Rows of jelly that turn into water: it slumps out of the row, runs down over the blocks below and pours off the plank onto the sand.
  *  Everything is counted on the leaning front of the board, where the blocks lie at depth `deep`. */
 export function createWater(scene: THREE.Scene, face: THREE.Object3D, area: Pane, deep: number, taken: Uint8Array, detailed: boolean) {
-  const most = detailed ? 900 : 560, left = area.x - COLUMNS / 2, right = left + COLUMNS, top = area.y + ROWS / 2, bottom = top - ROWS;
+  const most = detailed ? 1000 : 560, left = area.x - COLUMNS / 2, right = left + COLUMNS, top = area.y + ROWS / 2, bottom = top - ROWS;
   const at = (column: number, row: number) => column >= 0 && column < COLUMNS && row >= 0 && row < ROWS && taken[row * COLUMNS + column] === 1;
   let landed = 0;
   const fluid = createFluid(most, [0, -PULL * COS, -PULL * SIN], (spot, i) => {
@@ -44,19 +44,19 @@ export function createWater(scene: THREE.Scene, face: THREE.Object3D, area: Pane
     spot[i] = x; spot[i + 1] = y; spot[i + 2] = z;
     return touched;
   });
-  const film = createFilm(scene, face, fluid, most), tones = BLOCK_COLORS.map(color => new THREE.Color(color).toArray() as [number, number, number]);
+  const film = createFilm(scene, face, fluid, most, detailed), tones = BLOCK_COLORS.map(color => new THREE.Color(color).toArray() as [number, number, number]);
   return {
     pour(rows: { row: number; cells: number[] }[]) {
-      const each = Math.min(38, Math.floor(most / rows.length / COLUMNS)), drops: Drop[] = [], force = 1 + rows.length * .16;
+      const each = Math.min(40, Math.floor(most / rows.length / COLUMNS)), drops: Drop[] = [];
       for (const { row, cells } of rows) cells.forEach((kind, column) => {
-        const [x, y] = cellAt(area, column, row), wait = Math.abs(column - 4.5) * .013;
+        const [x, y] = cellAt(area, column, row), wait = Math.abs(column - 4.5) * .02;
         for (let i = 0; i < each; i++) {
           // Spread evenly, so that no two begin in the same place
           const [a, b, c] = [.754878, .56984, .438579].map(part => (i * part + Math.random() * .12) % 1 - .5);
           drops.push({
-            x: x + a * .9, y: y + b * .9, z: deep + c * .9, wait: wait + Math.random() * .09, color: tones[Math.max(1, kind) - 1],
-            // It rises as one crest and then comes down; only a little of it sprays.
-            vx: a * 2 + (column - 4.5) * .3, vy: (7.5 + Math.sin(x * 1.3 + row) * 2 + b * 3) * force, vz: (3 + c * 2.5) * force,
+            x: x + a * .9, y: y + b * .9, z: deep + c * .9, wait: wait + (.5 - b) * .1 + Math.random() * .05, color: tones[Math.max(1, kind) - 1],
+            // The row loses its hold and sinks as one heavy sheet, a little to the front.
+            vx: a * 1.4 + (column - 4.5) * .12, vy: -1.5 + b * 1.2, vz: 3.2 + c * 2.6,
           });
         }
       });
@@ -67,6 +67,7 @@ export function createWater(scene: THREE.Scene, face: THREE.Object3D, area: Pane
     /** How much of the water met the sand in the last step. */
     get landed() { return landed / most / 9; },
     prepare: film.prepare,
+    over: film.over,
     dry: fluid.dry,
     dispose: film.dispose,
   };

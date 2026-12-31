@@ -389,3 +389,57 @@ test('tetris: water falls, spreads over the ground without passing through it, a
   fluid.dry();
   assert.equal(fluid.step(1 / 60), false);
 });
+
+const kata = await import(address(source('../features/perabel/solo/blocks/arcade/kata.ts')));
+test('tetris: water is heavy and hardly rises, even when many drops are pressed together', () => {
+  const fluid = createFluid(200, [0, -36, 0], (spot, at) => {
+    if (spot[at + 1] > 0) return false;
+    spot[at + 1] = 0;
+    return true;
+  });
+  fluid.pour(Array.from({ length: 200 }, (_, i) => ({ x: i % 5 * .1, y: 4 + Math.floor(i / 25) * .1, z: Math.floor(i / 5) % 5 * .1, vx: 0, vy: -1, vz: 0, color: [1, 1, 1], wait: 0 })));
+  let top = 0;
+  while (fluid.step(1 / 60)) for (let i = 1; i < fluid.count * 3; i += 3) top = Math.max(top, fluid.spot[i]);
+  assert.ok(top < 5.6, `${top} high`);
+});
+test('tetris: the samurai meets every full row with his blade and ends with the sword in its sheath', () => {
+  const heights = [14, 10, 7, 5], end = kata.whole(heights.length);
+  heights.forEach((height, cut) => {
+    assert.deepEqual(kata.cutting(heights.length, kata.meets(cut)), { cut, t: .5 });
+    // Half way through the cut the blade points at the board and reaches the height of the row there.
+    const { grip, blade } = kata.sweep(cut, height, 1 - .5 ** (1 / 2.2));
+    assert.ok(Math.abs(blade[0]) < 1e-9 && blade[2] > .9);
+    assert.ok(Math.abs(grip[1] + blade[1] / blade[2] * 9 - height) < .01);
+  });
+  assert.ok(kata.clearAfter(4) > kata.meets(3) && kata.clearAfter(4) < 700);
+  assert.equal(kata.cutting(4, kata.clearAfter(4)), null);
+  let before = kata.pose(heights, 0);
+  assert.deepEqual(before.grip.map(part => +part.toFixed(6)), kata.rest.grip.map(part => +part.toFixed(6)));
+  for (let now = 4; now <= end + 8; now += 4) {
+    const next = kata.pose(heights, now), far = Math.hypot(...next.grip.map((part, axis) => part - before.grip[axis]));
+    assert.ok([...next.grip, ...next.blade, next.sink, next.lean, next.turn].every(Number.isFinite));
+    assert.ok(far < 1.8, `his hand jumps ${far} at ${now}`);
+    before = next;
+  }
+  assert.equal(before, kata.rest);
+});
+const { createHalves } = await import(address(source('../features/perabel/solo/blocks/arcade/halves.ts')
+  .replace('"three"', JSON.stringify(import.meta.resolve('three')))
+  .replace('"@/features/perabel/solo/blocks/block-engine"', JSON.stringify(address(source('../features/perabel/solo/blocks/block-engine.ts'))))
+  .replace('"@/features/perabel/solo/blocks/arcade/kata"', JSON.stringify(address(source('../features/perabel/solo/blocks/arcade/kata.ts'))))));
+test('tetris: rows cut while the last ones still fall never need more blocks than there is room for', () => {
+  const meshes = [], halves = createHalves({ add: mesh => meshes.push(mesh) }, false);
+  const rows = [0, 1, 2, 3].map(y => ({ y, cells: Array(COLUMNS).fill(1) }));
+  let most = 0;
+  for (let clear = 0; clear < 6; clear++) {
+    halves.cut(rows, 0, 0);
+    for (let now = 0; now < 500; now += 16) {
+      halves.step(16);
+      for (const mesh of meshes) if (mesh.isInstancedMesh) {
+        most = Math.max(most, mesh.count);
+        assert.ok(mesh.count <= mesh.instanceMatrix.count, `${mesh.count} blocks, room for ${mesh.instanceMatrix.count}`);
+      }
+    }
+  }
+  assert.ok(most > 40, `${most} at once`);
+});

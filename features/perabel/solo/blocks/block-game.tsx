@@ -11,7 +11,7 @@ import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBest } from "@/features/perabel/solo/blocks/block-best";
 import { callOf } from "@/features/perabel/solo/blocks/block-calls";
-import { saveBlockTheme, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
+import { saveBlockTheme, useBlockTheme, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { actions, keyName, labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
@@ -21,6 +21,7 @@ import {
 import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/solo/blocks/block-game.css";
+import "@/features/perabel/solo/blocks/block-themes.css";
 
 /** The 3D engine is downloaded only by players who turn it on. */
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false });
@@ -55,7 +56,7 @@ function Preview({ kind, gold = false }: { kind: number | null; gold?: boolean }
   );
 }
 
-const ImpactFX = memo(function ImpactFX({ impact, call }: { impact: Impact; call: ReturnType<typeof callOf> }) {
+const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impact; call: ReturnType<typeof callOf>; theme: Theme }) {
   const { end, cleared, distance, points, hard } = impact;
   const cells = pieceCells(end);
   const bottom = Math.max(...cells.map(([, y]) => y));
@@ -68,9 +69,12 @@ const ImpactFX = memo(function ImpactFX({ impact, call }: { impact: Impact; call
           {distance > 0 && <i style={{ height: distance * 100 + "%" }} />}
         </span>
       ))}
-      {cleared.map(y => <span key={y} className="block-clear" style={{ top: row(y) }} />)}
+      {cleared.map((y, cut) => <span key={y} className="block-clear" style={{ top: row(y), "--cut": cut, "--fall": ROWS - y } as CSSProperties}>
+        {theme === "sea" && Array.from({ length: COLUMNS }, (_, x) => <i key={x} style={{ left: x * 10 + "%", animationDelay: Math.abs(x - 4.5) * 18 + x * 37 % 50 + "ms" }} />)}
+        {theme === "dojo" && <><i /><i /></>}
+      </span>)}
       {(cleared.length ? cleared : [bottom]).map(y => {
-        const burst = cleared.length > 0;
+        const burst = cleared.length > 0, falls = burst && theme === "sea";
         const count = burst ? 18 : hard ? 14 : 6;
         return <div key={"sparks-" + y} className="block-sparks" style={{ top: row(y + .7) }}>
           {Array.from({ length: count }, (_, i) => {
@@ -79,7 +83,7 @@ const ImpactFX = memo(function ImpactFX({ impact, call }: { impact: Impact; call
             return <i key={i} style={{
               left: (burst ? (i + .5) / count : center / COLUMNS) * 100 + "%",
               "--dx": Math.cos(angle) * reach + "cqw",
-              "--dy": -Math.sin(angle) * reach + "cqw",
+              "--dy": Math.sin(angle) * reach * (falls ? 2.4 : -1) + "cqw",
               animationDelay: (i * 19 % 65) + "ms",
             } as CSSProperties} />;
           })}
@@ -100,7 +104,7 @@ export function BlockGame() {
 
 function BlockSession({ userId }: { userId: string | null }) {
   const t = useTranslation();
-  const { state, ready, countdown, running, impact, start, press, release, sound, watch, setWet, settings: preferences } = useBlockGame(userId);
+  const { state, ready, countdown, running, impact, start, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(userId);
   const [settings, setSettings] = useState(false);
   const best = useBlockBest();
   const [mode, setMode] = useState<Mode>("classic");
@@ -123,7 +127,7 @@ function BlockSession({ userId }: { userId: string | null }) {
   // The flat game stays until the first picture of the cabinet is complete.
   const standing = view3d.enabled && shown === scene;
   if (shown && !view3d.enabled) setShown("");
-  useEffect(() => { setWet(standing && theme === "sea"); }, [setWet, standing, theme]);
+  useEffect(() => { setPlace(theme); }, [setPlace, theme]);
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
   const readings = useMemo((): Reading[] => {
@@ -148,13 +152,13 @@ function BlockSession({ userId }: { userId: string | null }) {
       ],
     };
   }, [countdown, ready, ended, title, mode, target, seconds, state.score, record, t]);
-  const words = useMemo(() => ({ title: t("테트리스"), hold: t("홀드"), next: t("다음") }), [t]);
+  const words = useMemo(() => ({ hold: t("홀드"), next: t("다음") }), [t]);
   const high = !ready && !state.over && state.board.slice(0, COLUMNS * 5).some(Boolean);
 
   return (
     <div className="pb-lobby-shell">
       <PerabelHeader />
-      <main className="pb-page pb-lobby block-page" data-view={standing ? "3d" : "flat"}
+      <main className="pb-page pb-lobby block-page" data-theme={theme} data-view={standing ? "3d" : "flat"}
         style={{ "--shade": Math.max(0, 1 - bright / 100), "--shine": Math.max(1, bright / 100) } as CSSProperties}>
         {view3d.enabled && stage && (
           <div className="block-arcade" data-shown={standing}>
@@ -179,7 +183,7 @@ function BlockSession({ userId }: { userId: string | null }) {
               <div className="block-board" role="img" aria-label={t("테트리스 게임판")} data-ready={ready}
                 data-hit={impact && (impact.hard || impact.cleared.length) ? state.landed % 2 : undefined}>
                 {!standing && <Cells state={state} ready={ready} />}
-                {!standing && impact && <ImpactFX key={state.landed} impact={impact} call={call} />}
+                {!standing && impact && <ImpactFX key={state.landed} impact={impact} call={call} theme={theme} />}
               </div>
               {countdown > 0 && <div className="block-cover block-count" role="status"><b key={countdown}>{countdown}</b></div>}
               {(ready || state.over) && (

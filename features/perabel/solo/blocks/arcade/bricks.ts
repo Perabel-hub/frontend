@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { BLOCK_COLORS, RISING } from "@/features/perabel/solo/blocks/block-engine";
-import { tile } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
+import { inlay, tile } from "@/features/perabel/solo/blocks/arcade/pictures";
 
 /** Draws all cells of the game. They are laid out anew for every picture. */
 export type Bricks = {
@@ -13,15 +14,18 @@ export type Bricks = {
 const matrix = new THREE.Matrix4();
 const at = (x: number, y: number, z: number, scale: number) => matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
 
-/** Hard plastic with a bevel, as on the machine. */
-export function createHard(face: THREE.Object3D, most: number): Bricks {
-  const cube = new RoundedBoxGeometry(.97, .97, .97, 3, .09), skins = [tile(false), tile(true)];
+/** Hard blocks with a bevel: plastic with light inside, as on the machine, or wood under coloured lacquer with a golden line. */
+export function createHard(face: THREE.Object3D, most: number, lacquer: boolean): Bricks {
+  const cube = new RoundedBoxGeometry(.97, .97, .97, 3, .09), skins = lacquer ? [inlay(false), inlay(true)] : [tile(false), tile(true)];
   const kinds = BLOCK_COLORS.map((color, i) => {
     const metal = i + 1 === RISING;
-    const made = new THREE.MeshPhysicalMaterial({
+    const made = lacquer ? madeOf(new THREE.MeshPhysicalMaterial({
+      color: metal ? 0x6f665f : color, map: skins[Number(metal)], roughness: .36, clearcoat: metal ? .2 : 1, clearcoatRoughness: .08,
+      emissive: metal ? 0x6f665f : color, emissiveMap: skins[Number(metal)], emissiveIntensity: .2,
+    }), "wood", { fine: 2.4, depth: 1.1, upright: i % 2 > 0 }) : madeOf(new THREE.MeshPhysicalMaterial({
       color: metal ? 0xa9bbe6 : color, map: skins[Number(metal)], roughness: .3, metalness: metal ? .35 : 0, clearcoat: metal ? .2 : .8, clearcoatRoughness: .15,
       emissive: metal ? 0x7f93c8 : color, emissiveMap: skins[Number(metal)], emissiveIntensity: metal ? .42 : .8,
-    });
+    }), metal ? "metal" : "glaze", metal ? {} : { fine: 3, scatter: Number(color.replace("#", "0x")) });
     const mesh = new THREE.InstancedMesh(cube, made, most);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -43,6 +47,7 @@ export function createJelly(face: THREE.Object3D, most: number, clear: number): 
   cube.setAttribute("pullTop", top);
   cube.setAttribute("pullBottom", bottom);
   const jelly = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, clearcoat: 1, clearcoatRoughness: .06, transparent: true, opacity: .9 });
+  jelly.userData.own = true;
   jelly.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 pullTop, pullBottom; varying vec3 inside;")

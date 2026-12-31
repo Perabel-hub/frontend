@@ -3,6 +3,7 @@ import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-co
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { advanceClock, type Mode, fall, fallDelay, isGrounded, landing, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
+import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
 const busyElsewhere = (target: EventTarget | null) =>
@@ -23,9 +24,9 @@ export function useBlockGame(userId: string | null) {
   const [impact, setImpact] = useState<Impact | null>(null);
   const watcher = useRef<Watcher | null>(null);
   const watch = useCallback((next: Watcher | null) => { watcher.current = next; }, []);
-  /** Rows are washed away, which has a sound of its own. */
-  const wet = useRef(false);
-  const setWet = useCallback((next: boolean) => { wet.current = next; }, []);
+  /** Every place has sounds of its own. */
+  const place = useRef<Theme>("arcade");
+  const setPlace = useCallback((next: Theme) => { place.current = next; }, []);
   const watched = useRef(new Map<string, BlockAction>());
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
@@ -88,7 +89,7 @@ export function useBlockGame(userId: string | null) {
     if (next.landed !== before.landed) {
       const end = landing(before);
       setImpact({ end, distance: end.y - before.piece.y, cleared: next.cleared, points: next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained });
-      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length, wet.current);
+      sound.play(action === "drop" ? "drop" : "land", controls.volume, next.cleared.length, place.current);
       if (next.spin) sound.play("spin", controls.volume, next.cleared.length);
     } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume);
     else if (action !== "gravity") sound.play(action, controls.volume);
@@ -166,5 +167,5 @@ export function useBlockGame(userId: string | null) {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch, setWet };
+  return { state, ready: !round, countdown, running, impact, settings, start, press, release, sound, watch, setPlace };
 }

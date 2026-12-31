@@ -19,18 +19,29 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page) {
   --danger: #ff8f9f;
   --metal: linear-gradient(160deg, #2a3560, #151c3a 72%);
   --head: 64px;
+  --scene: url("/tetris/arcade.webp");
+  --veil: linear-gradient(#0b0f2299, #0b0f22b8);
+  --bar: linear-gradient(#0d1330e6, #0a0f27cc);
+  --bar-line: #35e6ff3d;
+  --glass: #131a36d9;
+  --menu: #131a36f7;
+  --rim: repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px), linear-gradient(130deg, #87f8ff, #305399 22%, #172540 44%, #824ba9 74%, #ff76c6);
+  --rim-glow: #5a6bff3d;
+  --well: radial-gradient(ellipse at 50% 8%, #22356f, #0c1230 62%, #110e2d);
+  --panel: radial-gradient(circle, #ffffff09 1px, transparent 1px) 0 0 / 4px 4px, linear-gradient(160deg, #1d2750e6, #0e1430e6);
+  --cover: #080e26;
+  --cover-text: #c7d6fc;
+  --start: linear-gradient(#ffec83, #ffb629);
+  --drop: linear-gradient(#7af6ff, #22cbec);
 }
 body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page) {
   min-height: 100dvh;
-  background:
-    radial-gradient(circle, #03061466 1px, transparent 1.5px) 0 0 / 5px 5px,
-    radial-gradient(ellipse at 28% 0, #27357a, transparent 58%),
-    radial-gradient(ellipse at 88% 96%, #4a1b5c, transparent 56%), #0b0f22;
+  background: var(--veil) fixed, var(--scene) center / cover fixed, #0b0f22;
 }
 body.perabel-wood .pb-lobby-shell:has(> .block-page) > .perabel-header {
   border-bottom: 1px solid #ffffff14;
-  background: linear-gradient(#0d1330e6, #0a0f27cc);
-  box-shadow: 0 1px 0 #35e6ff3d, 0 10px 30px #0006;
+  background: var(--bar);
+  box-shadow: 0 1px 0 var(--bar-line), 0 10px 30px #0006;
   backdrop-filter: blur(14px);
 }
 .pb-lobby-shell:has(> .block-page) .perabel-brand-mark img { filter: brightness(0) invert(1); }
@@ -56,33 +67,17 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
 .block-page button:disabled { cursor: default; }
 .block-page :is(a, button, input):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
-/* The name of the game, and the buttons in the corner of the window where every game has them */
+/* The buttons in the corner of the window where every game has them. The name of the game is only read out. */
 .block-top { position: relative; z-index: 20; flex: none; display: flex; align-items: center; justify-content: flex-end; min-height: 46px; }
 .block-page .block-tools.gm-room-page { position: static; display: flex; gap: 8px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
-.block-tools.gm-room-page .round-button { background: #131a36d9; box-shadow: inset 0 1px #ffffff26, 0 6px 18px #0006; color: var(--text); backdrop-filter: blur(12px); }
+.block-tools.gm-room-page .round-button { background: var(--glass); box-shadow: inset 0 1px #ffffff26, 0 6px 18px #0006; color: var(--text); backdrop-filter: blur(12px); }
 .block-tools.gm-room-page .round-button:hover { border-color: var(--action); }
 .block-tools.gm-room-page .round-button[data-on=true] { background: var(--action); color: var(--on-action); }
-.block-tools.gm-room-page .round-panel { background: #131a36f7; border-color: var(--line-strong); }
-.block-tools .block-themes.gm-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.block-tools.gm-room-page .round-panel { background: var(--menu); border-color: var(--line-strong); }
+.block-tools .block-themes.gm-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .block-tools .block-themes.gm-places button { min-height: 56px; font-size: 13px; }
 
-body.perabel-wood .pb-page.block-page .block-top h1 {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 20px;
-  font-weight: 850;
-  letter-spacing: -.02em;
-  color: #fff;
-  text-shadow: 0 0 18px #57d9ffa6;
-  white-space: nowrap;
-}
-.block-top h1 i { width: 10px; height: 10px; border-radius: 3px; background: #ff4fb4; box-shadow: 12px 0 #35e6ff, 6px -12px #ffd23f; transform: translateY(5px); margin-right: 12px; }
-.block-top h1 i:last-child { transform: translateY(5px) scaleX(-1); margin: 0 0 0 12px; }
+body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .block-tools .block-mode .round-button { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 14px 0 16px; border-radius: 23px; font-size: 14px; white-space: nowrap; }
 .block-tools .block-mode .round-button > :first-child { color: var(--action); }
 .block-tools .block-mode .round-button small { color: var(--text-muted); font-size: 12px; font-weight: 600; }
@@ -135,10 +130,8 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
   position: relative;
   padding: var(--edge);
   border-radius: 20px;
-  background:
-    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
-    linear-gradient(130deg, #87f8ff, #305399 22%, #172540 44%, #824ba9 74%, #ff76c6);
-  box-shadow: inset 0 1px #fff8, inset 0 -2px 6px #0007, 0 4px #080c20, 0 0 44px #5a6bff3d, 0 18px 40px #0009;
+  background: var(--rim);
+  box-shadow: inset 0 1px #fff8, inset 0 -2px 6px #0007, 0 4px #080c20, 0 0 44px var(--rim-glow), 0 18px 40px #0009;
 }
 .block-frame[data-high] { animation: block-warn 1s ease-in-out infinite alternate; }
 @keyframes block-warn { to { box-shadow: inset 0 1px #fff8, 0 4px #080c20, 0 0 46px #ff3f6ab8; } }
@@ -151,7 +144,7 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
   overflow: hidden;
   border-radius: 11px;
   container-type: inline-size;
-  background: radial-gradient(ellipse at 50% 8%, #22356f, #0c1230 62%, #110e2d);
+  background: var(--well);
   box-shadow: 0 0 0 2px #080d22, inset 0 0 30px #030513;
 }
 .block-board > i { border: .5px solid #8bbcff17; }
@@ -189,15 +182,15 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
   gap: 10px;
   padding: 12px;
   border-radius: 11px;
-  background: #080e26e6;
+  background: color-mix(in srgb, var(--cover) 90%, transparent);
   color: #f4f9ff;
   text-align: center;
   word-break: keep-all;
 }
-.block-cover[data-ready=true] { padding-bottom: 34%; background: linear-gradient(#0d163166, #101231e0 48%, transparent 88%); }
+.block-cover[data-ready=true] { padding-bottom: 34%; background: linear-gradient(color-mix(in srgb, var(--cover) 40%, transparent), color-mix(in srgb, var(--cover) 88%, transparent) 48%, transparent 88%); }
 .block-cover strong { font-size: clamp(22px, 10cqw, 38px); letter-spacing: -.04em; line-height: 1.2; text-shadow: 0 0 24px #57d9ff99; }
 .block-cover b { font-size: 21px; }
-.block-cover p { max-width: 24ch; margin: 0; color: #c7d6fc; font-size: clamp(12px, 4.2cqw, 15px); line-height: 1.55; }
+.block-cover p { max-width: 24ch; margin: 0; color: var(--cover-text); font-size: clamp(12px, 4.2cqw, 15px); line-height: 1.55; }
 .block-cover button {
   display: flex;
   align-items: center;
@@ -207,7 +200,7 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
   margin-top: 10px;
   padding: 0 28px;
   border-radius: 15px;
-  background: linear-gradient(#ffec83, #ffb629);
+  background: var(--start);
   box-shadow: inset 0 2px #fff8c5, 0 4px #bd5527, 0 8px 28px #ff941652;
   color: #321c19;
   font-size: 16px;
@@ -217,7 +210,7 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
 .block-cover button:active { transform: translateY(3px); box-shadow: inset 0 2px #fff8c5, 0 1px #bd5527; }
 .block-emblem { width: 38%; margin-bottom: 6px; transform: rotate(-10deg); }
 .block-emblem .block-preview { filter: drop-shadow(0 5px 14px #ffd67366); }
-.block-count { background: #080e2685; }
+.block-count { background: color-mix(in srgb, var(--cover) 52%, transparent); }
 .block-count b { font-size: 34cqw; color: #ffe07a; text-shadow: 0 5px #9a4a1c, 0 0 32px #ffcc6780; }
 
 /* The panels beside the board */
@@ -226,7 +219,7 @@ body.perabel-wood .pb-page.block-page .block-top h1 {
   padding: 14px;
   border: 1px solid #ffffff1f;
   border-radius: 18px;
-  background: radial-gradient(circle, #ffffff09 1px, transparent 1px) 0 0 / 4px 4px, linear-gradient(160deg, #1d2750e6, #0e1430e6);
+  background: var(--panel);
   box-shadow: inset 0 1px #ffffff1c, 0 3px #050818, 0 12px 26px #0005;
   color: var(--text);
 }
@@ -270,7 +263,7 @@ body.perabel-wood .pb-page.block-page .block-card h2 { display: flex; align-item
 }
 .block-pads button:disabled { opacity: .5; }
 .block-pads button:active { transform: translateY(3px); box-shadow: inset 0 1px #ffffff2b, 0 1px #050818; filter: brightness(1.25); }
-.block-pads button[data-action=drop] { border-color: #8df6ff; background: linear-gradient(#7af6ff, #22cbec); box-shadow: inset 0 2px #d6ffff, 0 4px #0e6380; color: var(--on-action); }
+.block-pads button[data-action=drop] { border-color: #8df6ff; background: var(--drop); box-shadow: inset 0 2px #d6ffff, 0 4px #0e6380; color: var(--on-action); }
 .block-pads button[data-action=hold] { color: #ff9bd6; }
 
 .block-impact { position: absolute; inset: 0; pointer-events: none; }
@@ -375,8 +368,6 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 .block-page[data-view="3d"] .block-guide { display: none; }
 .block-page[data-view="3d"] :is(.block-card, .block-board) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; padding: 0; animation: none; }
 .block-page[data-view="3d"] .block-frame { position: static; container-type: normal; padding: 0; background: none; box-shadow: none; animation: none; }
-/* The name stands on the machine. */
-body.perabel-wood .pb-page.block-page[data-view="3d"] .block-top h1 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The machine shows the messages and the button itself. This one stays for the keyboard and for screen readers. */
 .block-page[data-view="3d"] .block-cover { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .block-page[data-view="3d"] .block-pads button:disabled { opacity: .9; }
@@ -388,7 +379,6 @@ body.perabel-wood .pb-page.block-page[data-view="3d"] .block-top h1 { width: 1px
   .block-top { min-height: 44px; }
   /* The panels belong to the edge of the window, not to their buttons. */
   .block-tools.gm-room-page .round-menu { position: static; }
-  body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .block-tools .block-mode .round-button { padding: 0 12px 0 14px; }
   .block-tools.gm-room-page .round-panel { max-height: calc(100dvh - 130px); }
   .block-game {
