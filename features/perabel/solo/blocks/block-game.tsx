@@ -189,11 +189,14 @@ export function BlockGame() {
   }, [leaving]);
   useEffect(() => { setPlace(theme); }, [setPlace, theme]);
   /** Flat, one picture of the page fades into the other as soon as the new backdrop is there. */
+  const wanted = useRef<Theme | null>(null);
   function changeTheme(next: Theme) {
+    wanted.current = next;
     if (view3d.enabled || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return saveBlockTheme(next);
     const backdrop = new Image();
     backdrop.src = `/tetris/${next}.webp`;
-    const change = () => { document.startViewTransition(() => flushSync(() => saveBlockTheme(next))); };
+    // Another place may have been chosen while this backdrop was on its way.
+    const change = () => { if (wanted.current === next) document.startViewTransition(() => flushSync(() => saveBlockTheme(next))); };
     backdrop.decode().then(change, change);
   }
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
