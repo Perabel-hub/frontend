@@ -27,18 +27,16 @@ type Props<State> = Live3D & {
   sound?: (audio: AudioContext, light: boolean) => void;
 };
 
-/** Lies over the flat table in the page and draws the 3D one behind the whole room. Load it with `next/dynamic`. */
-export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, open, raised, arriving, sound = tap, onReady, onRise, onSettled, onPick, onUnavailable }: Props<State>) {
+/** Holds the place of the table in the page and draws it behind the whole room. Load it with `next/dynamic`. */
+export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, arriving, sound = tap, onReady, onPick, onUnavailable }: Props<State>) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
-  const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const risen = useRef(raised ? 1 : 0);
   const around = useRef(place);
   const spoken = useRef<HTMLSpanElement>(null);
   const stage = useRef<LiveStage<State> | null>(null);
-  const handlers = useRef({ onPick, onUnavailable, describe, onReady, onRise, onSettled, sound });
-  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onReady, onRise, onSettled, sound }; });
+  const handlers = useRef({ onPick, onUnavailable, describe, onReady, sound });
+  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onReady, sound }; });
   const page = slot?.closest("main");
 
   useEffect(() => {
@@ -54,30 +52,14 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         place: around.current,
         graphics: graphics[quality],
-        rise: risen.current,
-        onRise: (progress) => {
-          risen.current = progress;
-          const shown = Math.min(1, progress / 0.18);
-          if (layer.current) {
-            layer.current.style.opacity = String(shown);
-            layer.current.toggleAttribute("data-shown", shown > 0.6);
-          }
-          if (page) {
-            // The panels fade while the same things appear on the table.
-            page.style.setProperty("--panels", String(1 - Math.min(1, Math.max(0, (progress - 0.3) / 0.3))));
-            page.toggleAttribute("data-desk", progress > 0.45);
-          }
-          handlers.current.onRise(progress);
-        },
         onReady: () => handlers.current.onReady(),
-        onSettled: (standing) => handlers.current.onSettled(standing),
         onPick: (at) => handlers.current.onPick(at),
         onPress: (button) => desk.press(button),
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },
         onLand: (light) => { if (audio) handlers.current.sound(audio, light); },
       }, build);
     } catch {
-      // Without WebGL the flat table stays playable.
+      // Without WebGL the page says why there is no table.
       handlers.current.onUnavailable();
       return;
     }
@@ -87,10 +69,8 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
       stage.current?.dispose();
       stage.current = null;
       if (audio) void audio.close();
-      page?.style.removeProperty("--panels");
-      page?.removeAttribute("data-desk");
     };
-  }, [slot, room, page, desk, build, keyboard, quality]);
+  }, [slot, room, desk, build, keyboard, quality]);
   useEffect(() => {
     if (!room) return;
     const furnish = () => stage.current?.furnish(desk.get());
@@ -100,7 +80,6 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     return () => { stop(); desk.seat(null); };
   }, [desk, slot, room, page, build, keyboard, quality]);
   useEffect(() => {
-    if (!open) return;
     const home = (event: KeyboardEvent) => {
       if (event.key !== " " || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
       const target = event.target as HTMLElement;
@@ -112,16 +91,13 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     };
     addEventListener("keydown", home);
     return () => removeEventListener("keydown", home);
-  }, [desk, open]);
+  }, [desk]);
 
   // The room renders often; the table only hears about real changes.
   const snapshot = JSON.stringify(state);
   useEffect(() => {
     stage.current?.update(JSON.parse(snapshot) as State);
   }, [snapshot, slot, room, page, desk, build, keyboard, quality]);
-  useEffect(() => {
-    stage.current?.show(open);
-  }, [open, slot, room, page, desk, build, keyboard, quality]);
 
   useEffect(() => {
     if (arriving) stage.current?.arrive();
@@ -135,7 +111,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
   return (
     <div ref={setSlot} className="table-slot">
       {page && createPortal(
-        <div ref={layer} className="table-scene">
+        <div className="table-scene">
           {/* Another level needs a canvas that was set up for it. */}
           <canvas key={quality} ref={canvas} tabIndex={keyboard ? 0 : -1} role="application" data-can-place={active}
             aria-label={keyboard ? `${label}. ${hint}` : label} />

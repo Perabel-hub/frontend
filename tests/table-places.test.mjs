@@ -37,7 +37,7 @@ test('the bare table has a name and nothing around it', () => {
   assert.match(read('games/table/stage/places/plain.ts'), /count: 0,[^}]*\}, steam: \[\]/);
 });
 
-test('the flat board keeps the usual colours', () => {
+test('a page without a table keeps the usual colours', () => {
   const usual = read('styles/wood-theme.css');
   for (const [name, value] of Object.entries(registered)) assert.ok(usual.includes(`--${name}: ${value};`), name);
 });

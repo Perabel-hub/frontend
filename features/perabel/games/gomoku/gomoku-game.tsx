@@ -6,13 +6,12 @@ import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
-import { DeskActions, MatchActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
+import { DeskActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
 import { matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { winTiming } from "@/features/perabel/games/board/win-timing";
 import { createDesk } from "@/features/perabel/games/table/desk";
-import { FlatDesk } from "@/features/perabel/games/table/flat-desk";
 import { GomokuDesk } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
 import { GomokuPlayerPanel } from "@/features/perabel/games/gomoku/gomoku-player-panel";
@@ -106,7 +105,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     returnToRoom={returnToRoom}
   />;
   return (
-    <RoomIdentity value={identity}><MatchActions value={actions}>
+    <RoomIdentity value={identity}>
       <motion.section
         className="gm-game"
         data-my-turn={permissions.myTurn && status === "connected"}
@@ -121,9 +120,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
             <GomokuPlayerPanel room={room} game={game} viewerId={viewerId} ownName={profile.name} status={status} />
             <GomokuSummary game={game} />
           </div>
-          <FlatDesk desk={desk} />
         </aside>
-        <QuickActions />
         <DeskActions desk={desk} actions={actions} />
         <GomokuBoard
           game={game}
@@ -132,9 +129,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           view3d={view3d}
           desk={desk}
           ownSide={game.players.indexOf(viewerId)}
-          celebrating={celebrating}
           confirmPlacement={confirmPlacement}
-          showPlacement={!permissions.spectator && !permissions.finished}
           onChoose={setChosen}
           onMove={placeStone}
         />
@@ -168,6 +163,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         />
         {(permissions.connectionBlocked || status !== "connected") && <ReconnectDialog room={room} game={game} status={status} name={name} />}
       </motion.section>
-    </MatchActions></RoomIdentity>
+    </RoomIdentity>
   );
 });

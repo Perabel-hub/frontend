@@ -27,7 +27,7 @@ export type Stage = {
   anisotropy: number;
   /** Asks for a new picture. Nothing is drawn while the table is still, so a long game does not drain a phone. */
   invalidate: () => void;
-  /** Hands over finishes of the game: they are dulled while the table lies flat, and thrown away with the scene. */
+  /** Hands over finishes of the game: they are thrown away with the scene. */
   own: (materials: Iterable<THREE.Material>) => void;
   /** Holds back the opening until `ready` is called, for a picture that is still loading. */
   wait: () => () => void;
@@ -59,11 +59,8 @@ export type StageOptions = {
   graphics: Graphics;
   reducedMotion: boolean;
   keyboard: boolean;
-  rise: number;
   /** The first picture is complete, with everything that had to load. */
   onReady?: () => void;
-  onRise: (progress: number) => void;
-  onSettled: (open: boolean) => void;
   onPick: (at: number) => void;
   /** A button that lies on the table was pressed. */
   onPress: (button: ActionKind) => void;
@@ -111,7 +108,6 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   });
   const desk = createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, aside: game.aside ?? { reach: 0 }, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate });
   const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside: aspect => desk.arrange(aspect) });
-  for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) view.calm(material);
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
   // One main light, a coloured rim and a soft fill; each place sets its own
@@ -178,7 +174,6 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
 
   /** Draws everything. */
   function paint(now = performance.now()) {
-    const { stand } = view;
     stale = false;
     view.look();
     surfaces.prepare(scene);
@@ -189,16 +184,16 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       renderer.render(scene, view.camera);
       return;
     }
-    mirrors?.draw(view.camera, stand);
+    mirrors?.draw(view.camera, 1);
     // What lies further away than the game loses its sharpness.
     let far = 0;
     for (const x of [-1, 1]) for (const z of [-1, 1]) far = Math.max(far, -edge.set(x * game.frame.across / 2, 0, z * game.frame.deep / 2).applyMatrix4(view.camera.matrixWorldInverse).z);
-    post.draw(scene, view.camera, stand, { far: far + 1, wide: LENS, sky: false });
-    particles?.draw(renderer, view.camera, now, stand);
+    post.draw(scene, view.camera, 1, { far: far + 1, wide: LENS, sky: false });
+    particles?.draw(renderer, view.camera, now, 1);
   }
   /** Nothing but dust and steam has moved, so the last picture is used again. */
   function breathe() {
-    if (drift || frame || disposed || !particles || reducedMotion || !view.stand) return;
+    if (drift || frame || disposed || !particles || reducedMotion) return;
     drift = window.setTimeout(() => {
       drift = 0;
       if (!frame && !disposed) frame = requestAnimationFrame(render);
@@ -220,8 +215,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     const change = view.fit();
     if (!change) return;
     surroundings.makeRoom(desk.buttons(), graphics.lens);
-    // An emptied picture would flash, and while the table lies flat it has to stay exactly over the one in the page.
-    if (change === "emptied" || view.stand < 1) paint();
+    // An emptied picture would flash.
+    if (change === "emptied") paint();
     invalidate();
   }
   function render(now: number) {
@@ -229,11 +224,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     if (disposed) return;
     if (!stale && post) {
       post.refresh();
-      particles?.draw(renderer, view.camera, now, view.stand);
+      particles?.draw(renderer, view.camera, now, 1);
       breathe();
       return;
     }
-    const { moving, rising } = view.step(now, !waiting);
+    const moving = view.step();
     if (motion.step(now)) {
       motion.clear();
       game.settle();
@@ -246,7 +241,6 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       ready = true;
       options.onReady?.();
     }
-    if (rising) view.report();
     if (going) invalidate();
     else breathe();
   }
@@ -260,7 +254,6 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   const observer = new ResizeObserver(fit);
   for (const element of [canvas, slot, room, slot.closest(".gm-game")]) if (element) observer.observe(element);
   addEventListener("scroll", fit, { passive: true });
-  options.onRise(options.rise);
 
   return {
     update(state: State) {
@@ -274,7 +267,6 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       view.refit();
       fit();
     },
-    show(open: boolean) { if (view.show(open)) invalidate(); },
     /** Moves the table to another place; the old picture fades out over the new one. */
     move(next: Place) {
       const old = document.createElement("canvas");

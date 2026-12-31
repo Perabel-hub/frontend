@@ -82,7 +82,7 @@ test("the table is told only about changes that can be seen", () => {
   assert.equal(told, 1);
 });
 
-test("the view returns to the player's place only while the 3D table is there", () => {
+test("the view returns to the player's place only while the table is there", () => {
   const desk = createDesk();
   let resets = 0;
   desk.resetView();
@@ -101,14 +101,8 @@ function view(saved = {}) {
   }, { localStorage, matchMedia: () => ({ matches: false }), Event: class {}, window: { dispatchEvent() {} } }).useView3D;
 }
 
-test("every game starts in 3D until the player chooses", () => {
-  const useView3D = view();
-  assert.equal(useView3D().enabled, true);
-  useView3D().toggle(false);
-  assert.equal(useView3D().enabled, false);
-  assert.equal(view({ "perabel:view-3d": "false" })().enabled, false);
-  // Turned off while every game still started flat
-  assert.equal(view({ "perabel:3d": "false", "perabel:go-3d": "false" })().enabled, true);
+test("a player who had turned 3D off gets it back", () => {
+  assert.equal(view({ "perabel:view-3d": "false" })().enabled, true);
 });
 
 test("messages stay unread on a computer while its chat is closed", () => {

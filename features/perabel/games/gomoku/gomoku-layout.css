@@ -11,7 +11,7 @@
 .gm-room-page > header[hidden] {
   display: none;
 }
-/* On a computer the things of the match stand beside the board, with the buttons of the match below them. */
+/* What stands beside the board lies on the table itself. These columns only measure how large the table is drawn. */
 .gm-room-page .gm-game {
   --match-height: clamp(500px, calc(100dvh - 112px), 900px);
   --match-padding: 24px;
@@ -19,11 +19,11 @@
   --beside: calc(132px + var(--chat));
   display: grid;
   grid-template-columns: clamp(208px, 20vw, 268px) minmax(0, calc(var(--match-height) + 12px));
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "controls board" "quick board";
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "controls board";
   align-items: stretch;
   justify-content: center;
-  gap: 14px 24px;
+  gap: 24px;
   width: 100%;
   height: calc(var(--match-height) + 2 * var(--match-padding));
   margin: 0 auto;
@@ -36,6 +36,8 @@
   min-height: 0;
   container-type: size;
 }
+/* The things on the table show this to everyone who can see them. */
+.gm-room-page .gm-game .gm-match-overview { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .gm-room-page .gm-sidebar {
   display: flex;
   flex-direction: column;
@@ -61,7 +63,6 @@
     container-type: size;
   }
   .gm-room-page .gm-game .gm-board-scroll { width: min(100%, calc(100cqh - 24px)); }
-  .gm-room-page .gm-game .gm-main:has(.bottom-space) .gm-board-scroll { width: min(100%, calc(100cqh - var(--foot, 60px) - 24px)); }
   .gm-room-page .gm-game .gm-sidebar .room-chat {
     max-height: none;
     min-height: 0;
@@ -73,7 +74,7 @@
 @media (min-width: 1680px) {
   .gm-room-page .gm-game {
     grid-template-columns: 208px minmax(0, calc(var(--match-height) + 12px)) 270px;
-    grid-template-areas: "controls board panel" "quick board panel";
+    grid-template-areas: "controls board panel";
   }
 }
 @media (min-width: 901px) and (max-width: 1199px) {
@@ -96,8 +97,8 @@
     height: auto;
     min-height: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "toolbar" "overview" "board";
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "toolbar" "board";
+    grid-template-rows: auto minmax(0, 1fr);
     align-items: start;
     gap: 8px;
     padding: 6px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -112,29 +113,10 @@
     grid-area: toolbar;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     min-width: 0;
     min-height: 44px;
-  }
-  /* The same small blackboard as on the table */
-  .gm-room-page .gm-game .gm-mobile-room-title {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin: 0;
-    padding: 7px 16px 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border: 4px solid #5a341d;
-    border-radius: 7px;
-    background: #26352f;
-    box-shadow: 0 2px 4px #1a0c0555;
-    color: #f2efe2;
-    font-size: clamp(18px, 5.4vw, 24px);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
   }
   .gm-room-page .gm-mobile-toolbar {
     display: flex;
@@ -173,13 +155,12 @@
     --gm-landscape-panel: clamp(200px, 36vw, 310px);
     max-width: none;
     grid-template-columns: var(--gm-landscape-panel) minmax(0, 1fr);
-    grid-template-areas: "toolbar board" "overview board";
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: ". board";
+    grid-template-rows: minmax(0, 1fr);
     column-gap: 18px;
   }
-  .gm-room-page .gm-mobile-header { display: block; }
-  .gm-room-page .gm-mobile-room-title { width: fit-content; max-width: 100%; }
-  .gm-room-page .gm-mobile-toolbar { justify-content: flex-end; margin-top: 6px; padding-left: 0; }
+  /* Its buttons stand in the corner of the page. */
+  .gm-room-page .gm-mobile-header { display: contents; }
 }
 @media (max-width: 900px) {
   .gm-room-page .gm-game { row-gap: 6px; }

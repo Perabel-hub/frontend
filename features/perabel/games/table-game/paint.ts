@@ -4,7 +4,7 @@ import { portrait } from "@/features/perabel/games/table/stage/desk-paint";
 import type { PlateText, Thing } from "@/features/perabel/games/table-game/things";
 
 export type Ctx = CanvasRenderingContext2D;
-/** The pictures of one game. Flat and 3D tables use the same ones. */
+/** The pictures of one game. */
 export type Art = {
   /** Paints the table on a canvas that is 1000 wide. */
   ground: (c: Ctx, name: string, height: number) => void;

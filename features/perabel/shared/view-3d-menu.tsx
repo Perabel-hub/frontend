@@ -29,17 +29,12 @@ export function PlaceSetting({ view3d }: { view3d: View3D }) {
   );
 }
 
-/** One round button that holds everything about the 3D view. The settings can be chosen before 3D is turned on.
+/** One round button that holds everything about the 3D view. 
  *  A game with surroundings of its own passes what the player can choose about them; the space bar and the places belong to the tables. */
 export function View3DMenu({ view3d, onReset, onOpen, children }: { view3d: View3D; onReset: () => void; onOpen?: () => void; children?: ReactNode }) {
   const t = useTranslation();
   return (
-    <RoundMenu label={t("3D 설정")} face="3D" className="view-3d-menu" on={view3d.enabled} onOpen={onOpen}>
-      <label className="gm-display-toggle" title={view3d.unavailable ? t("이 기기에서는 3D 보기를 사용할 수 없어요.") : undefined}>
-        <span>{t("3D 보기")}</span>
-        <input type="checkbox" role="switch" data-closes checked={view3d.enabled} disabled={view3d.unavailable}
-          onChange={(event) => view3d.toggle(event.target.checked)} />
-      </label>
+    <RoundMenu label={t("3D 설정")} face="3D" className="view-3d-menu" onOpen={onOpen}>
       <button type="button" className="view-3d-reset" disabled={!view3d.enabled} onClick={onReset}>
         <RotateCcw size={16} aria-hidden="true" />
         <span>{t("화면 원위치")}</span>
