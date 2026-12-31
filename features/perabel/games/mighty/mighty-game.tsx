@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
-import { cardBack, felt, heroCard, icon, numberCard, RANKS, type Art } from "@/features/perabel/games/table-game/paint";
-import type { Icon } from "@/features/perabel/games/table-game/icons";
+import { useEffect, useState } from "react";
+import { isPoint, JOKER, mightyArt, rankOf, suitOf, SUITS } from "@/features/perabel/games/mighty/mighty-art";
+import { RANKS } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, pointPlate, seatPlace, takenPlace, trickPlace, type Burst, type Thing } from "@/features/perabel/games/table-game/things";
+import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
+import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type Bid = { trump: number; points: number };
@@ -15,11 +17,7 @@ type MightyView = {
 };
 type MightyHand = { cards: number[]; playable: number[]; kitty?: number[]; misdeal: boolean; isFriend: boolean };
 
-const JOKER = 52, MAX = 20;
-const SUITS: { name: string; sign: string; color: string; icon: Icon }[] = [
-  { name: "스페이드", sign: "♠", color: "#1d2429", icon: "spade" }, { name: "다이아몬드", sign: "♦", color: "#c0392b", icon: "diamond" },
-  { name: "하트", sign: "♥", color: "#c0392b", icon: "heart" }, { name: "클로버", sign: "♣", color: "#1d2429", icon: "club" },
-];
+const MAX = 20;
 const RULES = [
   "카드 53장을 다섯 명이 열 장씩 받고 세 장은 바닥에 남겨요. A, K, Q, J, 10이 점수 카드이고 모두 스무 장이에요.",
   "차례대로 기루다와 따낼 점수 카드 수를 부르고, 가장 높게 부른 사람이 주공이 돼요. 같은 수라면 노기루다가 더 높아요.",
@@ -29,29 +27,8 @@ const RULES = [
   "조커는 마이티 다음으로 강하지만 첫 판과 마지막 판에는 힘이 없어요. 클로버 3으로 시작하며 조커를 부르면 조커가 힘을 잃어요.",
   "주공과 프렌드가 공약만큼 점수 카드를 모으면 이기고, 나머지 세 사람은 막으면 이겨요.",
 ];
-const rankOf = (card: number) => card % 13 + 2, suitOf = (card: number) => Math.floor(card / 13);
 const sign = (trump: number) => trump < 0 ? "NT" : SUITS[trump].sign;
 const short = (card: number) => card === JOKER ? "Joker" : `${SUITS[suitOf(card)].sign}${RANKS[rankOf(card)] ?? rankOf(card)}`;
-
-export const mightyArt: Art = {
-  ground: (c, _, height) => {
-    felt(c, "#2d6b4c", "#12382a", "#e6cf9240", height);
-    SUITS.forEach((suit, i) => icon(c, suit.icon, 350 + i * 100, height / 2, 80, { fill: "#ffffff0d" }));
-  },
-  face(c, face, height) {
-    if (face === "back") return cardBack(c, height, "#234a7a", "#d8bd7c", "spade");
-    const card = Number(face);
-    if (card === JOKER) {
-      return heroCard(c, height, {
-        name: "JOKER", color: "#7a3f98",
-        picture: (x, y, size, ink) => icon(c, "drama", x, y, size, { stroke: ink, fill: `${ink}30`, width: 1.4 }),
-        corner: (x, y, size, ink) => icon(c, "drama", x, y, size, { stroke: ink, width: 2 }),
-      });
-    }
-    const suit = SUITS[suitOf(card)];
-    numberCard(c, height, RANKS[rankOf(card)] ?? String(rankOf(card)), suit.color, (x, y, size) => icon(c, suit.icon, x, y, size, { fill: suit.color }));
-  },
-};
 
 export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<MightyView, MightyHand>(props as TableGameProps<MightyView, MightyHand>);
@@ -65,19 +42,40 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
   const trumpName = (at: number) => at < 0 ? t("노기루다") : `${SUITS[at].sign} ${t(SUITS[at].name)}`;
   const role = (seat: number) => seat === v.declarer ? t("주공") : seat === v.friendSeat ? t("프렌드") : "";
 
-  const things: Thing[] = [];
+  // A finished trick: its point cards rise one after the other, then everything goes to the winner.
+  const winner = stage === "taken" ? v.taken ?? null : null, caught = winner === null ? [] : v.trick.plays.filter((play) => isPoint(play.card)).map((play) => play.card);
+  const trickKey = winner === null ? null : `${g.id}/${v.round}/${v.trick.number}`, step = useSteps(trickKey, caught.length ? [450, ...caught.slice(1).map(() => 130), 170] : [750]), gathered = step > caught.length;
+  const sound = useTableSound();
+  useEffect(() => { if (step > 0) { if (step <= caught.length) sound.play("bonus", step - 1); else sound.play("gather"); } }, [trickKey, step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const things: Thing[] = [], bursts: Burst[] = [], PILE = 0.42, pileAt = (seat: number, index: number) => takenPlace(seatPlace(5, rel(seat)), index, 0.07);
+  if (winner !== null && gathered) { const [x, z] = seatPlace(5, rel(winner)).name; bursts.push({ id: `${trickKey}/home`, x, z, look: caught.length ? "coins" : "sparks", much: caught.length ? 0.6 + caught.length * 0.2 : 0.4 }); }
   for (const seat of seats) {
     const at = rel(seat), place = seatPlace(5, at), bid = v.bids[seat];
     if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${cardName(id)}` })), place));
     else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    v.points[seat]?.forEach((card, i) => {
+      if (seat === winner && caught.includes(card)) return;
+      const [x, z] = pileAt(seat, i);
+      things.push({ id: `card-${card}`, kind: "card", face: String(card), down: true, x, z, w: PILE, d: PILE * 1.4, layer: 6 + i });
+    });
     things.push(namePlate(seat, place.name, {
-      title: name(seat), active: match.turn(seat), value: v.declarer === null ? "" : `${v.points[seat].length}${t("점")}`,
+      title: name(seat), active: match.turn(seat), value: v.declarer === null ? "" : `${v.points[seat].length - (seat === winner && !gathered ? caught.length : 0)}${t("점")}`,
       sub: role(seat) || (bid === "pass" ? t("패스") : bid ? `${sign(bid.trump)} ${bid.points}` : "–"),
     }));
   }
+  function carried(card: number, i: number): Partial<Thing> {
+    if (winner === null) return {};
+    const worth = caught.indexOf(card);
+    if (!gathered) return worth >= 0 && worth < step ? { lift: 0.32, glow: true, layer: 20 + i } : {};
+    const [x, z] = pileAt(winner, Math.max(0, worth < 0 ? v.points[winner].length - caught.length : v.points[winner].indexOf(card)));
+    return { x, z, w: PILE, d: PILE * 1.4, down: true, glow: false, wait: i * 30, layer: worth < 0 ? 2 : 6 + v.points[winner].indexOf(card) };
+  }
   v.trick.plays.forEach((play, i) => {
     const [x, z] = trickPlace(5, rel(play.seat));
-    things.push({ id: `card-${play.card}`, kind: "card", face: String(play.card), x, z, w: 1.3, d: 1.82, layer: 2 + i, from: rel(play.seat) || !hand ? seatPlace(5, rel(play.seat)).at : ownHand(), glow: v.taken === play.seat, label: `${name(play.seat)}: ${cardName(play.card)}` });
+    things.push({ id: `card-${play.card}`, kind: "card", face: String(play.card), x, z, w: 1.3, d: 1.82, layer: 2 + i, from: rel(play.seat) || !hand ? seatPlace(5, rel(play.seat)).at : ownHand(), glow: v.taken === play.seat, label: `${name(play.seat)}: ${cardName(play.card)}`, ...carried(play.card, i) });
+    const worth = caught.indexOf(play.card);
+    if (winner !== null && worth >= 0 && worth < step) things.push(pointPlate(`plus-${play.card}`, "+1", gathered ? seatPlace(5, rel(winner)).name : [x, z], { w: 0.7, d: 0.4, ...(gathered ? { lift: 0.5, wait: 120 + i * 30 } : {}) }));
   });
   if (v.best) things.push({ id: "bid", kind: "plate", x: 0, z: -3.75, w: 1.5, d: 0.62, layer: 1, text: { title: `${sign(v.best.trump)} ${v.best.points}`, tone: v.best.trump < 0 ? "#6d6a5f" : SUITS[v.best.trump].color } });
   const preparing = stage === "prepare" && mine;
@@ -122,7 +120,7 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" && v.taken !== undefined ? `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
     : stage === "play" && mine ? t(hand?.isFriend ? "당신이 프렌드예요. 낼 카드를 선택해 주세요." : "낼 카드를 선택해 주세요.")
     : waiting(match);
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: pick, onThrow: toss }} art={mightyArt} ground="club" things={things} status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: pick, onThrow: toss }} art={mightyArt} ground="club" things={things} bursts={bursts} status={status} onPick={pick} rules={RULES}
     info={[["판", `${v.round} / ${v.rounds}`], ["프렌드", friendText]]}
     note={(seat) => role(seat) || (v.bids[seat] === "pass" ? t("패스") : "")}
     round={last && { title: `${v.round}${t("번째 판 결과")}`, body: <>

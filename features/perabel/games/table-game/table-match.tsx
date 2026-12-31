@@ -5,7 +5,7 @@ import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
-import { ACROSS, DEEP, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
@@ -27,6 +27,10 @@ type Props = {
   art: Art;
   ground: string;
   things: Thing[];
+  /** What flies up from the table at this moment. */
+  bursts?: Burst[];
+  /** Lies over the table while something is celebrated. */
+  show?: ReactNode;
   /** What is happening, or what the viewer should do now. */
   status: string;
   onPick?: (pick: string) => void;
@@ -54,7 +58,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, bursts, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -77,8 +81,9 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, things, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, things, bursts, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
+        {show}
         {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
           <div className="table-say">
             <p role="status" aria-live="polite">{status}</p>

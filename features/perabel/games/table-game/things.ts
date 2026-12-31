@@ -21,6 +21,8 @@ export type PlateText = {
   face?: { seat: number; photo: string };
   /** Larger writing, for an announcement. */
   big?: boolean;
+  /** Points that were won, written on gold, or lost, written on red. */
+  mood?: "good" | "bad";
 };
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
@@ -47,6 +49,8 @@ export type Thing = {
   text?: PlateText;
   /** Where it comes from when it first appears. */
   from?: [x: number, z: number];
+  /** How many milliseconds it waits before it goes to a new place. */
+  wait?: number;
   /** The number of the throw. Another one makes a die or stick tumble, unless it was kept out of that throw. */
   roll?: number;
   kept?: boolean;
@@ -61,6 +65,9 @@ export type Thing = {
   glow?: boolean;
   dim?: boolean;
 };
+
+/** Something that flies up from the table for a moment. The same `id` is only seen once. */
+export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke"; tone?: string; much?: number };
 
 /** How large the table is and from where the player looks at it, 0 being straight above. */
 export type TableShape = {
@@ -98,6 +105,20 @@ export function seatPlace(count: number, rel: number, deep: number = CARD_TABLE.
 export const ownHand = (deep: number = CARD_TABLE.deep): [number, number] => [0, deep / 2 + 1.2];
 /** Where a seat plays its card. */
 export const trickPlace = (count: number, rel: number): [number, number] => around(count, rel, count > 6 ? 2.05 : 1.7, count > 6 ? 1.45 : 1.2, -0.05);
+
+/** A pile of small cards beside the name of a seat: the tricks it has taken so far. */
+export function takenPlace({ name: [x, z] }: Seat, index: number, step = 0.13): [number, number] {
+  return [x + (x > 0.2 ? -1 : 1) * (1.5 + index * step), z];
+}
+/** Points on a small golden or red plate, tilted towards the viewer. */
+export function pointPlate(id: string, title: string, [x, z]: [number, number], { bad, ...more }: Partial<Thing> & { bad?: boolean } = {}): Thing {
+  return { id, kind: "plate", x, z, w: 0.95, d: 0.46, lift: 0.7, lean: 24, layer: 50, text: { title, mood: bad ? "bad" : "good" }, ...more };
+}
+/** Where a seat spreads the same cards out to count them, towards the middle of the table. */
+export function countPlace({ name: [x, z] }: Seat, index: number, count: number): [number, number] {
+  const step = Math.min(0.6, 2.7 / count);
+  return [x + (index - (count - 1) / 2) * step, z + (z > 2.4 ? -1.22 : 0.92)];
+}
 
 const LEAN = 104, OPEN_LEAN = 58, HOLD = 2.3;
 export type OpenCard = { id: string; face: string; label: string };
