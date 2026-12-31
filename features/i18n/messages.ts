@@ -233,7 +233,7 @@ const messages: Record<string, readonly [string,string]> = {
 "방장":["Host","ホスト"],
 "나":["You","あなた"],
 "방장 넘기기":["Transfer host","ホストを譲る"],
-"테스트 봇":["Test bots","テストボット"],
+"빈자리 메뉴":["empty seat menu","空席メニュー"],
 "봇 추가":["Add bot","ボットを追加"],
 "빈자리 모두 채우기":["Fill all seats","空席をすべて埋める"],
 "봇 빼기":["Remove bot","ボットを外す"],

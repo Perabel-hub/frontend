@@ -13,6 +13,7 @@ import {
 import { gomokuSeats, isBot, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 import { seatColor } from "@/features/perabel/shared/game-catalog";
+import { SeatBotMenu } from "@/features/perabel/room/test-bots";
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
 /** Games for two name their sides, team games their teams, and the others only count seats. */
@@ -319,6 +320,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
                     >
                       <SeatLabel room={room} index={index} />
                       {vacancy(index + 1)}
+                      <SeatBotMenu room={displayedRoom} seat={index + 1} disabled={blocked || status !== "connected"} />
                     </li>
                   ),
                 )
