@@ -50,6 +50,10 @@ export type DeskBoard = {
   /** The board is played on its squares and not on its crossings. */
   squares: boolean;
   tone: string;
+  /** Paints the board like the real one. Without it the board is plain wood with lines. */
+  look?: "chess" | "janggi" | "othello";
+  /** The letter of the piece that moved, for boards on which pieces differ. */
+  piece?: string;
   at: [x: number, y: number] | null;
   from: [x: number, y: number] | null;
 };
