@@ -12,6 +12,12 @@ import { GATE, isBlocked, type BlockAction } from "@/features/perabel/solo/block
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import { COUNTER, createBistro } from "@/features/perabel/solo/blocks/arcade/bistro";
+import { BED, createDeep } from "@/features/perabel/solo/blocks/arcade/deep";
+import { createFrame, styles } from "@/features/perabel/solo/blocks/arcade/frame";
+import { createLodge, HEARTH } from "@/features/perabel/solo/blocks/arcade/lodge";
+import { createRetro, DESK } from "@/features/perabel/solo/blocks/arcade/retro";
+import { createSpace } from "@/features/perabel/solo/blocks/arcade/space";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
 import { flatCell, layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
@@ -51,14 +57,22 @@ export type Around = {
   air: Omit<NonNullable<Finish["air"]>, "reach">;
   dispose?(): void;
 };
-const places = { arcade: createHall, sea: createSea, dojo: createDojo }, frames = { arcade: createCabinet, sea: createStand, dojo: createRack };
+const places = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
+const made = Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, createFrame(style)])) as Record<keyof typeof styles, ReturnType<typeof createFrame>>;
+const frames = { ...made, arcade: createCabinet, sea: createStand, dojo: createRack };
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
-const rooms = { arcade: { size: [44, 60, 40], base: FLOOR, clear: 0 }, sea: { size: [34, 26, 30], base: SAND, clear: 0 }, dojo: { size: [42, 38, 34], base: BOARDS, clear: 12.5 } } as const;
+const rooms = { arcade: { size: [44, 60, 40], base: FLOOR, clear: 0 }, sea: { size: [34, 26, 30], base: SAND, clear: 0 }, dojo: { size: [42, 38, 34], base: BOARDS, clear: 12.5 },
+  space: { size: [60, 60, 50], base: -28, clear: 0 }, retro: { size: [40, 40, 26], base: DESK, clear: 0 }, cafe: { size: [44, 40, 34], base: COUNTER, clear: 0 }, deep: { size: [44, 36, 34], base: BED, clear: 0 }, lodge: { size: [16, 22, 14], base: HEARTH, clear: 0 } } as const;
 /** Where light is collected in each place, what the light of the lamp passes, and how strongly water plays in it. */
 const lights: Record<Theme, Omit<Gathering, "far"> & { cookie?: Cookie; ripples?: number }> = {
   arcade: { grid: { at: [0, 14, -30], size: [220, 100, 230], count: [4, 3, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-118, FLOOR, -150], max: [118, FLOOR + 104, 90] }, plane: { at: [0, FLOOR, -30], w: 236, d: 240, strength: .6 } },
   sea: { grid: { at: [0, -1, -6], size: [76, 26, 56], count: [2, 2, 2], strength: .5 }, probe: { at: [0, 0, 8] }, ripples: .22 },
   dojo: { grid: { at: [0, 7.4, 12], size: [100, 44, 116], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-50, BOARDS, -46], max: [50, BOARDS + 44, 70] }, plane: { at: [0, BOARDS + .04, 12], w: 100, d: 116, strength: .7 }, cookie: "maple" },
+  space: { grid: { at: [0, 0, -4], size: [70, 40, 50], count: [2, 2, 2], strength: .8 }, probe: { at: [0, 0, 8] } },
+  retro: { grid: { at: [0, 8, 6], size: [124, 84, 100], count: [4, 3, 3], strength: .8 }, probe: { at: [0, 0, 8], min: [-62, DESK, -44], max: [62, 50, 76] }, plane: { at: [0, DESK + .04, -9], w: 118, d: 46, strength: .7 }, cookie: "blinds" },
+  cafe: { grid: { at: [0, 3, 14], size: [144, 86, 146], count: [4, 3, 4], strength: .7 }, probe: { at: [0, 0, 8], min: [-72, COUNTER, -58], max: [72, 46, 90] }, plane: { at: [0, COUNTER + .04, -4], w: 128, d: 30, strength: .7 }, cookie: "window" },
+  deep: { grid: { at: [0, 2, -8], size: [90, 34, 60], count: [3, 2, 2], strength: .7 }, probe: { at: [0, 0, 8] }, ripples: .85 },
+  lodge: { grid: { at: [0, HEARTH + 23, 10], size: [96, 46, 100], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-48, HEARTH, -40], max: [48, HEARTH + 46, 60] }, plane: { at: [0, HEARTH + .2, 10], w: 96, d: 100, strength: .6 }, cookie: "lantern" },
 };
 const FIELD_OF_VIEW = 34;
 /** The time between two pictures while nothing but the place moves; what flows needs all of them. */

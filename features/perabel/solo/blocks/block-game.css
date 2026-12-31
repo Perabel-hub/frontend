@@ -73,8 +73,8 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
 .block-tools.gm-room-page .round-button:hover { border-color: var(--action); }
 .block-tools.gm-room-page .round-button[data-on=true] { background: var(--action); color: var(--on-action); }
 .block-tools.gm-room-page .round-panel { background: var(--menu); border-color: var(--line-strong); }
-.block-tools .block-themes.gm-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.block-tools .block-themes.gm-places button { min-height: 56px; font-size: 13px; }
+.block-tools .block-themes.gm-places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.block-tools .block-themes.gm-places button { min-height: 56px; word-break: keep-all; font-size: 13px; }
 
 body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .block-tools .round-button.block-mode { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 17px; border-radius: 23px; font-size: 14px; white-space: nowrap; }
@@ -399,7 +399,7 @@ dialog.block-settings {
 .block-settings header button { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-muted); }
 .block-settings footer { position: sticky; z-index: 1; bottom: 0; border-top: 1px solid var(--line); border-bottom: none; background: var(--surface); }
 .block-settings footer button { font-size: 14px; min-height: 40px; }
-.block-settings footer .primary-button { padding: 0 26px; color: white; }
+.block-settings footer .primary-button { padding: 0 26px; color: var(--on-action); }
 .block-settings section { padding: 16px 20px; }
 body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; font-size: 15px; color: var(--action); }
 .block-bindings { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }

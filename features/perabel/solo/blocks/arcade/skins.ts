@@ -18,7 +18,7 @@ export type Skin = {
   polar: number;
   far: number;
   /** What the blocks are made of, and what becomes of a full row: it bursts, turns into water or is cut in two. */
-  blocks: "plastic" | "jelly" | "lacquer";
+  blocks: "plastic" | "jelly" | "lacquer" | "crystal" | "pixel" | "cookie" | "pearl" | "ice";
   /** Room above and below the board on a wide screen, in cells. */
   over: number;
   under: number;
@@ -44,5 +44,35 @@ export const skins: Record<Theme, Skin> = {
     mirror: .5, exposure: 1.05, bloom: .16, polar: -.06, far: 700, blocks: "lacquer", over: 5.4, under: 4.4,
     grade: { shadows: 0xfff0ea, lights: 0xfff8ec, contrast: .2, saturation: 1.06, vignette: .36 }, beams: { strength: .0018, rays: 0 },
     drift: { look: "petal", count: 46, color: 0xe2572e, size: .42, strength: .95 },
+  },
+  space: {
+    well: ["#16285c", "#0a1434", "#050a1c"], pane: { clear: .3, ground: "#07102ae6", ink: "#9feaff" }, lamp: { color: 0xf4f7ff, intensity: 1350, size: .8 },
+    mirror: .7, exposure: 1.05, bloom: .3, polar: -.04, far: 1600, blocks: "crystal", over: 4.4, under: 3,
+    grade: { shadows: 0xe8efff, lights: 0xf8fbff, contrast: .24, saturation: 1.1, vignette: .3 }, beams: { strength: .0016, rays: 0 },
+    drift: { look: "dust", count: 110, color: 0xbfe4ff, size: .15, strength: .8 },
+  },
+  retro: {
+    well: ["#3f5226", "#2c3c1a", "#1c2810"], pane: { clear: 0, ground: "#26321c", ink: "#d6f08e" }, lamp: { color: 0xffe2b8, intensity: 1250, size: 1.3 },
+    mirror: .5, exposure: 1.04, bloom: .26, polar: -.05, far: 500, blocks: "pixel", over: 3.4, under: 5,
+    grade: { shadows: 0xf2ecff, lights: 0xfff5e4, contrast: .18, saturation: 1.06, vignette: .3 }, beams: { strength: .0022, rays: 0 },
+    drift: { look: "dust", count: 70, color: 0xffd9a0, size: .14, strength: .45 },
+  },
+  cafe: {
+    well: ["#6b4630", "#4a2e1f", "#362016"], pane: { clear: .2, ground: "#3b2417e6", ink: "#ffe6bd" }, lamp: { color: 0xffeccd, intensity: 1150, size: 1.6 },
+    mirror: .5, exposure: 1.02, bloom: .16, polar: -.07, far: 700, blocks: "cookie", over: 5, under: 4,
+    grade: { shadows: 0xfff4ea, lights: 0xfffaf0, contrast: .16, saturation: 1.06, vignette: .2 }, beams: { strength: .0024, rays: 0 },
+    drift: { look: "dust", count: 80, color: 0xffe9bd, size: .14, strength: .5 },
+  },
+  deep: {
+    well: ["#0c5f7c", "#073e5c", "#04263f"], pane: { clear: .28, ground: "#04283fe6", ink: "#bdfff2" }, lamp: { color: 0xc8fbff, intensity: 1200, size: 1 },
+    mirror: .55, exposure: 1.05, bloom: .24, polar: -.04, far: 700, blocks: "pearl", over: 4, under: 4,
+    grade: { shadows: 0xdff6ff, lights: 0xf2fffb, contrast: .2, saturation: 1.12, vignette: .34 }, beams: { strength: .0042, rays: 0 },
+    drift: { look: "dust", count: 130, color: 0xc4fff6, size: .22, strength: .7 },
+  },
+  lodge: {
+    well: ["#2d3f5c", "#1c2a42", "#111b2e"], pane: { clear: .24, ground: "#17233ae6", ink: "#fff0cf" }, lamp: { color: 0xffe0b4, intensity: 1150, size: 1.5 },
+    mirror: .5, exposure: 1.05, bloom: .26, polar: -.06, far: 700, blocks: "ice", over: 4.6, under: 4,
+    grade: { shadows: 0xeef0ff, lights: 0xfff4e2, contrast: .2, saturation: 1.08, vignette: .32 }, beams: { strength: .0016, rays: 0 },
+    drift: { look: "spark", count: 26, color: 0xffa050, size: .16, strength: .7 },
   },
 };

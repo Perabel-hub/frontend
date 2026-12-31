@@ -135,6 +135,38 @@ export function inlay(stone: boolean) {
   });
 }
 
+/** One side of a block in the other places. `stone` is a row that rises from below. */
+export function cellFace(look: string, stone: boolean) {
+  return picture(128, 128, c => {
+    const fill = (color: string | CanvasGradient, x = 0, y = 0, w = 128, h = 128) => { c.fillStyle = color; c.fillRect(x, y, w, h); }, random = seeded(7);
+    const fade = (stops: string[]) => { const made = c.createLinearGradient(0, 0, 128, 128); stops.forEach((color, i) => made.addColorStop(i / (stops.length - 1), color)); return made; };
+    if (look === "crystal") {
+      // A dark cell in a bright rim, with a second light deep inside
+      fill(fade(["#fff", "#9a9a9a"])); fill("#4a4a4a", 13, 13, 102, 102); fill(fade(["#b8b8b8", "#5a5a5a", "#8a8a8a"]), 19, 19, 90, 90);
+      c.strokeStyle = "#fff"; c.lineWidth = 5; c.strokeRect(40, 40, 48, 48);
+      c.beginPath(); for (const [x, y] of [[19, 19], [109, 19], [19, 109], [109, 109]]) { c.moveTo(x, y); c.lineTo(x < 64 ? 40 : 88, y < 64 ? 40 : 88); } c.lineWidth = 3; c.stroke();
+    } else if (look === "pixel") {
+      fill("#3c3c3c"); fill("#fff", 8, 8, 112, 112); fill("#8a8a8a", 24, 104, 96, 16); fill("#8a8a8a", 104, 24, 16, 96); fill("#c9c9c9", 24, 24, 80, 80);
+      fill("#4a4a4a", 40, 40, 48, 48); fill("#fff", 40, 40, 16, 16);
+    } else if (look === "cookie") {
+      // Icing on a baked edge, with a swirl and sugar pearls
+      fill("#c9a27a"); c.fillStyle = "#f2f2f2"; c.beginPath(); c.roundRect(12, 12, 104, 104, 26); c.fill();
+      c.strokeStyle = "#ffffff"; c.lineCap = "round"; c.lineWidth = 9; c.beginPath(); for (let i = 0; i < 60; i++) { const a = i * .24, r = 6 + i * .5; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.stroke();
+      c.strokeStyle = "#c4c4c4"; c.lineWidth = 3; c.stroke();
+      if (!stone) for (let i = 0; i < 12; i++) { c.fillStyle = ["#fff8d8", "#9d9d9d"][i % 2]; c.save(); c.translate(24 + random() * 80, 24 + random() * 80); c.rotate(random() * 6); c.fillRect(-5, -1.6, 10, 3.2); c.restore(); }
+    } else if (look === "pearl") {
+      const glow = c.createRadialGradient(46, 40, 4, 64, 64, 90); glow.addColorStop(0, "#fff"); glow.addColorStop(.4, "#e2e2e2"); glow.addColorStop(1, "#8e8e8e"); fill(glow);
+      c.strokeStyle = "#ffffff70"; c.lineWidth = 4; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(64, 118); c.quadraticCurveTo(64 + (i - 3) * 12, 70, 64 + (i - 3) * 17, 18 + Math.abs(i - 3) * 7); c.stroke(); }
+    } else {
+      // Frost at the edges, and cracks inside the ice
+      fill(fade(["#ffffff", "#bdbdbd", "#e6e6e6"])); c.strokeStyle = "#ffffff"; c.lineWidth = 12; c.strokeRect(4, 4, 120, 120); c.lineWidth = 2;
+      for (let i = 0; i < 9; i++) { let x = random() * 128, y = random() * 128; c.strokeStyle = i % 2 ? "#ffffffcc" : "#80808066"; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) c.lineTo(x += random() * 40 - 20, y += random() * 40 - 20); c.stroke(); }
+      c.translate(64, 64); c.strokeStyle = "#fff"; c.lineWidth = 5; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 32); c.moveTo(0, 20); c.lineTo(9, 28); c.moveTo(0, 20); c.lineTo(-9, 28); c.stroke(); }
+    }
+    if (stone && look !== "crystal") { c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = "#0005"; c.lineWidth = 8; c.beginPath(); c.moveTo(34, 34); c.lineTo(94, 94); c.moveTo(94, 34); c.lineTo(34, 94); c.stroke(); }
+  });
+}
+
 /** Printed art of the control panel and the sides. */
 export function panelArt(width: number, height: number, seed: number) {
   return picture(width, height, c => {

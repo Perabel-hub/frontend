@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { BLOCK_COLORS, RISING } from "@/features/perabel/solo/blocks/block-engine";
-import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
-import { inlay, tile } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { madeOf, type Kind, type Surface } from "@/features/perabel/games/table/stage/effects/materials";
+import { cellFace, inlay, tile } from "@/features/perabel/solo/blocks/arcade/pictures";
+import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 
 /** Draws all cells of the game. They are laid out anew for every picture. */
 export type Bricks = {
@@ -14,12 +15,24 @@ export type Bricks = {
 const matrix = new THREE.Matrix4();
 const at = (x: number, y: number, z: number, scale: number) => matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
 
+type Look = Exclude<Skin["blocks"], "jelly">;
+/** What the blocks of the other places are made of. `stone` is the colour of rows that rise from below. */
+const looks: { [look in Look]?: { round: number; stone: number; kind: Kind; surface?: Omit<Surface, "kind">; finish: THREE.MeshPhysicalMaterialParameters } } = {
+  crystal: { round: .07, stone: 0x8fa3c4, kind: "glaze", surface: { fine: 2 }, finish: { roughness: .14, metalness: .25, clearcoat: 1, clearcoatRoughness: .05, emissiveIntensity: .85, iridescence: .6, iridescenceIOR: 1.6 } },
+  pixel: { round: .035, stone: 0x8b9072, kind: "plain", surface: { depth: .3 }, finish: { roughness: .7, emissiveIntensity: .5 } },
+  cookie: { round: .2, stone: 0x8a6244, kind: "paper", surface: { fine: 2.6, depth: 1.6 }, finish: { roughness: .62, clearcoat: .35, clearcoatRoughness: .45, emissiveIntensity: .2 } },
+  pearl: { round: .3, stone: 0x9fb6b4, kind: "shell", surface: { fine: 2 }, finish: { roughness: .16, clearcoat: 1, clearcoatRoughness: .08, iridescence: 1, iridescenceIOR: 1.5, emissiveIntensity: .4 } },
+  ice: { round: .13, stone: 0xb9cad6, kind: "glaze", surface: { fine: 1.6, depth: 2 }, finish: { roughness: .1, clearcoat: 1, clearcoatRoughness: .04, emissiveIntensity: .42, sheen: .4 } },
+};
+
 /** Hard blocks with a bevel: plastic with light inside, as on the machine, or wood under coloured lacquer with a golden line. */
-export function createHard(face: THREE.Object3D, most: number, lacquer: boolean): Bricks {
-  const cube = new RoundedBoxGeometry(.97, .97, .97, 3, .09), skins = lacquer ? [inlay(false), inlay(true)] : [tile(false), tile(true)];
+export function createHard(face: THREE.Object3D, most: number, look: Look): Bricks {
+  const lacquer = look === "lacquer", special = looks[look];
+  const cube = new RoundedBoxGeometry(.97, .97, .97, special?.round ? 5 : 3, special?.round ?? .09), skins = special ? [cellFace(look, false), cellFace(look, true)] : lacquer ? [inlay(false), inlay(true)] : [tile(false), tile(true)];
   const kinds = BLOCK_COLORS.map((color, i) => {
     const metal = i + 1 === RISING;
-    const made = lacquer ? madeOf(new THREE.MeshPhysicalMaterial({
+    const tone = metal ? special?.stone : color;
+    const made = special ? madeOf(new THREE.MeshPhysicalMaterial({ color: tone, map: skins[Number(metal)], emissive: tone, emissiveMap: skins[Number(metal)], ...special.finish }), special.kind, { ...special.surface, ...(metal ? {} : { scatter: Number(color.replace("#", "0x")) }) }) : lacquer ? madeOf(new THREE.MeshPhysicalMaterial({
       color: metal ? 0x6f665f : color, map: skins[Number(metal)], roughness: .36, clearcoat: metal ? .2 : 1, clearcoatRoughness: .08,
       emissive: metal ? 0x6f665f : color, emissiveMap: skins[Number(metal)], emissiveIntensity: .2,
     }), "wood", { fine: 2.4, depth: 1.1, upright: i % 2 > 0 }) : madeOf(new THREE.MeshPhysicalMaterial({

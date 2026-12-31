@@ -23,6 +23,7 @@ import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-bl
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/solo/blocks/block-game.css";
 import "@/features/perabel/solo/blocks/block-themes.css";
+import "@/features/perabel/solo/blocks/block-places.css";
 
 /** The 3D engine is downloaded only by players who turn it on. */
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false });

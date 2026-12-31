@@ -1,5 +1,5 @@
 "use client";
-import { Gamepad2, Settings2, Swords, Waves } from "lucide-react";
+import { Coffee, Fish, Gamepad2, Joystick, Rocket, Settings2, Snowflake, Swords, Waves } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { modeIcons } from "@/features/perabel/solo/blocks/block-menu";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
@@ -7,7 +7,7 @@ import { View3DMenu } from "@/features/perabel/shared/view-3d-menu";
 import { themeNames, themes, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { modes, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 
-const themeIcons = { arcade: Gamepad2, sea: Waves, dojo: Swords };
+const themeIcons = { arcade: Gamepad2, sea: Waves, dojo: Swords, space: Rocket, retro: Joystick, cafe: Coffee, deep: Fish, lodge: Snowflake };
 
 /** The name of the game for screen readers, and in the corner the mode beside the round buttons that every game has. */
 export function BlockNav({ mode, onMenu, view3d, theme, onTheme, onReset, onSettings }: {
