@@ -10,7 +10,7 @@ import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** The plank under the board, from its edges: water runs over it. */
 export const LEDGE = { beside: .75, high: .5, front: .75 };

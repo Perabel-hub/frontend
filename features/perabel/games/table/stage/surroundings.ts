@@ -36,13 +36,14 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
     vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: `uniform sampler2D picture; uniform vec2 stride; varying vec2 at;
       void main() {
-        vec3 sum = vec3(0.0); float all = 0.0;
-        for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 14.0); sum += min(texture2D(picture, at + stride * float(i)).rgb, vec3(6.0)) * w; all += w; }
-        gl_FragColor = vec4(sum / all, 1.0);
+        vec4 sum = vec4(0.0); float all = 0.0;
+        for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 14.0); sum += min(texture2D(picture, at + stride * float(i)), vec4(6.0)) * w; all += w; }
+        gl_FragColor = sum / all;
       }`,
     depthTest: false, depthWrite: false, toneMapped: false,
   });
   const quad = new FullScreenQuad(lens), size = new THREE.Vector2();
+  let beyond: THREE.WebGLCubeRenderTarget | undefined;
   let setting: Setting | undefined, mirror: THREE.WebGLRenderTarget | undefined, sky: THREE.WebGLRenderTarget | undefined, seen = "";
   scene.background = soft.texture;
 
@@ -52,6 +53,8 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
     clear(setting.table);
     clear(setting.room);
     mirror?.dispose();
+    beyond?.dispose();
+    beyond = undefined;
     sky?.dispose();
     sky = undefined;
   }
@@ -88,6 +91,22 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       scene.environmentIntensity = setting.light.mirror;
       seen = "";
       return setting;
+    },
+    /** The room as light: a picture all around the table, and how bright it is on average. */
+    around() {
+      if (!setting) return null;
+      beyond ??= new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      new THREE.CubeCamera(1, 400, beyond).update(renderer, setting.room);
+      const small = new THREE.WebGLCubeRenderTarget(8, { type: THREE.HalfFloatType }), eye = new THREE.CubeCamera(1, 400, small);
+      eye.update(renderer, setting.room);
+      const values = new Uint16Array(8 * 8 * 4);
+      let bright = 0;
+      for (let face = 0; face < 6; face++) {
+        renderer.readRenderTargetPixels(small, 0, 0, 8, 8, values, face);
+        for (let i = 0; i < values.length; i += 4) bright += Math.min(4, THREE.DataUtils.fromHalfFloat(values[i]) * .21 + THREE.DataUtils.fromHalfFloat(values[i + 1]) * .72 + THREE.DataUtils.fromHalfFloat(values[i + 2]) * .07);
+      }
+      small.dispose();
+      return { cube: beyond.texture, bright: Math.max(.02, bright / 384) };
     },
     /** Takes away the cups and other things that would lie where the player has buttons. */
     makeRoom(spots: Spot[]) {

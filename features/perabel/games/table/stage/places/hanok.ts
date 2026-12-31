@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
-import { cup, onWall, shade, type Setting } from "@/features/perabel/games/table/stage/places/kit";
+import { cup, draped, onWall, shade, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 
@@ -43,6 +43,11 @@ export function hanok(): Setting {
     for (let i = 0; i <= 20; i++) { const a = Math.PI * (0.2 + 0.03 * i); c.beginPath(); c.moveTo(256, 256); c.lineTo(256 + Math.cos(a) * 256, 256 - Math.sin(a) * 256); c.stroke(); }
     c.fillStyle = "#7d3f24"; c.beginPath(); c.arc(256, 256, 95, 0, 7); c.fill();
   }) }), [-9.6, 0.05, 7.4], { x: -Math.PI / 2, z: 0.35 });
+  // A small box wrapped in a patchwork cloth
+  draped(table, [-12.4, 0, -1.6], 4.8, 0.95, 1.15, false, madeOf(finish(0xffffff, 0.8, { map: picture(256, 256, c => {
+    const random = seeded(5), tones = ["#b8405a", "#e6b45a", "#4d7f8c", "#efe3cc", "#6f8f58", "#7a4f86"];
+    for (let y = 0; y < 256; y += 64) for (let x = 0; x < 256;) { const w = 32 + Math.floor(random() * 3) * 24; c.fillStyle = tones[Math.floor(random() * 6)]; c.fillRect(x, y, w, 64); c.strokeStyle = "#fff6"; c.lineWidth = 2; c.strokeRect(x, y, w, 64); x += w; }
+  }) }), "cloth", { fine: 1.8, depth: 0.7 }), 0.35);
 
   // The hall: a raised wooden floor, pillars, and paper doors behind
   const pine = matte(0xffffff, { map: planks(["#b98652", "#ad7a47", "#c4925d", "#a87443"], "#5f3c1e", 14, 2, 3, 6) });
@@ -115,7 +120,7 @@ export function hanok(): Setting {
   const sun = new THREE.DirectionalLight(0xffefcf, 1.7);
   sun.position.set(-30, 46, -50);
   room.add(sun);
-  return { table, room, light: { exposure: 1, lamp: { color: 0xfff0d4, intensity: 3400, at: [-9, 24, -8], angle: 0.62 }, sky: 0xf6faff, ground: 0xa88e68, ambient: 1.4, rim: 0xd8ecff, rimStrength: 0.6, mirror: 0.35, size: 1.6 },
+  return { table, room, light: { exposure: 1, lamp: { color: 0xfff0d4, intensity: 3400, at: [-9, 24, -8], angle: 0.62 }, sky: 0xf6faff, ground: 0xa88e68, ambient: 1.4, rim: 0xd8ecff, rimStrength: 0.6, mirror: 0.35, size: 1.6, cookie: "maple" }, walls: { half: 46, high: 40 },
     sky: { name: "morning", strength: 0.95 },
     air: { drift: { look: "petal", count: 42, color: 0xf6bccb, size: 0.34, strength: 0.9 }, steam: [[-7.5, 0.9, -7.2], [9.6, 0.7, 5.6]] },
     beams: { strength: 0.0003, rays: 0.85 },

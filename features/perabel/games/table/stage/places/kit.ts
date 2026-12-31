@@ -1,7 +1,9 @@
 import * as THREE from "three";
+import type { Cookie } from "@/features/perabel/games/table/stage/effects/cookies";
 import type { Air } from "@/features/perabel/games/table/stage/effects/particles";
 import type { Beams, Grade } from "@/features/perabel/games/table/stage/effects/post";
 import type { SkyName } from "@/features/perabel/games/table/stage/effects/sky";
+import { createCloth } from "@/features/perabel/games/table/stage/cloth";
 import { type Place3, box, group, lathe, matte, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 
@@ -23,7 +25,11 @@ export type Setting = {
     mirror: number;
     /** How large the lamp is. A large one gives softer shadows. */
     size: number;
+    /** What its light passes on the way to the table. */
+    cookie?: Cookie;
   };
+  /** Half the width of the room and its height over the table, on whose walls reflections lie. */
+  walls: { half: number; high: number };
   /** What is outside, and how bright it is in this room. */
   sky: { name: SkyName; strength: number };
   air: Air;
@@ -90,6 +96,28 @@ export function cup(parent: THREE.Object3D, at: Place3, r: number, h: number, bo
   put(made, lathe([[0, 0], [r * foot, 0], [r * (foot + 0.2), h * 0.18], [r * 0.95, h * 0.62], [r, h], [r * 0.93, h], [r * 0.87, h * 0.62], [r * foot * 0.9, h * 0.14], [0, h * 0.1]]), body);
   put(made, new THREE.CircleGeometry(r * 0.905, 36), drink, [0, h * fill, 0], { x: -Math.PI / 2 });
   return made;
+}
+/** A square of cloth that has fallen over a round or a square thing, and lies in folds on the table around it. */
+export function draped(parent: THREE.Object3D, [x, y, z]: Place3, side: number, half: number, high: number, round: boolean, cloth: THREE.Material, turn = 0) {
+  const lift = 0.05, made = createCloth({
+    w: side, h: side, across: 40, down: 40, weight: 60, air: 0.96,
+    at: (u, v, to) => { to.set((u - 0.5) * side, high + 0.3 + Math.sin(u * 9 + v * 4) * 0.05, (v - 0.5) * side); },
+    push(p) {
+      let rub = 0;
+      const out = round ? Math.hypot(p.x, p.z) : Math.max(Math.abs(p.x), Math.abs(p.z)), reach = half + lift;
+      if (out < reach && p.y < high + lift) {
+        // Whatever is nearer: the top or the side
+        if (reach - out < high + lift - p.y) {
+          if (round) { p.x *= reach / out; p.z *= reach / out; } else if (Math.abs(p.x) > Math.abs(p.z)) p.x = Math.sign(p.x) * reach; else p.z = Math.sign(p.z) * reach;
+        } else p.y = high + lift;
+        rub = 0.6;
+      }
+      if (p.y < lift) { p.y = lift; rub = 0.7; }
+      return rub;
+    },
+  });
+  cloth.side = THREE.DoubleSide;
+  return put(parent, made.rest(), cloth, [x, y, z], { y: turn });
 }
 /** Books side by side, or one on another when laid flat by the caller. */
 export function books(parent: THREE.Object3D, width: number, rows: number, step: number, colors: number[], seed = 9) {

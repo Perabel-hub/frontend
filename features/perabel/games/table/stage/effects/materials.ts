@@ -17,11 +17,21 @@ export type Surface = {
   mirror?: number;
   /** The colour of light that has passed through it. */
   scatter?: number;
+  /** Clear glass, which bends the light where the graphics level allows. */
+  clear?: boolean;
 };
 
 /** Says what a finish is made of. It is only written down here; `createSurfaces` acts on it if the graphics level allows. */
 export function madeOf<M extends THREE.Material>(material: M, kind: Kind, more: Omit<Surface, "kind"> = {}): M {
   material.userData.surface = { kind, ...more } satisfies Surface;
+  return material;
+}
+/** Lets a finish shine beyond its edges. Its alpha goes above 1, which only the glow of the last pass reads. Clear and added light is marked by itself. */
+export function glows<M extends THREE.Material>(material: M, strength = 1): M {
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>\n#ifdef OPAQUE\ngl_FragColor.a += ${strength.toFixed(2)};\n#endif`);
+  };
+  material.customProgramCacheKey = () => `glow ${strength.toFixed(2)}`;
   return material;
 }
 export const surfaceOf = (material: THREE.Material) => material.userData.surface as Surface | undefined;

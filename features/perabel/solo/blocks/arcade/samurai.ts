@@ -3,7 +3,7 @@ import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perab
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { cutting, mix, pose, rest, sweep, SHEATH, whole, type Point, type Pose } from "@/features/perabel/solo/blocks/arcade/kata";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/solo/blocks/arcade/weld";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 
 const HIPS = 11, SHOULDERS = 7.4, BLADE = 13.5, UPPER = 4.9, LOWER = 5, STEPS = 22;
 const up = new THREE.Vector3(0, 1, 0);

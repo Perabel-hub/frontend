@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
+import { caustic } from "@/features/perabel/games/table/stage/effects/caustics";
 import { cup, glowLight, onWall, roundTable, shade, shell, type Setting } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, matte, put, rod, shine, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -20,12 +21,16 @@ export function tavern(): Setting {
   put(kettle, tube([[-1.5, 2.2, 0], [-1.5, 3.9, 0], [0, 4.6, 0], [1.5, 3.9, 0], [1.5, 2.2, 0]], 0.13), alloy);
   for (const [x, z] of [[-5.6, -10.6], [9.6, 5.2]]) cup(table, [x, 0, z], 1.25, 0.95, alloy, milk, 0.55, 0.7);
   // Green bottle and two small glasses
-  const green = finish(0x2f8f55, 0.12, { transparent: true, opacity: 0.82, clearcoat: 1 }), glass = finish(0xeaf4f0, 0.06, { transparent: true, opacity: 0.35, clearcoat: 1 });
+  const green = madeOf(finish(0x2f8f55, 0.12, { transparent: true, opacity: 0.82, clearcoat: 1 }), "glaze", { clear: true }), glass = madeOf(finish(0xeaf4f0, 0.06, { transparent: true, opacity: 0.35, clearcoat: 1 }), "glaze", { clear: true });
   const bottle = group(table, [11, 0, -8.6]);
   put(bottle, lathe([[0, 0], [0.66, 0], [0.7, 0.12], [0.7, 2.6], [0.55, 3.2], [0.3, 3.7], [0.28, 4.5], [0.33, 4.52], [0.33, 4.75], [0, 4.75]]), green);
   put(bottle, rod(0.715, 1.3), finish(0xf3ead2, 0.8), [0, 1.5, 0]);
   put(bottle, rod(0.722, 0.35), finish(0xb8372b, 0.8), [0, 1.55, 0]);
-  for (const [x, z] of [[8.6, -10.4], [-9.8, 6.4]]) cup(table, [x, 0, z], 0.52, 1.1, glass, finish(0xffffff, 0.05, { transparent: true, opacity: 0.3 }), 0.75, 0.6);
+  for (const [x, z] of [[8.6, -10.4], [-9.8, 6.4]]) {
+    cup(table, [x, 0, z], 0.52, 1.1, glass, glass, 0.75, 0.6);
+    caustic(table, [x, 0, z], 0.45, 0.8, [-4, 16, 1], 0xffd9a8);
+  }
+  caustic(table, [11, 0, -8.6], 0.66, 2.6, [-4, 16, 1], 0x4fd08a, 0.7);
   // A green onion pancake, and spoons and chopsticks
   const dish = group(table, [7.8, 0, -6.6]);
   put(dish, lathe([[0, 0], [1.6, 0], [2.3, 0.2], [2.4, 0.3], [2.25, 0.29], [1.6, 0.1], [0, 0.1]]), finish(0x31353a, 0.45));
@@ -118,10 +123,10 @@ export function tavern(): Setting {
   glowLight(room, 0xffb070, 280, [-42, 18, 6]);
   glowLight(room, 0xffb878, 280, [42, 18, 6]);
   room.fog = new THREE.Fog(0x2a140a, 45, 170);
-  return { table, room, light: { exposure: 1.06, lamp: { color: 0xffd9a8, intensity: 1550, at: [-4, 16, 1], angle: 0.8 }, sky: 0xffd9b0, ground: 0x5a2f18, ambient: 1.05, rim: 0xffa070, rimStrength: 0.55, mirror: 0.5, size: 1.1 },
+  return { table, room, light: { exposure: 1.06, lamp: { color: 0xffd9a8, intensity: 1550, at: [-4, 16, 1], angle: 0.8 }, sky: 0xffd9b0, ground: 0x5a2f18, ambient: 1.05, rim: 0xffa070, rimStrength: 0.55, mirror: 0.5, size: 1.1, cookie: "lantern" }, walls: { half: 58, high: 34 },
     sky: { name: "dusk", strength: 1.3 },
     air: { drift: { look: "dust", count: 110, color: 0xffb870, size: 0.12, strength: 0.42 }, steam: [[-5.6, 0.7, -10.6], [9.6, 0.7, 5.2], [7.8, 0.3, -6.6]] },
-    beams: { strength: 0.0007, rays: 0.35 },
+    beams: { strength: 0.00045, rays: 0.35 },
     grade: { shadows: 0xeff2ff, lights: 0xfff4e2, contrast: 0.22, saturation: 1.08, vignette: 0.28 },
   };
 }

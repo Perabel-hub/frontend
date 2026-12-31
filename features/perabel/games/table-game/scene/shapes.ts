@@ -67,6 +67,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       const color = thing.dim ? 0x85837c : clear ? 0xffffff : 0xdedbd4;
       // Writing on the table keeps its own colours whatever the light of the place is.
       if (clear) return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, toneMapped: false });
+      // Signs on tiles, dice and sticks are cut into them.
+      if (thing.kind === "tile" || thing.kind === "die") return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.35 }), "shell", { depth: 0.6, engraved: thing.kind === "die" ? 0.9 : 0.5, scatter: 0xffa070 });
       return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 }), thing.kind === "stick" || thing.kind === "disc" ? "wood" : "paper", { depth: 0.6 });
     });
   }
