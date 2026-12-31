@@ -556,3 +556,16 @@ test('effects: a slow device gives up effects first, then flying things and pixe
   assert.deepEqual([pace.crowd, pace.pixels], [.35, 2e5]);
   assert.ok(sized > 0);
 });
+test('effects: particles that wrap around the pool all reach the device', async () => {
+  const { createSparks } = await import(address(source('../features/perabel/shared/effects/spark-system.ts')
+    .replace('"three"', JSON.stringify(import.meta.resolve('three')))
+    .replace('"@/features/perabel/shared/effects/sparks"', JSON.stringify(address(source('../features/perabel/shared/effects/sparks.ts'))))));
+  const meshes = [], system = createSparks({ add: mesh => meshes.push(mesh) }, { most: 40 });
+  const spark = { look: 'dot', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, life: 9, color: '#fff' }, places = meshes[0].geometry.getAttribute('born').count;
+  for (let i = 0; i < places - 2; i++) system.add(spark);
+  system.step(.01);
+  for (let i = 0; i < 4; i++) system.add(spark);
+  system.step(.01);
+  const [range] = meshes[0].geometry.getAttribute('born').updateRanges;
+  assert.deepEqual([range.start, range.count], [0, places * 4]);
+});
