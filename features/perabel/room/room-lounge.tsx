@@ -19,7 +19,6 @@ import {
 import { RoomRoster } from "@/features/perabel/room/room-roster";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomChat } from "@/features/perabel/room/room-chat";
-import { TestBots } from "@/features/perabel/room/test-bots";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -192,7 +191,6 @@ export function RoomLounge({
                 playerChat={<RoomChat room={room} />}
                 playerFooter={
                   <>
-                  <TestBots room={room} disabled={disabled} />
                   {host && !enough && maxPlayers(gameType) > 2 && (
                     <p className="lounge-start-note" role="status">
                       {(gameType === "yutnori" && room.gameOptions?.teams ? [4] : counts).join(", ")}{t("명이 모이면 시작할 수 있어요.")}

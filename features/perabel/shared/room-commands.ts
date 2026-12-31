@@ -40,7 +40,7 @@ export function createRoomCommands(
     swapMembers: (playerIds: [string, string]) => gameAction("room:swap", { playerIds }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
     /** Adds one test bot, or as many as the game can use. Only for administrators. */
-    addBots: (fill: boolean) => gameAction("room:bots", { fill }),
+    addBots: (fill: boolean, seat?: number) => gameAction("room:bots", { fill, ...(seat ? { seat } : {}) }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
     // Everyone here tells the server when their table can be seen, so that the match starts for all at once.
