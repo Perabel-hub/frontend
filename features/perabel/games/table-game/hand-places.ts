@@ -33,5 +33,11 @@ export function handIndex({ places, width, height, tall }: HandLayout, x: number
   const rows = places.at(-1)!.row + 1, line = row ?? (rows > 1 && y < (tall - height) * shown ? 0 : rows - 1);
   let found: number | null = null;
   places.forEach((place, i) => { if (place.row === line && (found === null || place.x - width / 2 <= x)) found = i; });
+  // A finger that already holds a card may slide past the ends; without a row given, the empty space beside the cards is nothing.
+  if (row === undefined && found !== null) {
+    // The outer cards are turned, and move aside by up to 0.3 of a card while their neighbour is looked at.
+    const ends = places.filter((place) => place.row === line), reach = width * 0.8;
+    if (x < ends[0].x - reach || x > ends.at(-1)!.x + reach) return null;
+  }
   return found;
 }
