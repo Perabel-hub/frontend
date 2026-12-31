@@ -8,9 +8,9 @@ import { createRipples } from "@/features/perabel/games/table/stage/effects/ripp
 import { createMirrors, type Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost, type Finish } from "@/features/perabel/games/table/stage/effects/post";
-import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
+import { createSurfaceMaps, createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { clear } from "@/features/perabel/games/table/stage/surroundings";
-import { GATE, isBlocked, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
@@ -35,17 +35,35 @@ import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/
 
 /** How far the player has turned the view from where it stands by itself. The next place takes it over. */
 export type Turned = { azimuth: number; polar: number; zoom: number };
+/** One renderer draws every place, so that what they have in common is made once: shaders and the pictures of the surfaces. */
+export function createStage(canvas: HTMLCanvasElement, graphics: Graphics) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !graphics.colorGrade, powerPreference: "high-performance" });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = graphics.softShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const maps = graphics.colorGrade ? createSurfaceMaps(renderer, graphics) : null;
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  /** Resolves when the graphics card has done all that it was given. */
+  async function settled() {
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    gl.flush();
+    while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(resolve => setTimeout(resolve, 12));
+    gl.deleteSync(fence);
+  }
+  return { canvas, renderer, graphics, maps, settled, dispose() { maps?.dispose(); renderer.dispose(); } };
+}
+export type Stage = ReturnType<typeof createStage>;
+/** The game as it stands. */
+export type Shown = { blocks: Blocks; readings: Reading[]; count: number; menu: Menu | null };
 export type ArcadeOptions = {
   /** The part of the page in which the cabinet is shown. The room around it fills the canvas. */
   slot: HTMLElement;
-  graphics: Graphics;
   reducedMotion: boolean;
   words: Words;
   theme: Theme;
-  /** It begins over the flat page and rises from there. Otherwise it stands in its place at once. */
-  flat: boolean;
   turned: Turned;
-  onReady: () => void;
   /** The picture lies exactly over the flat page again. */
   onFlat: () => void;
   /** A plate of the menu lies under the pointer (or none, at -1), or was pressed. */
@@ -97,15 +115,10 @@ const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reducedMotion, words, theme, flat, turned, onReady, onFlat, onPoint, onPick }: ArcadeOptions) {
+export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onFlat, onPoint, onPick }: ArcadeOptions, first: Shown) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = skin.exposure;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = graphics.softShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
   const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer);
   // Lacquer and blocks mirror the light around them.
@@ -136,7 +149,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   gather?.prepare(collected.grid);
   const ripples = graphics.depth && collected.ripples ? createRipples(renderer, collected.ripples, 2) : null;
   if (graphics.depth) lamp.map = ripples?.texture ?? (collected.cookie ? cookie(collected.cookie) : null);
-  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null, gather) : null;
+  const surfaces = effects ? createSurfaces(renderer, graphics, mirrors, null, gather, maps ?? undefined) : null;
   surfaces?.light(lamp, skin.lamp.size);
   const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
@@ -148,7 +161,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     return { x: seen.x / 2 + .5, y: seen.y / 2 + .5 };
   };
   let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null, choice: ReturnType<typeof createMenu> | null = null;
-  let last: { blocks: Blocks; readings: Reading[]; count: number; menu: Menu | null } | null = null;
+  let last = first;
   function build(next: Layout) {
     tiles?.dispose();
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
@@ -156,15 +169,16 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     cabinet = frames[theme](scene, next, words, skin, effects);
     tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut });
     choice = createMenu(cabinet.face, next, skin);
-    choice.draw(last?.menu ?? null);
-    cabinet.limit.show(!last?.menu);
-    if (last) { tiles.update(last.blocks, null, null); cabinet.score.draw(last.readings); cabinet.cover.draw(last.count); }
+    choice.draw(last.menu);
+    tiles.update(last.blocks, null, null);
+    cabinet.score.draw(last.readings);
+    cabinet.cover.draw(last.count);
   }
 
   const goal = { azimuth: turned.azimuth, polar: HOME.polar + turned.polar, zoom: turned.zoom }, view = { ...goal };
   const keep = () => { turned.azimuth = goal.azimuth; turned.polar = goal.polar - HOME.polar; turned.zoom = goal.zoom; };
   /** 1 while the camera stands where the picture lies over the flat page, 0 in its place before the machine. */
-  const lie = { at: Number(flat), goal: Number(flat) };
+  const lie = { at: 0, goal: 0 };
   /** How near the camera is to the screen while a mode is chosen there, from 0 to 1, and how much nearer that is. */
   const dive = { at: 0, by: 1 };
   let fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
@@ -210,12 +224,13 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const flows = around.flows === true, lively = !reducedMotion && (graphics.particles || flows), rest = flows && graphics.particles ? FLOW_MS : IDLE_MS;
   /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
   let flow = 4.2;
-  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = false, ready = false, shaded = false, laid = true;
+  let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = true, ready = false, shaded = false, laid = true;
   function invalidate() {
     dirty = true;
     if (!frame && !disposed && !resting && ready) frame = requestAnimationFrame(render);
   }
   function draw(now: number, still = false) {
+    renderer.toneMappingExposure = skin.exposure;
     look();
     surfaces?.prepare(scene);
     tiles?.prepare(renderer, camera);
@@ -255,7 +270,6 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (screen.step(passed / 1000)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
-    if (cabinet?.limit.step(passed)) moving = true;
     if (cabinet?.score.step(passed)) moving = true;
     if (cabinet?.cover.step(passed, reducedMotion)) moving = true;
     const busy = moving || dirty;
@@ -324,15 +338,32 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (!fingers.size) delete canvas.dataset.dragging;
   };
   const wheel = (event: WheelEvent) => { event.preventDefault(); zoom(Math.exp(-event.deltaY * .001)); };
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", up);
-  canvas.addEventListener("wheel", wheel, { passive: false });
   const observer = new ResizeObserver(fit);
-  observer.observe(canvas);
-  observer.observe(slot);
-  addEventListener("scroll", fit, { passive: true });
+  /** Follows the page and the pointer while this place is the one that is seen. */
+  function listen(on: boolean) {
+    observer.disconnect();
+    if (on) { observer.observe(canvas); observer.observe(slot); }
+    const change = on ? "addEventListener" : "removeEventListener";
+    window[change]("scroll", fit, { passive: true });
+    for (const [name, each] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel]] as const) canvas[change](name, each as EventListener, { passive: false });
+    if (on) return;
+    fingers.clear();
+    held = pointed = -1;
+    delete canvas.dataset.pointing;
+    delete canvas.dataset.dragging;
+  }
+  function sleep() {
+    resting = true;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    listen(false);
+    // Only the place that is seen holds pictures as large as the window.
+    post?.release();
+    mirrors?.release();
+    tiles?.release();
+    lamp.shadow.map?.dispose();
+    lamp.shadow.map = null;
+  }
   fit();
   // Nothing stops the flat game while the picture is prepared.
   surfaces?.prepare(scene);
@@ -341,51 +372,64 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   renderer.setRenderTarget(hdr);
   const compiled = renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
-  void compiled.catch(() => {}).then(() => {
+  const done = compiled.catch(() => {}).then(() => {
     hdr?.dispose();
     if (disposed) return;
     ripples?.draw(flow);
     // Shadows on the board belong to the blocks that fall there, so the light is collected before the first of them.
+    renderer.toneMappingExposure = skin.exposure;
     gather?.bake({ ...collected, far: skin.far });
     ready = true;
     before = performance.now();
+    // Shaders and pictures reach the graphics card with a picture of any size, so a small one will do.
+    renderer.setPixelRatio(.2);
     if (tiles) tiles.warm(() => draw(before)); else draw(before);
-    onReady();
-    invalidate();
+    sleep();
   });
 
   return {
-    update(blocks: Blocks, readings: Reading[], count: number, impact: Impact | null, call: Call | null, menu: Menu | null) {
-      const landed = last && blocks.landed === last.blocks.landed + 1;
+    /** Resolves when every shader is there and the first picture has been drawn. */
+    done,
+    update({ blocks, readings, count, menu }: Shown, impact: Impact | null, call: Call | null) {
+      const landed = blocks.landed === last.blocks.landed + 1;
       last = { blocks, readings, count, menu };
       choice?.draw(menu);
-      // A place that takes over from another one begins as near as that one was.
-      if (!flat && !ready) { dive.at = Number(!!menu); choice?.step(0, true); }
-      cabinet?.limit.show(!menu);
       if (!menu) hover(-1);
       tiles?.update(blocks, impact, call);
       if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length);
       cabinet?.cover.draw(count);
-      cabinet?.limit.warn(!!blocks.piece && isBlocked(blocks.board, GATE.rows + 4));
       cabinet?.score.draw(readings);
       invalidate();
     },
     /** Lies down over the flat page, or rises from it. */
     lay(flat: boolean) { lie.goal = Number(flat); laid = false; invalidate(); },
-    /** Keeps its last picture while another place fades in over it. */
-    rest(still: boolean) { resting = still; if (still) { cancelAnimationFrame(frame); frame = 0; } else invalidate(); },
+    /** Takes over the canvas and draws its first picture at once, over the flat page or in its place before the machine. */
+    wake(shown: Shown, flat: boolean) {
+      lie.at = lie.goal = Number(flat);
+      laid = true;
+      Object.assign(goal, { azimuth: turned.azimuth, polar: HOME.polar + turned.polar, zoom: turned.zoom });
+      Object.assign(view, goal);
+      this.update(shown, null, null);
+      // It begins as near as the place before it was.
+      dive.at = Number(!!shown.menu && !flat);
+      if (!flat) choice?.step(0, true);
+      resting = false;
+      fitted = "";
+      listen(true);
+      fit();
+      before = performance.now();
+      draw(before);
+      invalidate();
+    },
+    /** Draws once more, so that the canvas can be copied right after. */
+    still() { draw(performance.now(), true); },
+    sleep,
     press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
     resetView() { Object.assign(goal, HOME); keep(); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
-      observer.disconnect();
-      removeEventListener("scroll", fit);
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", up);
-      canvas.removeEventListener("wheel", wheel);
+      listen(false);
       tiles?.dispose();
       clear(scene);
       mirror.dispose();
@@ -398,7 +442,6 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
       if (!ripples) lamp.map?.dispose();
       particles?.dispose();
       lamp.shadow.dispose();
-      renderer.dispose();
     },
   };
 }

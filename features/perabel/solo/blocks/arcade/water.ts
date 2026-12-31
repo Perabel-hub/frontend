@@ -66,6 +66,7 @@ export function createWater(scene: THREE.Scene, face: THREE.Object3D, area: Pane
     prepare: film.prepare,
     over: film.over,
     dry: fluid.dry,
+    release: film.release,
     dispose: film.dispose,
   };
 }

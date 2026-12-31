@@ -6,7 +6,6 @@ import { weld } from "@/features/perabel/games/table/stage/weld";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
 import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
-import { createLimit } from "@/features/perabel/solo/blocks/arcade/limit";
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStuff, type Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
@@ -61,10 +60,10 @@ export const createFrame = (style: FrameStyle) => (scene: THREE.Scene, layout: L
   const keys = style.more?.({ face, body, layout, stuff, ground, top, half }) ?? {}, held = new Set<BlockAction>(), rest = new Map<THREE.Object3D, number>();
   for (const key of Object.values(keys)) { key.userData.moves = true; rest.set(key, key.position.z); }
   weld(body);
-  const cover = createCover(face, layout), limit = createLimit(face, layout);
+  const cover = createCover(face, layout);
   let shine = 0;
   return {
-    body, face, score, cover, limit,
+    body, face, score, cover,
     blaze() { shine = 1; },
     soak() {},
     press(action, down) { if (down) held.add(action); else held.delete(action); },

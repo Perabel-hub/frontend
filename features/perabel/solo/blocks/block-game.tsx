@@ -15,13 +15,14 @@ import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/blo
 import { BlockSparks, Rolling } from "@/features/perabel/solo/blocks/block-effects";
 import { callOf, type Call } from "@/features/perabel/solo/blocks/block-calls";
 import { sweepOf } from "@/features/perabel/solo/blocks/block-shows";
-import { saveBlockTheme, useBlockTheme, type Theme } from "@/features/perabel/solo/blocks/block-theme";
+import { saveBlockTheme, themes, useBlockTheme, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { labels } from "@/features/perabel/solo/blocks/block-controls";
+import { BlockLoading, useBackdrops } from "@/features/perabel/solo/blocks/block-loading";
 import { BlockMenu, formatTime } from "@/features/perabel/solo/blocks/block-menu";
 import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
 import {
-  modes, BLOCK_COLORS, COLUMNS, GATE, PREVIEWS, ROWS, SAMPLE, isBlocked, landing, levelOf, pieceCells, shapeCells, type BlockAction,
+  modes, BLOCK_COLORS, COLUMNS, OPEN, PREVIEWS, ROWS, SAMPLE, landing, levelOf, pieceCells, shapeCells, type BlockAction,
 } from "@/features/perabel/solo/blocks/block-engine";
 import { useBlockGame, type Impact } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
@@ -59,9 +60,6 @@ const Cells = memo(function Cells({ board, above, piece }: Pick<Blocks, "board" 
       style={kind || shadow ? tint(kind || piece!.kind) : undefined} />;
   });
 });
-
-/** The line that must stay free: under it blocks may lie, inside it the game ends. */
-const LIMIT: CSSProperties = { left: `${GATE.from / COLUMNS * 100}%`, width: `${(GATE.to - GATE.from) / COLUMNS * 100}%`, height: `${GATE.rows / ROWS * 100}%` };
 
 /** A waiting block around a point. */
 const Waiting = memo(function Waiting({ kind, spot }: { kind: number; spot?: CSSProperties }) {
@@ -103,8 +101,8 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
   );
 });
 
-/** `id` names a scene once: a second try after a failure is another one. */
-type Scene = { id: string; theme: Theme; quality: Quality };
+/** Browsers that tell how much memory there is do so in whole GB. */
+const scarce = () => typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2;
 
 export function BlockGame() {
   const t = useTranslation();
@@ -123,21 +121,14 @@ export function BlockGame() {
 
   const view3d = useView3D(), { bright } = view3d;
   const [stage, setStage] = useState<HTMLElement | null>(null);
-  const chosen = useBlockTheme(), { quality } = view3d, [attempt, setAttempt] = useState(0), id = `${chosen} ${quality} ${attempt}`;
-  /** The scene that stands in 3D, and the one before it, which stays under it while it fades in. Another place is prepared out of sight and takes over when its first picture is complete. */
-  const [front, setFront] = useState<Scene | null>(null), [old, setOld] = useState<Scene | null>(null);
-  const scenes: Scene[] = [];
-  for (const each of [old, front, view3d.enabled ? { id, theme: chosen, quality } : null]) if (each && !scenes.some(scene => scene.id === each.id)) scenes.push(each);
-  // The page takes the colours of a new place together with the picture.
-  const theme = view3d.enabled && front ? front.theme : chosen;
-  // Back to the place that is just leaving: its picture is still there.
-  if (view3d.enabled && old && old.id === id) { setFront(old); setOld(null); }
-  useEffect(() => {
-    if (!old) return;
-    // Usually the end of the fade takes it away; a slow device may begin the fade late.
-    const timer = setTimeout(() => setOld(null), 4000);
-    return () => clearTimeout(timer);
-  }, [old]);
+  const theme = useBlockTheme(), { quality } = view3d;
+  /** All places are made at the start. A device that cannot hold them gets one at a time, and after that the flat game. */
+  const [spared, setSpared] = useState(scarce);
+  /** The level in which the places are made. Turned off, they stay for the next time. */
+  const [level3d, setLevel3d] = useState<Quality | null>(null);
+  if (view3d.enabled && level3d !== quality) setLevel3d(quality);
+  const id = `${level3d} ${spared}`, [progress, setProgress] = useState({ id: "", share: 0 });
+  const mounted = level3d !== null && !view3d.unavailable, drawn = mounted && progress.id === id && progress.share === 1;
   /** Whether the camera lies over the flat page so that this one shows. */
   const [flat, setFlat] = useState(true), turned = useRef({ azimuth: 0, polar: 0, zoom: 1 });
   /** The flat page is out of sight, so its blocks need not follow the game. */
@@ -148,7 +139,7 @@ export function BlockGame() {
     watch(cabinet?.press ?? null);
   }, [watch]);
   // Turned off, the camera first goes back over the flat page, which lies in the same place; then the two pictures fade into each other.
-  const drawn = !!front, standing = drawn && !flat;
+  const standing = drawn && !flat;
   if (view3d.enabled && drawn && flat) setFlat(false);
   if (!drawn && !flat) setFlat(true);
   if (covered && !standing) setCovered(false);
@@ -157,12 +148,15 @@ export function BlockGame() {
     const timer = setTimeout(() => setCovered(true), 500);
     return () => clearTimeout(timer);
   }, [standing]);
-  const leaving = !view3d.enabled && drawn && flat;
+  const backdrops = useBackdrops() / themes.length, share = view3d.enabled ? (progress.id === id ? progress.share : 0) * .9 + backdrops * .1 : backdrops;
+  /** The loading screen stays a moment longer to fade away. */
+  const loading = view3d.enabled ? !drawn : backdrops < 1, [shut, setShut] = useState(true);
+  if (loading && !shut) setShut(true);
   useEffect(() => {
-    if (!leaving) return;
-    const timer = setTimeout(() => { setFront(null); setOld(null); }, 450);
+    if (loading) return;
+    const timer = setTimeout(() => setShut(false), 520);
     return () => clearTimeout(timer);
-  }, [leaving]);
+  }, [loading]);
   useEffect(() => { setPlace(theme); }, [setPlace, theme]);
   /** Flat, one picture of the page fades into the other as soon as the new backdrop is there. */
   const wanted = useRef<Theme | null>(null);
@@ -189,42 +183,32 @@ export function BlockGame() {
   const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo, won: over && !!target && state.lines >= target }),
     [target, state.lines, ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음") }), [t]);
-  const high = !ready && !state.over && isBlocked(state.board, GATE.rows + 4);
 
   return (
     <div className="pb-lobby-shell">
       <PerabelHeader />
       <main className="pb-page pb-lobby block-page" data-theme={theme} data-view={standing ? "3d" : "flat"}
         style={{ "--shade": Math.max(0, 1 - bright / 100), "--shine": Math.max(1, bright / 100) } as CSSProperties}>
-        {stage && scenes.map(scene => {
-          const shows = scene.id === front?.id, leaves = !shows && scene.id === old?.id;
-          return (
-            <div key={scene.id} className="block-arcade" data-shown={shows ? standing : leaves} data-over={(shows && !!old) || undefined}
-              onTransitionEnd={event => { if (shows && event.target === event.currentTarget) setOld(null); }}>
-              <Arcade3D slot={stage} quality={scene.quality} theme={scene.theme} words={words} label={`${t("아케이드 게임기")}: ${t("페트리스 게임판")}`} front={shows} still={leaves} turned={turned}
-                blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
-                flat={front ? flat || !view3d.enabled : true} onFlat={() => { if (!view3d.enabled) setFlat(true); }}
-                onReady={() => { if (scene.id !== id) return; setOld(front); setFront(scene); }}
-                onUnavailable={() => {
-                  // Two scenes at once may be too much for a device; then the old one goes first.
-                  if (!front || shows) return view3d.markUnavailable();
-                  setOld(null); setFront(null); setAttempt(attempt + 1);
-                }} />
-            </div>
-          );
-        })}
-        <BlockNav view3d={view3d} theme={chosen} onTheme={changeTheme} onReset={() => home.current?.()} onSettings={() => { pause(); setSettings(true); }} />
-        <div className="block-stage" ref={setStage}>
-          <div className="block-game" style={spots.game}>
+        {stage && mounted && (
+          <div className="block-arcade" data-shown={standing}>
+            <Arcade3D key={id} slot={stage} quality={level3d} theme={theme} all={!spared} words={words} label={`${t("아케이드 게임기")}: ${t("페트리스 게임판")}`} turned={turned}
+              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
+              flat={flat || !view3d.enabled} onFlat={() => { if (!view3d.enabled) setFlat(true); }}
+              onProgress={(made, of) => { setProgress({ id, share: of ? made / of : 1 }); if (made < of) pause(); }}
+              onLost={() => { if (spared) view3d.markUnavailable(); else setSpared(true); }} />
+          </div>
+        )}
+        <BlockNav view3d={view3d} theme={theme} onTheme={changeTheme} onReset={() => home.current?.()} onSettings={() => { pause(); setSettings(true); }} />
+        <div className="block-stage" ref={setStage} inert={loading}>
+          <div className="block-game" style={{ ...spots.game, "--rows": ROWS, "--open": OPEN } as CSSProperties}>
             <div className="block-plate" aria-hidden="true" />
             {spots.spare.map((spot, at) => <div className="block-pane block-spare" key={at} style={spot} aria-hidden="true" />)}
             <div className="block-pane block-card block-hold" style={spots.hold} aria-label={t("홀드")} role="group" data-locked={!state.canHold}>
               <h2>{t("홀드")}</h2>
               {held && <Waiting kind={held} />}
             </div>
-            <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-high={high || undefined} data-combo={combo > 1 ? Math.min(7, combo) : undefined} data-over={over && !blocks.won || undefined}>
+            <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-combo={combo > 1 ? Math.min(7, combo) : undefined} data-over={over && !blocks.won || undefined}>
               <div className="block-board" role="img" aria-label={t("페트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined} data-rows={impact?.cleared.length || undefined}>
-                <span className="block-limit" style={LIMIT} aria-hidden="true" />
                 {!covered && <Cells board={blocks.board} above={blocks.above} piece={blocks.piece} />}
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}
               </div>
@@ -249,7 +233,7 @@ export function BlockGame() {
         <div className="block-pads">
           {padOrder.map(action => {
             const Icon = icons[action];
-            return <button type="button" key={action} aria-label={t(labels[action])} disabled={!running} data-action={action}
+            return <button type="button" key={action} aria-label={t(labels[action])} disabled={!running || loading} data-action={action}
               onPointerDown={event => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -264,6 +248,7 @@ export function BlockGame() {
             </button>;
           })}
         </div>
+        {(loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} leaving={!loading} />}
         {settings && <BlockSettings settings={preferences} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume, { theme }); }} />}
       </main>
     </div>

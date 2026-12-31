@@ -234,14 +234,20 @@ if (normalize(vFacing).y > 0.9) {
   outgoingLight = outgoingLight * (1.0 - min(1.0, glossy) * seen.a) + seen.rgb * glossy;
 }`;
 
-/** Gives every finish on the table what the graphics level allows: baked relief, soft shadows, light under the skin and mirrored lacquer. */
-export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics, mirrors: Mirrors | null, picture: { exposure: { value: number } } | null, gather: Gather | null = null) {
-  const maps = new Map<Kind, THREE.WebGLRenderTarget>(), known = new WeakSet<THREE.Material>();
-  const lampSpread = { value: new THREE.Vector3(1, 1, 2) };
-  const quad = new FullScreenQuad();
+/** The baked pictures of every kind of finish. Places that share a renderer share them as well. */
+export function createSurfaceMaps(renderer: THREE.WebGLRenderer, graphics: Graphics) {
+  const maps = new Map<Kind, THREE.WebGLRenderTarget>(), quad = new FullScreenQuad();
   if (graphics.textures) for (const kind of kinds) maps.set(kind, bake(renderer, quad, kind));
   const wear = graphics.depth ? bake(renderer, quad, null) : null;
   quad.dispose();
+  return { maps, wear, dispose() { wear?.dispose(); for (const map of maps.values()) map.dispose(); } };
+}
+export type SurfaceMaps = ReturnType<typeof createSurfaceMaps>;
+
+/** Gives every finish on the table what the graphics level allows: baked relief, soft shadows, light under the skin and mirrored lacquer. */
+export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics, mirrors: Mirrors | null, picture: { exposure: { value: number } } | null, gather: Gather | null = null, shared?: SurfaceMaps) {
+  const baked = shared ?? createSurfaceMaps(renderer, graphics), { maps, wear } = baked, known = new WeakSet<THREE.Material>();
+  const lampSpread = { value: new THREE.Vector3(1, 1, 2) };
 
   function sign(material: THREE.Material) {
     if (!picture) return;
@@ -350,6 +356,6 @@ export function createSurfaces(renderer: THREE.WebGLRenderer, graphics: Graphics
     light({ shadow, angle }: THREE.SpotLight, size: number) {
       lampSpread.value.set(size / (2 * Math.tan(angle)), shadow.camera.near, shadow.camera.far);
     },
-    dispose() { wear?.dispose(); for (const map of maps.values()) map.dispose(); },
+    dispose() { if (!shared) baked.dispose(); },
   };
 }

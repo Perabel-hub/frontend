@@ -135,25 +135,11 @@ body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width:
 .block-frame[data-combo="5"] { --glow: #ff9a3c; }
 .block-frame[data-combo="6"] { --glow: #ff4f7b; }
 .block-frame[data-combo="7"] { --glow: #c46bff; }
-/* The place where new blocks enter. Whatever comes to rest over this line ends the game. */
-.block-limit {
-  position: absolute;
-  top: 0;
-  border: solid #ff4668;
-  border-width: 0 .07em .1em;
-  background: linear-gradient(#ff466800, #ff46682e);
-  box-shadow: 0 .06em .4em #ff466880;
-  opacity: .6;
-  transition: opacity .3s;
-  pointer-events: none;
-}
-.block-frame[data-high] .block-limit { opacity: 1; animation: block-warn .8s ease-in-out infinite alternate; }
-@keyframes block-warn { to { background-color: #ff466840; box-shadow: 0 .06em 1em #ff4668; } }
 .block-board {
   position: relative;
   display: grid;
   grid-template-columns: repeat(10, 1fr);
-  grid-template-rows: repeat(18, 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -161,6 +147,9 @@ body.perabel-wood .pb-page.block-page .block-top h1 { position: absolute; width:
   background: linear-gradient(90deg, #0008, transparent 6% 94%, #0008), var(--well);
 }
 .block-board > i { box-shadow: inset .5px .5px #86b6ff2b, inset -.5px -.5px #86b6ff2b; }
+/* The two open rows over the field, where new blocks enter: no net, and a soft line under them */
+.block-board > i:nth-child(-n+20):not([data-block], [data-ghost]) { box-shadow: none; }
+.block-board::before { content: ""; position: absolute; inset: calc(100% / var(--rows) * var(--open) - 1px) 0 auto; height: 2px; background: linear-gradient(90deg, #dcebff80, #dcebff38, #dcebff80); }
 .block-game i[data-block] {
   position: relative;
   border: 1px solid #060a2060;
@@ -292,7 +281,7 @@ body.perabel-wood .pb-page.block-page .block-card h2 { position: absolute; inset
 .block-pads button[data-action=hold] { color: #ff9bd6; }
 
 .block-impact { position: absolute; inset: 0; pointer-events: none; }
-.block-flash, .block-clear { position: absolute; width: 10%; height: calc(100% / 18); background: #fffee4; animation: block-fade .23s ease-out both; }
+.block-flash, .block-clear { position: absolute; width: 10%; height: calc(100% / var(--rows)); background: #fffee4; animation: block-fade .23s ease-out both; }
 .block-flash { border-radius: 18%; box-shadow: 0 0 18px var(--tile); }
 .block-flash i { position: absolute; inset: auto 0 100%; background: linear-gradient(transparent, var(--tile)); opacity: .55; }
 .block-clear { width: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--sweep) 55%, #fff) 0 40%, #fff 46% 54%, var(--sweep) 60%) 100% 0 / 260% 100%; box-shadow: 0 0 1em var(--sweep); animation: block-sweep .5s calc(var(--cut) * 35ms) ease-out both; }
@@ -370,9 +359,27 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 .block-bindings button:hover, .block-bindings button[aria-pressed=true] { border-color: var(--action); background: var(--action-soft); }
 .block-settings p, .block-settings small { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
 .block-settings p { margin: 10px 0 20px; }
-.block-settings label { display: grid; align-items: center; grid-template-columns: 40% 1fr 74px; min-height: 53px; gap: 6px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
-.block-settings input { width: 100%; min-width: 0; accent-color: var(--action); cursor: pointer; }
-.block-settings b { font-size: 13px; text-align: right; color: var(--action); font-variant-numeric: tabular-nums; }
+.block-settings section { display: grid; gap: 26px; }
+.block-sliders { display: grid; gap: 20px; }
+body .pb-lobby .block-settings .block-sliders h3 { margin: 0; }
+.block-sliders + .block-sliders { padding-top: 24px; border-top: 1px solid var(--line); }
+.block-settings small { word-break: keep-all; text-wrap: pretty; }
+.block-settings label { display: grid; gap: 9px; font-size: 14px; font-weight: 700; }
+.block-settings label span { display: flex; align-items: baseline; justify-content: space-between; }
+.block-settings b { font-size: 14px; color: var(--action); font-variant-numeric: tabular-nums; }
+.block-settings input { appearance: none; width: 100%; min-width: 0; height: 24px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.block-settings input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--action) calc(var(--part) * 100%), var(--surface-muted) 0); }
+.block-settings input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--action) calc(var(--part) * 100%), var(--surface-muted) 0); }
+.block-settings input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid var(--surface); border-radius: 50%; background: var(--action); box-shadow: 0 0 0 1px var(--action), 0 2px 6px #0007; }
+.block-settings input::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid var(--surface); border-radius: 50%; background: var(--action); box-shadow: 0 0 0 1px var(--action), 0 2px 6px #0007; }
+/* Next to each other where both have room: the keys on one side, speeds and sound on the other. */
+@media (min-width: 860px) and (hover: hover) {
+  dialog.block-settings { width: 860px; }
+  .block-settings section { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 26px 32px; }
+  .block-keyboard { grid-row: 1 / span 2; }
+}
+/* Without a keyboard there are no keys to choose. */
+@media (hover: none) and (pointer: coarse) { .block-keyboard { display: none; } }
 
 .block-page dialog.block-settings { border-color: var(--line-strong); background: var(--surface); }
 .block-settings .block-bindings button { background: var(--metal); color: #d8e6ff; }
@@ -381,10 +388,9 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 
 /* The game on a cabinet: the picture lies behind the page, and only its cover is still drawn over it. */
 .block-arcade { position: fixed; z-index: -1; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
-/* One place fades in over the other. */
-.block-arcade[data-over=true] { transition-duration: .6s; transition-timing-function: ease-in-out; }
 .block-arcade[data-shown=true] { opacity: 1; }
 .block-arcade canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; filter: brightness(var(--shine)); }
+.block-arcade .block-veil { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .block-arcade canvas[data-pointing] { cursor: pointer; }
 .block-arcade canvas[data-dragging] { cursor: grabbing; }
 .block-page[data-view="3d"] { pointer-events: none; }
@@ -392,6 +398,21 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
 /* On the machine the choice stands on its own screen. */
 /* The machine shows everything itself. The flat game stays for the keyboard and for screen readers. */
 .block-game { transition: opacity .3s ease-out; }
+/* Until every place is there. */
+.block-loading { position: fixed; z-index: 90; inset: var(--head) 0 0; display: grid; justify-items: center; align-content: center; gap: 16px; background: radial-gradient(ellipse at 50% 38%, #ffffff12, transparent 60%), var(--well), #0b0f22; transition: opacity .5s ease-in; }
+.block-loading[data-leaving] { opacity: 0; pointer-events: none; }
+.block-loading strong { font-size: 30px; font-weight: 800; letter-spacing: .04em; }
+.block-loading p { display: flex; gap: 10px; margin: 0; font-size: 14px; color: var(--cover-text); }
+.block-loading b { min-width: 3em; color: var(--action); font-variant-numeric: tabular-nums; }
+.block-loading-bar { width: min(280px, 68vw); height: 8px; overflow: hidden; border-radius: 4px; background: #0007; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.block-loading-bar i { display: block; height: 100%; border-radius: inherit; background: var(--action); transform: scaleX(var(--share)); transform-origin: left; transition: transform .35s ease-out; }
+.block-loading-well { position: relative; display: flex; gap: 3px; height: 92px; align-items: flex-end; }
+/* Only what the compositor moves by itself: the page is busy meanwhile. */
+.block-loading-well i { width: 30px; height: 30px; border-radius: 5px; background: linear-gradient(145deg, #fff8, transparent 45%), var(--lit); box-shadow: inset 0 -4px 0 #0003, 0 5px 18px color-mix(in srgb, var(--lit) 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .block-loading-well i { will-change: transform, opacity; animation: block-load 1.9s calc(var(--at) * .16s) infinite both; }
+  @keyframes block-load { from { opacity: 0; transform: translateY(-74px); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 22% { opacity: 1; transform: none; } 27% { transform: scaleY(.82) translateY(3px); } 33%, 62% { opacity: 1; transform: none; } 74%, to { opacity: 0; transform: scale(.5); } }
+}
 .block-page[data-view="3d"] .block-game { opacity: 0; transition: opacity .4s .12s ease-in-out; }
 .block-page[data-view="3d"] .block-pads button:disabled { opacity: .9; }
 .block-page::after { content: ""; position: fixed; z-index: 100; inset: 0; background: #000; opacity: var(--shade); pointer-events: none; }
@@ -406,9 +427,6 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
   .block-pads { flex: none; display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px 7px; }
   .block-pads button { grid-column: span 3; }
   .block-pads button:nth-child(-n+3) { grid-column: span 4; }
-  .block-settings section { padding: 12px; }
-  .block-settings label { grid-template-columns: 38% 1fr 64px; }
-  .block-settings small, .block-settings b { font-size: 11px; }
 }
 
 /* A phone on its side has the buttons beside the board. */
@@ -423,4 +441,3 @@ body .pb-lobby .block-settings h3 { display: flex; align-items: center; gap: 7px
   .block-cover > b { animation: count-in 1s ease-out; }
   @keyframes count-in { from { transform: scale(1.32); } 75% { opacity: 1; } to { opacity: .35; } }
 }
-@media (prefers-reduced-motion: reduce) { .block-frame[data-high] .block-limit { animation: none; } }
