@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
 import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
-import { ACROSS, DEEP, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
+import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
@@ -11,8 +12,8 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
-type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3 };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
+type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
   thing: Thing; look: string; holder: THREE.Group; halo: THREE.Mesh; way: Way | null;
@@ -81,6 +82,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
 
   const shapes = createShapes(stage, art);
   const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(0x7fe0a8, 0.8));
+  const bursts = createBursts(scene, stage);
   const movers = new Map<string, Mover>();
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
@@ -92,8 +94,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     mover.halo.geometry = shapes.halo(thing);
   }
   function send(mover: Mover, thing: Thing, at: THREE.Vector3, turn: THREE.Quaternion, delay: number, tumble: boolean) {
-    const { holder } = mover, still = holder.position.distanceToSquared(at) < 1e-6 && holder.quaternion.angleTo(turn) < 1e-3;
+    const { holder } = mover, size = holder.scale.x, still = holder.position.distanceToSquared(at) < 1e-6 && holder.quaternion.angleTo(turn) < 1e-3 && Math.abs(size - 1) < 1e-3;
     if (reducedMotion || (still && !tumble)) {
+      holder.scale.setScalar(1);
       holder.position.copy(at);
       holder.quaternion.copy(turn);
       mover.way = null;
@@ -101,7 +104,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     }
     const far = holder.position.distanceTo(at);
     mover.way = {
-      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, start: performance.now() + delay,
+      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: performance.now() + delay,
       length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : far > 1 ? Math.min(1.1, far * 0.2) : 0,
       // Neighbours tumble differently, but always end on the face that was thrown.
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
@@ -159,6 +162,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     update(next) {
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
+      bursts.update(next.bursts, first);
       const seen = new Set<string>();
       let fresh = 0;
       const thrown: Mover[] = [];
@@ -188,13 +192,17 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         } else if (mover.look !== look) {
           dress(mover, thing);
           mover.look = look;
+          // A card that is put on a smaller pile shrinks on its way there.
+          if (thing.kind === "card") mover.holder.scale.multiplyScalar(mover.thing.w / thing.w);
         }
         mover.thing = thing;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
         if (mover.fall) continue;
         const { at, turn } = thing.loose ? looseAt(mover, rest) : rest;
-        send(mover, thing, at, turn, delay, rolled);
+        // What is still on its way to the same place just goes on.
+        if (mover.way && !rolled && mover.way.to.distanceToSquared(at) < 1e-6 && mover.way.turnTo.angleTo(turn) < 1e-3) continue;
+        send(mover, thing, at, turn, delay + (thing.wait ?? 0), rolled);
       }
       if (thrown.length && !toss(thrown)) for (const mover of thrown) {
         const { at, turn } = restingPose(mover.thing);
@@ -220,7 +228,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       lights();
     },
     step(now) {
-      let busy = false;
+      let busy = bursts.step(now);
       for (const mover of movers.values()) {
         const { way, holder, fall } = mover;
         if (fall) {
@@ -240,6 +248,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         holder.position.lerpVectors(way.from, way.to, eased);
         holder.position.y += Math.sin(Math.PI * eased) * way.arc;
         holder.quaternion.slerpQuaternions(way.turnFrom, way.turnTo, eased);
+        holder.scale.setScalar(way.size + (1 - way.size) * eased);
         if (way.spin) holder.quaternion.premultiply(spun.setFromAxisAngle(way.spin, 14 * (1 - eased)));
         if (t < 1) { busy = true; continue; }
         mover.way = null;

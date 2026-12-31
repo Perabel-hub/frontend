@@ -32,6 +32,7 @@ const solids = /* glsl */ `
     a = smoothstep(0.1, 0.1 - edge, q.x) * step(q.y, 0.95);
     a = max(a, smoothstep(0.09, 0.09 - edge, abs(q.x - (0.72 - q.y) * 0.8)) * step(0.4, q.y) * step(q.y, 0.72)); a *= 0.95;
   } else if (kind == 10) { float d = length(vec2(p.x, p.y - clamp(p.y, -0.62, 0.62))); a = smoothstep(0.36, 0.36 - edge, d); tint *= 0.75 + 0.6 * smoothstep(0.3, -0.25, p.x); }
+  else if (kind == 12) { a = smoothstep(1.0, 0.1, r) * 0.42; tint *= 0.8 + 0.25 * p.y; }
   else { float d = length(p * vec2(1.35, 1.0)); a = smoothstep(0.95, 0.95 - edge, d); float rib = abs(p.x - 0.16 * sin(p.y * 3.0)); tint *= (1.25 - 0.5 * d) * (0.35 + 0.65 * smoothstep(0.03, 0.12, rib)); }
   a *= shown;
   if (a < 0.01) discard;

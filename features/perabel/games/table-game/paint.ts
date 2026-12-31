@@ -49,111 +49,7 @@ export function icon(c: Ctx, name: Icon, x: number, y: number, size: number, { s
   if (stroke) { c.strokeStyle = stroke; c.stroke(path); }
   c.restore();
 }
-export function paper(c: Ctx, height: number, color = "#fdf8ec", edge = "#cdbf9f") {
-  rounded(c, 1, 1, 98, height - 2, 8);
-  c.fillStyle = color;
-  c.fill();
-  c.strokeStyle = edge;
-  c.lineWidth = 1.6;
-  c.stroke();
-}
-export function cardBack(c: Ctx, height: number, color: string, line: string, mark: Icon) {
-  paper(c, height, "#f7efdc");
-  rounded(c, 6, 6, 88, height - 12, 5);
-  c.fillStyle = color;
-  c.fill();
-  c.save();
-  c.clip();
-  c.strokeStyle = line;
-  c.globalAlpha = 0.45;
-  c.lineWidth = 1.5;
-  c.beginPath();
-  for (let i = -height; i < 100 + height; i += 11) { c.moveTo(i, 0); c.lineTo(i + height, height); c.moveTo(i, 0); c.lineTo(i - height, height); }
-  c.stroke();
-  c.restore();
-  c.beginPath();
-  c.arc(50, height / 2, 23, 0, 7);
-  c.fillStyle = color;
-  c.fill();
-  c.strokeStyle = line;
-  c.lineWidth = 2;
-  c.stroke();
-  icon(c, mark, 50, height / 2, 28, { stroke: line });
-}
 export const RANKS: Record<number, string> = { 11: "J", 12: "Q", 13: "K", 14: "A" };
-/** The sheet of a playing card: a little darker towards its edge, with a fine line around the picture. */
-function sheet(c: Ctx, height: number, base: string, line: string) {
-  paper(c, height, base);
-  c.save();
-  c.clip();
-  const shade = c.createRadialGradient(50, height * 0.45, 20, 50, height / 2, height * 0.75);
-  shade.addColorStop(0, "#ffffff66");
-  shade.addColorStop(1, "#a07a3a38");
-  c.fillStyle = shade;
-  c.fillRect(0, 0, 100, height);
-  c.restore();
-  c.strokeStyle = line;
-  c.lineWidth = 0.9;
-  rounded(c, 5, 5, 90, height - 10, 5);
-  c.stroke();
-}
-/** An ordinary card. Its number and sign stand in the corner, which stays visible when another card covers it. */
-export function numberCard(c: Ctx, height: number, rank: string, color: string, sign: (x: number, y: number, size: number) => void, base = "#fdf8ec") {
-  sheet(c, height, base, `${color}55`);
-  const corner = () => {
-    write(c, rank, rank.length > 1 ? 23 : 20, 23, 34, { color, font: SERIF, weight: 800 });
-    sign(20, 48, 21);
-  };
-  corner();
-  c.save();
-  c.translate(100, height);
-  c.rotate(Math.PI);
-  corner();
-  c.restore();
-  sign(50, height * 0.5, 50);
-}
-/** A card with a character: its picture in a golden frame, its sign in the corner and its name on a ribbon. */
-export function heroCard(c: Ctx, height: number, { name, color, picture, corner = picture }: { name: string; color: string; picture: (x: number, y: number, size: number, ink: string) => void; corner?: (x: number, y: number, size: number, ink: string) => void }) {
-  paper(c, height, "#f4e3ba", "#8a6a2c");
-  const gold = c.createLinearGradient(0, 0, 100, height);
-  gold.addColorStop(0, "#f7dfa0"); gold.addColorStop(0.5, "#b98a3c"); gold.addColorStop(1, "#f1d38a");
-  rounded(c, 4, 4, 92, height - 8, 6);
-  c.fillStyle = gold;
-  c.fill();
-  rounded(c, 8, 8, 84, height - 16, 4);
-  const light = c.createRadialGradient(50, height * 0.46, 6, 50, height * 0.46, height * 0.6);
-  light.addColorStop(0, "#fff3d2"); light.addColorStop(0.28, color); light.addColorStop(1, "#17110c");
-  c.fillStyle = light;
-  c.fill();
-  c.save();
-  c.clip();
-  c.fillStyle = "#fff6da12";
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
-    c.beginPath();
-    c.moveTo(50, height * 0.46);
-    c.lineTo(50 + Math.cos(a) * 120, height * 0.46 + Math.sin(a) * 120);
-    c.lineTo(50 + Math.cos(a + 0.24) * 120, height * 0.46 + Math.sin(a + 0.24) * 120);
-    c.fill();
-  }
-  c.restore();
-  picture(50, height * 0.47, 56, "#fff6df");
-  c.beginPath();
-  c.arc(20, 21, 13.5, 0, 7);
-  c.fillStyle = "#fbf0d2";
-  c.fill();
-  c.strokeStyle = "#9a7228";
-  c.lineWidth = 1.8;
-  c.stroke();
-  corner(20, 21, 18, color);
-  rounded(c, 3, height - 33, 94, 22, 4);
-  c.fillStyle = color;
-  c.fill();
-  c.strokeStyle = "#f3d995";
-  c.lineWidth = 1.4;
-  c.stroke();
-  write(c, name, 50, height - 21.5, 17, { color: "#fff8e6", max: 86 });
-}
 export function felt(c: Ctx, color: string, dark: string, line = "#ffffff1c", height = 1100) {
   const light = c.createRadialGradient(500, height * 0.42, 80, 500, height / 2, 820);
   light.addColorStop(0, color);
@@ -195,28 +91,34 @@ export function planksOf(c: Ctx, x: number, y: number, w: number, h: number, bas
   c.restore();
 }
 
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill }: PlateText, w: number, h: number) {
+/** Polished gold, or dark red lacquer, for points. */
+function metal(c: Ctx, mood: "good" | "bad", h: number) {
+  const made = c.createLinearGradient(0, 0, 0, h), tones = mood === "good" ? ["#fff6cf", "#ffd766", "#f0b230", "#ffe08a"] : ["#8f3a3a", "#6b2428", "#551a20", "#3d1016"];
+  tones.forEach((color, i) => made.addColorStop([0, 0.45, 0.55, 1][i], color));
+  return made;
+}
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill, mood }: PlateText, w: number, h: number) {
   const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
-    c.fillStyle = fill ?? (active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee");
+    c.fillStyle = mood ? metal(c, mood, h) : fill ?? (active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee");
     c.fill();
-    c.strokeStyle = active ? "#e0982b" : "#5a483035";
-    c.lineWidth = active ? 5 : 2;
+    c.strokeStyle = mood ? mood === "good" ? "#8a5a10" : "#e08a7a" : active ? "#e0982b" : "#5a483035";
+    c.lineWidth = active ? 5 : mood ? 3 : 2;
     c.stroke();
     c.fillStyle = tone;
     rounded(c, 8, h * 0.2, 6, h * 0.6, 3);
     c.fill();
   }
-  const ink = bare ? "#fff5dc" : faint ? "#5d5a50" : "#25302a", r = h * 0.36, pad = face ? 30 + r * 2 : bare ? 6 : 24;
+  const ink = bare || mood === "bad" ? "#fff5dc" : mood ? "#4a2c06" : faint ? "#5d5a50" : "#25302a", r = h * 0.36, pad = face ? 30 + r * 2 : bare ? 6 : 24;
   if (face) portrait(c, { photo: face.photo, active: false }, face.seat, 20 + r, h / 2, r, photoOf);
-  if (value === undefined && !sub && !bare && !face) return write(c, title, w / 2 + 6, line, size, { color: ink, max: w - 36 });
+  if (value === undefined && !sub && !bare && !face) return write(c, title, w / 2 + (mood ? 3 : 6), line, mood ? h * 0.62 : size, { color: ink, max: w - (mood ? 20 : 36), weight: mood ? 900 : 700 });
   c.font = `800 ${size}px ${SANS}`;
   const room = value === undefined ? 0 : c.measureText(value).width + 12;
   if (value === undefined && bare) write(c, title, w / 2, line, size, { color: ink, max: w - 12 });
   else write(c, title, pad, line, size, { color: ink, align: "left", max: w - pad - room - 10 });
-  if (value !== undefined) write(c, value, w - 14, line, size, { color: active ? "#a35400" : ink, align: "right", weight: 800 });
-  if (sub) write(c, sub, bare ? w / 2 : pad, h * 0.72, h * 0.29, { color: bare ? "#fff5dccc" : "#5c665e", align: bare ? "center" : "left", weight: 600, max: w - pad - 12 });
+  if (value !== undefined) write(c, value, w - 14, line, size, { color: active && !mood ? "#a35400" : ink, align: "right", weight: 800 });
+  if (sub) write(c, sub, bare ? w / 2 : pad, h * 0.72, h * 0.29, { color: bare || mood === "bad" ? "#fff5dccc" : mood ? "#6b4710" : "#5c665e", align: bare ? "center" : "left", weight: 600, max: w - pad - 12 });
 }
 function spot(c: Ctx, h: number, face = "") {
   if (face === "none") return;
@@ -249,7 +151,7 @@ export const faceKey = (thing: Thing, down = false) => {
 export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   // Small things are painted a little larger than they are, for sharp screens.
-  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : thing.kind === "plate" ? thing.w * 160 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : thing.kind === "plate" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
   if (thing.text) plate(c, thing.text, wide, high);
   else {

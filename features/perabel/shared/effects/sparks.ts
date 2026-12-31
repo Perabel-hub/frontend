@@ -1,5 +1,5 @@
 /** What a small flying thing looks like. The first five are light and add to what lies behind them, the others are solid. */
-export const sparkLooks = ["dot", "streak", "star", "ring", "ember", "shard", "bubble", "leaf", "pixel", "flake", "sprinkle", "bean"] as const;
+export const sparkLooks = ["dot", "streak", "star", "ring", "ember", "shard", "bubble", "leaf", "pixel", "flake", "sprinkle", "bean", "smoke"] as const;
 export type SparkLook = (typeof sparkLooks)[number];
 export const LIGHTS = 5;
 /** One small thing that flies. Lengths are cells of the game, y goes up and z towards the player; times are seconds. */

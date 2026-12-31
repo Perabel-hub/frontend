@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { cardBack, felt, heroCard, icon, numberCard, RANKS, SERIF, write, type Art } from "@/features/perabel/games/table-game/paint";
+import { ONE, rankName, rankOf, SPECIALS, SUITS, tichuArt } from "@/features/perabel/games/tichu/tichu-art";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
 import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, type Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
@@ -13,9 +13,6 @@ type TichuView = {
 };
 type TichuHand = { cards: number[]; passed?: number[]; received?: { from: number; card: number }[]; hints: number[][]; canPass: boolean };
 
-const ONE = 52;
-const SUITS = [{ name: "옥", sign: "玉", color: "#1f7a4d" }, { name: "검", sign: "劍", color: "#23272e" }, { name: "탑", sign: "塔", color: "#2459a6" }, { name: "별", sign: "星", color: "#bd2f2a" }];
-const SPECIALS = [{ name: "참새", sign: "雀", color: "#9a6b12", value: "1" }, { name: "개", sign: "狗", color: "#3d5f8c" }, { name: "봉황", sign: "鳳", color: "#b3421f" }, { name: "용", sign: "龍", color: "#1e6b4b" }];
 const COMBOS: Record<string, string> = { dog: "개", single: "싱글", pair: "페어", triple: "트리플", stairs: "연속 페어", fullHouse: "풀하우스", straight: "스트레이트", four: "포카드 폭탄", flush: "스트레이트 플러시 폭탄" };
 const CALLS = { tichu: "티츄", grand: "라지 티츄" };
 const RULES = [
@@ -28,32 +25,6 @@ const RULES = [
   "5는 5점, 10과 K는 10점, 용은 25점, 봉황은 -25점이에요. 한 팀이 1등과 2등을 모두 하면 200점을 받아요.",
   "첫 카드를 내기 전에 티츄를 부르면 100점, 여덟 장만 보고 라지 티츄를 부르면 200점을 걸어요. 1등으로 나가면 얻고 아니면 잃어요.",
 ];
-const rankOf = (card: number) => card % 13 + 2;
-const rankName = (rank: number) => RANKS[rank] ?? String(rank);
-
-export const tichuArt: Art = {
-  ground: (c, _, height) => {
-    felt(c, "#7c3430", "#3a1312", "#e9c27a4d", height);
-    write(c, "龍", 380, height / 2, 190, { color: "#ffe6b012", font: SERIF });
-    write(c, "鳳", 620, height / 2, 190, { color: "#ffe6b012", font: SERIF });
-  },
-  face(c, face, height) {
-    if (face === "back") return cardBack(c, height, "#8a2e27", "#e8c178", "flame");
-    const card = Number(face);
-    if (card < ONE) {
-      const suit = SUITS[Math.floor(card / 13)];
-      return numberCard(c, height, rankName(rankOf(card)), suit.color, (x, y, size) => write(c, suit.sign, x, y + size * 0.05, size, { color: suit.color, font: SERIF, weight: 900 }));
-    }
-    const kind = SPECIALS[card - ONE];
-    const animal = card === ONE ? "bird" : card === ONE + 1 ? "dog" : null;
-    heroCard(c, height, {
-      name: kind.name, color: kind.color,
-      picture: (x, y, size, ink) => animal ? icon(c, animal, x, y, size, { stroke: ink, fill: `${ink}30`, width: 1.4 }) : write(c, kind.sign, x, y, size, { color: ink, font: SERIF, weight: 900 }),
-      corner: (x, y, size, ink) => write(c, kind.value ?? kind.sign, x, y + 1, size, { color: ink, font: SERIF, weight: 900 }),
-    });
-  },
-};
-
 export function TichuGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<TichuView, TichuHand>(props as TableGameProps<TichuView, TichuHand>, { keep: true });
   const { game: g, view: v, hand, t, active, ready, mine, stage, picks, rel, seats, seat: own, name } = match;
