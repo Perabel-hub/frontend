@@ -60,15 +60,15 @@ export function deskButtons(across: number, deep: number, aspect: number, { reac
   return keys(-half, half, beyond + 0.6, 1.2, count, 2.6);
 }
 
-/** The name of the room, the clock and the timer are all that lies beside a game that shows its players itself. */
+/** The name of the room, the clock and below it the timer are all that lies beside a game that shows its players itself. */
 function barePlaces(across: number, deep: number, aspect: number, reach: number): DeskPlaces {
   const none = { card: null, counter: null, note: null };
   if (aspect > 1.2) {
     const edge = across / 2 + GAP, top = -deep / 2 + 0.6;
-    return { ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 }, timer: { x: edge + 1.9, z: top + 4, w: 3.8, d: 1.7 } };
+    return { ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 }, timer: { x: -edge - 1.6, z: top + 4.55, w: 3.2, d: 1.5 } };
   }
-  const [first, timer] = row(-5, -deep / 2 - reach - 1.45, 2, [5, 4.8]), each = (first.d - 0.16) / 2;
-  return { ...none, timer, sign: { ...first, z: first.z - (each + 0.16) / 2, d: each }, clock: { ...first, z: first.z + (each + 0.16) / 2, d: each } };
+  const back = -deep / 2 - reach - 0.45, [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
+  return { ...none, sign, clock, timer: { x: 0, z: back - 0.9, w: 4.8, d: 1.8 } };
 }
 
 /**
