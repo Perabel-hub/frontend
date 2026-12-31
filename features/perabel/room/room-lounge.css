@@ -1063,58 +1063,15 @@
   border-radius: inherit;
   pointer-events: none;
   color: #edcf8c;
-  mask-image: linear-gradient(90deg, transparent 22%, #000 47% 56%, transparent 79%);
+  mask-image: linear-gradient(90deg, transparent 30%, #000 58%);
 }
-.lounge-banner-board {
-  --grid-size: 20px;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-content: center;
-  grid-template-columns: repeat(5, var(--grid-size));
-  grid-auto-rows: var(--grid-size);
-  width: 245px;
-  height: 176px;
-  text-align: center;
-  font: 20px/1 Georgia, serif;
-  transform: translate(-50%, -50%) rotate(-14deg);
-  background-color: #e9bd7010;
-  background-image: linear-gradient(#e9bd7028 1px, transparent 1px),
-    linear-gradient(90deg, #e9bd7028 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-  background-position: center;
-  border: 1px solid #e9bd7040;
-  border-radius: 10px;
-}
-.lounge-banner-board > span { opacity: .32; }
 /* A photo of the 3D table fills the right side of the banner and fades towards the name of the room. */
-.lounge-banner-art:has([data-photo="true"]) { mask-image: linear-gradient(90deg, transparent 30%, #000 58%); }
-.lounge-banner-board[data-photo="true"] { inset: 0 0 0 auto; display: block; width: 72%; height: 100%; margin: 0; border: 0; background: none; transform: none; translate: none; }
-.lounge-banner-board[data-photo="true"] img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; opacity: .82; }
-.arena-room .room-lounge .lounge-heading:has([data-photo="true"]) .lounge-leave { background: #17301fd9; }
+.lounge-banner-photo { position: absolute; inset: 0 0 0 auto; width: 72%; }
+.lounge-banner-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; opacity: .82; }
+.arena-room .room-lounge .lounge-heading .lounge-leave { background: #17301fd9; }
 @media (max-width: 760px) {
-  .lounge-banner-art:has([data-photo="true"]) { mask-image: linear-gradient(90deg, transparent 38%, #0009 75%); }
+  .lounge-banner-art { mask-image: linear-gradient(90deg, transparent 38%, #0009 75%); }
 }
-.lounge-banner-board[data-game="go"] { --grid-size: 14px; }
-.lounge-banner-board[data-game="go"] > span { font-size: 14px; }
-.lounge-banner-board[data-game="chess"] {
-  background-image: conic-gradient(#e9bd703a 25%, transparent 0 50%, #e9bd703a 0 75%, transparent 0);
-  background-size: 48px 48px;
-}
-.lounge-banner-board:is([data-game="chess"], [data-game="janggi"]) {
-  grid-template-columns: repeat(3, 52px);
-  grid-auto-rows: auto;
-  font-size: 36px;
-}
-.lounge-banner-board[data-game="janggi"] > span {
-  border: 1px solid currentColor;
-  border-radius: 15px;
-  margin: 4px;
-  padding: 6px 0;
-  font-size: 24px;
-}
-.lounge-banner-board[data-game="othello"] { grid-template-columns: repeat(2, var(--grid-size)); }
 .arena-room .room-lounge .lounge-heading .lounge-heading-icon {
   width: 66px; height: 66px; flex: none; color:#f6d59c; background:#ffffff0c; border:1px solid #e1ca903d; border-radius: 17px;
 }

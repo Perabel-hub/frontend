@@ -31,22 +31,6 @@ import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
 
-const bannerPieces: Partial<Record<GameType, string[]>> = {
-  gomoku: ["●", "●", "●", "●", "●", "○"],
-  go: ["●", "○", "○", "●", "○", "●", "●", "○", "●"],
-  chess: ["♞", "♔", "♟"],
-  janggi: ["楚", "漢", "馬"],
-  othello: ["●", "○", "○", "●"],
-  yutnori: ["도", "개", "걸", "윷", "모"],
-  skullking: ["☠", "⚓", "♛"],
-  tichu: ["龍", "鳳", "狗", "雀"],
-  mighty: ["♠", "♦", "♥", "♣"],
-  yacht: ["⚀", "⚁", "⚂", "⚃", "⚄"],
-  mahjong: ["東", "南", "西", "北", "中"],
-};
-/** Games whose own 3D table stands in the banner instead of a few signs. */
-const bannerPhotos: Partial<Record<GameType, string>> = { quoridor: "/textures/quoridor-table.webp" };
-
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
   const seconds = room.gomokuTurnSeconds ?? 60;
@@ -126,18 +110,14 @@ export function RoomLounge({
               <AnimatePresence initial={false}>
                 <motion.span
                   key={gameType}
-                  className="lounge-banner-board"
+                  className="lounge-banner-photo"
                   data-game={gameType}
-                  data-photo={!!bannerPhotos[gameType]}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.32 }}
                 >
-                  {bannerPhotos[gameType] && <Image src={bannerPhotos[gameType]} alt="" width={1120} height={437} unoptimized />}
-                  {bannerPieces[gameType]?.map((piece, index) => (
-                    <span key={index}>{piece}</span>
-                  ))}
+                  <Image src={`/textures/game-banners/${gameType}.webp`} alt="" width={1120} height={437} unoptimized />
                 </motion.span>
               </AnimatePresence>
             </span>
