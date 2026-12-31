@@ -281,6 +281,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         said = 0;
         gain.visible = false;
         washed = heat = 0;
+        wave.visible = edge.visible = false;
         travel.fill(0);
         flying = [];
         leaving = [];
