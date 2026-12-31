@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { cookie, type Cookie } from "@/features/perabel/games/table/stage/effects/cookies";
 import { createGather, type Gathering } from "@/features/perabel/games/table/stage/effects/gather";
+import { createPace } from "@/features/perabel/shared/effects/quality";
+import { createScreen } from "@/features/perabel/shared/effects/screen";
 import { createRipples } from "@/features/perabel/games/table/stage/effects/ripples";
 import { createMirrors, type Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
@@ -88,8 +90,8 @@ const lights: Record<Theme, Omit<Gathering, "far"> & { cookie?: Cookie; ripples?
 const FIELD_OF_VIEW = 34;
 /** The time between two pictures while nothing but the place moves; what flows needs all of them. */
 const IDLE_MS = 30, FLOW_MS = 13;
-/** After how many pictures the pace is looked at, the pace that is wanted in milliseconds, and how often the picture may be made smaller. */
-const SAMPLES = 24, WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
+/** The pace that is wanted and the one at which something has to give, in milliseconds, and the fewest pixels of a picture. */
+const WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
 /** How long the camera takes between the flat page and its place before the machine. */
 const RISE_MS = 850, FALL_MS = 560;
 const { clamp } = THREE.MathUtils;
@@ -125,7 +127,8 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   scene.add(lamp, lamp.target);
 
   // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, glow, colours and dust.
-  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  const screen = createScreen(reducedMotion);
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, screen: screen.uniforms, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
   if (mirrors) around.reflect?.(mirrors);
@@ -138,6 +141,12 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const room = rooms[theme], particles = post && graphics.particles && !reducedMotion ? createParticles(post.depth, () => camera.projectionMatrix.elements[5] * canvas.height / 2, { ...room, size: [...room.size] }) : null;
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
 
+  const pace = createPace({ wanted: WANTED_MS, slow: SLOW_MS, most: graphics.pixels, least: LEAST, spare: () => !!post && (post.spare("lens") || post.spare("shade")), onPixels: () => fit() });
+  const small = matchMedia("(max-width: 760px)").matches, crowd = { most: graphics.lens ? 1400 : graphics.depth ? 1000 : 600, share: () => (graphics.depth ? small ? .75 : 1 : .6) * pace.crowd };
+  const seen = new THREE.Vector3(), project = (x: number, y: number) => {
+    if (cabinet) cabinet.face.localToWorld(seen.set(x, y, 0)).project(camera);
+    return { x: seen.x / 2 + .5, y: seen.y / 2 + .5 };
+  };
   let layout: Layout | null = null, cabinet: Cabinet | null = null, tiles: ReturnType<typeof createTiles> | null = null, choice: ReturnType<typeof createMenu> | null = null;
   let last: { blocks: Blocks; readings: Reading[]; count: number; menu: Menu | null } | null = null;
   function build(next: Layout) {
@@ -145,7 +154,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
-    tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, onCut: around.cut });
+    tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut });
     choice = createMenu(cabinet.face, next, skin);
     choice.draw(last?.menu ?? null);
     cabinet.limit.show(!last?.menu);
@@ -158,17 +167,17 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   const lie = { at: Number(flat), goal: Number(flat) };
   /** How near the camera is to the screen while a mode is chosen there, from 0 to 1, and how much nearer that is. */
   const dive = { at: 0, by: 1 };
-  let budget = graphics.pixels, fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
+  let fitted = "", distance = 60, close = 60, shift = { x: 0, y: 0 }, size = { w: 1, h: 1 };
   const middle = new THREE.Vector3(), aim = new THREE.Vector3();
   function fit() {
     const full = canvas.getBoundingClientRect(), box = slot.getBoundingClientRect();
     if (!full.width || !full.height || box.width < 40 || box.height < 40) return;
-    const key = [full.width, full.height, box.left, box.top, box.width, box.height, devicePixelRatio, budget].map(Math.round).join();
+    const key = [full.width, full.height, box.left, box.top, box.width, box.height, devicePixelRatio, pace.pixels].map(Math.round).join();
     if (key === fitted) return;
     fitted = key;
     const next = layoutFor(box.width, box.height);
     if (next !== layout) build(next);
-    const ratio = Math.min(devicePixelRatio, 2.5, Math.max(.6, Math.sqrt(budget / (full.width * full.height))));
+    const ratio = Math.min(devicePixelRatio, 2.5, Math.max(.6, Math.sqrt(pace.pixels / (full.width * full.height))));
     renderer.setPixelRatio(ratio);
     renderer.setSize(full.width, full.height, false);
     // With room to spare what stands above and below the board is seen as well; on a phone every pixel goes to the board.
@@ -193,6 +202,7 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     aim.copy(middle).multiplyScalar(open * (1 - near));
     camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(aim);
     camera.lookAt(aim);
+    if (open === 1) { camera.translateX(screen.push.x * .55); camera.translateY(screen.push.y * .55); camera.rotateZ(screen.push.roll); }
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
   }
@@ -201,25 +211,9 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
   /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
   let flow = 4.2;
   let frame = 0, before = 0, drawn = 0, dirty = true, disposed = false, resting = false, ready = false, shaded = false, laid = true;
-  /** Times between pictures that followed each other at once. The first ones after a change still wait for the device. */
-  let gaps: number[] = [], skip = 8;
   function invalidate() {
     dirty = true;
     if (!frame && !disposed && !resting && ready) frame = requestAnimationFrame(render);
-  }
-  /** Shades as many pixels as the device can draw in time; a sharp picture comes before fine shadows. It is worked out at once, because every change of size costs a moment itself. */
-  function pace(gap: number) {
-    if (skip > 0) { skip--; return; }
-    gaps.push(gap);
-    if (gaps.length < SAMPLES) return;
-    const usual = gaps.sort((a, b) => a - b)[SAMPLES >> 1];
-    gaps = [];
-    if (usual < SLOW_MS) return;
-    if (post?.spare("lens") || post?.spare("shade")) { skip = 8; return; }
-    if (budget <= LEAST) return;
-    budget = Math.max(LEAST, Math.min(budget, canvas.width * canvas.height) * clamp(WANTED_MS / usual, .3, .8));
-    skip = 8;
-    fit();
   }
   function draw(now: number, still = false) {
     look();
@@ -258,11 +252,14 @@ export function createArcade(canvas: HTMLCanvasElement, { slot, graphics, reduce
     }
     if (choice?.step(passed, reducedMotion)) moving = true;
     if (tiles?.step(passed)) moving = true;
+    if (screen.step(passed / 1000)) moving = true;
     if (around.move?.(passed)) moving = true;
     if (cabinet?.step(passed)) moving = true;
     if (cabinet?.limit.step(passed)) moving = true;
+    if (cabinet?.score.step(passed)) moving = true;
+    if (cabinet?.cover.step(passed, reducedMotion)) moving = true;
     const busy = moving || dirty;
-    if ((busy || flows) && shaded && gap < 400) pace(gap);
+    if ((busy || flows) && shaded && gap < 400) pace.note(gap, canvas.width * canvas.height);
     // While nothing else moves, the place goes on at its own pace.
     shaded = busy || (lively && now - drawn > rest);
     if (shaded) {

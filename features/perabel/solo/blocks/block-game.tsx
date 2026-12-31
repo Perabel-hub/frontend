@@ -12,7 +12,9 @@ import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/block-best";
+import { BlockSparks, Rolling } from "@/features/perabel/solo/blocks/block-effects";
 import { callOf, type Call } from "@/features/perabel/solo/blocks/block-calls";
+import { sweepOf } from "@/features/perabel/solo/blocks/block-shows";
 import { saveBlockTheme, useBlockTheme, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import { labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockMenu, formatTime } from "@/features/perabel/solo/blocks/block-menu";
@@ -75,7 +77,7 @@ const Waiting = memo(function Waiting({ kind, spot }: { kind: number; spot?: CSS
 /** Places where every block of a full row goes its own way: as water, as cream or as smoke. */
 const MELTING = new Set<Theme>(["sea", "cafe", "lodge"]);
 const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impact; call: Call | null; theme: Theme }) {
-  const { end, cleared, distance, points, hard, combo, perfect } = impact;
+  const { end, cleared, distance, points, perfect } = impact;
   const cells = pieceCells(end);
   const bottom = Math.max(...cells.map(([, y]) => y));
   const center = (Math.min(...cells.map(([x]) => x)) + Math.max(...cells.map(([x]) => x)) + 1) / 2;
@@ -87,35 +89,13 @@ const ImpactFX = memo(function ImpactFX({ impact, call, theme }: { impact: Impac
           {distance > 0 && <i style={{ height: distance * 100 + "%" }} />}
         </span>
       ))}
-      {cleared.map((y, cut) => <span key={y} className="block-clear" style={{ top: row(y), "--cut": cut, "--fall": ROWS - y } as CSSProperties}>
+      {cleared.map((y, cut) => <span key={y} className="block-clear" style={{ top: row(y), "--cut": cut, "--fall": ROWS - y, "--sweep": sweepOf(theme) } as CSSProperties}>
         {MELTING.has(theme) && Array.from({ length: COLUMNS }, (_, x) => <i key={x} style={{ left: x * 10 + "%", animationDelay: Math.abs(x - 4.5) * 6 + x * 37 % 24 + "ms", "--side": (x - 4.5) / 4.5, "--grow": 1 + x * 7 % 5 / 9 } as CSSProperties} />)}
         {theme === "dojo" && <><i /><i /></>}
       </span>)}
-      {(cleared.length ? cleared : [bottom]).map(y => {
-        const burst = cleared.length > 0, falls = burst && theme === "sea";
-        const count = burst ? 18 : hard ? 14 : 6;
-        return <div key={"sparks-" + y} className="block-sparks" style={{ top: row(y + .7) }}>
-          {Array.from({ length: count }, (_, i) => {
-            const angle = (i + .5) * Math.PI / count;
-            const reach = (hard || burst ? 12 : 5) + (i * 7 % 9);
-            return <i key={i} style={{
-              left: (burst ? (i + .5) / count : center / COLUMNS) * 100 + "%",
-              "--dx": Math.cos(angle) * reach + "cqw",
-              "--dy": Math.sin(angle) * reach * (falls ? 2.4 : -1) + "cqw",
-              animationDelay: (i * 19 % 65) + "ms",
-            } as CSSProperties} />;
-          })}
-        </div>;
-      })}
       {theme === "space" && cleared.length > 0 && <div className="block-planet" style={{ top: row((cleared[0] + cleared[cleared.length - 1] + 1) / 2) }}>{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--turn": i * 45 + "deg", "--spin": i % 2 ? "210deg" : "-170deg", "--far": 1.1 + i * 3 % 4 * .3 } as CSSProperties} />)}</div>}
       {impact.spin && <span className="block-whirl" style={{ left: center * 10 + "%", top: row(bottom) }}><i /><i /></span>}
-      {combo > 1 && <div className="block-streak">{Array.from({ length: Math.min(26, 6 + combo * 3) }, (_, i) => <i key={i} style={{
-        [i % 2 ? "right" : "left"]: "0", top: 30 + i * 37 % 70 + "%", animationDelay: i * 23 % 140 + "ms", "--dx": (i % 2 ? -1 : 1) * (2 + i * 5 % 7) + "cqw",
-      } as CSSProperties} />)}</div>}
-      {perfect && <div className="block-perfect"><i />{Array.from({ length: 64 }, (_, i) => {
-        const angle = i * 2.4, reach = 18 + i * 7 % 40;
-        return <span key={i} style={{ ...tint(i % 7 + 1), "--dx": Math.cos(angle) * reach + "cqw", "--dy": -30 - i * 11 % 70 + "cqw", "--spin": i % 2 ? "560deg" : "-480deg", animationDelay: i * 13 % 160 + "ms" } as CSSProperties} />;
-      })}</div>}
+      {perfect && <div className="block-perfect"><i /></div>}
       {cleared.length > 0 && (points > 0 || call) && <b data-call={call ? call.grand ? "grand" : "" : undefined} style={{ top: row(perfect ? ROWS / 2 - 2 : Math.min(ROWS - 4, Math.max(3, cleared[0] - 2))) }}>
         {call && <strong>{call.name}</strong>}{points > 0 && <span>+{points.toLocaleString()}</span>}{call?.extra && <small>{call.extra}</small>}
       </b>}
@@ -206,8 +186,8 @@ export function BlockGame() {
       : [score, lines, { label: t("단계"), value: String(level), color: "#a6ffca" }, { label: t("최고 점수"), value: Math.max(best, state.score).toLocaleString(), color: "#ff91cb" }];
   }, [t, target, state.lines, state.score, level, seconds, best]);
   const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo }),
-    [ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo, won: over && !!target && state.lines >= target }),
+    [target, state.lines, ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음") }), [t]);
   const high = !ready && !state.over && isBlocked(state.board, GATE.rows + 4);
 
@@ -242,12 +222,13 @@ export function BlockGame() {
               <h2>{t("홀드")}</h2>
               {held && <Waiting kind={held} />}
             </div>
-            <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-high={high || undefined} data-combo={combo > 1 ? Math.min(7, combo) : undefined}>
-              <div className="block-board" role="img" aria-label={t("페트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined}>
+            <div className="block-pane block-frame" style={{ ...spots.board, "--heat": combo > 1 ? Math.min(1, .45 + combo * .1) : 0 } as CSSProperties} data-high={high || undefined} data-combo={combo > 1 ? Math.min(7, combo) : undefined} data-over={over && !blocks.won || undefined}>
+              <div className="block-board" role="img" aria-label={t("페트리스 게임판")} data-hit={impact && (impact.hard || impact.cleared.length) ? landed % 2 : undefined} data-rows={impact?.cleared.length || undefined}>
                 <span className="block-limit" style={LIMIT} aria-hidden="true" />
                 {!covered && <Cells board={blocks.board} above={blocks.above} piece={blocks.piece} />}
                 {!covered && impact && <ImpactFX key={landed} impact={impact} call={call} theme={theme} />}
               </div>
+              {!standing && <BlockSparks impact={impact} landed={landed} theme={theme} playing={running} won={!!blocks.won} />}
               {countdown > 0 && <div className="block-cover" role="status"><b key={countdown}>{countdown}</b></div>}
               {menu && <BlockMenu key={menu} kind={menu} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
             </div>
@@ -258,7 +239,7 @@ export function BlockGame() {
             <dl className="block-pane block-card block-score" style={spots.score}>
               {readings.map(({ label, value, color, share }) => (
                 <div key={label} style={{ "--lit": color, "--long": value.length } as CSSProperties}>
-                  <dt>{label}</dt><dd>{value}</dd>
+                  <dt>{label}</dt><Rolling value={value} />
                   {share !== undefined && <i aria-hidden="true" style={{ "--share": Math.min(1, share) } as CSSProperties} />}
                 </div>
               ))}
@@ -283,7 +264,7 @@ export function BlockGame() {
             </button>;
           })}
         </div>
-        {settings && <BlockSettings settings={preferences} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume); }} />}
+        {settings && <BlockSettings settings={preferences} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume, { theme }); }} />}
       </main>
     </div>
   );
