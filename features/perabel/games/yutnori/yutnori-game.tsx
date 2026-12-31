@@ -11,8 +11,10 @@ type YutView = {
   last: number | null; thrown: number; moves: { piece: number; use: number; path: number[] }[];
 };
 const HOME = -1, DONE = 99;
-/** The sticks are thrown over the near part of the table and gathered again in their place. */
-const SHAPE = { tilt: 0.34, tray: { x: 0, z: 3.9, w: 9.2, d: 2.9 } } satisfies TableShape;
+/** The board takes nearly the whole table. Its spots reach this far from its middle, which lies a little behind that of the table. */
+const DEEP = 10.4, HALF = 3.7, MIDDLE = -0.6, FRAME = HALF + 0.75;
+/** The sticks are thrown right onto the board and then gathered in its near field, where they cover no spot. */
+const SHAPE = { deep: DEEP, tilt: 0.34, tray: { x: 0, z: MIDDLE, w: 7.4, d: 7.4 } } satisfies TableShape;
 const NAMES: Record<number, string> = { [-1]: "빽도", 0: "낙", 1: "도", 2: "개 (윷)", 3: "걸", 4: "윷", 5: "모" };
 const RULES = [
   "차례마다 윷가락 네 개를 던져 나온 만큼 말을 움직여요. 도 1칸, 개 2칸, 걸 3칸, 윷 4칸, 모 5칸이에요.",
@@ -25,7 +27,6 @@ const RULES = [
 ];
 
 /** Where each spot of the board is on the table. 0 is the corner at the lower right. */
-const HALF = 3.1, MIDDLE = -1.7;
 function spotPlace(spot: number): [number, number] {
   const step = 2 * HALF / 5, inner = HALF / 3;
   const [x, z] = spot === 22 ? [0, 0]
@@ -37,19 +38,20 @@ function spotPlace(spot: number): [number, number] {
   return [x, z + MIDDLE];
 }
 const SPOTS = [...Array.from({ length: 20 }, (_, i) => i), 20, 21, 22, 23, 24, 25, 26, 27, 28];
-const paintAt = ([x, z]: [number, number]): [number, number] => [(x + 5) * 100, (z + 5.5) * 100];
+const paintAt = ([x, z]: [number, number]): [number, number] => [(x + 5) * 100, (z + DEEP / 2) * 100];
 
 const yutArt: Art = {
   ground(c) {
-    planksOf(c, 0, 0, 1000, 1100, "#a9763f", "#4d2a0e");
+    planksOf(c, 0, 0, 1000, DEEP * 100, "#a9763f", "#4d2a0e");
     c.fillStyle = "#e6cf9c";
-    rounded(c, 95, 14, 810, 732, 24);
+    const edge = 2 * FRAME * 100, [left, far] = paintAt([-FRAME, MIDDLE - FRAME]);
+    rounded(c, left, far, edge, edge, 24);
     c.fill();
     c.strokeStyle = "#6e4a22";
     c.lineWidth = 5;
     c.stroke();
     c.lineWidth = 2;
-    rounded(c, 109, 28, 782, 704, 16);
+    rounded(c, left + 14, far + 14, edge - 28, edge - 28, 16);
     c.stroke();
     c.lineWidth = 6;
     c.strokeStyle = "#6b3f18";
@@ -61,18 +63,15 @@ const yutArt: Art = {
     for (const spot of SPOTS) {
       const [x, y] = paintAt(spotPlace(spot)), corner = [0, 5, 10, 15, 22].includes(spot);
       c.beginPath();
-      c.arc(x, y, corner ? 43 : 28, 0, 7);
+      c.arc(x, y, corner ? 48 : 33, 0, 7);
       c.fillStyle = corner ? "#f8ecca" : "#c98f3d";
       c.fill();
       c.lineWidth = corner ? 6 : 4;
       c.stroke();
-      if (corner) { c.beginPath(); c.arc(x, y, 33, 0, 7); c.strokeStyle = spot === 22 ? "#2b5fa0" : "#b3382a"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#6b3f18"; }
+      if (corner) { c.beginPath(); c.arc(x, y, 38, 0, 7); c.strokeStyle = spot === 22 ? "#2b5fa0" : "#b3382a"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#6b3f18"; }
     }
     const [x, y] = paintAt(spotPlace(0));
     write(c, "출발", x, y, 26, { color: "#5a2f10", font: SERIF });
-    c.fillStyle = "#3a1f0c33";
-    rounded(c, 95, 905, 810, 180, 24);
-    c.fill();
   },
   face(c, face, height) {
     if (face === "back") face = "round";
@@ -115,15 +114,15 @@ export function YutnoriGame(props: TableGameProps<unknown, unknown>) {
   const total = v.pieces.length, wide = Math.min(4.4, 9.4 / total);
   v.pieces.forEach((pieces, team) => {
     const x = (team - (total - 1) / 2) * (9.6 / total), done = pieces.filter(({ at }) => at === DONE).length;
-    things.push({ id: `side-${team}`, kind: "plate", x, z: 2.45, w: wide, d: 0.56, text: { title: owners(team).map(name).join(", "), value: `${done} / ${pieces.length}`, tone: seatColor(team), active: owners(team).some(match.turn) } });
+    things.push({ id: `side-${team}`, kind: "plate", x, z: 4.16, w: wide, d: 0.52, text: { title: owners(team).map(name).join(", "), value: `${done} / ${pieces.length}`, tone: seatColor(team), active: owners(team).some(match.turn) } });
     pieces.forEach(({ at }, i) => {
       const home = at === HOME || at === DONE;
       const below = home ? 0 : pieces.slice(0, i).filter((other) => other.at === at).length;
-      const [px, pz] = home ? [x + (i - (pieces.length - 1) / 2) * 0.56, 3.08] : spotPlace(at);
+      const [px, pz] = home ? [x + (i - (pieces.length - 1) / 2) * 0.56, 4.76] : spotPlace(at);
       const same = team === side && moving && movable.some((piece) => piece === i || (!home && pieces[piece].at === at));
       const leader = same ? movable.find((piece) => piece === i || (!home && pieces[piece].at === at)) : undefined;
       things.push({
-        id: `piece-${team}-${i}`, kind: "disc", face: String(team), tone: seatColor(team), w: home ? 0.52 : 0.62, d: home ? 0.52 : 0.62,
+        id: `piece-${team}-${i}`, kind: "disc", face: String(team), tone: seatColor(team), w: home ? 0.5 : 0.72, d: home ? 0.5 : 0.72,
         x: px + below * 0.1, z: pz - below * 0.1, layer: 2 + below * 20, dim: at === DONE, glow: same && leader !== chosen, selected: same && leader === chosen,
         pick: leader !== undefined ? `p${leader}` : undefined, label: `${owners(team).map(name).join(", ")} ${t("말")} ${i + 1}${at === DONE ? `, ${t("나감")}` : ""}`,
       });
@@ -140,17 +139,19 @@ export function YutnoriGame(props: TableGameProps<unknown, unknown>) {
   for (let i = 0; i < 4; i++) {
     const flat = v.sticks[i] ?? false, fell = v.last === 0 && i === 3;
     things.push({
-      id: `stick-${i}`, kind: "stick", face: flat ? i === 0 ? "marked" : "flat" : "round", down: !flat, w: 0.42, d: 1.45, x: -2.9 + i * 0.72 + (fell ? 1.1 : 0), z: 4.48,
-      turn: v.thrown ? (v.thrown * 31 + i * 47) % 16 - 8 + (fell ? 60 : 0) : 0, roll: v.thrown, label: t(flat ? "윷가락 배" : "윷가락 등"),
+      id: `stick-${i}`, kind: "stick", face: flat ? i === 0 ? "marked" : "flat" : "round", down: !flat, w: 0.42, d: 1.3,
+      // One that fell off the board lies beside it.
+      x: fell ? FRAME + 0.29 : (i - 1.5) * 0.52, z: MIDDLE + (fell ? 0.6 : 2.3),
+      turn: v.thrown ? fell ? 4 : (v.thrown * 31 + i * 47) % 7 - 3 : 0, roll: v.thrown, label: t(flat ? "윷가락 배" : "윷가락 등"),
     });
   }
-  if (v.last !== null && landed) things.push({ id: "last", kind: "plate", x: 0.7, z: 4.48, w: 1.3, d: 0.95, text: { title: t(NAMES[v.last]), bare: true } });
-  v.throws.forEach((steps, i) => (landed || i < v.throws.length - 1) && things.push({ id: `throw-${i}`, kind: "plate", x: 2.05 + i % 3 * 0.92, z: 4.05 + Math.floor(i / 3) * 0.6, w: 0.86, d: 0.52, text: { title: t(NAMES[steps]), active: moves.some(({ use }) => use === i) } }));
+  if (v.last !== null && landed) things.push({ id: "last", kind: "plate", x: 0, z: MIDDLE - 2.3, w: 1.7, d: 0.8, layer: 2, text: { title: t(NAMES[v.last]), active: true, big: true } });
+  v.throws.forEach((steps, i) => (landed || i < v.throws.length - 1) && things.push({ id: `throw-${i}`, kind: "plate", x: 2.05 + Math.floor(i / 3) * 0.86, z: MIDDLE + (i % 3 - 1) * 0.56, w: 0.8, d: 0.5, layer: 2, text: { title: t(NAMES[steps]), active: moves.some(({ use }) => use === i) } }));
 
   const status = !landed && v.thrown ? t("윷가락이 구르고 있어요.") : stage === "throw" && mine ? t("윷을 던져 주세요.")
     : moving ? t(chosen === undefined ? "움직일 말을 골라 주세요." : "갈 곳을 선택해 주세요.")
     : stage === "passed" ? t(v.last === 0 ? "윷가락이 판 밖으로 떨어졌어요." : "움직일 수 있는 말이 없어요.") : waiting(match);
-  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground="board" things={things} status={status} rules={RULES}
+  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground="board" things={things} status={status} rules={RULES} sign
     onPick={(value) => { const at = Number(value.slice(1)); if (value[0] === "m") go(at); else match.choose([at]); }}
     note={(at) => `${v.pieces[v.sides[at]].filter((piece) => piece.at !== HOME && piece.at !== DONE).length}${t("개 이동 중")}`}
     actions={mine && <>
