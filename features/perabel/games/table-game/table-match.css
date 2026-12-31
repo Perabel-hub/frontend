@@ -81,6 +81,7 @@
 }
 .table-say { display: grid; gap: 8px; min-width: 0; }
 .table-actions p { padding: 0; background: none; margin: 0; font-size: 13px; line-height: 1.4; text-align: center; color: var(--text-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+.table-say p:empty { display: none; }
 .table-actions[data-turn="mine"] p { color: var(--action); font-weight: 700; }
 .table-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
 .gm-room-page .table-buttons :is(button, select, input) { min-height: 40px; margin: 0; padding: 6px 14px; font-size: 14px; border-radius: 12px; width: auto; }

@@ -195,11 +195,11 @@ export function planksOf(c: Ctx, x: number, y: number, w: number, h: number, bas
   c.restore();
 }
 
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big }: PlateText, w: number, h: number) {
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill }: PlateText, w: number, h: number) {
   const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
-    c.fillStyle = active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee";
+    c.fillStyle = fill ?? (active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee");
     c.fill();
     c.strokeStyle = active ? "#e0982b" : "#5a483035";
     c.lineWidth = active ? 5 : 2;
