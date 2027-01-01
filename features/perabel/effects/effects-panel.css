@@ -1,0 +1,29 @@
+/* The colours are fixed, because the panel lies over every table and over the machine of Petris alike. */
+.effects-panel { position: fixed; z-index: 40; top: 76px; right: 16px; display: flex; flex-direction: column; width: 272px; max-height: min(620px, calc(100dvh - 96px)); overflow: hidden; border: 1px solid #ffffff2b; border-radius: 18px; background: #15191fed; box-shadow: 0 14px 40px #0009; color: #f4f1ea; font-size: 13px; word-break: keep-all; }
+.effects-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.effects-panel button:disabled { opacity: .45; cursor: default; }
+.effects-panel button:focus-visible { outline: 2px solid #ffc94d; outline-offset: -2px; }
+.effects-panel header { display: flex; flex: none; align-items: center; gap: 2px; padding: 6px 6px 6px 14px; }
+.effects-panel header > svg { flex: none; color: #ffc94d; }
+.effects-panel header strong { flex: 1; min-width: 0; margin-left: 7px; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.effects-panel header button { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px; }
+.effects-panel :is(header, li) button:hover:enabled { background: #ffffff1c; }
+.effects-panel > p { flex: none; margin: 0 10px 8px; padding: 8px 10px; border-radius: 10px; background: #ffc94d; color: #2a1a02; font-weight: 700; }
+.effects-list { flex: 1; min-height: 0; padding: 0 10px 8px; overflow-y: auto; overscroll-behavior: contain; }
+body .effects-panel .effects-list h3 { margin: 8px 6px 3px; color: #ffc94d !important; font-size: 12px; font-weight: 700; }
+.effects-list ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.effects-list li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 8px; border-radius: 10px; text-align: left; }
+.effects-list li svg { flex: none; opacity: .6; }
+.effects-list li button[aria-pressed="true"] { background: #ffc94d2e; color: #ffdf94; }
+.effects-panel footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 10px 16px; border-top: 1px solid #ffffff1f; }
+.effects-panel footer small { color: #b9b6ae; font-size: 12px; }
+.effects-panel footer button { padding: 8px 12px; border-radius: 10px; background: #ffffff1c; font-weight: 700; }
+/* A phone has it where the buttons of the match usually are. */
+@media (max-width: 900px) {
+  .effects-panel { top: 62px; right: 8px; left: 8px; width: auto; max-height: 56dvh; }
+  .effects-panel header { padding-block: 2px; }
+  .effects-list ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .effects-list li button { min-height: 42px; }
+}
+/* While shows are played nobody can chat, and the menu would speak of the real match. */
+.gm-room-page[data-effects] :is(.side-tools, .gm-mobile-header) { display: none; }

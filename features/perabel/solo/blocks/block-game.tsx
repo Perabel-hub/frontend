@@ -18,6 +18,8 @@ import { BlockLoading, BlockMissing } from "@/features/perabel/solo/blocks/block
 import { BlockMenu, formatTime, useBlockMenu } from "@/features/perabel/solo/blocks/block-menu";
 import { isWon, modes, SAMPLE, levelOf, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import { blockEffects, type BlockEffect } from "@/features/perabel/solo/blocks/block-effects";
+import { useBlockEffects } from "@/features/perabel/solo/blocks/use-block-effects";
 import { useBlockGame } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/solo/blocks/block-game.css";
@@ -25,6 +27,8 @@ import "@/features/perabel/solo/blocks/block-themes.css";
 
 /** The 3D engine is only needed in the browser. */
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
+/** Only an administrator ever loads the list of shows. */
+const EffectsPanel = dynamic(() => import("@/features/perabel/effects/effects-panel").then(module => module.EffectsPanel<BlockEffect>), { ssr: false });
 const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then(module => module.GameGuide), { ssr: false });
 
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
@@ -34,18 +38,21 @@ const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "le
 const scarce = () => typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2;
 
 export function BlockGame() {
-  const t = useTranslation(), router = useRouter(), { authenticated } = useAuthSession(), [reading, setReading] = useState(false);
-  const { state, round, ready, dealing, placed, countdown, running, paused, impact, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(authenticated);
+  const t = useTranslation(), router = useRouter(), { authenticated, isAdmin } = useAuthSession(), [reading, setReading] = useState(false);
+  const { state: played, round, ready: resting, dealing, placed, countdown, running, paused, impact: hit, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(authenticated);
+  const theme = useBlockTheme(), { run: staged, open: openEffects, close: closeEffects, show } = useBlockEffects(sound, preferences.controls.volume, theme);
+  /** A show takes the place of the board, but never counts as a game. */
+  const { state, impact } = staged ?? { state: played, impact: hit }, ready = resting && !staged;
   const bests = useBlockBests(), { mode } = state, best = bests[mode] ?? 0;
   const { target, limit } = modes[mode], won = state.over && isWon(state);
   /** What this game is worth: points, or seconds once the goal of a race is reached. */
-  const result = !state.over ? 0 : !target ? state.score : won ? state.elapsed : 0;
+  const result = staged || !state.over ? 0 : !target ? state.score : won ? state.elapsed : 0;
   useEffect(() => { saveBlockBest(mode, result); }, [mode, result]);
-  const kind = ready ? "first" : state.over ? "over" : paused ? "paused" : null;
+  const kind = staged ? null : ready ? "first" : state.over ? "over" : paused ? "paused" : null;
 
   const view3d = useView3D(), { bright } = view3d;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const theme = useBlockTheme(), { quality, unavailable } = view3d;
+  const { quality, unavailable } = view3d;
   const [spared, setSpared] = useState(scarce), [hydrated, setHydrated] = useState(false);
   // The level of the graphics is only known in the browser.
   useEffect(() => { const frame = requestAnimationFrame(() => setHydrated(true)); return () => cancelAnimationFrame(frame); }, []);
@@ -70,6 +77,7 @@ export function BlockGame() {
   const volume = preferences.controls.volume;
   const menu = useBlockMenu({ kind, round, state, bests, settings: preferences, view3d, theme, onResume: resume, onLeave: leave, onStart: start, placed, member: authenticated,
     onGuide: () => setReading(true), onExit: () => router.push("/"), onLogin: () => router.push("/login?next=%2Fsolo%2Fpetris"),
+    onEffects: isAdmin ? openEffects : undefined,
     onTheme: next => { saveBlockTheme(next); sound.play("select", volume, { theme: next }); },
     onSelect: useCallback(() => { sound.unlock(volume); sound.play("select", volume, { theme }); }, [sound, volume, theme]),
     onTry: value => { sound.unlock(value); sound.play("drop", value, { theme }); } });
@@ -140,6 +148,7 @@ export function BlockGame() {
             </button>;
           })}
         </div>
+        {staged && <EffectsPanel effects={blockEffects} current={staged.effect} disabled={loading} closeLabel={t("메뉴로 돌아가기")} onPlay={show} onClose={closeEffects} />}
         {reading && <GameGuide type="petris" onClose={() => setReading(false)} />}
         {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} theme={theme} />}
       </main>

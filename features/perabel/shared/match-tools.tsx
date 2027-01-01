@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useState, type ReactNode } from "react";
-import { BookOpenText, Menu, Settings } from "lucide-react";
+import { BookOpenText, Clapperboard, Menu, Settings } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "@/features/i18n/language-provider";
+import { useOpenEffects } from "@/features/perabel/effects/effects-context";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { SideChat } from "@/features/perabel/room/side-chat";
@@ -28,7 +29,7 @@ type Props = {
 
 /** The round buttons of a match for chat and menu: on a computer in the corner of the table, on a phone in the header. */
 export function MatchTools({ room, players, name, view3d, menu }: Props) {
-  const t = useTranslation();
+  const t = useTranslation(), openEffects = useOpenEffects();
   const [open, setOpen] = useState(false), [window, setWindow] = useState<"guide" | "settings" | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const contents = <>
@@ -37,6 +38,7 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
     <div className="gm-menu-help" data-closes>
       <button type="button" aria-haspopup="dialog" onClick={() => setWindow("guide")}><BookOpenText size={19} aria-hidden="true" /><span>{t("게임 방법")}</span></button>
       <button type="button" aria-haspopup="dialog" onClick={() => setWindow("settings")}><Settings size={19} aria-hidden="true" /><span>{t("설정")}</span></button>
+      {openEffects && <button type="button" className="gm-menu-effects" onClick={openEffects}><Clapperboard size={19} aria-hidden="true" /><span>{t("연출 보기 (관리자)")}</span></button>}
     </div>
     {menu}
   </>;

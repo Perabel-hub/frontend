@@ -26,6 +26,8 @@ function harness(fail = false) {
     "@/features/perabel/room/room-options": { RoomOptions: stub }, "@/features/perabel/room/room-chat": { RoomChat: stub }, "@/features/perabel/room/room-roster": { RoomRoster: stub },
     "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
     "@/features/perabel/lobby/lobby.css": {},
+    "@/features/auth/use-auth-session": { useAuthSession: () => ({ isAdmin: false }) },
+    "@/features/perabel/effects/effects-context": { EffectsContext: { Provider: "effects" } },
     "@/features/perabel/games/gomoku/gomoku-game": { GomokuGame: stub },
     "@/features/perabel/shared/room-provider": { useGameClient: () => ({ room: { roomCode: "ABC123", status: "playing", hostId: "a", players: ["a", "b"] }, viewerId: "a", status: "connected", client: {}, pending: false }) },
   };
