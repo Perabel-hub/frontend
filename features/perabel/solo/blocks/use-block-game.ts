@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
-import { useControls } from "@/features/perabel/solo/blocks/block-settings";
+import { useControls } from "@/features/perabel/solo/blocks/use-controls";
 import { createMusic, createSound } from "@/features/perabel/solo/blocks/block-sound";
-import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, isWon, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type BlockState, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
-const deal = (mode: Mode = "classic") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
-/** A race is won at its goal; every other game ends when the board is full. */
-const ending = ({ mode, lines }: { mode: Mode; lines: number }) => (modes[mode].target && lines >= modes[mode].target ? "won" : "over");
+const deal = (mode: Mode = "marathon") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
+const ending = (state: BlockState) => (isWon(state) ? "won" : "over");
+/** The last seconds of a game against the clock are heard. */
+const LAST = 5;
+const secondsLeft = ({ mode, elapsed }: BlockState) => Math.ceil(modes[mode].limit - elapsed);
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
 export type Impact = {
@@ -94,6 +96,7 @@ export function useBlockGame() {
     if (next !== before) {
       setState(game.current = next);
       if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });
+      else if (modes[next.mode].limit && secondsLeft(next) <= LAST && secondsLeft(next) < secondsLeft(before)) sound.play("count", controls.volume, { theme: place.current });
     }
     return next;
   }, [sound, controls.volume]);
@@ -113,17 +116,17 @@ export function useBlockGame() {
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.repeat || event.defaultPrevented || busyElsewhere(event.target) || document.querySelector(".round-panel")) return;
-      if (paused) resume(); else pause();
+      // The menu that is open then hears the key itself.
+      pause();
     };
-    // Heard before an open panel closes itself with the same key.
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
-  }, [paused, pause, resume]);
+  }, [pause]);
   useEffect(() => {
-    if (!running || state.mode === "classic") return;
+    if (!running) return;
     const timer = setInterval(syncClock, 100);
     return () => clearInterval(timer);
-  }, [running, state.mode, syncClock]);
+  }, [running, syncClock]);
 
   const move = useCallback((action: BlockAction | "gravity", count = 1) => {
     const before = syncClock();
@@ -226,5 +229,5 @@ export function useBlockGame() {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, press, release, sound, watch, setPlace };
+  return { state, round, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, press, release, sound, watch, setPlace };
 }

@@ -12,7 +12,7 @@ export const sliders = {
   speed: { label: "소프트 드롭", hint: "맨 오른쪽(∞)은 바닥까지 바로 내려가요", min: 2, max: 61, step: 1 },
   ambience: { label: "환경음", hint: "테마별 주변 소리", min: 0, max: 100, step: 5 },
   music: { label: "배경음악", hint: "Prism Drift · Suno", min: 0, max: 100, step: 5 },
-  volume: { label: "효과음", hint: "효과음 크기", min: 0, max: 100, step: 5 },
+  volume: { label: "효과음", hint: "", min: 0, max: 100, step: 5 },
 };
 /** The right end of the soft drop: the block is at the ground at once, but still loose. */
 export const INSTANT = sliders.speed.max;

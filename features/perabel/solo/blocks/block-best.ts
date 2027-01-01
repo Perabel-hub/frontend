@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { isBetter, modes, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 
-/** The best points of the endless mode, and the fewest seconds of each race. */
+/** The fewest seconds of each race, and the most points of every other mode. */
 export type Bests = Partial<Record<Mode, number>>;
-const keyOf = (mode: Mode) => mode === "classic" ? "perabel:blocks-best" : `perabel:blocks-best-${mode}`;
+/** Records from before the modes had their names of today are kept under the old ones. */
+const old: Partial<Record<Mode, string>> = { marathon: "", sprint40: "-sprint", sprint100: "-marathon", dig: "-rising" };
+const keyOf = (mode: Mode) => `perabel:blocks-best${old[mode] ?? `-${mode}`}`;
 const changed = "perabel:blocks-best-change", none: Bests = {};
 let bests: Bests | undefined;
 function read() {

@@ -12,7 +12,7 @@ import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** The screen leans back like on a real cabinet. */
 export const LEAN = .15;
-export type Words = { hold: string; next: string };
+export type Words = { hold: string; next: string; menu: string };
 
 /** What the board is built into. */
 export type Cabinet = {
