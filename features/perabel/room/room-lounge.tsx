@@ -225,7 +225,7 @@ export function RoomLounge({
             icon={<Dices />}
             title={t("게임 선택")}
             onClose={() => setSelecting(false)}
-            className="lounge-dialog"
+            className="lounge-dialog lounge-game-dialog"
           >
             <div className="lounge-game-list">
               <GameCategories selected={room.gameType ?? "all"}>

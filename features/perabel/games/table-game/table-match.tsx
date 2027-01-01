@@ -110,7 +110,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
           </div>}
           {!!hand?.cards.length && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
         </BottomBar>}
-        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
+        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" photo={g.type} icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
         </GameDialog>}

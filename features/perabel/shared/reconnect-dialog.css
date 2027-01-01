@@ -1,30 +1,9 @@
-.gm-reconnect-dialog {
-  text-align: center;
-}
-.gm-reconnect-dialog .game-dialog-heading h2 { text-align: center; }
-.gm-reconnect-icon { position: relative; display: grid; place-items: center; width: 72px; height: 72px; margin: 4px auto 18px; }
-.gm-reconnect-icon .game-dialog-icon { width: 60px; height: 60px; }
-.gm-reconnect-icon .game-dialog-icon svg { width: 27px; height: 27px; }
-.gm-reconnect-icon::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 25%, var(--brass)); mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px)); animation: gm-reconnect-turn 1.5s linear infinite; }
+/* A ring turns around the plug while the connection is away. */
+.gm-reconnect-dialog .game-dialog-icon { position: relative; width: 72px; height: 72px; }
+.game-dialog.gm-reconnect-dialog .game-dialog-icon svg { width: 32px; height: 32px; }
+.gm-reconnect-dialog .game-dialog-icon::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 20%, var(--on-band)); mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px)); animation: gm-reconnect-turn 1.3s linear infinite; }
 @keyframes gm-reconnect-turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .gm-reconnect-icon::before { animation: none; } }
-.gm-reconnect-dialog .gm-reconnect-description {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-.gm-reconnect-countdown {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-  color: var(--brass);
-}
-.gm-reconnect-countdown strong {
-  font-size: 36px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.gm-reconnect-countdown span {
-  font-size: 13px;
-}
+@media (prefers-reduced-motion: reduce) { .gm-reconnect-dialog .game-dialog-icon::before { animation: none; } }
+.gm-reconnect-countdown { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 14px; color: var(--action); }
+.gm-reconnect-countdown strong { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.gm-reconnect-countdown span { font-size: 15px; font-weight: 650; }

@@ -191,8 +191,7 @@ export function RoomOptions({
               )}
               {mode === "game" && <GameOptionFields type={type} options={room.gameOptions} />}
               {host && (
-                <button type="submit" className="primary-button" disabled={revealing}>{t("저장")}
-                </button>
+                <div className="dialog-actions"><button type="submit" className="primary-button" disabled={revealing}>{t("저장")}</button></div>
               )}
             </fieldset>
           </form>
@@ -201,7 +200,7 @@ export function RoomOptions({
     <div className={`room-options${inline ? " lounge-inline-options" : ""}`}>
       {inline ? fields : <>
         {!hideTrigger && <button type="button" className="secondary-button" onClick={() => setOpen(!open)}><Settings2 size={20} />{t(label)}</button>}
-        {open && <GameDialog icon={<Settings2 />} title={mode === "room" ? t("방 설정") : `${t(gameDetails(room.gameType).label)} ${t("설정")}`} onClose={() => setOpen(false)} className="lounge-dialog">{fields}</GameDialog>}
+        {open && <GameDialog icon={<Settings2 />} photo={mode === "game" ? type : undefined} title={mode === "room" ? t("방 설정") : `${t(gameDetails(room.gameType).label)} ${t("설정")}`} onClose={() => setOpen(false)} className="lounge-dialog">{fields}</GameDialog>}
       </>}
     </div>
   );

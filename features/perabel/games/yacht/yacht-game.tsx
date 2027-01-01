@@ -184,6 +184,6 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
       menu={wide && <button type="button" onClick={() => show(true)}><Table2 size={21} aria-hidden="true" /><span>{t("점수표")}</span></button>} />
     {sheetUp && (narrow
       ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" hint={false} onClose={() => show(false)}>{page}</RoomDrawer>
-      : <GameDialog icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page}</GameDialog>)}
+      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page}</GameDialog>)}
   </>;
 }

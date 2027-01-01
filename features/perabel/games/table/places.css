@@ -173,3 +173,7 @@ body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: colo
 .gm-room-page .gm-places button[aria-pressed="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); font-weight: 700; }
 @keyframes gm-places-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-places { animation: none; } }
+
+/* In a dark room the accent is too bright for the band of a popup. */
+.gm-room-page[data-place="tavern"] :is(.game-dialog, .room-drawer) { --band: #150b06; --band-light: #4a2b15; }
+.gm-room-page[data-place="study"] :is(.game-dialog, .room-drawer) { --band: #0a120f; --band-light: #2c4137; }

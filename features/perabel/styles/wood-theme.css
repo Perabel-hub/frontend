@@ -113,8 +113,7 @@ body.perabel-wood .turn-time-ticks { color: var(--text-muted); }
 body.perabel-wood .room-lounge :is(.lounge-select,.member-role-switch) { background: var(--surface-subtle); border: 1px solid var(--line); color: var(--text-secondary); }
 body.perabel-wood .room-lounge .arena-host { background: var(--action-soft); color: var(--action); border: 1px solid #dce5d6; }
 body.perabel-wood .room-lounge .lounge-seat-label i[data-stone=black] { background: #252622; border-color: #777b6c; }
-body.perabel-wood .room-drawer-surface { background: var(--surface); border-color: var(--line); box-shadow: -12px 0 60px #293d3520; }
-body.perabel-wood .room-drawer::backdrop { background: var(--overlay); }
+body.perabel-wood .lounge-profile-menu { border: 0; box-shadow: var(--popup-shadow); }
 body.perabel-wood .mobile-chat-button { background: var(--surface); color: var(--action); border-color: var(--line); box-shadow: 0 2px 8px #293d3510; }
 body.perabel-wood .mobile-chat-badge { border-color: var(--surface); }
 body.perabel-wood .auth-card { border-radius: 24px; }
@@ -145,6 +144,14 @@ body.perabel-wood .pb-page .pk-immersive .pk-seat-bottom > strong:not(:empty) { 
 body.perabel-wood .pk-turn-timer { background: var(--surface-muted); }
 body.perabel-wood .pk-turn-timer > div { background: var(--action); }
 body.perabel-wood .pk-round-result { color: var(--text); }
+/* The dark band at the top of every popup and drawer, and the shadow under everything that lies over a page */
+:root { --popup-shadow: 0 0 0 1px #00000014, 0 4px 10px #00000026, 0 32px 80px -8px #00000080; }
+:is(.game-dialog, .room-drawer) {
+  --band: color-mix(in oklab, var(--action) 62%, #08110e);
+  --band-light: color-mix(in oklab, var(--action) 92%, #08110e);
+  --on-band: #fdf8ec;
+}
+:is(.lounge-profile-menu, .member-menu) { --popup-shadow: 0 0 0 1px #00000014, 0 2px 6px #0000001a, 0 18px 44px -6px #00000047; }
 @media (max-width:760px) {
   body.perabel-wood .auth-page { padding: 20px 14px; }
   body.perabel-wood .auth-card { border-radius: 20px; }

@@ -56,6 +56,7 @@ export function ChessGame(props: BoardGameProps) {
         canMove && (
           <GameDialog
             icon={<Crown />}
+            photo="chess"
             title={t("승격할 기물 선택")}
             onClose={() => setPromotion(null)}
           >

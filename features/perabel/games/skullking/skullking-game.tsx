@@ -98,7 +98,7 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
         <strong>{t("이번 라운드에 몇 번 이길지 예상해 주세요.")}</strong>
         <div>{bidRows.map((row) => <div key={row[0]}>{row.map((bid) => <button key={bid} type="button" disabled={!active} onClick={() => void match.send({ type: "bid", bid })}>{bid}</button>)}</div>)}</div>
       </section>}
-      {turning && <GameDialog title={t("티그리스를 무엇으로 낼까요?")} className="skull-roles" onClose={() => setAsking(null)}>
+      {turning && <GameDialog title={t("티그리스를 무엇으로 낼까요?")} className="skull-roles" photo="skullking" onClose={() => setAsking(null)}>
         <div className="skull-choices">{roles.map(([as, label, effect]) => <button key={as} type="button" data-as={as} onClick={() => { setAsking(null); play(as, TIGRESS); }}>
           <span className="skull-role-card" style={{ backgroundImage: pictureUrl(art, `role/${as}`, () => paintFace(art, { id: as, kind: "card", face: `${TIGRESS}/${as}`, x: 0, z: 0, w: 2.2, d: 3.08 })) }} />
           <strong>{t(label)}</strong><small>{t(effect)}</small>

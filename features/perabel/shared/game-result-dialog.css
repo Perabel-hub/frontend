@@ -12,7 +12,9 @@
   max-height: none;
   padding: 16px;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
   overflow: hidden;
 }
 .game-dialog.game-result[open] { display: grid; place-items: center; }
@@ -20,17 +22,16 @@
 .game-result.is-draw { --metal: #dcb084; --metal-light: #fff0dc; --metal-deep: #96663b; --hero: #2a5550; --hero-deep: #0f2523; }
 .game-dialog.game-result::backdrop { background: radial-gradient(circle at 50% 45%, #1a100a80, #0a0503d9); animation: game-dialog-dim .5s .3s ease-out backwards; }
 
-.game-result .game-dialog-card { position: relative; width: min(460px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.game-result .game-dialog-heading { position: absolute; z-index: 1; top: 14px; right: 14px; left: 26px; margin: 0; }
-.game-dialog.game-result .game-dialog-heading h2 { color: var(--metal); font-size: 13px !important; font-weight: 700; letter-spacing: .02em; }
+.game-result .game-dialog-card { position: relative; width: min(460px, 100%); border-radius: 24px; color: var(--text); background: var(--surface); box-shadow: 0 0 0 1px #00000014, 0 34px 90px -12px #000000a6; max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.game-dialog.game-result .game-dialog-heading { position: absolute; z-index: 1; top: 10px; right: 10px; left: 24px; min-height: 0; padding: 0; background: none; }
+.game-result .game-dialog-body { padding: 0; overflow: visible; }
+.game-dialog.game-result .game-dialog-heading h2 { color: var(--metal) !important; font-size: 13px !important; font-weight: 700; letter-spacing: .02em; }
 body .game-dialog.game-dialog.game-result .icon-button { color: var(--metal-light); }
 body .game-dialog.game-dialog.game-result .icon-button:hover { border-color: #ffffff30; background: #ffffff1f; }
 
 .game-result-hero {
   position: relative;
-  margin: 6px 6px 0;
   padding: 46px 20px 24px;
-  border-radius: 18px 18px 0 0;
   text-align: center;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--metal) 34%, var(--hero)), var(--hero) 42%, var(--hero-deep) 100%);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--metal) 60%, transparent), inset 0 -4px 0 #0003;

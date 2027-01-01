@@ -29,7 +29,7 @@ function harness(filename, component, props, extra = {}) {
     "@/features/auth/use-auth-session": { useAuthSession: () => ({ userId: "a" }) },
     "@/features/auth/logout-button": { LogoutButton: stub },
     "@/features/auth/account-profile": {},
-    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog", WarningDialog: "warning-dialog" },
+    "@/features/perabel/shared/game-dialog": { GameDialog: "dialog", WarningDialog: "warning-dialog", dialogPhoto: () => ({}) },
     "@/features/perabel/room/turn-time-slider": { TurnTimeSlider: "time-slider" },
     "@/features/perabel/room/room-lounge.css": {}, "@/features/perabel/shared/game-dialog.css": {}, "@/features/perabel/shared/perabel-header.css": {},
   };
@@ -125,7 +125,7 @@ test("profile editing waits for persistence, disables repeated saves and retains
     profile: { name: "기존 이름", photo: "" }, viewerId: "a", save: value => { saves.push(value); return pending; },
   });
   h.find(node => node.type === "button" && [node.props.children].flat().includes("내정보")).props.onClick({currentTarget:{closest:()=>null}}); h.render();
-  const actions = () => h.find(node => node.props?.className === "profile-editor-actions");
+  const actions = () => h.find(node => node.props?.className === "dialog-actions");
   const change = (name, value) => { h.find(n => n.props?.name === name).props.onChange({ target: { value } }); h.render(); };
   assert.ok(actions());
   assert.equal(h.find(n => n.props?.children === "취소").props.disabled, true);

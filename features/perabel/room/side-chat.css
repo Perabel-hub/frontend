@@ -43,11 +43,10 @@
     pointer-events: none;
   }
   .gm-room-page[data-place] .gm-game .side-chat-popup > .room-chat {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(16px);
-    box-shadow: 0 16px 44px #0005;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--popup-shadow);
   }
 }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .side-chat-popup { transition: none; } }

@@ -64,13 +64,13 @@ export function JanggiSetup({ match }: { match: BoardMatchState }) {
   const countdown = <SetupCountdown key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} game={game} paused={offline} />;
   if (!choosing) {
     const title = player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중";
-    return <GameDialog className="janggi-setup" title={t(title)} dismissible={false} onClose={() => {}}>
+    return <GameDialog className="janggi-setup" photo="janggi" title={t(title)} dismissible={false} onClose={() => {}}>
       {countdown}
       {offline && <p className="formation-status" role="status">{t("재접속을 기다리고 있어요.")}</p>}
     </GameDialog>;
   }
   return (
-    <GameDialog className="janggi-setup" title={t("마·상 포진 선택")} dismissible={false} onClose={() => {}}>
+    <GameDialog className="janggi-setup" photo="janggi" title={t("마·상 포진 선택")} dismissible={false} onClose={() => {}}>
       {countdown}
       <div className="formation-choices">
         {FORMATIONS.map(option => (
@@ -82,10 +82,10 @@ export function JanggiSetup({ match }: { match: BoardMatchState }) {
         ))}
       </div>
       {(offline || error) && <p className="formation-status" role="status">{offline ? t("재접속을 기다리고 있어요.") : error}</p>}
-      <button type="button" className="primary-button formation-confirm" disabled={pending || offline}
+      <div className="dialog-actions"><button type="button" className="primary-button formation-confirm" disabled={pending || offline}
         onClick={() => void move({ action: "setup", formation })}>
         {pending ? t("확정 중…") : t("포진 확정")}
-      </button>
+      </button></div>
     </GameDialog>
   );
 }

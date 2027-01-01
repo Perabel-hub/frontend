@@ -53,7 +53,7 @@ export function GameGuide({ type, onClose }: { type: GuideType; onClose: () => v
     return () => removeEventListener("keydown", turn, true);
   }, [last]);
   return (
-    <GameDialog title={`${type === "petris" ? "PETRIS" : t(gameDetails(type).label)} · ${t("게임 방법")}`} className="game-guide" icon={<BookOpenText />} onClose={onClose}>
+    <GameDialog title={`${type === "petris" ? "PETRIS" : t(gameDetails(type).label)} · ${t("게임 방법")}`} className="game-guide" photo={type === "petris" ? undefined : type} icon={<BookOpenText />} onClose={onClose}>
       {shown ? <>
         <section className="game-guide-page" key={page} aria-live="polite"
           onTouchStart={(event) => { const touch = event.touches[0]; swipe.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null; }}
