@@ -1,7 +1,9 @@
 import { LanguageProvider } from "@/features/i18n/language-provider";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist } from "next/font/google";
 import { SessionProvider } from "@/features/auth/session-provider";
+import { LobbyAds } from "@/features/ads/lobby-ads";
 import "@/app/globals.css";
 import "@/features/auth/auth.css";
 import "@/styles/shared.css";
@@ -27,6 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <LanguageProvider>
           <SessionProvider>{children}</SessionProvider>
         </LanguageProvider>
+        <Suspense fallback={null}>
+          <LobbyAds />
+        </Suspense>
       </body>
     </html>
   );
