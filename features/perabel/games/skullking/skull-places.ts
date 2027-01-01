@@ -2,8 +2,8 @@ import { around, CARD_TABLE, seatPlace, takenPlace, type Seat, type TableShape }
 
 /** The colours of the arrow: who starts the round, and whose turn it is. */
 export const START = "#e0382a", TURN = "#ffb52e";
-/** On a phone the name of the room, the round and the play time stand right behind the table. */
-export const SKULL_TABLE = { ...CARD_TABLE, over: 0.1 } satisfies TableShape;
+/** On a phone the name of the room, the round and the play time stand right behind the table. It is seen almost from above, ten degrees off. */
+export const SKULL_TABLE = { ...CARD_TABLE, over: 0.1, tilt: Math.PI / 18 } satisfies TableShape;
 /** The plates have two rows, so they end a little above the edge of the table. */
 const LAST = CARD_TABLE.deep / 2 - 0.61;
 /** The clock stands between the cards of the trick, a little nearer than the middle because the far plates need room. */
