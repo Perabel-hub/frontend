@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createSynth } from "@/features/perabel/shared/effects/synth";
+import { loudness, onVolume } from "@/features/perabel/shared/use-effects-volume";
 
 /** Steps of a scale without sour notes, so that points counted one after the other climb like a tune. */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
@@ -71,10 +72,11 @@ export type TableSound = ReturnType<typeof createTableSound>;
 export function useTableSound(): TableSound {
   const [sound] = useState(createTableSound);
   useEffect(() => {
-    const unlock = () => sound.unlock();
+    const unlock = () => sound.unlock(), follow = () => sound.synth.loud(loudness()), stop = onVolume(follow);
+    follow();
     addEventListener("pointerdown", unlock);
     addEventListener("keydown", unlock);
-    return () => { removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); sound.dispose(); };
+    return () => { stop(); removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); sound.dispose(); };
   }, [sound]);
   return sound;
 }

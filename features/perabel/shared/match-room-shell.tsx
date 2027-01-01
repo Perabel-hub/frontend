@@ -57,7 +57,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   }
   const all: MatchAction[] = onResign ? [...actions, { kind: "resign", label: t("기권"), disabled: !canResign, onPress: () => setPanel("resign") }] : actions;
   const menu = (
-    <MatchMenu room={room} showReturn={finished || host} canReturn={canReturn}
+    <MatchMenu showReturn={finished || host} canReturn={canReturn}
       onReturn={() => { if (finished) void returnToRoom(); else setPanel("return"); }}>
       {menuActions}
       <MenuActions actions={all} />

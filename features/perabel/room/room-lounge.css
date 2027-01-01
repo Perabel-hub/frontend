@@ -635,7 +635,7 @@
   gap: 6px;
 }
 .lounge-actions .room-options { margin: 0; }
-.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button) {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .lounge-guide, .room-options > button) {
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid #dedacf;
@@ -644,7 +644,7 @@
   color: #25392f;
   font-size: 13px;
 }
-.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button):hover:not(:disabled) {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .lounge-guide, .room-options > button):hover:not(:disabled) {
   background: #ebece2;
 }
 .lounge-player-toolbar {

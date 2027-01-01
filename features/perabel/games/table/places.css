@@ -173,22 +173,3 @@ body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: colo
 .gm-room-page .gm-places button[aria-pressed="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); font-weight: 700; }
 @keyframes gm-places-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-places { animation: none; } }
-
-.gm-room-page .gm-graphics { display: grid; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); animation: gm-places-in .3s ease-out; }
-.gm-room-page .gm-graphics > span { font-weight: 700; color: var(--text); }
-.gm-room-page .gm-graphics > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.gm-room-page .gm-graphics button {
-  min-width: 0;
-  min-height: 34px;
-  padding: 4px 2px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  font-size: 12px;
-  cursor: pointer;
-}
-.gm-room-page .gm-graphics button:hover { border-color: var(--accent-line); }
-.gm-room-page .gm-graphics button[aria-pressed="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); font-weight: 700; }
-@media (max-width: 760px) { .gm-room-page .gm-graphics button { min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-graphics { animation: none; } }
