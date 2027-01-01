@@ -3,10 +3,10 @@ import { NOISE } from "@/features/perabel/games/table-game/scene/cloth";
 import { STRIKE_HIT, STRIKE_MS, type Burst, type Strike } from "@/features/perabel/games/table-game/things";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
 
-type Blow = Exclude<Strike["look"], "swallow">;
+type Blow = Exclude<Strike["look"], "siren" | "swallow">;
 /** How long the net, the cuts or the water are seen on whoever was caught, and how long it reels. */
 const SEEN_MS = 1700, REEL_MS = 520;
-const Y = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3(), moved = new THREE.Vector3(), turned = new THREE.Quaternion();
+const Y = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3(), pivot = new THREE.Vector3(), moved = new THREE.Vector3(), turned = new THREE.Quaternion();
 const smooth = (t: number) => t * t * (3 - 2 * t), part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
 /** `p` runs over the card with its middle at 0 and its near edge at -0.7, `t` from 0 to 1. Each sets `color` and `a`. */
@@ -40,7 +40,7 @@ const LOOKS: Record<Blow, string> = {
   a = body * (0.5 + 0.45 * arms) * (1.0 - smoothstep(0.62, 1.0, t));`,
 };
 
-function createCatch(look: Blow, on: THREE.Object3D, w: number) {
+export function createCatch(look: Blow, on: THREE.Object3D, w: number) {
   const t = { value: 0 }, wide = w * 2, deep = w * 2.4;
   const material = new THREE.ShaderMaterial({
     uniforms: { t }, transparent: true, depthWrite: false,
@@ -55,6 +55,22 @@ function createCatch(look: Blow, on: THREE.Object3D, w: number) {
 }
 
 export type Fighter = { holder: THREE.Object3D; w: number };
+/** A frame around each of these cards, so that they can be moved while every card keeps its own place. */
+export function createFrames(fighters: Fighter[]) {
+  const frames = new Map<Fighter, THREE.Group>();
+  for (const one of fighters) { const frame = new THREE.Group(); one.holder.parent?.add(frame); frame.add(one.holder); frames.set(one, frame); }
+  return {
+    /** Moves a card by so much, and turns it around itself. */
+    shift(one: Fighter, by: THREE.Vector3, turn: THREE.Quaternion) {
+      const frame = frames.get(one)!;
+      frame.quaternion.copy(turn);
+      frame.position.copy(one.holder.position).sub(pivot.copy(one.holder.position).applyQuaternion(turn)).add(by);
+    },
+    rest(one: Fighter) { const frame = frames.get(one)!; frame.position.set(0, 0, 0); frame.quaternion.identity(); },
+    involves: (holder: THREE.Object3D) => fighters.some((one) => one.holder === holder),
+    dispose() { for (const [{ holder }, frame] of frames) { if (holder.parent === frame) frame.parent?.add(holder); frame.removeFromParent(); } },
+  };
+}
 export type Fight = Pick<ReturnType<typeof createStrike>, "step" | "shake" | "involves" | "dispose">;
 const BURSTS: Record<Blow, (at: { x: number; z: number }) => Omit<Burst, "id">[]> = {
   net: (at) => [{ ...at, look: "smoke", much: 0.35 }],
@@ -62,17 +78,9 @@ const BURSTS: Record<Blow, (at: { x: number; z: number }) => Omit<Burst, "id">[]
   swirl: (at) => [{ ...at, look: "splash", much: 1 }],
 };
 
-/** One card leaps at others, one after the other, and comes back. Each card keeps its own place: only a frame around it moves. */
+/** One card leaps at others, one after the other, and comes back. */
 export function createStrike(look: Blow, on: THREE.Object3D, by: Fighter, prey: Fighter[], start: number, burst: (burst: Omit<Burst, "id">) => void, land: () => void) {
-  const frames = new Map<Fighter, THREE.Group>(), caught: (ReturnType<typeof createCatch> | null)[] = prey.map(() => null);
-  for (const one of [by, ...prey]) { const frame = new THREE.Group(); one.holder.parent?.add(frame); frame.add(one.holder); frames.set(one, frame); }
-  /** Moves a card by so much, and turns it around itself. */
-  function shift(one: Fighter, turn: THREE.Quaternion) {
-    const frame = frames.get(one)!;
-    frame.quaternion.copy(turn);
-    frame.position.copy(one.holder.position).sub(axis.copy(one.holder.position).applyQuaternion(turn)).add(moved);
-  }
-  const rest = (one: Fighter) => { const frame = frames.get(one)!; frame.position.set(0, 0, 0); frame.quaternion.identity(); };
+  const { shift, rest, ...frames } = createFrames([by, ...prey]), caught: (ReturnType<typeof createCatch> | null)[] = prey.map(() => null);
   return {
     /** Returns whether it still goes on. */
     step(now: number) {
@@ -86,7 +94,7 @@ export function createStrike(look: Blow, on: THREE.Object3D, by: Fighter, prey: 
         const up = 0.75 * smooth(part(t, 0, 0.3)) * (1 - 0.45 * part(t, 0.34, STRIKE_HIT)) * (1 - smooth(part(t, 0.7, 1))), lean = t < 0.26 ? 0.3 * smooth(t / 0.26) : t < STRIKE_HIT ? 0.3 - 0.75 * part(t, 0.26, STRIKE_HIT) : -0.45 * (1 - smooth(part(t, STRIKE_HIT, 0.85)));
         turned.setFromAxisAngle(axis.set(-z, 0, x), lean);
         moved.set(x * along, up, z * along);
-        shift(by, turned);
+        shift(by, moved, turned);
       } else rest(by);
       let seen = false;
       prey.forEach((one, i) => {
@@ -95,7 +103,7 @@ export function createStrike(look: Blow, on: THREE.Object3D, by: Fighter, prey: 
         if (!caught[i]) { caught[i] = createCatch(look, on, one.w); land(); for (const each of BURSTS[look]({ x: position.x, z: position.z })) burst(each); caught[i]!.mesh.userData.at = position.clone(); }
         const t = Math.min(1, since / REEL_MS), away = axis.subVectors(position, by.holder.position).setY(0).normalize(), push = Math.sin(Math.PI * Math.min(1, t * 1.4)) * 0.3;
         moved.set(away.x * push, 0, away.z * push);
-        shift(one, turned.setFromAxisAngle(Y, Math.sin(t * 19) * 0.2 * (1 - t)));
+        shift(one, moved, turned.setFromAxisAngle(Y, Math.sin(t * 19) * 0.2 * (1 - t)));
         const { mesh, t: age } = caught[i]!, gone = Math.hypot(position.x - mesh.userData.at.x, position.z - mesh.userData.at.z) > 0.2;
         mesh.position.set(position.x + moved.x, position.y + 0.035, position.z + moved.z);
         age.value = Math.min(1, since / SEEN_MS);
@@ -110,9 +118,9 @@ export function createStrike(look: Blow, on: THREE.Object3D, by: Fighter, prey: 
       const since = now - start - (Math.min(prey.length - 1, Math.max(0, Math.floor((now - start) / STRIKE_MS - STRIKE_HIT))) + STRIKE_HIT) * STRIKE_MS;
       return since < 0 ? 0 : Math.exp(-since / 110) * Math.cos(since / 15) * 0.05;
     },
-    involves: (holder: THREE.Object3D) => [by, ...prey].some((one) => one.holder === holder),
+    involves: frames.involves,
     dispose() {
-      for (const [{ holder }, frame] of frames) { if (holder.parent === frame) frame.parent?.add(holder); frame.removeFromParent(); }
+      frames.dispose();
       for (const one of caught) one?.dispose();
     },
   };

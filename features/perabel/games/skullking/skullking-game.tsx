@@ -2,14 +2,15 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/features/i18n/language-provider";
 import { loadPictures } from "@/features/perabel/games/skullking/skull-pictures";
-import { START, TURN, dialAt, leadSuit, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
+import { SKULL_TABLE, START, TURN, dialAt, leadSuit, rank, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
 import { skullArt, skullName } from "@/features/perabel/games/skullking/skull-art";
 import { signed, useSkullShow, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
+import { SkullRanking, skullScenery } from "@/features/perabel/games/skullking/skull-ranking";
 import { entryOf, landing } from "@/features/perabel/games/skullking/skull-duels";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import "@/features/perabel/games/skullking/skullking.css";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, ENTRY_MS, heldCards, namePlate, openCards, ownHand, type Cloth, type Thing } from "@/features/perabel/games/table-game/things";
+import { ENTRY_MS, heldCards, namePlate, openCards, ownHand, type Cloth, type Thing } from "@/features/perabel/games/table-game/things";
 import { paintFace, pictureUrl } from "@/features/perabel/games/table-game/paint";
 import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
@@ -47,7 +48,7 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   for (const seat of seats) {
     const at = rel(seat), place = skullSeat(count, at), bid = v.bids[seat], secret = match.hands?.[seat].bid;
     if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${t(skullName(id))}` })), place));
-    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place, skullHold(count)));
+    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place, skullHold(count, at)));
     // While the points are counted the plates belong to the show.
     if (!show.counting) things.push(namePlate(seat, place.name, {
       title: name(seat), foot: foot(seat), flag: bidding && seat === v.lead ? "START" : undefined, value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat] - Number(show.pending === seat)} / ${bid}`, active: match.turn(seat) || (show.decided && v.taken === seat),
@@ -90,8 +91,10 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   // Where they do not fit into one row, both rows are as long as each other.
   const choices = Array.from({ length: v.cards + 1 }, (_, bid) => bid), half = Math.ceil(choices.length / 2), bidRows = choices.length > 5 ? [choices.slice(0, half), choices.slice(half)] : [choices];
   const roles = [["pirate", "해적으로 내기", "숫자 카드를 모두 이겨요."], ["escape", "백기로 내기", "이 카드로는 이기지 않아요."]] as const;
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => put(Number(value)) }} art={art} ground="none" cloth={cloth} things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} silent status={status} onPick={pick}
+  return <TableMatch match={match} shape={SKULL_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => put(Number(value)) }} art={art} ground="none" cloth={cloth} things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} silent status={status} onPick={pick}
     info={[["라운드", `${v.round} / ${v.rounds}`, true]]}
+    ranking={{ title: "최종 순위", scenery: skullScenery, body: <SkullRanking id={g.id} standings={rank(g.scores)} rounds={v.history.length} viewerId={match.viewerId} sound={show.sound}
+      rows={seats.map((seat) => ({ id: g.players[seat], name: name(seat), score: g.scores[seat], exact: v.history.filter((round) => round[seat].bid === round[seat].won).length }))} /> }}
     note={(seat) => v.bids[seat] === null || v.bids[seat] === undefined ? "" : `${t("예상")} ${v.bids[seat]} · ${t("승")} ${v.won[seat]}`}
     show={<>
       {bidding && mine && <section className="skull-bid" aria-label={t("이번 라운드에 몇 번 이길지 예상해 주세요.")}>

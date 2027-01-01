@@ -1,7 +1,9 @@
-import { around, CARD_TABLE, seatPlace, takenPlace, type Seat } from "@/features/perabel/games/table-game/things";
+import { around, CARD_TABLE, seatPlace, takenPlace, type Seat, type TableShape } from "@/features/perabel/games/table-game/things";
 
 /** The colours of the arrow: who starts the round, and whose turn it is. */
 export const START = "#e0382a", TURN = "#ffb52e";
+/** On a phone the name of the room, the round and the play time stand right behind the table. */
+export const SKULL_TABLE = { ...CARD_TABLE, over: 0.1 } satisfies TableShape;
 /** The plates have two rows, so they end a little above the edge of the table. */
 const LAST = CARD_TABLE.deep / 2 - 0.61;
 /** The clock stands between the cards of the trick, a little nearer than the middle because the far plates need room. */
@@ -22,8 +24,8 @@ export function skullTrick(count: number, rel: number): { at: [x: number, z: num
 }
 /** The tricks a seat has taken lie beside the lower row of its plate, or the upper one where a card of the trick is close. */
 export const pilePlace = ({ name: [x, z], step, below, ...seat }: SkullSeat, index: number) => takenPlace({ ...seat, name: [x, z + below] }, index, step);
-/** Around a full table the hands are smaller, so that nobody's hand hides the plate behind it. */
-export const skullHold = (count: number) => count > 6 ? { w: 0.48, d: 0.67, hold: 1 } : count > 4 ? { w: 0.62, d: 0.87, hold: 1.35 } : {};
+/** Around a full table the hands are smaller, so that nobody's hand hides the plate behind it. So is the one right opposite, which would hide the round. */
+export const skullHold = (count: number, rel: number) => count > 6 ? { w: 0.48, d: 0.67, hold: 1 } : count > 4 || rel * 2 === count ? { w: 0.62, d: 0.87, hold: 1.35 } : {};
 
 /** The suit that has to be followed, as the server decides it: white flags and loot pass the choice on, any other character frees everyone. */
 export function leadSuit(trick: { card: number; as?: string }[]): number | null {
@@ -33,3 +35,9 @@ export function leadSuit(trick: { card: number; as?: string }[]): number | null 
   }
   return null;
 }
+
+export type Standing = { seat: number; place: number };
+/** Everybody in the order of their points. Whoever has as many as another shares their place. */
+export const rank = (scores: number[]): Standing[] => scores.map((score, seat) => ({ seat, place: 1 + scores.filter((other) => other > score).length })).sort((a, b) => a.place - b.place || a.seat - b.seat);
+/** Whether the one at this position of the ranking has been called up after so many steps, which begin with the last one. */
+export const revealed = (count: number, step: number, at: number) => at >= count - step;

@@ -48,10 +48,16 @@ export function createTableSound() {
     coins() { for (let i = 0; i < 14; i++) coin(i * 0.06, 0.85 + i * 17 % 7 * 0.05, Math.sin(i * 2) * 0.6); bell(1047, 0.1, 0.8, 0.09); bell(1319, 0.2, 0.9, 0.08); },
     /** A card is slammed onto the table. */
     slam() { drum(0, 0.7); strike(95, 34, 0.5, 0.5, {}, 0.5); strike(820, 240, 0.06, 0.26, { type: "triangle" }); rush(0.07, [4200, 2200, 600], 0.42, 0.7); rush(0.5, [420, 260, 120], 0.2, 0.6, { delay: 0.05 }, 0.5); },
-    /** The heaviest card of all comes down. */
-    doom() {
-      drum(0, 0.85, 0.7); drum(0.11, 0.5, 0.55); strike(62, 27, 1.1, 0.6, {}, 0.7); rush(0.09, [5200, 2400, 500], 0.46, 0.7); rush(0.9, [500, 240, 90], 0.3, 0.6, { delay: 0.04 }, 0.7);
-      for (const hz of [98, 117, 147]) strike(hz, hz * 0.985, 1.3, 0.09, { type: "sawtooth", delay: 0.05 }, 0.7);
+    /** The deep sea goes dark and rumbles, something rises through it, and the heaviest card of all comes down. */
+    abyss() {
+      for (const hz of [31, 46.5, 62]) strike(hz, hz * 1.12, 1.7, 0.2, {}, 0.5);
+      for (const hz of [58, 61.5]) strike(hz, hz * 1.5, 1.6, 0.1, { type: "sawtooth" }, 0.6);
+      rush(1.5, [90, 380, 110], 0.5, 0.8, {}, 0.5);
+      // Air comes up, faster and faster.
+      for (let i = 0; i < 10; i++) { const hz = 150 + i * 29 + i * 67 % 90; strike(hz, hz * 1.9, 0.09, 0.09, { delay: 0.12 + 0.6 * Math.sqrt(i / 10), side: Math.sin(i * 2.3) * 0.7 }, 0.5); }
+      rush(0.7, [500, 2400, 400], 0.42, 0.6, { delay: 0.66 }, 0.4);
+      drum(1.66, 0.9, 0.65); drum(1.78, 0.5, 0.5); strike(62, 26, 1.2, 0.6, { delay: 1.66 }, 0.7); rush(0.09, [5200, 2400, 500], 0.46, 0.7, { delay: 1.66 }); rush(1, [800, 300, 90], 0.34, 0.6, { delay: 1.68 }, 0.7);
+      for (const hz of [98, 117, 147]) strike(hz, hz * 0.985, 1.4, 0.09, { type: "sawtooth", delay: 1.7 }, 0.7);
     },
     /** Something breaks through water, and its drops fall back. */
     splash() {
@@ -67,6 +73,13 @@ export function createTableSound() {
     claw() { for (let i = 0; i < 3; i++) { rush(0.16, [1800, 6800, 1500], 0.34, 1.2, { delay: i * 0.07, side: (i - 1) * 0.3 }); strike(1500 + i * 260, 420, 0.1, 0.08, { type: "sawtooth", delay: i * 0.07 }, 0.4); } drum(0.16, 0.5, 0.8); },
     /** A whirlpool closes over somebody. */
     swirl() { rush(1, [260, 1500, 180], 0.42, 1.1, {}, 0.5); for (let i = 0; i < 8; i++) strike(900 - i * 70, 420 - i * 20, 0.1, 0.07, { delay: 0.1 + i * 0.09, side: Math.sin(i * 1.6) * 0.7 }, 0.4); },
+    /** A siren sings, and then her wave breaks over everybody. */
+    siren() {
+      for (const [i, hz] of [587, 740, 880, 1109, 988].entries()) for (const part of [1, 2.003]) strike(hz * part, hz * part * (i === 4 ? 0.89 : 1.03), 0.5, part === 1 ? 0.13 : 0.03, { type: "triangle", delay: i * 0.2, side: Math.sin(i * 1.7) * 0.5 }, 0.8);
+      for (const hz of [220, 277, 330]) strike(hz, hz * 1.004, 1.3, 0.05, { type: "triangle" }, 0.8);
+      rush(0.9, [220, 1500, 900], 0.3, 0.7, { delay: 0.35 }, 0.5); drum(1.15, 0.8, 0.7); rush(1.1, [1000, 3800, 260], 0.55, 0.5, { delay: 1.1 }, 0.6);
+      for (let i = 0; i < 8; i++) strike(900 - i * 60, 420 - i * 20, 0.1, 0.06, { delay: 1.25 + i * 0.08, side: Math.sin(i * 1.6) * 0.7 }, 0.4);
+    },
     /** Something huge growls below the table and breaks out of the water. */
     kraken() {
       for (const hz of [46, 55, 69]) strike(hz, hz * 1.5, 1.5, 0.16, { type: "sawtooth" }, 0.6);
@@ -80,6 +93,18 @@ export function createTableSound() {
     },
     /** A whole trick is dragged down. */
     swallow() { rush(1.5, [200, 1300, 120], 0.5, 1, {}, 0.6); for (let i = 0; i < 14; i++) strike(760 - i * 42, 300 - i * 14, 0.12, 0.08, { delay: 0.15 + i * 0.07, side: Math.sin(i * 1.5) * 0.8 }, 0.4); drum(1.15, 0.8, 0.6); strike(70, 30, 1, 0.4, { delay: 1.15 }, 0.6); },
+    /** One of the best is called up onto their step, the better the higher. */
+    step(high = 0) { drum(0, 0.55); drum(0.12, 0.4, 1.3); for (const [i, hz] of [392, 494, 587].entries()) strike(hz * (high ? 1.26 : 1), hz * (high ? 1.262 : 1.002), 0.7, 0.1, { type: "triangle", delay: 0.06 + i * 0.05, side: (i - 1) * 0.3 }, 0.5); },
+    /** The first place: a roll of drums, a fanfare and a chest full of gold, and more of all of it for oneself. */
+    crown(own = 0) {
+      for (let i = 0; i < 9; i++) drum(i * 0.045, 0.14 + i * 0.03, 1.25);
+      const notes = [[392, 0.42], [392, 0.56], [392, 0.7], [523, 0.84], [659, 1.06], [587, 1.24], [784, 1.42]];
+      for (const [hz, at] of notes) for (const part of [1, 1.5, 2]) strike(hz * part, hz * part * 1.003, at > 1.4 ? 1.5 : 0.24, 0.12 / part, { type: part === 1 ? "sawtooth" : "triangle", delay: at, side: (part - 1.5) * 0.5 }, 0.5);
+      drum(0.84, 0.6); drum(1.42, 0.8, 0.8); for (const hz of [196, 262, 330]) strike(hz, hz * 1.002, 1.6, 0.08, { type: "triangle", delay: 1.42 }, 0.7);
+      rush(1.4, [2600, 7200, 3200], 0.12, 0.6, { delay: 1.42 }, 0.5);
+      for (let i = 0; i < (own ? 34 : 16); i++) coin(1.45 + i * 0.05, 0.85 + i * 17 % 7 * 0.05, Math.sin(i * 2) * 0.6);
+      if (own) for (const [i, hz] of [1047, 1319, 1568, 2093].entries()) bell(hz, 1.9 + i * 0.11, 0.9, 0.08, (i - 1.5) * 0.3);
+    },
     slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
   };
   return {
