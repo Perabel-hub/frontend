@@ -82,7 +82,7 @@ export function GameResultDialog({
   const draw = winnerIds.length === 0 || (players.length > 1 && players.every((id) => winnerIds.includes(id)));
   const won = winnerIds.includes(viewerId);
   const outcome: Outcome = draw ? "draw" : spectator ? "spectator" : won ? "win" : "loss";
-  const title = draw ? "무승부" : spectator
+  const title = players.length === 1 ? "게임 종료" : draw ? "무승부" : spectator
     ? `${winnerIds.map((id) => memberName(room, id)).join(", ")} 승리`
     : won ? winnerIds.length > 1 ? "공동 승리!" : "승리!" : "패배";
   // The viewer stands in the middle of their own result; a draw and a watched game show who it is about.

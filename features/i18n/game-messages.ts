@@ -35,6 +35,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "번":["","番"],
 "명이 모이면 시작할 수 있어요.":[" players are needed to start.","人そろうと開始できます。"],
 "다른 참가자가 모두 나가 승리":["Won because everyone else left","他の参加者が全員退出したため勝利"],
+"참가자가 나가 게임이 끝났어요.":["The game ended because the player left","参加者が退出したため、ゲームが終わりました。"],
 // Yacht
 "야추":["Yacht","ヨット"],
 "야찌":["Yahtzee","ヤッツィー"],
