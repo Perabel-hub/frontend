@@ -6,6 +6,7 @@ import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
+import { hasView, openView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { body, dent, dye, fin, frond, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { weld } from "@/features/perabel/games/table/stage/weld";
@@ -36,8 +37,9 @@ function sail(w: number, h: number, belly: number) {
 }
 
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
-export function createSea(scene: THREE.Scene, detailed: boolean) {
-  const { time, water, sky, mirror } = createOcean(detailed), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
+export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
+  const view = hasView("sea") ? openView(renderer, "sea", "noon") : null;
+  const { time, water, sky, mirror } = createOcean(detailed, view?.texture ?? null), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
   const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 260 : 150, detailed ? 260 : 150).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
   surface.renderOrder = -1;
@@ -270,7 +272,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean) {
   }
   step(4.2);
   return {
-    step, flows: true,
+    step, flows: true, dispose() { view?.dispose(); },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {
       // Gaps between palms and clouds let the sun through in slanting shafts.

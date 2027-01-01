@@ -7,12 +7,12 @@ export const labels = {
 export type Binding = keyof typeof labels;
 export const actions = Object.keys(labels) as Binding[];
 export const sliders = {
-  das: { label: "DAS", hint: "좌우 반복 시작까지", min: 0, max: 300, step: 5 },
-  arr: { label: "ARR", hint: "반복 간격 · 0이면 끝까지", min: 0, max: 100, step: 1 },
-  speed: { label: "소프트 드롭", hint: "맨 오른쪽(∞)은 바닥까지 바로 내려가요", min: 2, max: 61, step: 1 },
-  ambience: { label: "환경음", hint: "테마별 주변 소리", min: 0, max: 100, step: 5 },
-  music: { label: "배경음악", hint: "Prism Drift · Suno", min: 0, max: 100, step: 5 },
-  volume: { label: "효과음", hint: "", min: 0, max: 100, step: 5 },
+  das: { label: "DAS", min: 0, max: 300, step: 5 },
+  arr: { label: "ARR", min: 0, max: 100, step: 1 },
+  speed: { label: "소프트 드롭", min: 2, max: 61, step: 1 },
+  ambience: { label: "환경음", min: 0, max: 100, step: 5 },
+  music: { label: "배경음악", min: 0, max: 100, step: 5 },
+  volume: { label: "효과음", min: 0, max: 100, step: 5 },
 };
 /** The right end of the soft drop: the block is at the ground at once, but still loose. */
 export const INSTANT = sliders.speed.max;
