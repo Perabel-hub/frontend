@@ -89,7 +89,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
         write(name, middle, h - below * .5, Math.min(.66, below * .6), "#fff", 800, most, "center");
       } else if (note) {
         write(name, middle, h * .32, Math.min(.46, h * .25), "#ffffffd0", 700, most, "center");
-        write(note, middle, h * .67, Math.min(.72, h * .36), tone, 850, most, "center");
+        write(note, middle, h * .67, Math.min(.72, h * .36), on ? "#fff" : tone, 850, most, "center");
       } else write(name, middle, h * .52, Math.min(.72, h * .4), "#fff", 800, most, "center");
       return;
     }
