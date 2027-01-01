@@ -2,7 +2,9 @@ import type * as THREE from "three";
 
 /** What a finish is made of. Its grain, dents and gloss are baked once for each kind. */
 export const kinds = ["wood", "stone", "shell", "cloth", "paper", "leather", "metal", "glaze", "plain"] as const;
-export type Kind = (typeof kinds)[number];
+/** What lies outside and in play rooms. Only places that ask for rich surfaces have these baked. */
+export const wildKinds = ["sand", "bark", "rock", "foliage", "fur", "snow", "skin", "brushed", "plaster", "plastic"] as const;
+export type Kind = (typeof kinds)[number] | (typeof wildKinds)[number];
 export type Surface = {
   kind: Kind;
   /** How deep the grain is, 1 being usual. */

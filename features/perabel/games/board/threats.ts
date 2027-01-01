@@ -1,0 +1,49 @@
+import { chessAfter, chessReach } from "@/features/perabel/games/chess/chess-moves";
+import { janggiReach } from "@/features/perabel/games/janggi/janggi-moves";
+import type { BoardView } from "@/features/perabel/shared/types";
+
+/** An attacked king and, when nothing can save it, why. */
+export type Threat = {
+  /** The player whose king is attacked. */
+  side: number;
+  king: number;
+  /** The places of the pieces that attack it. */
+  attackers: number[];
+  mate: boolean;
+  /** Where the king could step to, and who would take it there. Only filled for a mate. */
+  escapes: { at: number; by: number[] }[];
+};
+
+const sideOf = (piece: string) => (piece === piece.toUpperCase() ? 0 : 1);
+
+/** Whose king is attacked now, or null. A finished match counts only when the attack itself decided it. */
+export function findThreat(g: Pick<BoardView, "type" | "phase" | "board" | "players" | "turnId" | "winnerId" | "result">): Threat | null {
+  if (g.type !== "chess" && g.type !== "janggi") return null;
+  const finished = g.phase === "finished", janggi = g.type === "janggi";
+  if (!finished && g.phase !== "playing") return null;
+  // The server ends a chess match at the mate and says so.
+  if (finished && (!g.winnerId || (!janggi && !g.result.startsWith("체크메이트")))) return null;
+  const side = finished ? 1 - g.players.indexOf(g.winnerId!) : g.players.indexOf(g.turnId);
+  const { board } = g, reach = janggi ? janggiReach : chessReach;
+  const find = (on: string[]) => on.indexOf(side ? "k" : "K"), king = find(board);
+  if (king < 0) return null;
+  const attackers = (on: string[], at: number) => on.flatMap((piece, i) => (piece && sideOf(piece) !== side && reach(on, i).includes(at) ? [i] : []));
+  const now = attackers(board, king);
+  if (!now.length) return null;
+  const after = (from: number, to: number) => {
+    if (!janggi) return chessAfter(board, from, to);
+    const next = [...board];
+    next[to] = next[from];
+    next[from] = "";
+    return next;
+  };
+  const saves = (from: number, to: number) => {
+    if (board[to].toLowerCase() === "k") return false;
+    const next = after(from, to);
+    return !attackers(next, find(next)).length;
+  };
+  const mate = janggi ? !board.some((piece, from) => piece && sideOf(piece) === side && reach(board, from).some(to => saves(from, to))) : finished;
+  if (finished && !mate) return null;
+  const escapes = mate ? reach(board, king).map(at => ({ at, by: attackers(after(king, at), at) })) : [];
+  return { side, king, attackers: now, mate, escapes };
+}

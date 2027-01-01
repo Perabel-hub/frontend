@@ -5,7 +5,7 @@ const INK = "#2c170a";
 
 export type BoardFace = { game: SceneGame; width: number; height: number; flipped: boolean; columns: string };
 
-/** The playing surface, with the same lines, star points and coordinates as the flat board. */
+/** The playing surface, with its lines, star points and coordinates. */
 export function boardTop({ game, width, height, flipped, columns }: BoardFace, changed: () => void) {
   const cell = 2048 / (Math.max(width, height) + 1);
   const across = Math.round(cell * (width + 1)), down = Math.round(cell * (height + 1));

@@ -14,7 +14,6 @@
   letter-spacing: -.02em;
   cursor: pointer;
 }
-.gm-room-page .round-button[data-on="true"] { border-color: var(--action); background: var(--action); color: var(--on-action); }
 .gm-room-page .round-button:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
 .gm-room-page .round-panel {
   position: absolute;

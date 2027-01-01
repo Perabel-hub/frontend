@@ -1,33 +1,26 @@
 "use client";
 import { useState } from "react";
 import { kindName, mahjongArt, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
-import { faceKey, paintFace, pictureUrl } from "@/features/perabel/games/table-game/paint";
+import type { Meld, Result } from "@/features/perabel/games/mahjong/mahjong-types";
+import { Tiles } from "@/features/perabel/games/mahjong/tiles";
+import { useWinShow, WinShow } from "@/features/perabel/games/mahjong/win-show";
+import { YAKU } from "@/features/perabel/games/mahjong/yaku";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
 import type { Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import "@/features/perabel/games/mahjong/mahjong.css";
 
-type Meld = { type: "chi" | "pon" | "kan" | "ankan" | "kakan"; tiles: number[]; from: number; called?: number };
-type Win = { seat: number; from: number; tile: number; tiles: number[]; melds: Meld[]; points: number; score: { yaku: { name: string; han: number }[]; han: number; fu: number; yakuman: number } };
 type MahjongView = {
   wind: number; dealer: number; honba: number; sticks: number; left: number; indicators: number[]; turn: number; last: { seat: number; tile: number } | null;
   seats: { discards: { tile: number; drawn: boolean; riichi?: boolean; called?: boolean }[]; melds: Meld[]; riichi: boolean; count: number }[];
-  result: { type: "win" | "draw" | "nine"; wins: Win[]; gains: number[]; ura: number[]; tenpai: { seat: number; tiles: number[]; waits: number[] }[] } | null;
+  result: Result | null;
 };
 type MahjongHand = {
   tiles: number[]; drawn: number | null; waits: number[]; furiten: boolean;
   can: { tsumo?: boolean; ron?: boolean; nine?: boolean; discard?: number[]; riichi?: number[]; kan?: number[]; pon?: number[][]; openKan?: boolean; chi?: number[][] };
 };
 const WINDS = ["동", "남", "서", "북"];
-const YAKU: Record<string, string> = {
-  riichi: "리치", doubleRiichi: "더블 리치", ippatsu: "일발", tsumo: "멘젠쯔모", rinshan: "영상개화", chankan: "창깡", haitei: "해저로월", houtei: "하저로어",
-  tanyao: "탕야오", honitsu: "혼일색", chinitsu: "청일색", chiitoitsu: "치또이쯔", honroutou: "혼노두", pinfu: "핑후", haku: "역패 백", hatsu: "역패 발", chun: "역패 중",
-  seatWind: "자풍", roundWind: "장풍", ryanpeikou: "량페코", iipeikou: "이페코", sanshoku: "삼색동순", sanshokuDoukou: "삼색동각", ittsu: "일기통관", chanta: "찬타",
-  junchan: "준찬타", toitoi: "또이또이", sanankou: "산안커", sankantsu: "산깡쯔", shousangen: "소삼원", dora: "도라", red: "적도라", ura: "뒷도라",
-  tenhou: "천화", chiihou: "지화", tsuuiisou: "자일색", kokushi: "국사무쌍", chinroutou: "청노두", suuankou: "스안커", suukantsu: "스깡쯔", daisangen: "대삼원",
-  daisuushii: "대사희", shousuushii: "소사희", ryuuiisou: "녹일색", chuuren: "구련보등",
-};
 const CALL_NAMES = { chi: "치", pon: "퐁", kan: "깡", ankan: "깡", kakan: "깡" };
 const RULES = [
   "네 명이 하는 리치 마작이에요. 패 13장을 들고 한 장을 뽑아 한 장을 버리며, 몸통 네 개와 머리 하나를 먼저 완성하면 이겨요.",
@@ -38,15 +31,6 @@ const RULES = [
   "패산이 떨어지면 유국이에요. 텐파이인 사람이 아닌 사람에게 점수를 받아요.",
   "대국이 끝났을 때 점수가 가장 높은 사람이 이겨요.",
 ];
-
-function Tiles({ tiles, name }: { tiles: number[]; name: string }) {
-  return <span className="mj-tiles" role="img" aria-label={name}>
-    {tiles.map((tile) => {
-      const thing: Thing = { id: "", kind: "tile", face: String(tile), x: 0, z: 0, w: 0.6, d: 0.82 };
-      return <i key={tile} style={{ backgroundImage: pictureUrl(mahjongArt, faceKey(thing), () => paintFace(mahjongArt, thing)) }} />;
-    })}
-  </span>;
-}
 
 export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<MahjongView, MahjongHand>(props as TableGameProps<MahjongView, MahjongHand>);
@@ -59,6 +43,8 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const tilesOf = (held: MahjongHand) => [...held.tiles, ...(held.drawn === null ? [] : [held.drawn])];
   const windOf = (seat: number) => t(WINDS[(seat - v.dealer + 4) % 4]);
   const between = stage === "roundEnd" || g.phase === "finished";
+
+  const show = useWinShow(match, `${g.id}/${v.wind}/${v.dealer}/${v.honba}/${v.left}/${v.result?.gains.join()}`, v.result);
 
   const things: Thing[] = [];
   for (const seat of seats) {
@@ -109,24 +95,24 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const pick = (value: string) => { const tile = Number(value); if (tile === chosen) throwTile(); else match.choose([tile]); };
   const answer = (kind: string, tiles?: number[]) => void match.send({ type: "call", call: kind, ...(tiles ? { tiles } : {}) });
   const result = v.result, waits = hand?.waits.length ? `${t("대기")}: ${hand.waits.map((kind) => t(kindName(kind))).join(", ")}${hand.furiten ? ` (${t("후리텐")})` : ""}` : "";
-  const status = call ? t("버린 패를 가져올지 정해 주세요.") : turn ? riichi ? t("리치를 선언하며 버릴 패를 골라 주세요.") : [t("버릴 패를 골라 주세요."), waits].filter(Boolean).join(" · ")
+  const status = show.over ? t(g.phase === "finished" ? "대국이 끝났어요." : show.busy ? "이번 국의 결과예요." : "다음 국을 준비하고 있어요.") : call ? t("버린 패를 가져올지 정해 주세요.") : turn ? riichi ? t("리치를 선언하며 버릴 패를 골라 주세요.") : [t("버릴 패를 골라 주세요."), waits].filter(Boolean).join(" · ")
     : [stage === "call" ? t("다른 참가자를 기다리고 있어요.") : waiting(match), waits].filter(Boolean).join(" · ");
 
   const body = result && <div className="mj-result">
     {result.wins.map((win) => <section key={win.seat}>
-      <h3>{name(win.seat)} · {t(win.seat === win.from ? "쯔모" : "론")} · {win.points.toLocaleString()}{t("점")}</h3>
+      <h4>{name(win.seat)} · {t(win.seat === win.from ? "쯔모" : "론")} · {win.points.toLocaleString()}{t("점")}</h4>
       <p><Tiles tiles={win.tiles} name={names(win.tiles)} /><Tiles tiles={[win.tile]} name={names([win.tile])} />{win.melds.map((meld, i) => <Tiles key={i} tiles={meld.tiles} name={names(meld.tiles)} />)}</p>
       <ul>{win.score.yaku.map((yaku) => <li key={yaku.name}><span>{t(YAKU[yaku.name] ?? yaku.name)}</span><b>{win.score.yakuman ? t("역만") : `${yaku.han}${t("판 (마작)")}`}</b></li>)}</ul>
       {!win.score.yakuman && <small>{win.score.han}{t("판 (마작)")} {win.score.fu}{t("부")}{win.seat !== win.from ? ` · ${name(win.from)}${t("의 패")}` : ""}</small>}
     </section>)}
-    {result.tenpai.map((one) => <section key={one.seat}><h3>{name(one.seat)}{one.waits.length ? ` · ${t("텐파이")} (${one.waits.map((kind) => t(kindName(kind))).join(", ")})` : ""}</h3><p><Tiles tiles={one.tiles} name={names(one.tiles)} /></p></section>)}
+    {result.tenpai.map((one) => <section key={one.seat}><h4>{name(one.seat)}{one.waits.length ? ` · ${t("텐파이")} (${one.waits.map((kind) => t(kindName(kind))).join(", ")})` : ""}</h4><p><Tiles tiles={one.tiles} name={names(one.tiles)} /></p></section>)}
     <div className="tg-sheet"><table><tbody>{seats.map((seat) => <tr key={seat} data-strong={result.gains[seat] > 0}><th>{name(seat)}</th><td>{result.gains[seat] > 0 ? "+" : ""}{result.gains[seat].toLocaleString()}</td><td>{g.scores[seat].toLocaleString()}</td></tr>)}</tbody></table></div>
   </div>;
   return <TableMatch match={match} art={mahjongArt} ground="table" things={things} status={status} rules={RULES} summary={body}
     shape={{ deep: 10, tilt: 0.52 }} hand={{ cards: held, kind: "tile", ratio: 0.92 / 0.67, onPick: pick, onThrow: (value) => throwTile(Number(value)) }} onPick={pick}
     info={[["국", `${t(WINDS[v.wind])} ${v.dealer + 1}`], ["공탁", String(v.sticks)]]}
     note={(seat) => [windOf(seat), seat === v.dealer && t("친"), v.seats[seat].riichi && t("리치")].filter(Boolean).join(" · ")}
-    round={result && body ? { title: t(result.type === "win" ? "화료" : result.type === "draw" ? "유국" : "구종구패"), body } : undefined}
+    show={<WinShow match={match} result={result} show={show} indicators={v.indicators} />} finale={g.phase === "finished" && show.busy}
     actions={<>
       {call && <>
         {can.ron && <button type="button" className="primary-button" disabled={!active} onClick={() => answer("ron")}>{t("론")}</button>}

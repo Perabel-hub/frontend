@@ -47,6 +47,19 @@ test('sticks show the side that was thrown', () => {
   }
 });
 
+test('sticks thrown onto a board full of pieces stay on it and show their side', () => {
+  const board = { x: 0, z: -0.6, w: 7.4, d: 7.4 }, bumps = Array.from({ length: 16 }, (_, i) => ({ x: (i % 4 - 1.5) * 2.2, z: -0.6 + (Math.floor(i / 4) - 1.5) * 2.2, r: 0.36, high: 0.31 + i % 3 * 0.28 }));
+  for (let seed = 1; seed <= 25; seed++) {
+    const things = Array.from({ length: 4 }, (_, i) => ({ half: [0.21, 0.105, 0.65], from: { x: (i - 1.5) * 0.52, z: 1.7 }, side: turned([0, 0, 1], (seed >> i) % 2 ? Math.PI : 0), wide: true, above: 0.105 }));
+    const made = tumble(things, board, seed, bumps);
+    assert.ok(made, `throw ${seed}`);
+    made.end.forEach(({ at, turn }, i) => {
+      assert.ok(top(things[i].side, turn) > 0.7);
+      assert.ok(Math.abs(at.x) < 3.9 && Math.abs(at.z + 0.6) < 3.9 && at.y > -0.05);
+    });
+  }
+});
+
 test('the tray stands still before and after it is shaken', () => {
   assert.equal(shakenBy(0), 0);
   assert.equal(shakenBy(0.5), 0);

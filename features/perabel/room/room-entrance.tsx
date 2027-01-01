@@ -21,7 +21,7 @@ const SHOW_MS = 1500;
 const SETTLE_MS = 480;
 /** Once everyone is there, the last check mark is seen for a moment. */
 const ALL_MS = 550;
-/** A slow connection gets to see the loading screen, which offers the flat table. */
+/** A slow connection gets to see the loading screen, which offers to load the page again. */
 const PATIENCE_MS = 6000;
 
 /** How long a phase lasts, `passed` being the time that the doors have been closed already. */

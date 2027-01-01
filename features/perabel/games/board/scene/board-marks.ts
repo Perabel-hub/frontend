@@ -1,7 +1,10 @@
 import * as THREE from "three";
+import { createLastMark } from "@/features/perabel/games/board/scene/last-mark";
 import type { BoardLayout } from "@/features/perabel/games/board/scene/board-layout";
 import type { SceneState } from "@/features/perabel/games/board/scene/scene-state";
 import { numberSheet } from "@/features/perabel/games/board/scene/scene-textures";
+import { createTerritoryShow } from "@/features/perabel/games/board/scene/territory-show";
+import { createThreatShow } from "@/features/perabel/games/board/scene/threat-show";
 import { createWinShow } from "@/features/perabel/games/board/scene/win-show";
 import { createMark, createMarks, createTurnMark, flat, glow, plate, ring } from "@/features/perabel/games/table/stage/marks";
 import { faded, finishes, model } from "@/features/perabel/games/table/stage/models";
@@ -18,8 +21,7 @@ export function createBoardMarks({ scene, focus, own, anisotropy, motion, reduce
     return (cells: number[], y: number) => lay(cells.map(i => point(i, y)));
   };
   const band = (inner: number, outer: number) => ring(cell * inner, cell * outer);
-  const lastMark = game === "gomoku" ? null : placing ? mark(band(0.14, 0.215), glow(0xff5b35))
-    : game === "chess" ? mark(plate(cell), glow(0xffcf4a, 0.4)) : mark(band(0.52, 0.6), glow(0xe8872e, 0.9));
+  const markLast = createLastMark(scene, layout);
   const selectedMark = game === "chess" ? mark(plate(cell), glow(0xffe27a, 0.62)) : mark(band(0.5, 0.62), glow(0xfff0b0));
   const target = mark(band(0.485, 0.55), glow(0xfff2d6));
   const checkMark = mark(band(0.5, 0.66), glow(0xf0442c));
@@ -27,7 +29,8 @@ export function createBoardMarks({ scene, focus, own, anisotropy, motion, reduce
   const dotRims = marks(band(0.13, 0.155), glow(0xfff8e0, 0.85));
   const prey = marks(band(0.45, 0.52), glow(0xe2452f, 0.95));
   const crosses = [Math.PI / 4, -Math.PI / 4].map(angle => marks(flat(new THREE.PlaneGeometry(cell * 0.46, cell * 0.085).rotateZ(angle)), glow(0xc22d1c)));
-  const win = createWinShow(scene, layout);
+  const win = createWinShow(scene, layout), threat = game === "chess" || game === "janggi" ? createThreatShow(scene, layout) : null;
+  const territory = game === "go" ? createTerritoryShow(scene, own, layout) : null;
   // In Gomoku the last stone itself turns golden and sends out one ripple when it lands.
   const gilded = game === "gomoku" ? {
     ...mark(new THREE.SphereGeometry(1, 40, 20).scale(cell * 0.48, pieces.lift * 1.02, cell * 0.48), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.6 })),
@@ -51,10 +54,10 @@ export function createBoardMarks({ scene, focus, own, anisotropy, motion, reduce
   return {
     /** `hidden` are the places of pieces still in the air. */
     draw(state: SceneState, hidden: Set<number>) {
-      const { board, last, selected, hints = [], check, forbidden = [], canPlace } = state;
+      const { board, last, from, selected, hints = [], check, forbidden = [], canPlace } = state;
       const spot = (i: number | null | undefined, y: number) => (i === null || i === undefined ? null : point(i, y));
       const lastSeen = last !== undefined && !hidden.has(last) && board[last] && !state.numbers && !state.winning?.length ? last : null;
-      lastMark?.show(spot(lastSeen, placing ? pieces.height(board[last ?? 0] || "b") + 0.008 : 0.007));
+      markLast(state.counting ? null : lastSeen, lastSeen === null ? null : from ?? null, board[last ?? 0] ?? "");
       if (gilded) {
         gilded.show(spot(lastSeen, pieces.lift));
         // Dark stones turn to bronze and light ones to honey, so that nobody takes one for the other.
@@ -91,8 +94,13 @@ export function createBoardMarks({ scene, focus, own, anisotropy, motion, reduce
       }
     },
     win: win.show,
-    /** How far a winning stone has jumped off the board. */
-    lift: win.lift,
+    /** `live` lets it move; a match that is opened again shows the end at once. */
+    call(state: SceneState, live: boolean) {
+      threat?.show(state.threat, live);
+      territory?.show(state, live);
+    },
+    /** How far a stone or king has jumped off the board. */
+    lift: (i: number) => win.lift(i) + (threat?.lift(i) ?? 0) + (territory?.lift(i) ?? 0),
     step(now: number) {
       const t = (now - rippleStart) / RIPPLE_MS, rippling = !!gilded && t < 1;
       if (gilded) {
@@ -100,7 +108,8 @@ export function createBoardMarks({ scene, focus, own, anisotropy, motion, reduce
         gilded.ripple.mesh.scale.setScalar(1 + 0.85 * (1 - (1 - Math.max(0, t)) ** 2));
         (gilded.ripple.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0.01, 0.9 * (1 - t));
       }
-      return win.step(now) || rippling;
+      const going = [win, threat, territory].map(show => show?.step(now) ?? false);
+      return going.includes(true) || rippling;
     },
   };
 }

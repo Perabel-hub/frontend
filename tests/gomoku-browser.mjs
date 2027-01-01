@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 // Real React, native dialogs, pointer events, and CSS in an isolated Chromium profile.
 // No production route, account, server connection, or additional package is needed.
@@ -22,7 +23,7 @@ const local = name => path.join(root, "tests/browser", name);
 await new Promise((resolve, reject) => {
   const compiler = webpack({
     mode: "development", devtool: false, context: root, entry: local("gomoku-fixture.tsx"),
-    output: { path: work, filename: "fixture.js" },
+    output: { path: work, filename: "fixture.js", publicPath: "/" },
     resolve: { extensions: [".tsx", ".ts", ".js"], alias: {
       "@/features/perabel/shared/room-socket": local("environment.ts"),
       "@/features/auth/use-auth-session": local("environment.ts"),
@@ -39,9 +40,19 @@ await new Promise((resolve, reject) => {
     else resolve();
   }));
 }).catch(error => { throw new Error(error.message); });
-// Gomoku starts in 3D for players who have not chosen; these checks are about the 2D page.
-const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script>localStorage.setItem("perabel:view-3d","false")</script><script src="fixture.js"></script>';
+// The simplest table, because these checks draw without a graphics card.
+const fixtureHtml = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}button,input{font:inherit}button{color:inherit}h2,p{margin-top:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><div id="root"></div><script>localStorage.setItem("perabel:3d-quality","low");localStorage.setItem("perabel:3d-place","plain")</script><script src="fixture.js"></script>';
 writeFileSync(path.join(work, "index.html"), fixtureHtml);
+// Pictures on the 3D table have to come from a server, not from files.
+const types = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".css": "text/css", ".svg": "image/svg+xml" };
+const server = createServer((request, response) => {
+  const { pathname } = new URL(request.url, "http://localhost");
+  const file = [work, path.join(root, "public")].map(folder => path.join(folder, path.normalize(pathname))).find(file => existsSync(file) && path.extname(file));
+  if (!file) return void response.writeHead(404).end();
+  response.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const page = `http://127.0.0.1:${server.address().port}/index.html`;
 const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
 chrome.stderr.on("data", chunk => { browserError = (browserError + chunk.toString()).slice(-2000); });
@@ -90,10 +101,22 @@ try {
     await command("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
     await command("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
   };
-  const tilt = selector => evaluate(`(() => {
-    const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector("${selector}")).transform);
-    return Math.round(Math.atan2(m.m23,m.m22)*180/Math.PI);
-  })()`);
+  /** The loading screen is gone, so the first picture of the table is complete. */
+  const table = "!!window.fixture && !!document.querySelector('.table-scene canvas') && !document.querySelector('.table-loading')";
+  const press = async key => { for (const type of ["keyDown", "keyUp"]) await command("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: { Enter: 13, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] }); };
+  /** Walks over the board with the arrow keys until the table names this place, and chooses it. */
+  const choose = async place => {
+    await evaluate("document.querySelector('.table-scene canvas').focus()");
+    const named = () => evaluate("document.querySelector('.table-scene [role=status]').textContent.split(' ')[0]");
+    await press("ArrowUp");
+    for (let i = 0; i < 40; i++) {
+      const at = await named();
+      if (at === place) { await press("Enter"); return; }
+      const across = place.charCodeAt(0) - at.charCodeAt(0), up = Number(place.slice(1)) - Number(at.slice(1));
+      await press(across ? across > 0 ? "ArrowRight" : "ArrowLeft" : up > 0 ? "ArrowUp" : "ArrowDown");
+    }
+    throw new Error(`${place} was not reached`);
+  };
   const screenshot = async name => {
     const { data } = await command("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(work, name + ".png"), Buffer.from(data, "base64"));
@@ -106,7 +129,7 @@ try {
   await command("Page.enable");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   if (process.argv.includes("--maintenance-only")) {
-    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
+    await command("Page.navigate", { url: page });
     await waitFor("!!window.fixture");
     for (const [width, height] of [[1440, 900], [390, 844]]) {
       await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500});
@@ -143,8 +166,8 @@ try {
     await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await command("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
     await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
-    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
-    await waitFor("!!window.fixture && !!document.querySelector('.gm-cell')");
+    await command("Page.navigate", { url: page });
+    await waitFor(table);
     assert.ok(await evaluate("document.querySelector('.mobile-chat-button').getBoundingClientRect().right <= document.querySelector('.gm-mobile-toolbar > button:not(.mobile-chat-button)').getBoundingClientRect().left"));
     const drawer = async (button, id, name) => {
       const scroll = await evaluate("window.scrollY");
@@ -195,7 +218,17 @@ try {
     await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.lounge-actions .mobile-chat-button')).display"), "none");
     await screenshot("desktop-lounge-chat");
-    await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
+    await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate("window.savedContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind.startsWith('webgl') ? null : window.savedContext.call(this, kind, ...rest); }; fixture.setBoard('othello')");
+  await waitFor("!!document.querySelector('.table-unavailable') && !document.querySelector('.table-scene, .table-loading')");
+  assert.ok(await evaluate("(() => { const box=document.querySelector('.table-unavailable'), r=box.getBoundingClientRect();return r.top >= 0 && r.bottom <= innerHeight && box.scrollHeight <= box.clientHeight+1; })()"));
+  await screenshot("no-webgl-390");
+  await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+  await waitFor("!!document.querySelector('#gm-menu-drawer[open] .gm-surrender')");
+  await click("#gm-menu-drawer .room-drawer-heading button");
+  await evaluate("HTMLCanvasElement.prototype.getContext = window.savedContext");
+  console.log("PASS a device without WebGL is told so and keeps its menu");
+  await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
     await command("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
     await waitFor("document.querySelectorAll('.formation-choice').length === 4");
     await sleep(250);
@@ -219,23 +252,22 @@ try {
     for (const [width, height] of [[1440, 1000], [1366, 768], [1024, 768], [1024, 480], [390, 844]]) {
       await command("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor:1, mobile:width<=900});
       await command("Emulation.setTouchEmulationEnabled", {enabled:width<=900,maxTouchPoints:1});
-      await command("Page.navigate", {url:pathToFileURL(path.join(work,"index.html")).href});
-      await waitFor("!!window.fixture && !!document.querySelector('.gm-cell')");
+      await command("Page.navigate", {url:page});
+      await waitFor(table);
       for (const type of ["gomoku","janggi","chess","othello","go"]) {
         if (type !== "gomoku") {
           await evaluate("fixture.setBoard('" + type + "')");
           await waitFor("!!document.querySelector('.board-match[data-game=\""+type+"\"]')");
         }
-        if (type === "janggi" || type === "othello") await waitFor("!!document.querySelector('.piece-scene[data-ready]')");
+        await waitFor(table);
         const layout = await evaluate(`(() => {
           const left = document.querySelector('.gm-controls'), chat = document.querySelector('.gm-sidebar .room-chat');
           const board = document.querySelector('.gm-main, .board-stage');
           const edge = !!document.querySelector('.side-chat');
           const a = left.getBoundingClientRect(), b = chat.getBoundingClientRect(), c = board.getBoundingClientRect();
-          const last = left.lastElementChild.getBoundingClientRect();
           const log = chat.querySelector('.room-chat-log');
           return {edge, left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
-            boardHeight:c.height, boardWidth:c.width, bottomSpace:a.bottom-last.bottom,
+            boardHeight:c.height, boardWidth:c.width,
             controlOverflow:left.scrollHeight-left.clientHeight, chatOverflow:log.scrollHeight-log.clientHeight,
             pageWidth:document.documentElement.scrollWidth, pageHeight:document.documentElement.scrollHeight,
             mobileChatHidden:getComputedStyle(chat.parentElement).display==='none'};
@@ -247,7 +279,7 @@ try {
           if (!layout.edge) assert.ok(layout.topDelta <= 1 && layout.bottomDelta <= 1, "aligned side panels");
           assert.ok(layout.chatOverflow > 0, "chat history scrolls independently");
           if (height >= 768) {
-            assert.ok(layout.controlOverflow <= 1 && layout.bottomSpace <= 20, "compact controls");
+            assert.ok(layout.controlOverflow <= 1, "compact controls");
             assert.ok(layout.left < layout.boardHeight, "controls do not stretch to board height");
           }
         } else assert.ok(layout.mobileChatHidden);
@@ -259,17 +291,19 @@ try {
   } else if (process.argv.includes("--locale-only")) {
     for (const [width,height] of [[1440,900],[390,844]]) {
       await command("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
-      await command("Page.navigate",{url:pathToFileURL(path.join(work,"index.html")).href});
+      await command("Page.navigate",{url:page});
       await waitFor("!!window.fixture");
       await evaluate("window.fixture.localePage('locale')");
       await waitFor("!!document.querySelector('.lounge-profile summary')");
-      await click(".lounge-profile summary");
       for (const locale of ["en","ja"]) {
+        await click(".lounge-profile summary");
+        await waitFor("document.querySelector('.lounge-profile details').open");
         await evaluate("document.querySelector('.profile-language > button').click()");
         await waitFor("!!document.querySelector('.profile-language-options')");
         await screenshot(`profile-language-${locale}-${width}`);
         await evaluate(`document.querySelector('.profile-language-options button[lang=${locale}]').click()`);
         await waitFor(`document.documentElement.lang === '${locale}'`);
+        assert.equal(await evaluate("document.querySelector('.lounge-profile details').open"),false);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);
         await evaluate("document.querySelector('.site-footer').scrollIntoView({block:'end'})");
         await screenshot(`locale-${locale}-${width}`);
@@ -288,19 +322,17 @@ try {
     const mobile = width <= 900;
     await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
     await command("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 1 });
-    await command("Page.navigate", { url: pathToFileURL(path.join(work, "index.html")).href });
-    await waitFor("!!document.querySelector('.gm-cell') && !!window.fixture");
-    assert.equal(await evaluate("!!document.querySelector('.gm-board canvas, .gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
-    assert.equal(await tilt(".board-table"), 0);
+    await command("Page.navigate", { url: page });
+    await waitFor(table);
+    assert.equal(await evaluate("!!document.querySelector('.gm-camera, .gm-ad-slot, .gm-controls-eyebrow')"), false);
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     // The players and the state of the match are things on the table; the same in words is there for a screen reader.
     assert.equal(await evaluate("document.querySelector('.gm-match-overview').getBoundingClientRect().width <= 2 && document.querySelectorAll('.gm-match-overview .gm-player').length === 2"), true);
-    assert.equal(await evaluate("['sign','turn','card','clock'].every(name => [...document.querySelectorAll('.flat-desk [data-face=' + name + ']')].length === 1)"), true);
+    // There is nothing to switch to another view with.
+    assert.equal(await evaluate("document.querySelectorAll('.view-3d-menu input[type=checkbox]').length"), 0);
     if (mobile) {
-      const fit = await evaluate("(() => { const rect=document.querySelector('.gm-place-button')?.getBoundingClientRect();return {viewport:innerHeight,page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:rect?.bottom,board:document.querySelector('.gm-board').getBoundingClientRect().width}; })()");
-      assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.board >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
-      assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.gm-mobile-room-title')).fontSize)>=18"));
-      assert.equal(await evaluate("(() => { const desk=document.querySelector('.flat-desk'), box=desk.getBoundingClientRect(), board=document.querySelector('.board-table').getBoundingClientRect();return box.height>0 && box.height<220 && box.right<=innerWidth && (box.bottom<=board.top+1 || box.right<=board.left+1) && desk.scrollWidth<=desk.clientWidth+1; })()"), true, `things beside the board at ${width}`);
+      const fit = await evaluate("(() => { const room=document.querySelector('.table-room').getBoundingClientRect();return {page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:room.bottom,width:room.width,height:room.height}; })()");
+      assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.width >= 140 && fit.height >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
       assert.match(await evaluate("document.querySelector('.gm-elapsed time').textContent"), /^\d+:\d{2}$/);
       await screenshot(`gomoku-overview-${width}`);
     }
@@ -315,12 +347,10 @@ try {
     assert.ok(await evaluate("[...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
-      await waitFor("document.querySelectorAll('.gm-board .gm-stone').length === 32");
       await sleep(400);
       await screenshot("gomoku-match-" + width);
-      assert.equal(await tilt(".board-table"), 0);
       await command("Page.reload");
-      await waitFor("!!document.querySelector('.gm-board .gm-cell') && !document.querySelector('.gm-board .gm-stone')");
+      await waitFor(table);
     }
     const commits = await evaluate("fixture.counters().selectorCommits");
     await evaluate("fixture.send('상태 구독 테스트')");
@@ -351,29 +381,25 @@ try {
       assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && [...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
-      const points = await evaluate("(() => { const r=document.querySelector('.gm-board').getBoundingClientRect();return {x:r.x+r.width/30,y:r.y+r.height/30,dx:r.width/15}; })()");
-      await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: points.x, y: points.y }] });
-      await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: points.x + points.dx, y: points.y }] });
-      await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await waitFor("document.querySelectorAll('.gm-selected-stone').length === 1");
-      assert.equal(await evaluate("fixture.counters().moves"), 0);
-      await screenshot(`gomoku-board-${width}`);
     }
-    console.log(`PASS ${width}x${height}: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', no page scroll and touch drag' : ''}`);
+    console.log(`PASS ${width}x${height}: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', no page scroll' : ''}`);
   }
-  for (const [width,height] of [[1440,960],[390,844]]) {
+  // The crossing between the four stones, H8, is forbidden. The same press places a stone once the rule is off,
+  // or on a phone chooses the place for a button on the table to confirm.
+  for (const [width,height,x,y] of [[1440,960,531,477],[390,844,198,486]]) {
     await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
     await command("Emulation.setTouchEmulationEnabled", {enabled:width<800,maxTouchPoints:1});
-    await evaluate("fixture.forbiddenMatch()");
-    await waitFor("!!document.querySelector('.gm-cell[data-forbidden=true]')");
-    const before = await evaluate("fixture.counters().moves");
-    const center = ".gm-cell[data-forbidden=true]";
-    await screenshot("gomoku-forbidden-"+width);
-    await click(center);
-    assert.equal(await evaluate("fixture.counters().moves"),before);
-    if (width<800) assert.ok(await evaluate("document.querySelector('.gm-place-button').disabled"));
-    await evaluate("fixture.forbiddenMatch(false)");
-    await waitFor("!document.querySelector('.gm-cell[data-forbidden=true]')");
+    for (const rule of [true, false]) {
+      await evaluate(`fixture.forbiddenMatch(${rule})`);
+      await waitFor(table);
+      await sleep(400);
+      const before = await evaluate("fixture.counters().moves");
+      if (rule) await screenshot("gomoku-forbidden-"+width);
+      for (const type of ["mousePressed", "mouseReleased"]) await command("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+      await sleep(400);
+      await screenshot(`gomoku-forbidden-${width}-${rule}`);
+      assert.equal(await evaluate("fixture.counters().moves"), before + (rule || width < 800 ? 0 : 1), `H8 at ${width}, rule ${rule}`);
+    }
   }
   await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await evaluate("fixture.openRules()");
@@ -423,7 +449,8 @@ try {
   console.log("PASS native settings and minimal private-room creation dialogs");
   for (const size of [9, 13, 15, 19]) {
     await evaluate(`fixture.setSize(${size})`);
-    await waitFor(`document.querySelectorAll('.gm-cell').length === ${size * size}`);
+    await waitFor(table);
+    assert.ok(await evaluate(`document.querySelector('.table-scene canvas').getAttribute('aria-label').startsWith('${size}×${size}')`));
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `board overflow: ${size}`);
     await screenshot(`gomoku-size-${size}`);
   }
@@ -431,20 +458,18 @@ try {
   const playing = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.notEqual(await evaluate("document.querySelector('.gm-elapsed time').textContent"), playing);
+  const placed = await evaluate("fixture.counters().moves");
   await evaluate("fixture.pause()");
   await waitFor("!!document.querySelector('.gm-reconnect-dialog[open]')");
   const paused = await evaluate("document.querySelector('.gm-elapsed time').textContent");
   await sleep(1200);
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), paused);
-  assert.equal(await evaluate("fixture.counters().moves"), 0);
+  assert.equal(await evaluate("fixture.counters().moves"), placed);
   await evaluate("fixture.resume()");
   await waitFor("!document.querySelector('.gm-reconnect-dialog')");
   await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
   await waitFor("!matchMedia('(prefers-reduced-motion: reduce)').matches");
   await evaluate("fixture.finish()");
-  await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
-  assert.equal(await evaluate("document.querySelectorAll('.gm-winning-halo').length"), 5);
-  assert.equal(await evaluate("!!document.querySelector('.gm-winning-line')"), true);
   assert.equal(await evaluate("!!document.querySelector('.game-result[open]')"), false);
   await sleep(1000);
   await screenshot("gomoku-winning-line-390");
@@ -455,7 +480,6 @@ try {
   assert.equal(await evaluate("document.querySelector('.gm-elapsed time').textContent"), finished);
   await click(".game-result .secondary-button");
   await waitFor("!document.querySelector('.game-result[open]')");
-  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.gm-move-number'), node=>Number(node.textContent)).sort((a,b)=>a-b)"), [1,2,3,4,5,6,7,8,9]);
   await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
   await waitFor("document.querySelector('#gm-menu-drawer input[aria-label=\"수순 표시\"]')?.checked === true");
   await click("#gm-menu-drawer .room-drawer-heading button");
@@ -555,54 +579,40 @@ try {
       await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 900 });
       await command("Emulation.setTouchEmulationEnabled", { enabled: width <= 900, maxTouchPoints: 1 });
       await evaluate(`fixture.setBoard('${type}')`);
-      if (type === "janggi" || type === "othello") await waitFor(`!!document.querySelector(".${type} .piece-scene[data-ready]")`);
-      await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]')`);
+      await waitFor(`!!document.querySelector('.board-match[data-game="${type}"]') && ${table}`);
       assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `${type} overflow at ${width}`);
         if (width > 900) assert.equal(await evaluate("getComputedStyle(document.querySelector('.match-sidebar .room-chat-message, .gm-sidebar .room-chat-message')).flexDirection"), 'row', `${type} chat avatar and message alignment`);
-      assert.equal(await evaluate("[...document.querySelectorAll('.board-cell')].every(e=>e.disabled && getComputedStyle(e).opacity==='1')"), true, `${type} opponent-turn visibility`);
-      await evaluate("window.savedBoard = document.querySelector('.board-surface'); fixture.offline()");
+      assert.equal(await evaluate("document.querySelector('.table-scene canvas').dataset.canPlace"), "false", `${type} waits for the opponent`);
+      await evaluate("window.savedBoard = document.querySelector('.table-scene canvas'); fixture.offline()");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='paused'");
-      assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true, `${type} preserves board while offline`);
+      assert.equal(await evaluate("window.savedBoard === document.querySelector('.table-scene canvas')"), true, `${type} preserves board while offline`);
       await evaluate('fixture.online()');
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='opponent'");
-      assert.equal(await evaluate("window.savedBoard === document.querySelector('.board-surface')"), true);
-      if (type === "go" || type === "chess") {
-        assert.equal(await tilt(".board-table"), 0);
-        assert.equal(await evaluate("document.querySelectorAll('.board-surface canvas').length"), 0);
-      }
+      assert.equal(await evaluate("window.savedBoard === document.querySelector('.table-scene canvas')"), true);
       const layout = await evaluate(`(() => {
-        const board = document.querySelector('.board-table').getBoundingClientRect();
-        const panel = document.querySelector('.gm-controls');
-        const place = document.querySelector('.bottom-bar button');
-        return { bottom: (place?.getBoundingClientRect() ?? board).bottom, top: board.top,
-          width: board.width, page: document.documentElement.scrollHeight,
-          scroll: panel.scrollHeight-panel.clientHeight,
-          sides: document.querySelector('.flat-desk [data-face=card]').offsetWidth > 0 };
+        const room = document.querySelector('.table-room').getBoundingClientRect(), panel = document.querySelector('.gm-controls');
+        return { bottom: room.bottom, top: room.top, width: room.width, height: room.height,
+          page: document.documentElement.scrollHeight, scroll: panel.scrollHeight-panel.clientHeight };
       })()`);
-      assert.ok(layout.width > 145 && layout.sides && layout.top >= 0 && layout.bottom <= height+1 &&
+      assert.ok(layout.width > 145 && layout.height > 145 && layout.top >= 0 && layout.bottom <= height+1 &&
         layout.page <= height+1 && layout.scroll <= 1, `${type} ${width}x${height}: ${JSON.stringify(layout)}`);
       await screenshot(`${type}-${width}`);
       await evaluate("fixture.setTurn('a')");
       await waitFor("document.querySelector('.board-match')?.dataset.turn==='mine'");
       if (type !== 'go') {
         assert.equal(await evaluate("document.querySelectorAll('.board-rules,.board-match-heading,.match-ad-slot').length"), 0);
-        await waitFor("getComputedStyle(document.querySelector('.board-table'),'::after').opacity === '0.85'");
+        await waitFor("document.querySelector('.table-scene canvas').dataset.canPlace === 'true'");
         await screenshot(`${type}-own-turn-${width}`);
       }
       if (type === 'go') {
-        assert.equal(await evaluate("document.querySelectorAll('.board-legal-dot, .board-rules, .board-turn-caption, .board-match-heading, .match-ad-slot').length"), 0);
+        assert.equal(await evaluate("document.querySelectorAll('.board-rules, .board-turn-caption, .board-match-heading, .match-ad-slot').length"), 0);
         assert.equal(await evaluate("!!document.querySelector('.gm-player[data-active=true]')"), true);
         if (width <= 900) {
           const before = await evaluate("fixture.counters().moves");
-          const point = await evaluate("(() => {const r=document.querySelector('.go.board-surface').getBoundingClientRect();return {x:r.left+r.width*7.5/19,y:r.top+r.height/2,dx:r.width/19}})()");
-          await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
-          await command("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x + point.dx, y: point.y }] });
-          await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-          await waitFor("document.querySelector('.bottom-bar .gm-place-button')?.textContent.includes('J10')");
+          // Choosing only previews the stone; the button on the table confirms it.
+          await choose("J10");
           assert.equal(await evaluate("fixture.counters().moves"), before);
           await screenshot(`go-preview-${width}`);
-          await click(".bottom-bar .gm-place-button");
-          await waitFor(`fixture.counters().moves===${before+1}`);
           await evaluate("fixture.scoreGo()");
           await waitFor("!!document.querySelector('.bottom-bar p')");
           assert.ok(await evaluate("document.querySelector('.bottom-bar p').getBoundingClientRect().bottom <= innerHeight+1"), "scoring controls fit");
@@ -610,26 +620,22 @@ try {
         } else await screenshot(`go-own-turn-${width}`);
       }
       if (type === "chess") {
-        await click('.chess .board-cell[aria-label^="E2 "]');
-        await waitFor("document.querySelectorAll('.chess .board-legal-dot').length === 2");
+        const before = await evaluate("fixture.counters().moves");
+        await choose("E2");
         await screenshot(`chess-selected-${width}`);
-        await click('.chess .board-cell[aria-label^="E4 "]');
-        await waitFor("!document.querySelector('.chess .board-cell[data-selected=true]')");
+        await choose("E4");
+        await waitFor(`fixture.counters().moves===${before+1}`);
       }
       if (type === "chess" && width === 1440) {
         await evaluate("fixture.playBoardMove()");
-        await waitFor("!!document.querySelector('.chess [data-last=true]')");
+        await waitFor("!!document.querySelector('.gm-last-move-value')");
         assert.equal(await evaluate("document.querySelector('.gm-last-move-value').textContent"),"E4");
-        assert.equal(await evaluate("document.querySelectorAll('.board-cell[data-origin]').length"),0);
         await screenshot("chess-move");
       }
       if ((type === "janggi" || type === "othello") && width === 1440) {
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
         await evaluate("fixture.playBoardMove()");
-        await waitFor("!!document.querySelector('.board-cell[data-last=true] .board-piece')");
         await sleep(550);
-        assert.equal(await evaluate("document.querySelector('.piece-scene').getContext('webgl2').getError()"), 0);
-        if (type === "othello") assert.equal(await evaluate("document.querySelectorAll('.othello .board-piece.black').length"), 4);
         if (type === "othello") assert.deepEqual(await evaluate("[...document.querySelectorAll('.gm-stone-name')].map(e=>e.textContent)"), ["흑 · 4개","백 · 1개"]);
         await screenshot(type + "-move");
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -640,10 +646,20 @@ try {
       await screenshot(`${type}-result-${width}`);
       await click('.game-result .secondary-button');
       await waitFor("!document.querySelector('.game-result[open]')");
-      assert.equal(await evaluate("!!document.querySelector('.board-surface')"), true);
+      assert.equal(await evaluate("!!document.querySelector('.table-scene canvas')"), true);
     }
-    console.log(`PASS ${type}: desktop/mobile board detail, full opacity on opponent turns, DOM preservation on reconnect, result dialog and review`);
+    console.log(`PASS ${type}: desktop/mobile table, the same table after a reconnect, result dialog and review`);
   }
+  await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate("window.savedContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind.startsWith('webgl') ? null : window.savedContext.call(this, kind, ...rest); }; fixture.setBoard('othello')");
+  await waitFor("!!document.querySelector('.table-unavailable') && !document.querySelector('.table-scene, .table-loading')");
+  assert.ok(await evaluate("(() => { const box=document.querySelector('.table-unavailable'), r=box.getBoundingClientRect();return r.top >= 0 && r.bottom <= innerHeight && box.scrollHeight <= box.clientHeight+1; })()"));
+  await screenshot("no-webgl-390");
+  await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+  await waitFor("!!document.querySelector('#gm-menu-drawer[open] .gm-surrender')");
+  await click("#gm-menu-drawer .room-drawer-heading button");
+  await evaluate("HTMLCanvasElement.prototype.getContext = window.savedContext");
+  console.log("PASS a device without WebGL is told so and keeps its menu");
   await evaluate('fixture.setBoard("janggi"); fixture.setupJanggi()');
   await waitFor("!!document.querySelector('.janggi-setup[open]')");
   for (const [width,height] of [[1440,900],[390,844],[320,568],[568,320]]) {
@@ -911,7 +927,6 @@ try {
   await evaluate('fixture.drawMatch(false)');
   await waitFor("!document.querySelector('.game-result[open]') && !matchMedia('(prefers-reduced-motion: reduce)').matches");
   await evaluate("fixture.finish()");
-  await waitFor("document.querySelector('.gm-board')?.dataset.celebrating === 'true'");
   await sleep(1000);
   await screenshot('gomoku-winning-line-1440');
   await waitFor("!!document.querySelector('.game-result[open]')");
@@ -932,4 +947,5 @@ try {
   }
 } finally {
   chrome.kill();
+  server.close();
 }

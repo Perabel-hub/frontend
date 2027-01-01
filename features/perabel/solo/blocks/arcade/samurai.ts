@@ -34,8 +34,8 @@ export function createSamurai(parent: THREE.Object3D, stuff: Stuff, at: Place3, 
   const red = laced("#a3161c", "#f0c25a"), wide = red.clone();
   red.repeat.set(3, 1.5);
   const cloth = stuff("cloth", 0x232a4d, .92, { side: THREE.DoubleSide }, { depth: 1.3 }), black = stuff("glaze", 0x16141c, .28, { metalness: .25 }), plates = stuff("leather", 0xffffff, .38, { map: red, side: THREE.DoubleSide }, { fine: 1.4, depth: .5 });
-  const plate = stuff("leather", 0xffffff, .38, { map: wide, side: THREE.DoubleSide }, { fine: 1.4, depth: .5 }), gold = stuff("metal", 0xe5b04a, .3, { metalness: .85, emissive: 0x4a2c06 }), white = stuff("cloth", 0xf1ead8, .9), skin = stuff("plain", 0xd9a27c, .6, {}, { scatter: 0xff7a4a });
-  const steel = stuff("metal", 0xe9f0f7, .14, { metalness: .9, emissive: 0x54606c }, { depth: .25 }), dark = stuff("leather", 0x20161a, .8), cord = stuff("cloth", 0xc22a2a, .8);
+  const plate = stuff("leather", 0xffffff, .38, { map: wide, side: THREE.DoubleSide }, { fine: 1.4, depth: .5 }), gold = stuff("metal", 0xe5b04a, .3, { metalness: .85, emissive: 0x4a2c06 }), white = stuff("cloth", 0xf1ead8, .9), skin = stuff("skin", 0xd9a27c, .55, {}, { fine: 2, scatter: 0xff7a4a });
+  const steel = stuff("brushed", 0xe9f0f7, .14, { metalness: .9, emissive: 0x54606c }, { depth: .25 }), dark = stuff("leather", 0x20161a, .8), cord = stuff("cloth", 0xc22a2a, .8);
 
   // Wide pleated trousers down to the feet
   const legs = group(root, [0, 0, 0]), skirt = lathe([[2.5, HIPS + .4], [3, HIPS - 1.6], [4.1, 6.5], [5.1, 3], [5.6, .9], [5.2, .9], [4.4, 3]], 84), fold = skirt.getAttribute("position");

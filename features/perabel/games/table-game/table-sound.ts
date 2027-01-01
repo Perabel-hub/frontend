@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { createSynth } from "@/features/perabel/shared/effects/synth";
+
+/** Steps of a scale without sour notes, so that points counted one after the other climb like a tune. */
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+const tone = (base: number, step: number) => base * 2 ** (SCALE[Math.max(0, Math.min(SCALE.length - 1, step))] / 12);
+
+/** The sounds of cards and points, all made on the spot. */
+export function createTableSound() {
+  const synth = createSynth(), { strike, rush } = synth;
+  const ready = () => synth.now !== null && !document.hidden;
+  const bell = (hz: number, delay = 0, long = 0.5, loud = 0.14, side = 0) => { strike(hz, hz * 1.002, long, loud, { delay, side }, 0.5); strike(hz * 2.76, hz * 2.75, long * 0.4, loud * 0.22, { delay, side }, 0.4); };
+  const coin = (delay: number, high = 1, side = 0) => { for (const [hz, loud] of [[2480, 0.07], [3910, 0.05], [5720, 0.025]]) strike(hz * high, hz * high * 0.996, 0.22, loud, { delay, side }, 0.35); };
+  const drum = (delay = 0, loud = 0.5, deep = 1) => { strike(150 * deep, 42 * deep, 0.42, loud, { delay }, 0.3); rush(0.09, [900, 500, 160], loud * 0.4, 0.7, { delay }); };
+  /** Two tiles touch. */
+  const tick = (delay = 0) => { strike(1900, 1100, 0.045, 0.16, { delay }); rush(0.025, [5200, 3600, 1800], 0.14, 1, { delay }); };
+  const sounds = {
+    /** Many cards slide over the table and are knocked into a pile. */
+    gather() {
+      for (let i = 0; i < 4; i++) rush(0.16, [1700, 4200, 1300], 0.13, 0.8, { delay: i * 0.05, side: (i - 1.5) * 0.2 });
+      strike(210, 90, 0.12, 0.26, { delay: 0.4 }); rush(0.05, [2600, 1800, 700], 0.22, 0.8, { delay: 0.4 });
+    },
+    /** A card that brings a bonus. Each further one of the same trick sounds higher. */
+    bonus(step = 0) {
+      bell(tone(659, step), 0, 0.5, 0.15); bell(tone(988, step), 0.07, 0.6, 0.13);
+      for (let i = 0; i < 4; i++) coin(0.05 + i * 0.05, 1 + i * 0.06 + step * 0.04, i % 2 ? 0.3 : -0.3);
+    },
+    /** One card is turned over and counted. */
+    count(step = 0) { rush(0.07, [2200, 4600, 1800], 0.16, 1); bell(tone(440, step), 0.02, 0.34, 0.13); },
+    success() {
+      drum(0, 0.34);
+      [523, 659, 784, 1047].forEach((hz, i) => { strike(hz, hz * 1.004, 0.5, 0.13, { type: "triangle", delay: i * 0.075, side: i % 2 ? 0.3 : -0.3 }, 0.4); });
+      for (const hz of [523, 784, 1047, 1319]) strike(hz, hz, 1.1, 0.065, { type: "triangle", delay: 0.34 }, 0.6);
+      for (let i = 0; i < 9; i++) coin(0.3 + i * 0.055, 0.9 + i * 13 % 5 * 0.07, Math.sin(i * 2) * 0.6);
+    },
+    failure() {
+      [392, 370, 349, 311].forEach((hz, i) => strike(hz, hz * (i === 3 ? 0.72 : 0.985), i === 3 ? 0.75 : 0.2, 0.13, { type: "triangle", delay: i * 0.15 }, 0.3));
+      strike(320, 52, 0.55, 0.3, { delay: 0.42 }); rush(0.4, [700, 380, 120], 0.24, 0.6, { delay: 0.5 }, 0.3);
+    },
+    /** One line of a result appears, like a wooden stamp on the table. */
+    stamp(step = 0) { strike(190, 70, 0.14, 0.42); strike(760, 300, 0.05, 0.2, { type: "triangle" }); rush(0.05, [3200, 1900, 700], 0.24, 0.8); bell(tone(392, step), 0.03, 0.5, 0.11); },
+    total(strong = 0) {
+      drum(0, 0.5); drum(0.16, 0.6);
+      for (const [i, hz] of (strong ? [262, 392, 523, 659, 784, 1047] : [262, 392, 523, 659]).entries()) strike(hz, hz * 1.002, 1.2, 0.09, { type: "triangle", delay: 0.16 + i * 0.012, side: (i % 2 ? 1 : -1) * 0.3 }, 0.6);
+    },
+    /** Points change hands. */
+    coins() { for (let i = 0; i < 14; i++) coin(i * 0.06, 0.85 + i * 17 % 7 * 0.05, Math.sin(i * 2) * 0.6); bell(1047, 0.1, 0.8, 0.09); bell(1319, 0.2, 0.9, 0.08); },
+    slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
+  };
+  return {
+    unlock: synth.unlock, dispose: synth.dispose, synth, bell, coin, drum, tick, ready,
+    play(name: keyof typeof sounds, step?: number) { if (ready()) (sounds[name] as (step?: number) => void)(step); },
+  };
+}
+export type TableSound = ReturnType<typeof createTableSound>;
+
+/** Sounds of one table. The browser only lets them be heard after the player has touched the page. */
+export function useTableSound(): TableSound {
+  const [sound] = useState(createTableSound);
+  useEffect(() => {
+    const unlock = () => sound.unlock();
+    addEventListener("pointerdown", unlock);
+    addEventListener("keydown", unlock);
+    return () => { removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); sound.dispose(); };
+  }, [sound]);
+  return sound;
+}

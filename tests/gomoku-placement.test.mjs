@@ -25,12 +25,10 @@ function harness(touch = true) {
   const connection = { viewerId: "a", status: "connected", pending: false };
   let room = { name: "room", hostId: "a", disconnected: {} };
   const stub = () => null;
-  const view3d = { enabled: false, unavailable: false, toggle: (next) => { view3d.enabled = next; } };
+  const view3d = { unavailable: false };
   const dependencies = {
     "@/features/perabel/shared/types": { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
-      createContext: () => ({ Provider: "match-actions" }),
-      useContext: () => [],
       useState: (initial) => {
         const i = cursor++, bucket = activeStates;
         if (!(i in bucket)) bucket[i] = typeof initial === "function" ? initial() : initial;
@@ -41,7 +39,8 @@ function harness(touch = true) {
           },
         ];
       },
-      useEffect: stub,
+      // Only the board tells its game something: which place waits to be confirmed.
+      useEffect: (run) => { if (activeStates === componentStates.get("board")) run(); },
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) => serverSnapshot(),
       useMemo: (factory) => factory(),
       useCallback: (callback) => callback,
@@ -90,8 +89,7 @@ function harness(touch = true) {
     "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
-    "@/features/perabel/shared/match-actions.css": {}, "@/features/perabel/shared/reconnect-dialog.css": {},
-    "@/features/perabel/games/table/flat-desk": { FlatDesk: "flat-desk" },
+    "@/features/perabel/shared/reconnect-dialog.css": {},
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},
     "@/features/perabel/games/gomoku/gomoku-wood.css": {},
@@ -136,7 +134,12 @@ function harness(touch = true) {
     if (node.type === MenuActions) return MenuActions(node.props).flatMap(child => all(child, predicate));
     return [...(predicate(node) ? [node] : []), ...[node.props?.children].flat(Infinity).flatMap((child) => all(child, predicate))];
   }
-  function render(change = {}, options = {}) {
+  function render(change, options) {
+    draw(change, options);
+    // The game hears from its board and is drawn again.
+    draw();
+  }
+  function draw(change = {}, options = {}) {
     game = { ...game, ...change };
     Object.assign(connection, options.connection);
     room = { ...room, ...options.room };
@@ -165,26 +168,27 @@ function harness(touch = true) {
     commands,
     render,
     gameNode: (predicate) => all(parent, predicate)[0],
-    cell: (index) => all(tree, (node) => node.props?.className === "gm-cell")[index],
-    button: (name) => all(tree, (node) => node.props?.className === name)[0],
-    board: () => all(tree, (node) => node.props?.className === "board-surface gm-board")[0],
+    table: () => all(tree, (node) => node.type === "board-view")[0].props.scene,
+    pick(index) { this.table().onPick(index); },
+    actions: () => all(parent, (node) => node.type === dependencies["@/features/perabel/shared/match-actions"].DeskActions)[0].props.actions,
+    place() { return this.actions().find((action) => action.kind === "place"); },
   };
 }
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
   const h = harness();
-  h.cell(0).props.onClick();
+  h.pick(0);
   h.render();
   assert.equal(h.moves.length, 0);
-  assert.equal(h.cell(0).props["aria-pressed"], true);
-  await h.button("gm-place-button").props.onClick();
+  assert.equal(h.table().state.selected, 0);
+  h.place().onPress();
   assert.deepEqual(h.moves, [["game", 0, 0, 0]]);
 });
 test("a turn update invalidates the previously selected coordinate", async () => {
   const h = harness();
-  h.cell(0).props.onClick();
+  h.pick(0);
   h.render({ turnId: "b" });
-  assert.equal(h.button("gm-place-button").props.disabled, true);
-  await h.button("gm-place-button").props.onClick();
+  assert.equal(h.place().disabled, true);
+  h.place().onPress();
   assert.equal(h.moves.length, 0);
 });
 test("occupied intersections cannot be selected and tapping another intersection changes the candidate", () => {
@@ -192,53 +196,27 @@ test("occupied intersections cannot be selected and tapping another intersection
     board = Array(225).fill(0);
   board[0] = 1;
   h.render({ board });
-  h.cell(0).props.onClick();
+  h.pick(0);
   h.render();
-  assert.equal(h.button("gm-place-button").props.disabled, true);
-  h.cell(1).props.onClick();
+  assert.equal(h.place().disabled, true);
+  h.pick(1);
   h.render();
-  h.cell(2).props.onClick();
+  h.pick(2);
   h.render();
-  assert.equal(h.cell(1).props["aria-pressed"], false);
-  assert.equal(h.cell(2).props["aria-pressed"], true);
-  assert.equal(h.button("gm-cancel-selection"), undefined);
+  assert.equal(h.table().state.selected, 2);
   assert.equal(h.moves.length, 0);
 });
 test("PC clicks place stones immediately and have no confirmation controls", () => {
   const h = harness(false);
-  h.cell(1).props.onClick();
+  h.pick(1);
   assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
-  assert.equal(h.button("gm-place-button"), undefined);
-});
-
-test("touch dragging follows the pointer and releases at the final intersection without placing", async () => {
-  const h = harness();
-  const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 150 }), setPointerCapture() {}, hasPointerCapture: () => true, releasePointerCapture() {} };
-  const event = (x, y) => ({ currentTarget: target, pointerId: 1, button: 0, clientX: x, clientY: y, preventDefault() {} });
-  const handlers = h.board().props;
-  handlers.onPointerDown(event(5, 5));
-  handlers.onPointerMove(event(25, 35));
-  handlers.onPointerUp(event(45, 55));
-  h.render();
-  assert.equal(h.cell(0).props["aria-pressed"], false);
-  assert.equal(h.cell(0).props.children, null);
-  assert.equal(Array.from({ length: 225 }, (_, index) => h.cell(index)).filter(cell => cell.props["aria-pressed"]).length, 1);
-  assert.equal(h.cell(5 * 15 + 4).props["aria-pressed"], true);
-  assert.equal(h.moves.length, 0);
-  await h.button("gm-place-button").props.onClick();
-  assert.deepEqual(h.moves, [["game", 4, 5, 0]]);
-});
-
-test("touch intersections never render a second hover preview, while desktop intersections keep it", () => {
-  const touch = harness(), desktop = harness(false);
-  for (let index = 0; index < 225; index++) assert.equal(touch.cell(index).props.children, null);
-  assert.equal(desktop.cell(0).props.children.props.className, "gm-preview");
+  assert.equal(h.place(), undefined);
 });
 
 test("unlimited turns allow placement without a countdown", () => {
   const h = harness(false);
   h.render({ turnSeconds: 0, endsAt: 0 });
-  h.cell(1).props.onClick();
+  h.pick(1);
   assert.deepEqual(h.moves, [["game", 1, 0, 0]]);
 });
 
@@ -253,8 +231,8 @@ for (const [label, game, options] of [
   test(`placement is blocked for ${label}`, () => {
     const h = harness(false);
     h.render(game, options);
-    h.cell(0).props.onClick();
-    assert.equal(h.cell(0).props["aria-disabled"], true);
+    h.pick(0);
+    assert.equal(h.table().state.canPlace, false);
     assert.equal(h.moves.length, 0);
   });
 }
@@ -262,10 +240,10 @@ for (const [label, game, options] of [
 test("a new game or updated move sequence invalidates the previous candidate", () => {
   for (const change of [{ id: "next-game" }, { moves: [{ x: 1, y: 1, stone: 1 }] }]) {
     const h = harness();
-    h.cell(0).props.onClick();
+    h.pick(0);
     h.render(change);
-    assert.equal(h.cell(0).props["aria-pressed"], false);
-    assert.equal(h.button("gm-place-button").props.disabled, true);
+    assert.equal(h.table().state.selected, null);
+    assert.equal(h.place().disabled, true);
   }
 });
 
@@ -275,14 +253,12 @@ test("move labels and winning stones follow the current history after a takeback
   board[0] = 1;
   board[1] = 2;
   h.render({ board, moves: [{ x: 0, y: 0, stone: 1 }, { x: 1, y: 0, stone: 2 }], winningCells: [0, 1] });
-  assert.equal(h.cell(0).props["aria-label"], "A15 흑, 1수");
-  assert.equal(h.cell(1).props["aria-label"], "B15 백, 2수, 마지막 착수");
-  assert.equal(h.cell(1).props.children.props["data-winning"], true);
+  assert.equal(h.table().describe(0), "A15 흑, 1수");
+  assert.equal(h.table().describe(1), "B15 백, 2수, 마지막 착수");
 
   h.render({ board: [1, ...Array(224).fill(0)], moves: [{ x: 0, y: 0, stone: 1 }], winningCells: [] });
-  assert.equal(h.cell(0).props["aria-label"], "A15 흑, 1수, 마지막 착수");
-  assert.equal(h.cell(1).props["aria-label"], "B15 빈 자리");
-  assert.equal(h.cell(0).props.children.props["data-winning"], false);
+  assert.equal(h.table().describe(0), "A15 흑, 1수, 마지막 착수");
+  assert.equal(h.table().describe(1), "B15 빈 자리");
 });
 
 test("finished games automatically show move order for board review and still allow hiding it", () => {
@@ -291,49 +267,14 @@ test("finished games automatically show move order for board review and still al
   h.render({ board, moves: [{ x: 0, y: 0, stone: 1 }, { x: 1, y: 0, stone: 2 }] });
   const toggle = () => h.gameNode(node => node.props?.["aria-label"] === "수순 표시");
   toggle().props.onChange({ target: { checked: false } }); h.render();
-  assert.equal(h.button("gm-move-number"), undefined);
+  assert.equal(h.table().state.numbers, undefined);
   h.render({ phase: "finished" });
   assert.equal(toggle().props.checked, true);
-  assert.equal(h.button("gm-move-number").props.children, 1);
+  assert.equal(h.table().state.numbers[0], 1);
   toggle().props.onChange({ target: { checked: false } }); h.render();
   assert.equal(toggle().props.checked, false);
-  assert.equal(h.button("gm-move-number"), undefined);
+  assert.equal(h.table().state.numbers, undefined);
 });
-
-test("keyboard-generated clicks do not select or place stones", () => {
-  for (const touch of [false, true]) {
-    const h = harness(touch);
-    assert.equal(h.cell(0).props.onKeyDown, undefined);
-    assert.equal(h.cell(0).props.tabIndex, -1);
-    h.cell(0).props.onClick({ detail: 0 });
-    h.render();
-    assert.equal(h.moves.length, 0);
-    assert.equal(h.cell(0).props["aria-pressed"], false);
-    if (touch) assert.equal(h.button("gm-place-button").props.disabled, true);
-  }
-});
-
-test("keyboard activation cannot confirm a touch selection", async () => {
-  const h = harness();
-  h.cell(0).props.onClick({ detail: 1 });
-  h.render();
-  assert.equal(h.button("gm-place-button").props.disabled, false);
-  await h.button("gm-place-button").props.onClick({ detail: 0 });
-  assert.equal(h.moves.length, 0);
-  await h.button("gm-place-button").props.onClick({ detail: 1 });
-  assert.equal(h.moves.length, 1);
-});
-
-test("canceling a touch gesture clears the preview without sending a move", () => {
-  const h = harness();
-  h.cell(0).props.onClick();
-  h.render();
-  h.board().props.onPointerCancel();
-  h.render();
-  assert.equal(h.cell(0).props["aria-pressed"], false);
-  assert.equal(h.moves.length, 0);
-});
-
 
 test("opening the shared mobile chat closes the game menu", () => {
   const h = harness();
@@ -342,7 +283,7 @@ test("opening the shared mobile chat closes the game menu", () => {
   assert.equal(drawer(), undefined);
   trigger("메뉴").props.onClick(); h.render();
   assert.equal(drawer().props.id, "gm-menu-drawer");
-  assert.equal(drawer().props.heading, h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children);
+  assert.equal(drawer().props.heading, "room");
   assert.equal(trigger("메뉴").props["aria-expanded"], true);
   h.gameNode(node => node.type === "mobile-room-chat").props.onOpen(); h.render();
   assert.equal(drawer(), undefined);
@@ -395,22 +336,21 @@ test("finished games allow guests to return and the game menu has no leave-room 
   assert.deepEqual(h.commands, [["return"]]);
 });
 
-test("takeback, draw and resignation are in the menu, beside the board and not in the left player panel", () => {
+test("takeback, draw and resignation are in the menu, on the table and not in the left player panel", () => {
   const h = harness(false);
   h.render({ allowUndo: true });
   const names = node => !node || typeof node !== "object" ? [] : node.type?.name === "MenuActions" ? node.type(node.props).flatMap(names) : [node.props?.className, ...[node.props?.children].flat(Infinity).flatMap(names)];
   const actions = ["gm-undo", "gm-draw", "gm-surrender"], menu = names(h.gameNode(node => node.type === "round-menu" && node.props.label === "메뉴"));
   const panel = names(h.gameNode(node => node.props?.className === "gm-controls"));
   for (const action of actions) { assert.ok(menu.includes(action), action); assert.ok(!panel.includes(action), action); }
-  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.map(action => action.kind).join(), "undo,draw,resign");
+  assert.equal(h.actions().map(action => action.kind).join(), "undo,draw,resign");
   h.render({}, { connection: { viewerId: "watcher" } });
-  assert.equal(h.gameNode(node => node.type === "match-actions").props.value.length, 0);
+  assert.equal(h.actions().length, 0);
 });
 
-test("the mobile header shows the room title and the menu reserves both player profiles", () => {
+test("the menu reserves both player profiles", () => {
   const h = harness();
   h.render({}, { room: { name: "우리 오목방", memberProfiles: { b: { name: "상대방", photo: "" } } }, unread: 7 });
-  assert.equal(h.gameNode(node => node.props?.className === "gm-mobile-room-title").props.children, "우리 오목방");
   const more = h.gameNode(node => node.type === "button" && node.props["aria-label"] === "메뉴");
   assert.equal(String(more.props.children.props["aria-hidden"]), "true");
   assert.equal(typeof more.props.children, "object");
@@ -427,8 +367,8 @@ test("reconnection blocks play with a modal until the server resumes or finishes
   h.render({}, { room: { disconnected: { b: Date.now() + 30000 } } });
   assert.equal(popup().props.title, "재접속 대기");
   assert.equal(popup().props.dismissible, false);
-  assert.equal(h.cell(0).props["aria-disabled"], true);
-  h.cell(0).props.onClick();
+  assert.equal(h.table().state.canPlace, false);
+  h.pick(0);
   assert.equal(h.moves.length, 0);
   h.render({}, { room: { disconnected: {} } });
   assert.equal(popup(), undefined);
@@ -451,27 +391,19 @@ test("double-three markers follow the actual turn, reject PC and touch placement
     for (const touch of [false,true]) {
       const h = harness(touch);
       h.render({ board, turnId: viewerId }, { connection: { viewerId } });
-      assert.equal(h.cell(center).props["data-forbidden"], true);
-      assert.equal(h.cell(center).props["aria-disabled"], true);
-      assert.match(h.cell(center).props["aria-label"], /3·3 금수, 착수 불가/);
-      h.cell(center).props.onClick();
-      if (touch) {
-        const target = { getBoundingClientRect: () => ({left:0,top:0,width:150,height:150}), setPointerCapture(){}, hasPointerCapture:()=>true, releasePointerCapture(){} };
-        const event = {currentTarget:target,pointerId:1,button:0,clientX:75,clientY:75,preventDefault(){}};
-        h.board().props.onPointerDown(event);
-        h.board().props.onPointerUp(event);
-      }
+      assert.ok(h.table().state.forbidden.includes(center));
+      assert.match(h.table().describe(center), /3·3 금수, 착수 불가/);
+      h.pick(center);
       h.render();
       assert.equal(h.moves.length,0);
-      assert.equal(h.cell(center).props["aria-pressed"],false);
-      if (touch) assert.equal(h.button("gm-place-button").props.disabled,true);
+      assert.equal(h.table().state.selected,null);
+      if (touch) assert.equal(h.place().disabled,true);
       h.render({forbidDoubleThree:false});
-      assert.equal(h.cell(center).props["data-forbidden"],false);
-      assert.equal(h.cell(center).props["aria-disabled"],false);
+      assert.equal(h.table().state.forbidden.includes(center),false);
       h.render({forbidDoubleThree:true,turnId: viewerId === "a" ? "b" : "a"});
-      assert.equal(h.cell(center).props["data-forbidden"],false);
+      assert.equal(h.table().state.forbidden.includes(center),false);
       h.render({turnId:viewerId,phase:"finished"});
-      assert.equal(h.cell(center).props["data-forbidden"],false);
+      assert.equal(h.table().state.forbidden.includes(center),false);
     }
   }
 });
@@ -479,5 +411,5 @@ test("winning five takes priority over the double-three marker", () => {
   const h = harness(false), board = Array(225).fill(0), center = 112;
   for (const i of [center-2,center-1,center+1,center+2,center-15,center+15,center-16,center+16]) board[i] = 1;
   h.render({board});
-  assert.equal(h.cell(center).props["data-forbidden"],false);
+  assert.equal(h.table().state.forbidden.includes(center),false);
 });

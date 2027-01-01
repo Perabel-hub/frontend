@@ -43,7 +43,7 @@ test('blocks: a drop clears full rows, scores by level and moves the rest down',
   const next = blocks.play(state, 'drop');
   assert.equal(next.lines, 12);
   assert.deepEqual(next.cleared, [ROWS - 2, ROWS - 1]);
-  assert.equal(next.score, 300 * 2 + 16 * 2);
+  assert.equal(next.score, 300 * 2 + (ROWS - 2) * 2);
   assert.equal(next.landed, 1);
   assert.deepEqual(plain(next.board.map((cell, i) => cell ? i : -1).filter(i => i >= 0)), [(ROWS - 1) * COLUMNS]);
 });
@@ -274,9 +274,9 @@ test('blocks: the windows of the 3D cabinet lie inside its front and never overl
   }
 });
 test('blocks: rows on the cabinet travel from where they were', () => {
-  const falls = layouts.rowTravel([17], 0), rises = layouts.rowTravel([16], 1);
-  assert.deepEqual([...falls.slice(0, 2), falls[17]], [0, -1, -1]);
-  assert.deepEqual([...rises.slice(14)], [0, 0, 1, 1], 'the row under the gap moves up and a new one follows');
+  const falls = layouts.rowTravel([ROWS - 1], 0), rises = layouts.rowTravel([ROWS - 2], 1);
+  assert.deepEqual([...falls.slice(0, 2), falls[ROWS - 1]], [0, -1, -1]);
+  assert.deepEqual([...rises.slice(-4)], [0, 0, 1, 1], 'the row under the gap moves up and a new one follows');
 });
 
 /** A piece that turns into place with `action`, wherever the kicks let it start from. */
@@ -297,7 +297,7 @@ function moldOf(target, rows, more = []) {
   return board;
 }
 test('petris: a T turned under an overhang scores a T-spin double, and one dropped into place does not', () => {
-  const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
+  const target = { kind: 3, turn: 2, x: 3, y: ROWS - 3 }, board = moldOf(target, 2, [[3, ROWS - 3]]);
   const spun = turnedInto(board, target, 'turn');
   assert.deepEqual(blocks.spinOf(spun), { kind: 3, mini: false });
   const next = blocks.play(spun, 'drop');
@@ -308,7 +308,7 @@ test('petris: a T turned under an overhang scores a T-spin double, and one dropp
   assert.deepEqual([fallen.score, fallen.spin], [300, null]);
 });
 test('petris: S, Z, J, L and I count as spins when they are turned into a place they cannot leave', () => {
-  const targets = [{ kind: 7, turn: 2, x: 3, y: 15 }, { kind: 6, turn: 2, x: 3, y: 15 }];
+  const targets = [{ kind: 7, turn: 2, x: 3, y: ROWS - 3 }, { kind: 6, turn: 2, x: 3, y: ROWS - 3 }];
   for (const target of targets) {
     const spun = ['turn', 'counter'].map(action => turnedInto(moldOf(target, 2), target, action)).find(Boolean);
     assert.ok(spun, `piece ${target.kind} can be turned in`);
@@ -339,8 +339,8 @@ test('petris: a move after the turn ends the spin, and a square never spins', ()
     assert.ok(next.piece.y >= low.piece.y, 'a block that used up its turns is not lifted again');
     low = next;
   }
-  const square = { kind: 2, turn: 0, x: 4, y: 16 };
-  assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, 15], [5, 15]]), twist: 1 })), null);
+  const square = { kind: 2, turn: 0, x: 4, y: ROWS - 2 };
+  assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, ROWS - 3], [5, ROWS - 3]]), twist: 1 })), null);
 });
 const calls = await import(address(source('../features/perabel/solo/blocks/block-calls.ts')
   .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
@@ -447,8 +447,8 @@ test('petris: rows cut while the last ones still fall never need more blocks tha
   assert.ok(most > 40, `${most} at once`);
 });
 test('petris: a spin that clears no row is worth nothing', () => {
-  const target = { kind: 3, turn: 2, x: 3, y: 15 }, board = moldOf(target, 2, [[3, 15]]);
-  board[15 * COLUMNS + 9] = board[16 * COLUMNS + 9] = board[17 * COLUMNS + 9] = 0;
+  const target = { kind: 3, turn: 2, x: 3, y: ROWS - 3 }, board = moldOf(target, 2, [[3, ROWS - 3]]);
+  for (const up of [1, 2, 3]) board[(ROWS - up) * COLUMNS + 9] = 0;
   const spun = turnedInto(board, target, 'turn');
   assert.ok(blocks.spinOf(spun));
   const next = blocks.play(spun, 'drop');
@@ -471,35 +471,49 @@ test('petris: the best of a race is the shortest time, that of the endless mode 
   assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
 });
 
-test('petris: only a block that comes to rest where new ones enter ends the game, and the sides may be stacked up over the top', () => {
-  const { GATE, HIDDEN } = blocks;
-  // Full sides up to the top, with one free column so that no row is full
-  const sides = Array.from({ length: ROWS }, () => '###....##.');
-  let state = at(sides, { kind: 2, turn: 0, x: 0, y: -2 });
-  state = blocks.play(state, 'drop');
-  assert.equal(state.over, false, 'a block over the top at the side is no end');
-  assert.deepEqual(plain(state.above.slice(-COLUMNS, -COLUMNS + 3)), [2, 2, 0], 'and it stays where it came to rest');
-  assert.equal(state.above.length, HIDDEN * COLUMNS);
-  // It comes back into sight when rows under it are cleared.
-  const full = [...sides.slice(1), '#########.'];
-  let deep = at(full, { kind: 1, turn: 1, x: 7, y: ROWS - 4 }, { above: state.above });
-  deep = blocks.play(deep, 'drop');
-  assert.deepEqual(plain(deep.cleared), [ROWS - 1]);
-  assert.deepEqual(plain(deep.board.slice(0, 3)), [2, 2, 0]);
-  // The line is exact: a block right under it is fine, one that reaches over it is not.
-  const under = at(Array.from({ length: ROWS - GATE.rows - 2 }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
-  assert.equal(blocks.play(under, 'drop').over, false);
-  const into = at(Array.from({ length: ROWS - GATE.rows }, () => '...##.....'), { kind: 2, turn: 0, x: 3, y: 0 });
-  assert.equal(blocks.play(into, 'drop').over, true);
-  for (let x = 0; x < COLUMNS; x++) for (let y = 0; y < 4; y++) {
-    const board = Array(COLUMNS * ROWS).fill(0); board[y * COLUMNS + x] = 1;
-    assert.equal(blocks.isBlocked(board), x >= GATE.from && x < GATE.to && y < GATE.rows, `${x} ${y}`);
-  }
-  // Every new block fits into the free place.
+test('petris: a game ends when a new block has no room, or when one comes to rest entirely over the field', () => {
+  const { OPEN, HIDDEN, FIELD } = blocks;
+  assert.deepEqual([FIELD, ROWS, ROWS + HIDDEN], [20, 22, 40]);
+  // Every new block enters in the open rows over the field.
   for (let kind = 1; kind <= 7; kind++) {
-    const next = blocks.play({ ...blocks.newGame(1), held: kind }, 'hold').piece;
-    assert.ok(blocks.pieceCells(next).every(([x, y]) => x >= GATE.from && x < GATE.to && y >= 0 && y < GATE.rows));
+    const { piece, over } = blocks.play({ ...blocks.newGame(1), held: kind }, 'hold');
+    assert.equal(over, false);
+    assert.ok(blocks.pieceCells(piece).every(([x, y]) => x >= 3 && x < 7 && y >= 0 && y < OPEN));
   }
+  // Blocks that reach over the field, or the full field itself, are no end while the next one has room.
+  const sides = Array.from({ length: FIELD }, () => '###....##.');
+  const over = blocks.play(at(sides.slice(1), { kind: 2, turn: 0, x: 0, y: 0 }), 'drop');
+  assert.equal(over.over, false, 'half of it lies in the field');
+  // Lock out: all of it lies over the field.
+  assert.equal(blocks.play(at(sides, { kind: 2, turn: 0, x: 0, y: 0 }), 'drop').over, true);
+  // Block out: the next block overlaps what lies in its place.
+  const high = Array.from({ length: FIELD + 1 }, (_, y) => (y ? '..........' : '...#......'));
+  const next = kind => blocks.play({ ...at(high, { kind: 2, turn: 0, x: 8, y: 5 }), queue: [kind, 1, 2, 3, 4, 5, 6, 7] }, 'drop').over;
+  assert.deepEqual([next(1), next(3), next(6)], [true, true, true]);
+  assert.equal(next(2), false, 'the square enters beside it');
+  // So does a held one.
+  assert.equal(blocks.play({ ...at(high, { kind: 2, turn: 0, x: 8, y: 5 }), held: 1 }, 'hold').over, true);
+});
+test('petris: rows pushed up over the top are kept and come down again, and a clear saves a full board', () => {
+  const { HIDDEN } = blocks, above = Array(HIDDEN * COLUMNS).fill(0);
+  above[above.length - COLUMNS] = 5;
+  const rows = [...Array.from({ length: ROWS - 1 }, () => '#..#......'), '#########.'];
+  const start = at(rows, { kind: 1, turn: 1, x: 7, y: ROWS - 4 }, { above, queue: [1, 2, 3, 4, 5, 6, 7] }), state = blocks.play(start, 'drop');
+  assert.deepEqual(plain(state.cleared), [ROWS - 1]);
+  assert.equal(state.board[0], 5, 'the hidden row has come down');
+  assert.equal(state.over, false, 'right after a clear the next block enters above what is in its way');
+  assert.ok(blocks.pieceCells(state.piece).every(([, y]) => y < 1));
+  assert.equal(blocks.play({ ...start, piece: { kind: 2, turn: 0, x: 8, y: 9 } }, 'drop').over, true, 'without a clear it is the end');
+});
+test('petris: at the end of its slider the soft drop reaches the ground at once, and the block stays loose', () => {
+  const input = controls.createRepeater(), moves = [], config = { ...controls.defaults, speed: controls.INSTANT }, move = (action, count) => moves.push([action, count]);
+  input.press('key', 'down', 0, config, move);
+  input.tick(1, config, move);
+  assert.deepEqual(moves, [['down', Infinity], ['down', Infinity]]);
+  let state = blocks.newGame(5);
+  for (let next; (next = blocks.play(state, 'down')) !== state;) state = next;
+  assert.deepEqual([state.landed, blocks.isGrounded(state)], [0, true]);
+  assert.notEqual(blocks.play(state, 'left'), state);
 });
 const sparks = await import(address(source('../features/perabel/shared/effects/sparks.ts')));
 const shows = await import(address(source('../features/perabel/solo/blocks/block-shows.ts')

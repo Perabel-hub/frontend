@@ -1,4 +1,4 @@
-import { Body, Box, ContactMaterial, Material, Plane, Vec3, World } from "cannon-es";
+import { Body, Box, ContactMaterial, Cylinder, Material, Plane, Vec3, World } from "cannon-es";
 import * as THREE from "three";
 import type { Tray } from "@/features/perabel/games/table-game/things";
 
@@ -15,6 +15,8 @@ export type Thrown = {
   /** How far its own origin is above its middle. */
   above?: number;
 };
+/** A round piece on the table that a stick can fall on. */
+export type Bump = { x: number; z: number; r: number; high: number };
 export type Tumble = {
   /** Places and turns of everything at each picture, seven numbers for each. */
   frames: Float32Array;
@@ -43,7 +45,7 @@ function seeded(seed: number) {
 }
 
 /** Shakes the tray and lets everything in it tumble. Returns null when something did not come to lie flat. */
-function attempt(things: Thrown[], tray: Tray, seed: number): Tumble | null {
+function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tumble | null {
   const random = seeded(seed), world = new World({ gravity: new Vec3(0, -36, 0), allowSleep: false });
   (world.solver as unknown as { iterations: number }).iterations = 14;
   const hard = new Material("hard");
@@ -65,6 +67,11 @@ function attempt(things: Thrown[], tray: Tray, seed: number): Tumble | null {
   wall(tray.x + tray.w / 2, 0, -Math.PI / 2);
   wall(0, tray.z - tray.d / 2, 0);
   wall(0, tray.z + tray.d / 2, Math.PI);
+  for (const { x, z, r, high } of bumps) {
+    const body = new Body({ mass: 0, material: hard, shape: new Cylinder(r, r, high, 12) });
+    body.position.set(x, high / 2, z);
+    world.addBody(body);
+  }
 
   let time = 0;
   const knocks: number[] = [];
@@ -123,10 +130,10 @@ function attempt(things: Thrown[], tray: Tray, seed: number): Tumble | null {
 }
 
 /** Throws everything together. The same seed always falls the same way, so all players see the same throw. */
-export function tumble(things: Thrown[], tray: Tray, seed: number): Tumble | null {
+export function tumble(things: Thrown[], tray: Tray, seed: number, bumps: Bump[] = []): Tumble | null {
   if (!things.length) return null;
   for (let i = 0; i < TRIES; i++) {
-    const made = attempt(things, tray, seed * 31 + i * 977 + 1);
+    const made = attempt(things, tray, seed * 31 + i * 977 + 1, bumps);
     if (made) return made;
   }
   return null;

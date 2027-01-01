@@ -45,11 +45,7 @@ export function ChessGame(props: BoardGameProps) {
     <BoardMatch
       match={match}
       labels={["백", "흑"]}
-      pieces={{
-        names: chessNames,
-        symbol: (p) => <ChessPiece kind={p.toLowerCase()} dark={p === p.toLowerCase()} />,
-      }}
-      overhead
+      pieceNames={chessNames}
       flipped={flipped}
       selected={selected}
       destinations={destinations}
@@ -81,8 +77,6 @@ export function ChessGame(props: BoardGameProps) {
           </GameDialog>
         )
       }
-    >
-      {null}
-    </BoardMatch>
+    />
   );
 }

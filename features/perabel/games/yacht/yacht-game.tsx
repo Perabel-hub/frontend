@@ -21,7 +21,7 @@ const DEEP = 10.6, DIE = 0.84;
 const TRAY = { x: 2.62, z: -1.72, w: 4, d: 6.5, rim: true }, KEPT = 3.02;
 const SHAPE = { deep: DEEP, tilt: 0.3, tray: TRAY } satisfies TableShape;
 const BOARD = { x: -2.34, z: 0, w: 5.1, d: DEEP - 0.4 };
-/** Where the dice lie before anybody has thrown them, and in the flat picture. */
+/** Where the dice lie before anybody has thrown them. */
 const LYING: [number, number, number][] = [[-1.05, -1.7, -14], [0.95, -1.95, 11], [0, -0.1, 24], [-1.1, 1.65, 8], [1.1, 1.45, -19]];
 
 const trayFelt = (c: Parameters<Art["face"]>[0], w: number, h: number) => {

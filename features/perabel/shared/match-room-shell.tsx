@@ -8,11 +8,10 @@ import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { matchPaused, memberName, type GameRoom, type BoardView, type TableGameView } from "@/features/perabel/shared/types";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { DeskActions, MatchActions, MenuActions, QuickActions, type MatchAction } from "@/features/perabel/shared/match-actions";
+import { DeskActions, MenuActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchMenu } from "@/features/perabel/shared/match-menu";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
-import { FlatDesk } from "@/features/perabel/games/table/flat-desk";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/gomoku/gomoku.css";
@@ -64,14 +63,12 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
       <MenuActions actions={all} />
     </MatchMenu>
   );
-  return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}><MatchActions value={all}>
+  return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
     <section className="gm-game" data-game={room.gameType}>
       <MatchTools room={room} players={plain ? [] : game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
       <aside className="gm-controls" aria-label={t("대국 정보")}>
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}><h2>{room.name}</h2>{overview}</div>
-        <FlatDesk desk={desk} />
       </aside>
-      <QuickActions />
       <DeskActions desk={desk} actions={all} />
       <div className="board-stage">{children}</div>
       {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
@@ -84,5 +81,5 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
       </GameDialog>}
       {(!connected || (paused && !finished)) && <ReconnectDialog room={room} game={game} status={status} name={name} />}
     </section>
-  </MatchActions></RoomIdentity>;
+  </RoomIdentity>;
 }

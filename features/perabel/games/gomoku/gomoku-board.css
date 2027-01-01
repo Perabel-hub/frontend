@@ -1,71 +1,6 @@
-.gm-grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-}
-.gm-cell {
-  display: grid;
-  place-items: center;
-  position: relative;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  min-width: 0;
-  touch-action: manipulation;
-  cursor: default;
-}
-.gm-cell:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: -1px;
-  z-index: 2;
-}
-.gm-board[data-can-play="true"] .gm-cell[aria-disabled="false"] {
-  cursor: pointer;
-}
-.gm-stone,
-.gm-preview {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 95%;
-  height: 95%;
-  border-radius: 50%;
-}
-.gm-stone[data-stone="1"] { color: #fff7e6; }
-.gm-stone[data-stone="2"] { color: #1b1712; }
-.gm-move-number {
-  font-size: clamp(7px, 1.4vw, 12px);
-  font-weight: 700;
-}
-.gm-preview {
-  opacity: 0;
-  background: #252b354d;
-  transition: opacity 0.12s;
-  pointer-events: none;
-}
-.gm-board[data-next-stone="2"] .gm-preview {
-  background: #fff9;
-}
-@media (hover: hover) and (pointer: fine) {
-  .gm-board[data-can-play="true"][data-touch="false"]
-    .gm-cell:hover
-    .gm-preview {
-    opacity: 1;
-  }
-}
 @media (min-width: 900px) {
   .gm-main {
     width: min(660px, max(380px, calc(100dvh - 285px)));
-  }
-}
-@media (max-width: 600px) {
-  .gm-move-number {
-    font-size: 8px;
   }
 }
 .gm-main {
@@ -78,38 +13,10 @@
     width: min(100%, 660px, calc(100svh - 82px));
     margin: auto;
   }
-  .gm-move-number {
-    font-size: 8px;
-  }
 }
 .gm-board-scroll {
   width: 100%;
   padding: 5px 5px 5px 0;
-}
-.gm-selected-stone {
-  position: absolute;
-  width: 95%;
-  height: 95%;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #2563eb;
-  outline: 3px solid #ffffffb3;
-  opacity: 0.8;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.gm-selected-stone[data-stone="1"] {
-  background: #252b35;
-}
-.gm-selected-stone[data-stone="2"] {
-  background: #fff;
-  border: 1px solid #cbd5e1;
-}
-.gm-selected-stone > span {
-  width: 25%;
-  height: 25%;
-  border-radius: 50%;
-  background: #60a5fa;
 }
 .gm-place-button {
   display: flex;
@@ -148,12 +55,6 @@
     margin: 0 auto;
   }
 }
-.gm-board[data-touch="true"],
-.gm-board[data-touch="true"] .gm-cell {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
 .gm-room-page .gm-main {
   grid-area: board;
   align-self: center;
@@ -180,23 +81,11 @@
     width: 100%;
   }
 }
-.pb-page .gm-cell:disabled { opacity: 1; filter: none; }
-.gm-room-page .gm-selected-stone {
-  box-shadow:
-    0 0 0 2px #ffe0a0;
-  outline-color: #713f2580;
-}
-.gm-room-page .gm-selected-stone > span {
-  background: #f4bd6c;
-}
 .gm-room-page .gm-place-button {
   color: var(--on-action);
   border-color: var(--action);
   background: var(--action);
   box-shadow: 0 3px 8px #315c4912;
-}
-.gm-room-page .gm-cell:focus-visible {
-  outline-color: #623a18;
 }
 @media (max-width: 900px) {
   .gm-room-page .gm-main {
@@ -211,9 +100,6 @@
     min-height: 0;
     padding: 8px 6px 0;
   }
-  .gm-room-page .gm-main:has(.bottom-space) {
-    --gm-placement-room: calc(var(--foot, 60px) + 24px);
-  }
   .gm-room-page .gm-board-scroll {
     flex: none;
     width: var(--gm-fitted-board);
@@ -224,43 +110,3 @@
 }
 
 .gm-room-page .gm-main { overflow-x: clip; }
-
-/* Show double-three intersections without obscuring the playable grid. */
-.gm-cell[data-forbidden=true] { cursor: not-allowed; }
-.gm-forbidden-mark {
-  display: grid; place-items: center; width: 58%; height: 58%;
-  color: #a12224; background: #fff2d7e8; border: 1px solid #b65244;
-  border-radius: 50%; position: relative; z-index: 1; pointer-events: none;
-}
-.gm-forbidden-mark svg { width: 85%; height: 85%; }
-
-/* The last stone is told by its colour: warm like gold, with a thin rim, and one ripple when it lands. */
-.gm-stone[data-last="true"][data-stone="1"] { background: radial-gradient(circle at 36% 28%, #d3a45c 0%, #8b5c28 16%, #4f2f12 44%, #2d1908 78%, #1c0f04 100%); }
-.gm-stone[data-last="true"][data-stone="2"] { background: radial-gradient(circle at 36% 28%, #fffdf2 0%, #fff0c4 34%, #f5d083 70%, #cc9940 100%); }
-.gm-stone[data-last="true"]::before, .gm-stone[data-last="true"]::after { content: ""; position: absolute; inset: 0; border: max(1.5px, .16em) solid #eab54a; border-radius: 50%; pointer-events: none; }
-.gm-stone[data-last="true"][data-stone="2"]:is(::before, ::after) { border-color: #c07f16; }
-.gm-stone[data-last="true"]::after { opacity: 0; animation: gm-ripple .75s .14s ease-out; }
-@keyframes gm-ripple { from { opacity: .9; } to { opacity: 0; transform: scale(1.75); } }
-
-/* Five in a row: the stones answer one after another, a golden line runs through them, and flecks of gold jump off.
-   All of it is seen before the result dialog, without moving the board. */
-.gm-winning-halo { position: absolute; inset: -5%; border: max(2px, .2em) solid #e9b03c; border-radius: 50%; box-shadow: inset 0 0 0 1px #fff0b8, 0 0 0 1px #7d4d0c; pointer-events: none; }
-.gm-winning-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
-.gm-winning-edge { fill: #a86a12; }
-.gm-winning-core { fill: #ffe08a; }
-.gm-flecks { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.gm-flecks i { position: absolute; aspect-ratio: 1; margin: -.5% 0 0 -.5%; background: linear-gradient(135deg, #fffbe6, #ffdf8a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: 0; animation: gm-fleck .85s calc(var(--at) + 150ms) cubic-bezier(.15, .7, .4, 1) both; }
-.gm-flecks i[data-dark="true"] { background: linear-gradient(135deg, #d98f1f, #8a4d0a); }
-.gm-board[data-celebrating="true"] .gm-stone[data-winning="true"] { z-index: 2; animation: gm-win-hop .42s var(--at) ease-in-out both; }
-.gm-board[data-celebrating="true"] .gm-winning-halo { animation: gm-win-halo .4s calc(var(--at) + 160ms) ease-out both; }
-.gm-board[data-celebrating="true"] .gm-winning-line g[style] { transform-origin: var(--from) 0; animation: gm-win-line .56s var(--at) cubic-bezier(.4, 0, .2, 1) both; }
-.gm-cell[data-winner-cell="false"] .gm-stone { transition: filter .4s .3s; }
-.gm-board[data-celebrating="true"] .gm-cell[data-winner-cell="false"] .gm-stone { filter: saturate(.5) opacity(.55); }
-@keyframes gm-win-hop { 45% { translate: 0 -24%; scale: 1.14; } }
-@keyframes gm-win-halo { from { opacity: 0; transform: scale(1.5); } }
-@keyframes gm-win-line { from { transform: scaleX(0); } }
-@keyframes gm-fleck { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); rotate: var(--spin); scale: .5; } }
-@media (prefers-reduced-motion: reduce) {
-  .gm-flecks { display: none; }
-  .gm-stone[data-last="true"]::after, .gm-board .gm-stone, .gm-board .gm-winning-halo, .gm-board .gm-winning-line g[style] { animation: none !important; }
-}

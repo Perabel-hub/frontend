@@ -18,6 +18,8 @@ type Props = {
   points?: boolean;
   /** The table itself shows the players, and nothing points out whose turn it is. */
   plain?: boolean;
+  /** Says whose turn it is on a sign below the clock instead of in the notebook. */
+  sign?: boolean;
   desk: Desk;
 };
 
@@ -26,7 +28,7 @@ export function TablePlayers(props: Props) {
   const { game } = props.match;
   return <Players key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} {...props} />;
 }
-function Players({ match, note, info = [], points = true, plain, desk }: Props) {
+function Players({ match, note, info = [], points = true, plain, sign, desk }: Props) {
   const t = useTranslation(), { profile } = useRoomProfile();
   const { game: g, room, viewerId, paused, connected, seats, name, mine, player } = match;
   const playing = g.phase === "playing";
@@ -51,6 +53,7 @@ function Players({ match, note, info = [], points = true, plain, desk }: Props) 
     : plain ? "남은 시간"
     : mine ? "내 차례"
     : asked.length === 1 && player ? "상대 차례" : "진행 중";
+  const waited = seated.filter(({ active }) => active);
   useEffect(() => {
     desk.put({
       title: room.name,
@@ -68,8 +71,9 @@ function Players({ match, note, info = [], points = true, plain, desk }: Props) 
       },
       clock: { label: t("플레이 시간"), text: formatGomokuElapsed(elapsed) },
       counter: null,
-      note: plain ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
-        : [[t("차례"), seated.filter(({ active }) => active).map(({ seat }) => name(seat)).join(", ") || "–"]] },
+      note: plain || sign ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
+        : [[t("차례"), waited.map(({ seat }) => name(seat)).join(", ") || "–"]] },
+      whose: sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running } : null,
     });
   });
   return <>

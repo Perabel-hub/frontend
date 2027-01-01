@@ -219,6 +219,7 @@ export function RoomProfileMenu({
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
   const submitting = useRef(false);
+  const menu = useRef<HTMLDetailsElement>(null);
   const dirty =
     draft &&
     (draft.name.trim() !== profile.name ||
@@ -229,32 +230,38 @@ export function RoomProfileMenu({
     setDraft(value);
     setError("");
   }
+  function closeMenu() {
+    menu.current?.removeAttribute("open");
+  }
 
   return (
     <>
       <div className="lounge-profile">
         <button type="button" className="profile-shortcut" aria-label={t("내정보")}
-          onClick={() => reset(profile)}>
+          onClick={() => { closeMenu(); reset(profile); }}>
           <RoomAvatar id={viewerId} />
         </button>
-        <details>
+        <details ref={menu}>
           <summary aria-label={t("프로필 메뉴")}>
             <strong>{profile.name}</strong>
             <ChevronDown size={18} />
           </summary>
           <div className="lounge-profile-menu">
             <button
-              onClick={(event) => {
-                event.currentTarget.closest("details")?.removeAttribute("open");
+              onClick={() => {
+                closeMenu();
                 reset(profile);
               }}
             >
               <UserRound size={19} />{t("내정보")}
             </button>
-            <LanguageMenu />
+            <LanguageMenu onSelected={() => {
+              closeMenu();
+              menu.current?.querySelector("summary")?.focus();
+            }} />
             <LogoutButton />
             {isAdmin && (
-              <Link href="/admin" className="lounge-admin-link">{t("관리자 페이지")}
+              <Link href="/admin" className="lounge-admin-link" onClick={closeMenu}>{t("관리자 페이지")}
               </Link>
             )}
           </div>
@@ -355,7 +362,7 @@ export function RoomProfileMenu({
   );
 }
 
-export function LanguageMenu() {
+export function LanguageMenu({ onSelected }: { onSelected: () => void }) {
   const t = useTranslation();
   const { locale, setLocale } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -375,7 +382,7 @@ export function LanguageMenu() {
             <button type="button" key={code} lang={code} aria-pressed={locale === code} onClick={() => {
               setLocale(code);
               setOpen(false);
-              trigger.current?.focus();
+              onSelected();
             }}>{name}</button>
           ))}
         </div>

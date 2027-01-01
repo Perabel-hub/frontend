@@ -7,15 +7,13 @@ type Props = {
   /** What stands on the round button. */
   face: ReactNode;
   className: string;
-  /** Fills the button, for something that is switched on. */
-  on?: boolean;
   onOpen?: () => void;
-  /** A press on a button inside `data-closes`, or on a switch marked with it, also closes the panel. */
+  /** A press on a button inside `data-closes` also closes the panel. */
   children: ReactNode;
 };
 
 /** A round button over the table that opens a small panel below it. */
-export function RoundMenu({ label, face, className, on = false, onOpen, children }: Props) {
+export function RoundMenu({ label, face, className, onOpen, children }: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
@@ -34,17 +32,11 @@ export function RoundMenu({ label, face, className, on = false, onOpen, children
   }, [open]);
   return (
     <div ref={box} className={`round-menu ${className}`}>
-      <button ref={button} type="button" className="round-button" data-on={on} aria-label={label} title={label}
+      <button ref={button} type="button" className="round-button" aria-label={label} title={label}
         aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>{face}</button>
       {open && <div id={id} className="round-panel" role="group" aria-label={label}
-        onClick={(event) => {
-          const target = event.target as Element;
-          if (!target.closest("[data-closes] button, input[data-closes]")) return;
-          setOpen(false);
-          // The switch leaves the page with the panel, so the keyboard goes back to the round button.
-          if (target.matches("input")) button.current?.focus();
-        }}>
+        onClick={(event) => { if ((event.target as Element).closest("[data-closes] button")) setOpen(false); }}>
         {children}
       </div>}
     </div>

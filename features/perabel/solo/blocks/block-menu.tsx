@@ -1,12 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type RefObject, type CSSProperties, type KeyboardEvent } from "react";
-import { ChevronsUp, Infinity as Endless, Play, Timer, Trophy, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject, type KeyboardEvent } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Bests } from "@/features/perabel/solo/blocks/block-best";
 import { BLOCK_COLORS, modes, type BlockState, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 
-export const modeIcons = { classic: Endless, sprint: Zap, marathon: Timer, rising: ChevronsUp };
 const tones: Record<Mode, string> = { classic: BLOCK_COLORS[0], sprint: BLOCK_COLORS[1], marathon: BLOCK_COLORS[2], rising: BLOCK_COLORS[4] };
 export const formatTime = (seconds: number) => Math.floor(seconds / 60) + ":" + (seconds % 60).toFixed(2).padStart(5, "0");
 /** After a game the hands are still on the keys, so nothing is chosen for a moment. */
@@ -17,14 +15,16 @@ function bestOf(id: Mode, bests: Bests) {
   return best === undefined ? "–" : modes[id].target ? formatTime(best) : best.toLocaleString();
 }
 
-/** The choice of modes before a game, after it, and while it rests. */
-export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, onResume }: {
+/** The choice of modes before a game, after it, and while it rests. It is drawn on the screen of the machine; this one is unseen, for the keyboard and for screen readers. */
+export function BlockMenu({ kind, ready, state, bests, record, box, onShow, onStart, onResume }: {
   kind: "first" | "over" | "paused";
+  /** The loading screen is gone. */
+  ready: boolean;
   state: BlockState;
   bests: Bests;
   record: boolean;
   box: RefObject<HTMLDivElement | null>;
-  /** Hears what the machine shows on its own screen in 3D; there this one stays unseen, for the keyboard and for screen readers. */
+  /** Hears what the machine shows on its screen. */
   onShow: (menu: Menu | null) => void;
   onStart: (mode: Mode) => void;
   onResume: () => void;
@@ -32,6 +32,8 @@ export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, on
   const t = useTranslation(), opened = useRef(0);
   const { target } = modes[state.mode], title = kind === "first" ? "모드 선택" : kind === "paused" ? "일시 정지" : target && state.lines >= target ? "목표 달성" : "게임 종료";
   useEffect(() => { opened.current = performance.now(); box.current?.focus({ preventScroll: true }); }, [kind, box]);
+  // Nothing takes the focus behind the loading screen, so it comes here afterwards, unless the player is busy elsewhere.
+  useEffect(() => { if (ready && document.activeElement === document.body) box.current?.focus({ preventScroll: true }); }, [ready, box]);
   const early = (event: { timeStamp: number }) => kind === "over" && event.timeStamp - opened.current < GUARD_MS;
   function keys(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -56,29 +58,15 @@ export function BlockMenu({ kind, state, bests, record, box, onShow, onStart, on
   useEffect(() => { onShow(menu); }, [menu, onShow]);
   useEffect(() => () => onShow(null), [onShow]);
   return (
-    <div className="block-menu" ref={box} role="dialog" aria-labelledby="block-menu-title" tabIndex={-1} data-kind={kind} onKeyDown={keys}
+    <div ref={box} role="dialog" aria-labelledby="block-menu-title" tabIndex={-1} onKeyDown={keys}
       onFocus={event => setActive([...event.currentTarget.querySelectorAll("button")].indexOf(event.target as unknown as HTMLButtonElement))}>
-      <div className="block-menu-panel">
-        <header>
-          {kind !== "first" && <small>{t(modes[state.mode].label)}</small>}
-          <h2 id="block-menu-title">{t(title)}</h2>
-          {record && <p><Trophy size={16} aria-hidden="true" />{t("최고 기록이에요!")}</p>}
-        </header>
-        {kind !== "first" && <dl>{played.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
-        <div className="block-choices">
-          {kind === "paused" && <button type="button" className="block-resume" style={{ "--tone": "#ffc94d" } as CSSProperties} onClick={onResume}><span><Play fill="currentColor" aria-hidden="true" /></span><b>{t("계속하기")}</b></button>}
-          {(Object.keys(modes) as Mode[]).map(id => {
-            const Icon = modeIcons[id];
-            return (
-              <button key={id} type="button" style={{ "--tone": tones[id] } as CSSProperties} onClick={event => { if (!early(event)) onStart(id); }}>
-                <span><Icon strokeWidth={2.4} aria-hidden="true" /></span>
-                <b>{t(modes[id].label)}</b>
-                <small>{t(modes[id].target ? "최고 기록" : "최고 점수")}<em>{bestOf(id, bests)}</em></small>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <h2 id="block-menu-title">{t(title)}</h2>
+      {record && <p>{t("최고 기록이에요!")}</p>}
+      {kind !== "first" && <dl>{played.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
+      {kind === "paused" && <button type="button" onClick={onResume}>{t("계속하기")}</button>}
+      {(Object.keys(modes) as Mode[]).map(id => (
+        <button key={id} type="button" onClick={event => { if (!early(event)) onStart(id); }}>{t(modes[id].label)} {t(modes[id].target ? "최고 기록" : "최고 점수")} {bestOf(id, bests)}</button>
+      ))}
     </div>
   );
 }

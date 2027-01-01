@@ -2,12 +2,11 @@ import * as THREE from "three";
 import { box, finish, group, matte, put, rod, shine } from "@/features/perabel/games/table/stage/shapes";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { BLOCK_COLORS, COLUMNS, ROWS, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import { BLOCK_COLORS, COLUMNS, OPEN, ROWS, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { FLOOR, profile } from "@/features/perabel/solo/blocks/arcade/hall";
 import { DEPTH, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { caption, display, marquee, panelArt, well } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
-import { createLimit } from "@/features/perabel/solo/blocks/arcade/limit";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -22,7 +21,6 @@ export type Cabinet = {
   face: THREE.Group;
   score: ReturnType<typeof display>;
   cover: ReturnType<typeof createCover>;
-  limit: ReturnType<typeof createLimit>;
   /** Its lights blaze up for a moment. */
   blaze(): void;
   /** Water has run down to the ground. */
@@ -69,7 +67,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
     }
   };
   const deepBlue = new THREE.MeshStandardMaterial({ color: 0x0c1236, roughness: .7 });
-  hollow(layout.board, new THREE.MeshStandardMaterial({ map: well(COLUMNS, ROWS, skin.well), roughness: .55, emissive: 0x0b1a48, emissiveIntensity: .5 }));
+  hollow(layout.board, new THREE.MeshStandardMaterial({ map: well(COLUMNS, ROWS, skin.well, OPEN), roughness: .55, emissive: 0x0b1a48, emissiveIntensity: .5 }));
   hollow(layout.hold, deepBlue);
   hollow(layout.next, deepBlue);
   const score = display(layout.score.w, layout.score.h, layout.row);
@@ -142,13 +140,13 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   shade(body, 0, FLOOR + .2, -10, w * 1.9, 60, .9);
 
   weld(body);
-  const cover = createCover(face, layout), limit = createLimit(face, layout);
+  const cover = createCover(face, layout);
   const lights = [cyan, pink].map(material => ({ material, usual: material.color.clone() }));
   let flash = 0;
 
   const held = new Set<BlockAction>(), lean = { x: 0, z: 0 };
   return {
-    body, face, score, cover, limit,
+    body, face, score, cover,
     blaze() { flash = 1; },
     soak() {},
     press(action: BlockAction, down: boolean) { if (down) held.add(action); else held.delete(action); },

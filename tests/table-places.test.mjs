@@ -37,7 +37,7 @@ test('the bare table has a name and nothing around it', () => {
   assert.match(read('games/table/stage/places/plain.ts'), /count: 0,[^}]*\}, steam: \[\]/);
 });
 
-test('the flat board keeps the usual colours', () => {
+test('a page without a table keeps the usual colours', () => {
   const usual = read('styles/wood-theme.css');
   for (const [name, value] of Object.entries(registered)) assert.ok(usual.includes(`--${name}: ${value};`), name);
 });
@@ -56,7 +56,7 @@ test('the chosen place is kept on this device, and an unknown one falls back to 
   assert.equal(s.useView3D().place, 'cafe');
   s.useView3D().moveTo('tavern');
   assert.equal(s.useView3D().place, 'tavern'); assert.equal(s.saved['perabel:3d-place'], 'tavern'); assert.equal(s.listeners.length, 1);
-  assert.equal(s.useView3D().enabled, true);
+  assert.equal(s.useView3D().unavailable, false);
   assert.equal(store({ 'perabel:3d-place': 'hanok' }).useView3D().place, 'hanok');
   assert.equal(store({ 'perabel:3d-place': 'moon' }).useView3D().place, 'cafe');
 });

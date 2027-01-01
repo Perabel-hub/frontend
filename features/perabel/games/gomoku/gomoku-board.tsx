@@ -1,7 +1,5 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { Check, X } from "lucide-react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { GomokuView } from "@/features/perabel/shared/types";
 import {
   GOMOKU_COLUMNS,
@@ -10,9 +8,7 @@ import {
 
 import { BoardView } from "@/features/perabel/games/board/board-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
-import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
-import { answersAt, GomokuWin } from "@/features/perabel/games/gomoku/gomoku-win";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
 
 type GomokuBoardProps = {
@@ -22,9 +18,7 @@ type GomokuBoardProps = {
   view3d: View3D;
   desk: Desk;
   ownSide: number;
-  celebrating?: boolean;
   confirmPlacement: boolean;
-  showPlacement: boolean;
   /** Hears which place waits to be confirmed. */
   onChoose: (index: number | null) => void;
   onMove: (index: number) => Promise<unknown>;
@@ -38,23 +32,18 @@ export const GomokuBoard = memo(function GomokuBoard({
   view3d,
   desk,
   ownSide,
-  celebrating = false,
   confirmPlacement,
-  showPlacement,
   onChoose,
   onMove,
 }: GomokuBoardProps) {
   const t = useTranslation();
   const size = game.size ?? 15;
-  const reduced = useReducedMotion();
   const coordinate = (x: number, y: number) => gomokuCoordinate(x, y, size);
   const [candidate, setCandidate] = useState<{
     index: number;
     gameId: string;
     moveNumber: number;
   } | null>(null);
-  const activePointer = useRef<number | null>(null);
-  const handledPointer = useRef(false);
   // Mark the current turn's forbidden intersections for players and spectators.
   const nextStone = game.turnId === game.players[1] ? 2 : 1;
   const forbidden = useMemo(() => {
@@ -95,8 +84,6 @@ export const GomokuBoard = memo(function GomokuBoard({
   }, [game.phase, game.winnerId, winningCells]);
   const last = game.moves.at(-1);
   const lastIndex = last ? last.y * size + last.x : -1;
-  const starInset = size === 9 ? 2 : 3;
-  const starPoints = [starInset, Math.floor(size / 2), size - starInset - 1];
   function describe(index: number) {
     const stone = game.board[index];
     return `${coordinate(index % size, Math.floor(index / size))}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${moveNumbers[index]}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`;
@@ -106,35 +93,6 @@ export const GomokuBoard = memo(function GomokuBoard({
     if (confirmPlacement)
       setCandidate({ index, gameId: game.id, moveNumber: game.moves.length });
     else void onMove(index).catch(() => {});
-  }
-  function pointAt(event: PointerEvent<HTMLDivElement>) {
-    if (!canPlay) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.max(
-      0,
-      Math.min(
-        size - 1,
-        Math.floor(((event.clientX - rect.left) / rect.width) * size),
-      ),
-    );
-    const y = Math.max(
-      0,
-      Math.min(
-        size - 1,
-        Math.floor(((event.clientY - rect.top) / rect.height) * size),
-      ),
-    );
-    const index = y * size + x;
-    setCandidate(
-      game.board[index] || forbidden.has(index)
-        ? null
-        : { index, gameId: game.id, moveNumber: game.moves.length },
-    );
-  }
-  const placeLabel = selected === null ? t("착수") : `${coordinate(selected % size, Math.floor(selected / size))} ${t("착수")}`;
-  function place() {
-    if (selected === null) return;
-    void onMove(selected).then(() => setCandidate(null)).catch(() => {});
   }
   return (
     <div className="gm-main">
@@ -157,176 +115,12 @@ export const GomokuBoard = memo(function GomokuBoard({
             winning: winLine ?? undefined,
           },
           describe,
-          // Gomoku stones are placed only by pointer, as on the flat board.
+          // Gomoku stones are placed only by pointer.
           keyboard: false,
           desk,
           onPick: choose,
-        }}>
-            <div className="board-table">
-              <div
-                className="board-coordinate-ranks"
-                style={{ gridTemplateRows: `repeat(${size},1fr)` }}
-                aria-hidden="true"
-              >
-                {Array.from({ length: size }, (_, i) => (
-                  <span key={i}>{size - i}</span>
-                ))}
-              </div>
-              <div
-                className="board-surface gm-board"
-                style={{
-                  gridTemplateColumns: `repeat(${size},minmax(0,1fr))`,
-                }}
-                role="group"
-                aria-label={`${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`}
-                data-can-play={canPlay}
-                data-celebrating={celebrating}
-                data-touch={confirmPlacement}
-                onPointerDown={(event) => {
-                  if (
-                    !confirmPlacement ||
-                    !canPlay ||
-                    event.button !== 0 ||
-                    activePointer.current !== null
-                  )
-                    return;
-                  event.preventDefault();
-                  activePointer.current = event.pointerId;
-                  handledPointer.current = true;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  pointAt(event);
-                }}
-                onPointerMove={(event) => {
-                  if (activePointer.current === event.pointerId) pointAt(event);
-                }}
-                onPointerUp={(event) => {
-                  if (activePointer.current !== event.pointerId) return;
-                  pointAt(event);
-                  activePointer.current = null;
-                  if (event.currentTarget.hasPointerCapture(event.pointerId))
-                    event.currentTarget.releasePointerCapture(event.pointerId);
-                }}
-                onPointerCancel={() => {
-                  activePointer.current = null;
-                  setCandidate(null);
-                }}
-                data-next-stone={nextStone}
-              >
-                <svg
-                  className="gm-grid"
-                  viewBox={`0 0 ${size} ${size}`}
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: size }, (_, i) => (
-                    <g key={i}>
-                      <line x1=".5" y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
-                      <line x1={i + 0.5} y1=".5" x2={i + 0.5} y2={size - 0.5} />
-                    </g>
-                  ))}
-                  {starPoints.flatMap((y) =>
-                    starPoints.map((x) => (
-                      <circle
-                        key={`${x}-${y}`}
-                        cx={x + 0.5}
-                        cy={y + 0.5}
-                        r=".065"
-                      />
-                    )),
-                  )}
-                </svg>
-                {game.board.map((stone, index) => {
-                  const move = moveNumbers[index];
-                  return (
-                    <button
-                      type="button"
-                      className="gm-cell"
-                      key={index}
-                      tabIndex={-1}
-                      data-selected={selected === index}
-                      data-winner-cell={winningCells.has(index)}
-                      aria-pressed={selected === index}
-                      aria-disabled={!canPlay || !!stone || forbidden.has(index)}
-                      data-forbidden={forbidden.has(index)}
-                      title={forbidden.has(index) ? t("3·3 금수 · 착수 불가") : undefined}
-                      aria-label={describe(index)}
-                      onClick={(event) => {
-                        if (event?.detail === 0) return;
-                        if (
-                          confirmPlacement &&
-                          handledPointer.current &&
-                          event?.detail !== 0
-                        )
-                          return;
-                        choose(index);
-                      }}
-                    >
-                      {stone ? (
-                        <motion.span
-                          className="gm-stone"
-                          data-stone={stone}
-                          data-winning={winningCells.has(index)}
-                          data-last={lastIndex === index && !winLine}
-                          style={winLine && winningCells.has(index) ? answersAt(winLine.indexOf(index)) : undefined}
-                          initial={
-                            reduced ? false : { scale: 0.4, opacity: 0, y: -10 }
-                          }
-                          animate={{ scale: 1, opacity: 1, y: 0 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 480,
-                            damping: 23,
-                          }}
-                        >
-                          {winLine && winningCells.has(index) && <span className="gm-winning-halo" aria-hidden="true" />}
-                          {numbers ? (
-                            <span className="gm-move-number">{move}</span>
-                          ) : null}
-                        </motion.span>
-                      ) : forbidden.has(index) ? (
-                        <span className="gm-forbidden-mark" aria-hidden="true"><X strokeWidth={2.8} /></span>
-                      ) : selected === index ? (
-                        <span
-                          className="gm-selected-stone"
-                          data-stone={nextStone}
-                        >
-                          <span />
-                        </span>
-                      ) : !confirmPlacement ? (
-                        <span className="gm-preview" />
-                      ) : null}
-                    </button>
-                  );
-                })}
-                {winLine && <GomokuWin size={size} row={winLine} celebrating={celebrating} />}
-              </div>
-              <div
-                className="board-coordinate-files"
-                style={{ gridTemplateColumns: `repeat(${size},1fr)` }}
-                aria-hidden="true"
-              >
-                {[...GOMOKU_COLUMNS.slice(0, size)].map((c) => (
-                  <span key={c}>{c}</span>
-                ))}
-              </div>
-            </div>
-        </BoardView>
+        }} />
       </div>
-      {showPlacement && (
-        <BottomBar label={t("착수 확인")} onDesk>
-          {confirmPlacement && <button
-            type="button"
-            className="gm-place-button"
-            disabled={selected === null}
-            onClick={(event) => {
-              if (event?.detail === 0) return;
-              place();
-            }}
-          >
-            <Check size={18} />
-            {placeLabel}
-          </button>}
-        </BottomBar>
-      )}
     </div>
   );
 });

@@ -9,6 +9,8 @@ export type DeskPlaces = {
   clock: Spot;
   counter: Spot | null;
   note: Spot | null;
+  /** Whose turn it is, below the clock. */
+  whose: Spot | null;
 };
 /** What a game itself keeps behind and in front of its frame, such as bowls or captured pieces. */
 export type Aside = {
@@ -60,23 +62,24 @@ export function deskButtons(across: number, deep: number, aspect: number, { reac
   return keys(-half, half, beyond + 0.6, 1.2, count, 2.6);
 }
 
-/** The name of the room, the clock and the timer are all that lies beside a game that shows its players itself. */
+/** The name of the room, the clock and below it the timer are all that lies beside a game that shows its players itself. */
 function barePlaces(across: number, deep: number, aspect: number, reach: number): DeskPlaces {
-  const none = { card: null, counter: null, note: null };
+  const none = { card: null, counter: null, note: null, whose: null };
   if (aspect > 1.2) {
     const edge = across / 2 + GAP, top = -deep / 2 + 0.6;
-    return { ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 }, timer: { x: edge + 1.9, z: top + 4, w: 3.8, d: 1.7 } };
+    return { ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 }, timer: { x: -edge - 1.6, z: top + 4.55, w: 3.2, d: 1.5 } };
   }
-  const [first, timer] = row(-5, -deep / 2 - reach - 1.45, 2, [5, 4.8]), each = (first.d - 0.16) / 2;
-  return { ...none, timer, sign: { ...first, z: first.z - (each + 0.16) / 2, d: each }, clock: { ...first, z: first.z + (each + 0.16) / 2, d: each } };
+  const back = -deep / 2 - reach - 0.45, [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
+  return { ...none, sign, clock, timer: { x: 0, z: back - 0.9, w: 4.8, d: 1.8 } };
 }
 
 /**
  * Where everything lies around a game of this size. A wide picture has room to the left and right of the
  * game; a narrow one, such as a phone held upright, only behind it. Without a counter the rest gets its room.
  * `seated` is false for a game that shows its players itself: it has no card and no notebook.
+ * `named` is true for a game without a counter that says whose turn it is below the clock instead of in a notebook.
  */
-export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true): DeskPlaces {
+export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true, named = false): DeskPlaces {
   if (!seated) return barePlaces(across, deep, aspect, reach);
   if (aspect > 1.2) {
     const right = 4.7, edge = across / 2 + GAP, top = -deep / 2 + 0.6, middle = edge + right / 2, left = -edge - 1.6;
@@ -87,7 +90,8 @@ export function deskPlaces(across: number, deep: number, aspect: number, { reach
       timer: { x: middle, z: top + 1, w: right, d: 2 },
       card: { x: middle, z: top + 2 + ROOM + high / 2, w: right, d: high, tall: true },
       counter: counted ? { x: edge + 1.15, z: low + 1.3, w: 2.3, d: 2.6 } : null,
-      note: counted ? { x: edge + 3.6, z: low + 1.35, w: 2.2, d: 2.7 } : { x: middle, z: low + 1, w: right, d: 2 },
+      note: counted ? { x: edge + 3.6, z: low + 1.35, w: 2.2, d: 2.7 } : named ? null : { x: middle, z: low + 1, w: right, d: 2 },
+      whose: named ? { x: left, z: top + 4.45, w: 3.2, d: 1.3 } : null,
     };
   }
   // Boards are at most this wide; a narrower one leaves the same room beside it.
@@ -100,17 +104,21 @@ export function deskPlaces(across: number, deep: number, aspect: number, { reach
   // Beside one bowl there is room for the timer and the card.
   if (free > 6.5) {
     const x = left + free / 2, [first, counter, note] = row(-half, back - 2.8 - 0.45 - 1, 2, [3.7, 2.2, 3.7]);
-    return { timer: { x, z: back - 2.12, w: free, d: 1.36 }, card: { x, z: back - 0.62, w: free, d: 1.24, tall: false }, ...pair(first), counter, note };
+    return { timer: { x, z: back - 2.12, w: free, d: 1.36 }, card: { x, z: back - 0.62, w: free, d: 1.24, tall: false }, ...pair(first), counter, note, whose: null };
   }
   // Beside a bowl and its lid only the timer fits.
   if (free > 4) {
     const [card, counter, note] = row(-half, behind - 1.05, 2.1, [5, 2.2, 2.4]), [sign, clock] = row(-half, behind - 2.1 - 0.3 - 0.5, 1, [6.5, 3.3]);
-    return { timer: { x: left + free / 2, z: back - 1.15, w: free, d: 2 }, card: { ...card, tall: false }, sign, clock, counter, note };
+    return { timer: { x: left + free / 2, z: back - 1.15, w: free, d: 2 }, card: { ...card, tall: false }, sign, clock, counter, note, whose: null };
+  }
+  if (named) {
+    const [sign, middle, timer] = row(-half, behind - 2.2 - 0.45 - 1, 2, [2.3, 3.4, 3.9]), { sign: clock, clock: whose } = pair(middle);
+    return { card: { x: 0, z: behind - 1.1, w: half * 2 - 0.2, d: 2.2, tall: false }, sign, clock, whose, timer, counter: null, note: null };
   }
   if (!counted) {
     const [first, timer, note] = row(-half, behind - 2.2 - 0.45 - 1, 2, [3.1, 3.9, 2.6]);
-    return { card: { x: 0, z: behind - 1.1, w: half * 2 - 0.2, d: 2.2, tall: false }, ...pair(first), timer, counter: null, note };
+    return { card: { x: 0, z: behind - 1.1, w: half * 2 - 0.2, d: 2.2, tall: false }, ...pair(first), timer, counter: null, note, whose: null };
   }
   const [card, timer] = row(-half, behind - 1.05, 2.1, [5.6, 4.2]), [first, counter, note] = row(-half, behind - 2.1 - 0.45 - 1, 2, [3.7, 2.2, 3.7]);
-  return { card: { ...card, tall: false }, timer, ...pair(first), counter, note };
+  return { card: { ...card, tall: false }, timer, ...pair(first), counter, note, whose: null };
 }

@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
-import { chair, cup, plant, roundTable, shade } from "@/features/perabel/games/table/stage/places/kit";
+import { chair, cup, roundTable, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { dent, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { potted } from "@/features/perabel/solo/blocks/arcade/props";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const COUNTER = -13.8;
@@ -12,12 +14,15 @@ const BACK = -58, SIDE = 72, LOW = -40, HIGH = 46;
 /** The counter of a café in the morning: a coffee machine, cakes under glass, shelves of cups, and light from tall windows. */
 export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
   const stuff = createStuff(detailed), room = group(scene, [0, 0, 0]), random = seeded(8), sky = paintSky(renderer, "morning");
-  const oak = stuff("wood", 0xffffff, .42, { map: grain("#b98455", "#74472a", 1, 13, 260) }, { mirror: .34, depth: 1.2 }), walnut = stuff("wood", 0x6a4329, .5, {}, { depth: 1.3 }), china = stuff("glaze", 0xf8f2e6, .25), sage = stuff("glaze", 0x8fae9b, .3), rose = stuff("glaze", 0xd98d7a, .3), brass = stuff("metal", 0xd6a351, .3, { metalness: .9 }), steel = stuff("metal", 0xcfd2d4, .25, { metalness: .92 }), black = stuff("metal", 0x2b2a2c, .45, { metalness: .5 }), leaf = stuff("leather", 0x4f8a50, .55, { side: THREE.DoubleSide }, { scatter: 0x9fd04a }), clay = stuff("stone", 0xc47c55, .85), coffee = stuff("glaze", 0x4a2613, .2), cream = stuff("glaze", 0xf3dfc0, .5);
+  const oak = stuff("wood", 0xffffff, .42, { map: grain("#b98455", "#74472a", 1, 13, 260) }, { mirror: .34, depth: 1.2 }), walnut = stuff("wood", 0x6a4329, .5, {}, { depth: 1.3 }), china = stuff("glaze", 0xf8f2e6, .25), sage = stuff("glaze", 0x8fae9b, .3), rose = stuff("glaze", 0xd98d7a, .3), brass = stuff("metal", 0xd6a351, .3, { metalness: .9 }), steel = stuff("brushed", 0xd6d9db, .24, { metalness: .92 }, { fine: .8 }), black = stuff("metal", 0x2b2a2c, .45, { metalness: .5 }), leaf = stuff("foliage", 0x4f9a50, .42, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), soil = stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), clay = stuff("stone", 0xc47c55, .85), coffee = stuff("glaze", 0x4a2613, .2), cream = stuff("glaze", 0xf3dfc0, .5);
   const top = put(room, slab(128, 30, 1.8, 1, .3), oak, [0, COUNTER, -4]);
   top.userData.moves = true;
   put(room, box(126, 26, 25), stuff("wood", 0x5f7f72, .6), [0, COUNTER - 14.8, -5]);
   // Walls of brick and plaster with tall windows at the left
-  const tall = HIGH - LOW, middle = (HIGH + LOW) / 2, plaster = stuff("paper", 0xe9d8bd, .95, {}, { depth: 1.4 }), brick = stuff("stone", 0xffffff, .9, { map: (() => { const map = planks(["#b5694c", "#a65c42", "#c1775a", "#9c553d"], "#d8c4aa", 16, 8, 4, 6); map.repeat.set(5, 5); return map; })() }, { depth: 1.8 });
+  const tall = HIGH - LOW, middle = (HIGH + LOW) / 2, plaster = stuff("paper", 0xefdfc6, .95, {}, { depth: 1.4 }), wall = (colors: string[], gap: string) => { const map = planks(colors, gap, 16, 8, 4, 6); map.repeat.set(5, 5); return map; };
+  const brick = stuff("rock", 0xffffff, .9, { map: wall(["#b5694c", "#a65c42", "#c1775a", "#9c553d"], "#d8c4aa") }, { fine: 1.4, depth: .7 });
+  // The same pattern once more as heights: joints lie deep, and no brick is laid quite like the next.
+  if (brick instanceof THREE.MeshStandardMaterial) { brick.bumpMap = wall(["#ffffff", "#d0d0d0", "#e6e6e6", "#bcbcbc"], "#000000"); brick.bumpScale = 5; }
   put(room, new THREE.PlaneGeometry(SIDE * 2, tall), brick, [0, middle, BACK]);
   put(room, new THREE.PlaneGeometry(150, tall), plaster, [SIDE, middle, 16], { y: -Math.PI / 2 });
   put(room, new THREE.PlaneGeometry(150, tall), plaster, [-SIDE, middle, 16], { y: Math.PI / 2 });
@@ -57,12 +62,18 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
   }) }), [0, 0, .6]);
 
   // On the counter: the coffee machine at the right
+  const dial = picture(128, 128, c => { c.fillStyle = "#fbf6ea"; c.fillRect(0, 0, 128, 128); c.strokeStyle = "#2a2422"; c.lineWidth = 3; for (let i = 0; i <= 10; i++) { const a = 2.36 + i * .471; c.beginPath(); c.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); c.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); c.stroke(); } c.strokeStyle = "#c8322a"; c.lineWidth = 6; c.beginPath(); c.arc(64, 64, 51, 5.8, 7.05); c.stroke(); c.lineWidth = 4; c.beginPath(); c.moveTo(64, 64); c.lineTo(98, 40); c.stroke(); c.fillStyle = "#2a2422"; c.beginPath(); c.arc(64, 64, 7, 0, 7); c.fill(); });
   const machine = group(room, [29, COUNTER, -9.4], -.3);
   shade(machine, 0, .05, 0, 26, 18, .7);
   put(machine, slab(18, 10, 2.2, 1.2, .3), black, [0, 2.4, 0]);
   put(machine, slab(17, 5, 9, 1, .4), steel, [0, 11, -2.4]);
   put(machine, slab(18, 9.6, 3.6, 1.4, .5), steel, [0, 14.4, 0]);
   put(machine, box(16, .3, 8), brass, [0, 14.6, 0]);
+  // Two gauges, a name plate, a drip tray with slots, and a rail for the cups
+  for (const x of [-5.6, 5.6]) { put(machine, new THREE.TorusGeometry(1.02, .16, 12, 40), brass, [x, 12.7, 4.86]); put(machine, new THREE.CircleGeometry(1, 36), stuff("paper", 0xffffff, .6, { map: dial }), [x, 12.7, 4.84]); }
+  for (let i = 0; i < 17; i++) put(machine, box(.34, .1, 5.4), steel, [-6.4 + i * .8, 2.42, 1.9]);
+  for (const z of [-3.9, 3.9]) put(machine, tube([[-8, 15.9, z], [0, 15.9, z], [8, 15.9, z]], .13), steel);
+  for (const x of [-8, 0, 8]) for (const z of [-3.9, 3.9]) put(machine, rod(.12, 1.4, .12, 10), steel, [x, 15.2, z]);
   for (const x of [-4.6, 4.6]) {
     put(machine, rod(1.5, 1.6, 1.5, 28), black, [x, 10.2, 2]); put(machine, rod(1.7, .7, 1.7, 28), steel, [x, 9.2, 2]);
     put(machine, rod(.34, 4.4, .5, 14), walnut, [x, 9, 5.4], { x: Math.PI / 2 - .1 });
@@ -77,21 +88,33 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
   put(stand, lathe([[0, 0], [3.4, 0], [3, .5], [.8, 1.2], [.7, 3.4], [6.4, 4], [6.6, 4.4], [0, 4.3]], 48), china);
   put(stand, rod(4.6, 2.8, 4.6, 48), stuff("paper", 0xc98a52, .85, {}, { depth: 1.8 }), [0, 5.8, 0]);
   put(stand, rod(4.75, .8, 4.6, 48), cream, [0, 7.3, 0]); put(stand, rod(4.64, .35, 4.64, 48), cream, [0, 5.8, 0]);
-  for (let i = 0; i < 10; i++) { const a = i * .628; put(stand, new THREE.SphereGeometry(.62, 16, 12), stuff("glaze", 0xb8202e, .25), [Math.cos(a) * 3.6, 8.2, Math.sin(a) * 3.6]); put(stand, new THREE.ConeGeometry(.8, .8, 16), cream, [Math.cos(a + .31) * 3.7, 8, Math.sin(a + .31) * 3.7]); }
+  // Cherries on stems, swirls of cream between them, and chocolate that runs over the edge
+  const cherry = stuff("glaze", 0xa81626, .1, {}, { scatter: 0xff3040 }), stalk = stuff("wood", 0x6b7a35, .6), dark = stuff("glaze", 0x3a1c10, .14);
+  for (let i = 0; i < 10; i++) {
+    const a = i * .628, x = Math.cos(a) * 3.6, z = Math.sin(a) * 3.6;
+    put(stand, dent(new THREE.SphereGeometry(.64, 26, 20), at => 1 - .22 * Math.exp(-((at.x ** 2 + at.z ** 2) * 14)) * (at.y > 0 ? 1 : 0)), cherry, [x, 8.45, z]);
+    put(stand, stem([[x, 8.85, z], [x * 1.04, 9.3, z * 1.04], [x * 1.2, 9.75, z * 1.1]], () => .045, 10, 6), stalk);
+    const b = a + .314; put(stand, stem([[0, 0, 0], [0, .35, 0], [.02, .75, 0], [0, 1.05, 0]], (t, k) => .62 * (1 - t) ** .8 * (1 + .2 * Math.cos(k * 6 + t * 9)), 26, 48), cream, [Math.cos(b) * 3.75, 7.62, Math.sin(b) * 3.75]);
+  }
+  const glaze = lathe([[4.86, 0], [4.88, .34], [4.7, .46], [4, .5], [0, .5]], 96), run = glaze.getAttribute("position");
+  for (let i = 0; i < run.count; i++) if (run.getY(i) < .2) run.setY(i, -.25 - .75 * Math.max(0, Math.sin(Math.atan2(run.getZ(i), run.getX(i)) * 11 + Math.sin(Math.atan2(run.getZ(i), run.getX(i)) * 3) * 2)) ** 2);
+  glaze.computeVertexNormals();
+  put(stand, glaze, dark, [0, 7.3, 0]);
   const bell = put(stand, lathe([[6, 0], [6, 4.6], [5, 6.8], [2.6, 7.9], [0, 8.2]], 48), glass, [0, 4.4, 0]);
   bell.userData.moves = true;
   put(stand, new THREE.SphereGeometry(.6, 18, 14), china, [0, 13.1, 0]);
   const plate = group(room, [-17.6, COUNTER, 2.6], .4);
   shade(plate, 0, .04, 0, 9, 8, .6);
   put(plate, lathe([[0, 0], [1.8, 0], [3, .35], [3.1, .5], [0, .2]], 40), sage);
-  const crust = stuff("paper", 0xd08a3e, .6, {}, { fine: 1.8, depth: 2 });
-  for (const [x, z, turn] of [[-.8, .3, .3], [.9, -.3, 1.4]]) { const roll = group(plate, [x, .9, z], turn); for (let i = -3; i <= 3; i++) put(roll, new THREE.SphereGeometry(1, 18, 12).scale(.36, .72 - Math.abs(i) * .11, .72 - Math.abs(i) * .11), crust, [i * .42, 0, i * i * .075]); }
+  const crust = stuff("paper", 0xc9813a, .42, {}, { fine: 2.2, depth: 1.4, scatter: 0xffc070 });
+  // Croissants: dough rolled into a crescent, with a step at every turn
+  for (const [x, z, turn] of [[-.9, .3, .3], [1, -.35, 1.5]]) put(plate, stem([[-1.75, -.1, .95], [-1.2, .1, .15], [0, .22, -.22], [1.2, .1, .15], [1.75, -.1, .95]], (t, a) => { const turnOf = Math.abs(t - .5) * 9, step = turnOf % 1; return (.72 * Math.sin(Math.PI * t) ** .75 + .04) * (.86 + .2 * (1 - step)) * (1 + .015 * Math.sin(a * 24 + t * 40)); }, 130, 32).scale(1, .86, 1), crust, [x, .95, z], { y: turn });
   const set = group(room, [17.8, COUNTER, 2.4], .3);
   shade(set, 0, .04, 0, 8, 7, .6);
   put(set, lathe([[0, 0], [1.4, 0], [2.5, .35], [2.6, .5], [0, .2]], 40), china);
   cup(set, [0, .25, 0], 1.6, 1.8, china as THREE.MeshStandardMaterial, stuff("glaze", 0xb87a4a, .3)); put(set, new THREE.TorusGeometry(.6, .16, 12, 28), china, [1.85, 1.3, 0]);
   put(set, rod(.08, 3, .08, 8), steel, [.3, .6, 2], { z: Math.PI / 2, y: .3 });
-  plant(room, [-38, COUNTER, -9], 3.4, clay, leaf, 4); plant(room, [44, COUNTER, -2], 2.8, china, leaf, 11);
+  potted(room, [-38, COUNTER, -9], 3.6, clay, leaf, soil, 4); potted(room, [44, COUNTER, -2], 3, china, leaf, soil, 11);
   // Guests' tables by the window, and lamps over everything
   for (const [x, z] of [[-48, -38], [-52, 20]]) { roundTable(room, [x, LOW, z], 9, 16, oak, black); chair(room, [x + 13, LOW, z], -Math.PI / 2, black, clay); chair(room, [x, LOW, z + 13], Math.PI, black, sage); }
   const bulb = shine(0xffd69a, 3), shadeOf = stuff("metal", 0xb5743a, .35, { metalness: .8, side: THREE.DoubleSide });

@@ -71,7 +71,7 @@ const carvings: Record<string, () => THREE.BufferGeometry[]> = {
     ...around(6, 0.222, () => block(0.13, 0.1, 0.085, 0.82)),
   ],
   n: () => {
-    // The same silhouette as the flat piece, cut from a block and set on a turned foot.
+    // A silhouette, cut from a block and set on a turned foot.
     const head = new THREE.Shape();
     const at = (x: number, y: number): [number, number] => [(x - 28) * 0.0132, (49 - y) * 0.018];
     head.moveTo(...at(14, 49));

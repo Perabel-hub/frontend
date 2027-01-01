@@ -7,8 +7,8 @@ import { memberName } from "@/features/perabel/shared/types";
 
 const LEAVE_MS = 450;
 
-/** Covers the page while a table that starts in 3D is on its way. A player with a slow connection can start on the flat one. */
-export function TableLoading({ done, onSkip }: { done: boolean; onSkip: () => void }) {
+/** Covers the page while the table is on its way. When that takes long, the page can be loaded again. */
+export function TableLoading({ done }: { done: boolean }) {
   const t = useTranslation(), { room, viewerId } = useGameClient();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [slow, setSlow] = useState(false), [gone, setGone] = useState(false);
@@ -26,6 +26,6 @@ export function TableLoading({ done, onSkip }: { done: boolean; onSkip: () => vo
       <div className="table-loading-bar" aria-hidden="true"><i /></div>
       {room && late && <ul className="table-loading-players">{players.map((id) => <li key={id} data-ready={!late.includes(id)}>
         <span>{memberName(room, id, viewerId)}</span><small>{t(late.includes(id) ? "불러오는 중" : "준비 완료")}</small></li>)}</ul>}
-      {slow && !done && <button type="button" onClick={onSkip}>{t("2D로 시작하기")}</button>}
+      {slow && !done && <button type="button" onClick={() => location.reload()}>{t("다시 불러오기")}</button>}
     </div>, page)}</span>;
 }
