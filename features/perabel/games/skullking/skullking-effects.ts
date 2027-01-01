@@ -43,7 +43,9 @@ function score(name: string, hit: boolean, last = false): Effect {
     const tricks: WonTrick[][] = [[{ card: black(14), bonus: [{ card: black(14), points: 20 }] }, { card: PIRATE, bonus: [{ card: MERMAID, points: 20 }] }], [{ card: yellow(13), bonus: [] }], [{ card: KING, bonus: [] }, { card: black(9), bonus: [] }], []];
     const bids = [hit ? 2 : 1, 1, 0, 1], points = [hit ? 80 : -10, 20, -50, -10], won = tricks.map(({ length }) => length), before = [120, 90, 60, 40];
     const scored: Scored = { round: 5, cards: 5, seats: bids.map((bid, seat) => ({ bid, won: won[seat], points: points[seat], extra: seat || !hit ? 0 : 40, tricks: tricks[seat] })) };
-    const view = { round: last ? 10 : 5, rounds: 10, cards: 5, bids, won, bonus: [0, 0, 0, 0], counts: [0, 0, 0, 0], trick: [] as Play[], lead: 0, taken: null as number | null, tricks, scored: undefined as Scored | undefined, history: [] };
+    // How often each bid was right is told beside the final places.
+    const history = Array.from({ length: last ? 10 : 5 }, (_, round) => [8, 6, 5, 4].map((right) => ({ bid: 1, won: Number(round < right), points: 0 })));
+    const view = { round: last ? 10 : 5, rounds: 10, cards: 5, bids, won, bonus: [0, 0, 0, 0], counts: [0, 0, 0, 0], trick: [] as Play[], lead: 0, taken: null as number | null, tricks, scored: undefined as Scored | undefined, history };
     const reel = tableReel("skullking", cast, view, { scores: before, hand: { cards: [], bid: bids[0], playable: [] } as object | null });
     const scores = before.map((sum, seat) => sum + points[seat]);
     return last ? reel.end([0], "가장 많은 점수를 얻었어요.", { scores, view: { scored } }).shots : reel.then(0, { stage: "scored", scores, view: { scored } }).shots;
