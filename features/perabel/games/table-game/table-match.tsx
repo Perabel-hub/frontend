@@ -8,7 +8,7 @@ import { TablePlayers } from "@/features/perabel/games/table-game/table-players"
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
 import { ACROSS, DEEP, type Burst, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
-import { createDesk } from "@/features/perabel/games/table/desk";
+import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
@@ -64,17 +64,19 @@ type Props = {
   roster?: boolean;
   /** Buttons that lie on the table beside the game. */
   tools?: MatchAction[];
-  /** The other side of the table is up, for a shape that has one. */
-  flipped?: boolean;
+  /** On a narrow picture the page is shown in place of the table, for a shape that has one. */
+  paged?: boolean;
+  /** The desk, for a game that wants to know how wide the picture is. */
+  desk?: Desk;
   /** The end of the game is still being shown on the table; the result waits for it. */
   finale?: boolean;
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, back } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, flipped, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
-  const [desk] = useState(createDesk);
+  const [desk] = useState(() => own ?? createDesk());
   const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
@@ -94,7 +96,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, back } = {}
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, back, flipped, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, paged, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
         {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>

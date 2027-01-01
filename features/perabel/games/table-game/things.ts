@@ -31,7 +31,7 @@ export type PlateText = {
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
   id: string;
-  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "cup" | "plate" | "slab" | "spot";
+  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "medal" | "board" | "plate" | "slab" | "spot";
   /** What the art of the game paints on it. */
   face?: string;
   x: number;
@@ -65,8 +65,8 @@ export type Thing = {
   /** Handed to the game when the player chooses it. */
   pick?: string;
   label?: string;
-  /** Lies on the other side of the table, which is seen once the table is turned over. */
-  back?: boolean;
+  /** Lies on the page beside the table. */
+  page?: boolean;
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;
@@ -87,6 +87,8 @@ export type Dial = {
   reach: number;
   /** The colour of the arrow. */
   tone: string;
+  /** How far above the table it lies. */
+  lift?: number;
 };
 
 /** How large the table is and from where the player looks at it, 0 being straight above. */
@@ -97,8 +99,11 @@ export type TableShape = {
   over?: number;
   /** Where dice or sticks tumble. It has to be the same object all the time. */
   tray?: Tray;
-  /** The ground of the other side, for a table that can be turned over. */
-  back?: string;
+  /**
+   * A board beside the table, this large on a wide picture. A narrow one has no room for it and shows either the table
+   * or the page, which may then be as large as the table. It has to be the same object all the time.
+   */
+  page?: { w: number; d: number };
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

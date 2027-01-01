@@ -75,10 +75,11 @@ export function createDial({ scene, own, reducedMotion, anisotropy, invalidate }
     edge.geometry = shape(0.05).translate(0, 0.07, 0);
   }
   return {
+    root: all,
     update(next?: DialState) {
       all.visible = !!next;
       if (!next) return;
-      all.position.set(next.x, 0, next.z);
+      all.position.set(next.x, next.lift ?? 0, next.z);
       const look = JSON.stringify([next.turn.left, next.turn.time, next.turn.urgent]);
       if (look !== shown) { shown = look; paint(context, next.turn); texture.needsUpdate = true; }
       if (next.reach !== reached) forge(reached = next.reach);
