@@ -123,6 +123,13 @@ test('a die shows the number it was given', () => {
   assert.equal(seen.size, 6);
 });
 
+test('a cup that is used up lies on the table on its side', () => {
+  const cup = { id: 'a', kind: 'cup', x: 0, z: 0, w: 1, d: 1 }, lying = restingPose({ ...cup, down: true, turn: 30 });
+  assert.deepEqual(restingPose(cup).at.toArray(), [0, 0, 0]);
+  const points = [[0.39, 0], [0.5, 1.16]].flatMap(([r, h]) => Array.from({ length: 72 }, (_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 36) * r, h, Math.sin(i * Math.PI / 36) * r).applyQuaternion(lying.turn).add(lying.at)));
+  assert.ok(Math.min(...points.map(({ y }) => y)) > -0.02 && Math.max(...points.map(({ y }) => y)) < 1.1);
+});
+
 test('chosen and stacked things lie higher, face-down ones are turned over', () => {
   const card = { id: 'a', kind: 'card', x: 1, z: 2, w: 1, d: 1.4 };
   assert.ok(restingPose({ ...card, selected: true }).at.y > restingPose({ ...card, layer: 5 }).at.y);

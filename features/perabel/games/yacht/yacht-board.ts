@@ -23,12 +23,12 @@ export function pips(c: Ctx, n: number, x: number, y: number, size: number) {
 
 /** One cell of the board: what is written in it and how it looks. */
 type Cell = { text: string; look?: "offer" | "none" | "chosen" };
-type Row = { kind: "head" | "row" | "sum" | "total"; label: string; pip?: number; cells: Cell[]; seats: number[]; active: number; last?: boolean };
-const labelWidth = (columns: number) => columns < 5 ? 40 : 37;
+type Row = { kind: "head" | "row" | "sum" | "total"; label: string; pip?: number; cells: Cell[]; seats: number[]; active: number; last?: boolean; /** The dice of this turn, shown in the corner of the board. */ dice?: number[] };
+const labelWidth = (columns: number) => columns < 5 ? 34 : 30;
 
 /** Paints one line of the board. Its cells are the columns of the players. */
 export function paintRow(c: Ctx, face: string, h: number) {
-  const { kind, label, pip, cells, seats, active, last } = JSON.parse(face) as Row, LABEL = labelWidth(cells.length), wide = (100 - LABEL) / cells.length, size = Math.min(h * 0.54, 7.2);
+  const { kind, label, pip, cells, seats, active, last, dice } = JSON.parse(face) as Row, LABEL = labelWidth(cells.length), wide = (100 - LABEL) / cells.length, size = Math.min(h * 0.54, 7.2);
   c.fillStyle = kind === "head" ? "#174d2b" : kind === "row" ? "#1f6a3a" : "#185330";
   c.fillRect(0, 0, 100, h);
   if (pip) {
@@ -39,7 +39,15 @@ export function paintRow(c: Ctx, face: string, h: number) {
     pips(c, pip, 2.2, (h - s) / 2, s);
   }
   const from = pip ? 3.8 + h * 0.66 : 2.6;
-  write(c, label, kind === "row" ? from : LABEL / 2, h / 2 + 0.2, kind === "row" ? Math.min(size, 5.9) : size * 0.92, { color: kind === "row" ? "#f6f2e2" : "#ffe7ab", align: kind === "row" ? "left" : "center", weight: kind === "row" ? 650 : 800, max: kind === "row" ? LABEL - from - 1 : LABEL - 3 });
+  if (dice?.length) {
+    const s = Math.min(h * 0.68, (LABEL - 3) / 5 - 0.8), step = s + 0.8, left = (LABEL - step * 5 + 0.8) / 2;
+    dice.forEach((n, i) => {
+      rounded(c, left + i * step, (h - s) / 2, s, s, s * 0.2);
+      c.fillStyle = "#fffaf0";
+      c.fill();
+      pips(c, n, left + i * step, (h - s) / 2, s);
+    });
+  } else write(c, label, kind === "row" ? from : LABEL / 2, h / 2 + 0.2, kind === "row" ? Math.min(size, 5.9) : size * 0.92, { color: kind === "row" ? "#f6f2e2" : "#ffe7ab", align: kind === "row" ? "left" : "center", weight: kind === "row" ? 650 : 800, max: kind === "row" ? LABEL - from - 1 : LABEL - 3 });
   cells.forEach(({ text, look }, i) => {
     const x = LABEL + i * wide, mine = i === active;
     if (kind === "head") {
@@ -66,6 +74,8 @@ type Board = {
   chosen?: string;
   /** What each line would give now, once the dice lie still. */
   offers: Record<string, number>;
+  /** The dice as they lie now; none before the first throw and while they roll. */
+  dice: number[];
   bonus: boolean;
   t: (text: string) => string;
   /** What choosing a line hands to the game; none while the viewer cannot choose. */
@@ -73,8 +83,8 @@ type Board = {
   /** The space it takes on the table. */
   place: { x: number; z: number; w: number; d: number };
 };
-/** The board with the points of everybody, standing beside the tray. A line is chosen by pressing it. */
-export function scoreBoard({ view: v, scores, seats, names, active, chosen, offers, bonus, t, pick, place }: Board): Thing[] {
+/** The board with the points of everybody, on the other side of the table. A line is chosen by pressing it. */
+export function scoreBoard({ view: v, scores, seats, names, active, chosen, offers, dice, bonus, t, pick, place }: Board): Thing[] {
   const upper = v.categories.slice(0, 6), lower = v.categories.slice(6), rows: (Omit<Row, "seats" | "active"> & { id: string; pick?: string; say?: string })[] = [];
   const line = (category: string, i: number, last: boolean) => {
     const open = pick(category), offer = offers[category];
@@ -89,7 +99,7 @@ export function scoreBoard({ view: v, scores, seats, names, active, chosen, offe
       }),
     });
   };
-  rows.push({ id: "head", kind: "head", label: t("항목"), cells: names.map((text) => ({ text })), last: true });
+  rows.push({ id: "head", kind: "head", label: t("항목"), dice, cells: names.map((text) => ({ text })), last: true });
   upper.forEach((category, i) => line(category, i, i === 5));
   if (bonus) {
     const sums = seats.map((seat) => upper.reduce((all, category) => all + (v.cards[seat][category] ?? 0), 0));
@@ -101,9 +111,9 @@ export function scoreBoard({ view: v, scores, seats, names, active, chosen, offe
 
   const edge = 0.14, inner = { w: place.w - edge * 2, d: place.d - edge * 2 }, high = inner.d / rows.length;
   return [
-    { id: "board", kind: "slab", face: "slab", tone: "#5b3018", ...place },
+    { id: "board", kind: "slab", face: "slab", tone: "#5b3018", back: true, ...place },
     ...rows.map(({ id, pick: open, say, ...row }, i): Thing => ({
-      id: `line-${id}`, kind: "plate", face: JSON.stringify({ ...row, seats, active }), x: place.x, z: place.z - inner.d / 2 + (i + 0.5) * high, w: inner.w, d: high, lift: 0.17, layer: 1,
+      id: `line-${id}`, kind: "plate", face: JSON.stringify({ ...row, seats, active }), x: place.x, z: place.z - inner.d / 2 + (i + 0.5) * high, w: inner.w, d: high, lift: 0.17, layer: 1, back: true,
       pick: open, label: say ? `${say}${chosen === id ? `, ${t("선택됨")}` : ""}` : row.label,
     })),
   ];

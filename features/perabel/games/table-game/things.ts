@@ -31,7 +31,7 @@ export type PlateText = {
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
   id: string;
-  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "plate" | "slab" | "spot";
+  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "cup" | "plate" | "slab" | "spot";
   /** What the art of the game paints on it. */
   face?: string;
   x: number;
@@ -65,6 +65,8 @@ export type Thing = {
   /** Handed to the game when the player chooses it. */
   pick?: string;
   label?: string;
+  /** Lies on the other side of the table, which is seen once the table is turned over. */
+  back?: boolean;
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;
@@ -95,6 +97,8 @@ export type TableShape = {
   over?: number;
   /** Where dice or sticks tumble. It has to be the same object all the time. */
   tray?: Tray;
+  /** The ground of the other side, for a table that can be turned over. */
+  back?: string;
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

@@ -15,6 +15,8 @@ const dieTurns = [turned(x, 0), turned(x, -PI / 2), turned(z, PI / 2), turned(z,
 const over = turned(z, PI);
 /** How thick a board is that lies on the table. */
 export const SLAB = 0.16;
+/** How high a dice cup is against its width, and how wide it is at its foot and its mouth. */
+const CUP = { high: 1.16, foot: 0.39, mouth: 0.5 };
 
 /** How far the middle of a thing is above what it lies on. */
 export function height({ kind, w, down }: Thing) {
@@ -24,6 +26,8 @@ export function height({ kind, w, down }: Thing) {
     case "stick": return down ? 0.01 : w / 2;
     case "wall": return 0.28;
     case "slab": return SLAB / 2;
+    // A cup stands on its foot, and lies on its side once it is used up.
+    case "cup": return down ? w * CUP.foot : 0;
     default: return 0.006;
   }
 }
@@ -32,6 +36,7 @@ export function facing({ kind, turn = 0, lean = 0, tip = 0, down, face }: Thing)
   if (lean) made.multiply(turned(x, lean * PI / 180));
   if (tip) made.multiply(turned(y, -tip * PI / 180));
   if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
+  if (kind === "cup") return down ? made.multiply(turned(x, PI / 2 - Math.asin((CUP.mouth - CUP.foot) / CUP.high))) : made;
   return down ? made.multiply(over) : made;
 }
 
@@ -118,6 +123,18 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
         material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
       case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : thing.tone ?? "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
+      case "cup": {
+        const { high, foot, mouth } = CUP, at = (h: number, out = 0) => (foot + (mouth - foot) * h / high + out) * w;
+        const turn = (name: string, line: [r: number, h: number][]) => shape(`${size}/${name}`, () => new THREE.LatheGeometry(line.map(([r, h]) => new THREE.Vector2(r, h * w)), 44));
+        const ring = (h: number, thick: number): [number, number][] => [[at(h, -0.01), h - thick], [at(h, 0.025), h - thick], [at(h, 0.035), h], [at(h, 0.025), h + thick], [at(h, -0.01), h + thick]];
+        const brass = material("cup/brass", () => madeOf(new THREE.MeshStandardMaterial({ color: "#d9a84e", roughness: 0.3, metalness: 0.8 }), "metal"));
+        return [
+          { geometry: turn("leather", [[0, 0], [at(0, -0.03), 0], [at(0.03), 0.03], [at(high), high]]), material: solid("#8a4424", 0.5, "plain") },
+          { geometry: turn("lining", [[at(high), high], [at(high, -0.06), high], [at(0.12, -0.06), 0.12], [0, 0.12]]), material: solid("#4a1512", 0.95, "cloth") },
+          { geometry: turn("rim", ring(high - 0.03, 0.035)), material: brass },
+          { geometry: turn("band", ring(0.16, 0.05)), material: brass },
+        ];
+      }
       case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }
@@ -125,8 +142,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
   /** Lights up what can be chosen, a little wider than the thing itself. */
   function halo({ kind, w, d }: Thing) {
     const flat = kind === "card" || kind === "plate" || kind === "spot";
-    const round = kind === "disc" || kind === "pawn" || kind === "spot", extra = kind === "plate" ? 0.06 : 0.14;
-    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : 0;
+    const round = kind === "disc" || kind === "pawn" || kind === "spot" || kind === "cup", extra = kind === "plate" ? 0.06 : 0.14;
+    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" || kind === "cup" ? 0.004 : 0;
     return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : w * 0.1).translate(0, lift, 0));
   }
   /** Scores change all the time; pictures of old ones are not kept. */
