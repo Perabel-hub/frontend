@@ -18,13 +18,13 @@ type Table = {
   lies: (seat: number) => [number, number];
 };
 
-/** How long everybody looks at the cards of a full trick before its winner is shown, and at the winner before the bonuses. */
-const LOOK = 1900, WON = 900;
+/** How long everybody looks at the cards of a full trick, at least until what the last one set off is over, before its winner is shown, and at the winner before the bonuses. */
+const LOOK = 1900, SETTLED = 100, WON = 900;
 const PILE = 0.42, COUNTED = 0.58;
 const faceOf = ({ card, as }: { card: number; as?: string }) => as ? `${card}/${as}` : String(card);
 const sumOf = (bonus: WonTrick["bonus"]) => bonus.reduce((sum, { points }) => sum + points, 0);
 /** When such a card is heard: a mermaid as she breaks through the surface, the others when they come down. */
-const heard = (entry: Entry) => entry === "kraken" || entry === "whale" ? 0 : entry === "splash" ? ENTRY_MS.splash * 0.2 : ENTRY_MS[entry];
+const heard = (entry: Entry) => entry === "abyss" || entry === "kraken" || entry === "whale" ? 0 : entry === "splash" ? ENTRY_MS.splash * 0.2 : ENTRY_MS[entry];
 export const signed = (points: number) => points > 0 ? `+${points}` : points < 0 ? `−${-points}` : "0";
 /** What happens on the table after a trick and after a round: cards go to whoever took them, and points are counted one card at a time. */
 export function useSkullShow({ id, stage, finished, round, counts, won, trick, taken, tricks, scored, scores, seats, viewer, lies }: Table) {
@@ -32,7 +32,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
   const winner = stage === "taken" && taken !== null && taken !== undefined ? taken : null, last = winner === null ? undefined : tricks?.[winner].at(-1), bonus = last?.bonus ?? [];
   // First the cards just lie there, then the winner is shown, then every card that brings a bonus, and last all of them go to the winner.
   const takenKey = stage === "taken" && trick.length ? `${id}/${round}/${counts.join()}` : null;
-  const step = useSteps(takenKey, [LOOK, WON, ...bonus.slice(1).map(() => 260), ...(bonus.length ? [500] : [])], 0);
+  const fight = duels(trick, round), step = useSteps(takenKey, [Math.max(LOOK, fight.settled + SETTLED), WON, ...bonus.slice(1).map(() => 260), ...(bonus.length ? [500] : [])], 0);
   const decided = step > 0, paid = Math.max(0, step - 1), gathered = winner !== null && step >= bonus.length + 2;
   const sunk = stage === "taken" && taken === null && trick.length > 0 && decided;
 
@@ -44,7 +44,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
 
   const own = counting?.seats[viewer], hit = own ? own.bid === own.won : !!counting?.seats.some(({ bid, won }) => bid === won);
   const extraNow = !!counting && at > 0 && at <= most && counting.seats.some(({ tricks }) => !!tricks[at - 1]?.bonus.length);
-  const played = trick.length ? `${round}/${trick.map(({ card }) => card).join()}` : "", newest = trick.at(-1), entry = newest && entryOf(newest), fight = duels(trick, round), { struck } = fight, known = useRef(played);
+  const played = trick.length ? `${round}/${trick.map(({ card }) => card).join()}` : "", newest = trick.at(-1), entry = newest && entryOf(newest), { struck } = fight, known = useRef(played);
   useEffect(() => {
     if (known.current === played) return;
     known.current = played;
@@ -52,7 +52,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     voice.say(newest);
     const timers: ReturnType<typeof setTimeout>[] = [], soon = (name: Parameters<typeof sound.play>[0], ms: number) => timers.push(setTimeout(() => sound.play(name), still ? 0 : ms));
     if (entry) soon(entry, entry === "flag" && newest.as ? landing(newest) : heard(entry));
-    if (struck) soon(struck, landing(newest) + 80 + STRIKE_HIT * STRIKE_MS);
+    if (struck) soon(struck, landing(newest) + 80 + (struck === "siren" ? 0 : STRIKE_HIT * STRIKE_MS));
     return () => timers.forEach(clearTimeout);
   }, [played]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -124,5 +124,5 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     if (verdict) bursts.push({ id: `${scoreKey}/${seat}`, x: place.name[0], z: place.name[1], look: exact ? "coins" : "smoke", much: exact ? 1.5 : 1 });
     if (verdict && !total && exact && extra) things.push(pointPlate(`extra-${seat}`, `+${extra}`, [place.name[0], place.name[1] - 0.85]));
   }
-  return { things, bursts, carried, counting: !!counting, hit, verdict, own, /** The last points are still being counted. */ finale: finished && at >= 0 && at < waits.length, /** The winner of the trick is known to everybody. */ decided, bonus: sumOf(bonus.slice(0, paid)), /** The trick has not reached its winner yet. */ pending: winner !== null && !gathered ? winner : null };
+  return { sound, things, bursts, carried, counting: !!counting, hit, verdict, own, /** The last points are still being counted. */ finale: finished && at >= 0 && at < waits.length, /** The winner of the trick is known to everybody. */ decided, bonus: sumOf(bonus.slice(0, paid)), /** The trick has not reached its winner yet. */ pending: winner !== null && !gathered ? winner : null };
 }

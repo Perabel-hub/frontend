@@ -8,19 +8,21 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const smooth = (t: number) => t * t * (3 - 2 * t), part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 const OUT = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n";
 
-/** A flat picture on the table, drawn by a formula of the place `p`, its distance `r` from the middle, `grow` and `time`. */
-function createPool(on: THREE.Object3D, x: number, z: number, wide: number, look: string) {
-  const grow = { value: 0 }, time = { value: 0 }, fade = { value: 1 };
+/** A flat picture on the table, drawn by a formula of the place `p`, its distance `r` from the middle, `grow`, `time` and `hit`. */
+export function createPool(on: THREE.Object3D, x: number, z: number, wide: number, look: string) {
+  const grow = { value: 0 }, time = { value: 0 }, fade = { value: 1 }, hit = { value: 0 };
   const material = new THREE.ShaderMaterial({
-    uniforms: { grow, time, fade }, transparent: true, depthWrite: false,
+    uniforms: { grow, time, fade, hit }, transparent: true, depthWrite: false,
     vertexShader: "varying vec2 spot; void main() { spot = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float grow, time, fade; varying vec2 spot;\n${NOISE}\nvoid main() { vec2 p = (spot - 0.5) * ${wide.toFixed(1)}; float r = length(p), way = atan(p.y, p.x), a = 0.0; vec3 color = vec3(0.0);${look}\n if (a * fade < 0.01) discard; gl_FragColor = vec4(color, clamp(a * fade, 0.0, 1.0));${OUT}}`,
+    fragmentShader: `uniform float grow, time, fade, hit; varying vec2 spot;\n${NOISE}\nvoid main() { vec2 p = (spot - 0.5) * ${wide.toFixed(1)}; float r = length(p), way = atan(p.y, p.x), a = 0.0; vec3 color = vec3(0.0);${look}\n if (a * fade < 0.01) discard; gl_FragColor = vec4(color, clamp(a * fade, 0.0, 1.0));${OUT}}`,
   });
   material.userData.own = true;
   const mesh = new THREE.Mesh(leaf(wide, wide, wide / 2 - 0.01), material);
   mesh.position.set(x, 0.012, z);
+  // Plates are see-through at their edges, and the ones at the far side would vanish below a picture that is painted later.
+  mesh.renderOrder = -1;
   on.add(mesh);
-  return { grow, time, fade, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); material.dispose(); } };
+  return { grow, time, fade, hit, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); material.dispose(); } };
 }
 /** Black water that turns into a hole. */
 const MAELSTROM = `

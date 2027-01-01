@@ -87,14 +87,16 @@ export type Thing = {
 /** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
 export type Cloth = { name: string; from?: [x: number, z: number] };
 
-/** Slammed onto the table, hung over it and dropped, leaping out of water, or fluttering down below a white flag. A kraken lifts its card out of the sea, and a whale leaps over the table. */
-export type Entry = "slam" | "doom" | "splash" | "flag" | "kraken" | "whale";
+/** Slammed onto the table, rising from a dark sea and dropped, leaping out of water, or fluttering down below a white flag. A kraken lifts its card out of the sea, and a whale leaps over the table. */
+export type Entry = "slam" | "abyss" | "splash" | "flag" | "kraken" | "whale";
 /** How long it takes until such a card lies there. */
-export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900, flag: 760, kraken: 1450, whale: 1500 };
-/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. Whom a kraken swallows is gone for good. */
-export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl" | "swallow"; /** Milliseconds until it begins. */ wait: number; /** Where the kraken drags them down. */ to?: { x: number; z: number } };
+export const ENTRY_MS: Record<Entry, number> = { slam: 620, abyss: 1700, splash: 900, flag: 760, kraken: 1450, whale: 1500 };
+/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. A siren sings to all of them at once, until her wave breaks over them. Whom a kraken swallows is gone for good. */
+export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl" | "siren" | "swallow"; /** Milliseconds until it begins. */ wait: number; /** Where the kraken drags them down. */ to?: { x: number; z: number } };
 /** How long one leap takes there and back, and after which part of it the other one is hit. */
 export const STRIKE_MS = 620, STRIKE_HIT = 0.46;
+/** How long a siren sings and comes down again, and when her wave breaks. */
+export const SIREN_MS = 2000, SIREN_HIT = 1150;
 /** How long the kraken takes to drag a whole trick down. */
 export const SWALLOW_MS = 1700;
 
