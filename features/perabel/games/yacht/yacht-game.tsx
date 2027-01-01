@@ -131,12 +131,13 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
     return () => clearTimeout(timer);
   }, [writing, narrow]);
 
-  // The kept dice stand in a row below the tray, in the order in which they were chosen.
+  // The kept dice stand in a row below the tray, the highest first.
+  const row = [...held].sort((a, b) => v.dice[b] - v.dice[a] || a - b);
   const things: Thing[] = Array.from({ length: 5 }, (_, i): Thing => {
     const kept = rolled && held.includes(i), [x, z, turn] = LYING[i];
     return {
       id: `die-${i}`, kind: "die", face: String(v.dice[i] ?? i + 1), w: DIE, d: DIE,
-      ...(kept ? { x: keptPlace(held.indexOf(i)), z: KEPT.z, turn: 0 } : { x: TRAY.x + x, z: TRAY.z + z, turn }),
+      ...(kept ? { x: keptPlace(row.indexOf(i)), z: KEPT.z, turn: 0 } : { x: TRAY.x + x, z: TRAY.z + z, turn }),
       // A new turn takes the dice back into the tray without a throw.
       roll: rolled ? roll : undefined, kept: v.held.includes(i), loose: !kept, layer: 3,
       pick: may && v.rollsLeft ? String(i) : undefined, label: `${t("주사위")} ${v.dice[i] ?? ""}${kept ? `, ${t("남김")}` : ""}`,

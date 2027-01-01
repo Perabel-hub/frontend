@@ -3,11 +3,12 @@ import { NOISE } from "@/features/perabel/games/table-game/scene/cloth";
 import { ENTRY_MS, type Burst, type Entry } from "@/features/perabel/games/table-game/things";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
 
+type Landing = Exclude<Entry, "flag">;
 /** How long the mark on the cloth is seen after the card has landed, and how wide it can become. */
 const AFTER_MS = 950, WIDE = 6.4;
 /** When the card breaks through the water, as a part of its way. */
 const SURFACE = 0.2;
-const TONES: Record<Entry, [string, string]> = { slam: ["#ff9a2e", "#ffe2a0"], doom: ["#ff2414", "#ffb46a"], splash: ["#1fb6cf", "#effeff"] };
+const TONES: Record<Landing, [string, string]> = { slam: ["#ff9a2e", "#ffe2a0"], doom: ["#ff2414", "#ffb46a"], splash: ["#1fb6cf", "#effeff"] };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), turned = new THREE.Quaternion();
 const smooth = (t: number) => t * t * (3 - 2 * t), part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
@@ -30,9 +31,17 @@ const WET = `
   vec3 color = mix(deep * (0.35 + 0.5 * smoothstep(0.0, 1.6, r)), bright, clamp(light * 1.5 + foam + ring, 0.0, 1.0));
   gl_FragColor = vec4(color, clamp(max(pool * (0.8 + foam * 0.2), ring * 0.8), 0.0, 1.0) * fade);`;
 
-export type Arrival = ReturnType<typeof createEntry>;
+export type Arrival = {
+  /** The card is down, and only its mark is left. */
+  readonly lies: boolean;
+  /** Places the card, and says what goes on: it is on its way, it has just come down, its mark is fading, or all is over. */
+  step(now: number, card: THREE.Object3D): "way" | "land" | "after" | "over";
+  /** How far the table jumps now. */
+  shake(now: number): number;
+  dispose(): void;
+};
 /** A card that does not just come flying: it is slammed down, leaps out of water, or hangs over the table before it falls. */
-export function createEntry(kind: Entry, on: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, turnTo: THREE.Quaternion, start: number, burst: (burst: Omit<Burst, "id">) => void) {
+export function createEntry(kind: Landing, on: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, turnTo: THREE.Quaternion, start: number, burst: (burst: Omit<Burst, "id">) => void): Arrival {
   const tones = TONES[kind].map((tone) => new THREE.Color(tone));
   const uniforms = { gather: { value: 0 }, hit: { value: 0 }, force: { value: kind === "doom" ? 1.5 : 0.9 }, deep: { value: tones[0] }, bright: { value: tones[1] } };
   const material = new THREE.ShaderMaterial({
@@ -48,10 +57,8 @@ void main() { vec2 p = (spot - 0.5) * ${WIDE.toFixed(1)}; float r = length(p);${
   const long = ENTRY_MS[kind], drops = (much: number) => burst({ x: to.x, z: to.z, y: 0.15, look: "splash", much });
   let wet = false, landed = false;
   return {
-    /** The card is down, and only its mark is left. */
     get lies() { return landed; },
-    /** Places the card, and says what goes on: it is on its way, it has just come down, its mark is fading, or all is over. */
-    step(now: number, card: THREE.Object3D): "way" | "land" | "after" | "over" {
+    step(now, card) {
       const t = Math.min(1, Math.max(0, (now - start) / long));
       uniforms.gather.value = t;
       if (!landed) {
@@ -86,8 +93,7 @@ void main() { vec2 p = (spot - 0.5) * ${WIDE.toFixed(1)}; float r = length(p);${
       uniforms.hit.value = Math.min(1, (now - start - long) / AFTER_MS);
       return uniforms.hit.value < 1 ? "after" : "over";
     },
-    /** How far the table jumps now. */
-    shake(now: number) {
+    shake(now) {
       const t = (now - start - long) / 1000;
       return !landed || kind === "splash" ? 0 : Math.exp(-t * 8) * Math.cos(t * 62) * (kind === "doom" ? 0.13 : 0.075);
     },

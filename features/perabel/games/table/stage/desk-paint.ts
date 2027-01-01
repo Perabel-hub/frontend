@@ -226,6 +226,7 @@ export function paintWhose(c: CanvasRenderingContext2D, { label, name, tone, min
   const { width: w, height: h } = c.canvas, write = writer(c), size = h * 0.44, pad = h * 0.2;
   c.fillStyle = mine ? "#b8661f" : "#fbf3e1";
   c.fillRect(0, 0, w, h);
+  if (!tone && !label) return write(name, w / 2, h * 0.52, size * 1.05, INK, 800, "center", w - pad * 2);
   if (!tone) {
     write(name, w - pad, h * 0.52, size * 0.86, INK, 800, "right", w * 0.56);
     write(label, pad * 0.8, h * 0.52, size * 0.62, WARM, 800, "left", w - pad * 2.2 - Math.min(w * 0.56, c.measureText(name).width));

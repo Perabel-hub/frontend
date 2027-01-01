@@ -4,7 +4,7 @@ import { Award, BookOpenText } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import type { Art } from "@/features/perabel/games/table-game/paint";
-import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
+import { TablePlayers, type InfoLine } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
 import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
@@ -44,7 +44,7 @@ type Props = {
   /** Buttons and choices under the table. */
   actions?: ReactNode;
   note?: (seat: number) => string;
-  info?: [label: string, value: string][];
+  info?: InfoLine[];
   /** The result of the round, shown until the viewer is ready for the next one. */
   round?: { title: string; body: ReactNode };
   /** Shown in the final result, under the points. */

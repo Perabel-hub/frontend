@@ -5,6 +5,8 @@ import { BOARD, createShapes, facing, height } from "@/features/perabel/games/ta
 import { poseAt, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
 import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
+import { createFlag } from "@/features/perabel/games/table-game/scene/flag";
+import { createStrike, type Fight } from "@/features/perabel/games/table-game/scene/strike";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
@@ -26,6 +28,10 @@ type Mover = {
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
   melt: Melt | null;
   entry: Arrival | null;
+  /** When it began to cower, how far it does from 0 to 1, and the last strike of it that was seen. */
+  cower: number | null;
+  small: number;
+  struck?: string;
   /** How far a key is pushed down, from 0 to 1. */
   push: number;
   /** How far a die is lifted because the player points at it, from 0 to 1. */
@@ -47,6 +53,8 @@ const SWAP_MS = 620, GLIDE = 0.5;
 const BETWEEN = 0.65;
 /** How thick a round piece is. */
 const DISC = 0.28;
+/** How long a beaten card takes to make itself small, and how small it becomes. */
+const COWER_MS = 520, SMALL = 0.18;
 const spun = new THREE.Quaternion(), there = new THREE.Vector3();
 
 /** Where a thing lies when nothing moves. */
@@ -116,7 +124,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
   });
   const bursts = createBursts(scene, stage);
-  const movers = new Map<string, Mover>();
+  const movers = new Map<string, Mover>(), fights = new Set<Fight>();
   let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [];
@@ -178,6 +186,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     mover.halo.geometry = shapes.halo(thing);
     if (mover.melt) mover.holder.add(mover.melt.mesh);
     mover.holder.children[0].position.y = -PUSH * mover.push;
+    if (mover.small) crouch(mover);
+  }
+  /** A beaten card shrinks back, shivers and stays a little smaller. */
+  function crouch({ holder, melt, small }: Mover) {
+    const way = Math.sin(Math.PI * small), size = 1 - SMALL * small * small * (3 - 2 * small) - 0.1 * way, squash = 0.08 * Math.sin(small * 19) * (1 - small);
+    for (const part of melt ? [holder.children[0], melt.mesh] : [holder.children[0]]) {
+      part.scale.set(size * (1 + squash), 1, size * (1 - squash));
+      part.rotation.y = 0.09 * Math.sin(small * 25) * (1 - small);
+    }
   }
   function send(mover: Mover, thing: Thing, at: THREE.Vector3, turn: THREE.Quaternion, delay: number, tumble: boolean) {
     const { holder } = mover, size = holder.scale.x, still = holder.position.distanceToSquared(at) < 1e-6 && holder.quaternion.angleTo(turn) < 1e-3 && Math.abs(size - 1) < 1e-3;
@@ -274,7 +291,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, entry: null, push: 0, rise: 0, swap: null };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, entry: null, cower: null, small: 0, struck: undefined, push: 0, rise: 0, swap: null };
           movers.set(thing.id, mover);
           dress(mover, thing);
           sideOf(thing).add(mover.holder);
@@ -301,6 +318,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         }
         const staged = thing.entry && (arrived || !mover.thing.entry) && !first && !reducedMotion ? thing.entry : null;
         mover.thing = thing;
+        if (thing.shy === undefined) mover.cower = null;
+        else if (mover.cower === null) { mover.cower = performance.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
         if (mover.fall) continue;
@@ -308,7 +327,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (staged) {
           mover.entry?.dispose();
           mover.way = null;
-          mover.entry = createEntry(staged, whole, mover.holder.position.clone(), at, turn, performance.now() + delay, bursts.burst);
+          mover.entry = staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, performance.now() + delay, thing.late ?? 0)
+            : createEntry(staged, whole, mover.holder.position.clone(), at, turn, performance.now() + delay, bursts.burst);
           continue;
         }
         // While its mark is still seen it may already be taken away again, but it is not stopped in the air.
@@ -321,7 +341,19 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = restingPose(mover.thing);
         send(mover, mover.thing, at, turn, 0, true);
       }
-      for (const [id, mover] of movers) if (!seen.has(id)) { mover.melt?.dispose(); mover.entry?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
+      for (const { id, strike } of next.things) {
+        const mover = movers.get(id);
+        if (!strike || !mover || mover.struck === strike.id) continue;
+        mover.struck = strike.id;
+        const prey = strike.on.flatMap((one) => movers.get(one) ?? []), fighter = ({ holder, thing }: Mover) => ({ holder, w: thing.w });
+        if (first || reducedMotion || !prey.length) continue;
+        // Nobody is in two fights at once; the newer one counts.
+        for (const fight of fights) if ([mover, ...prey].some(({ holder }) => fight.involves(holder))) { fight.dispose(); fights.delete(fight); }
+        fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+      }
+      for (const [id, mover] of movers) if (!seen.has(id)) {
+        for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }
+        mover.melt?.dispose(); mover.entry?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
@@ -358,6 +390,14 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       }
       let jump = 0;
       for (const mover of movers.values()) {
+        const waits = mover.cower !== null && now < mover.cower, to = Number(mover.cower !== null && !waits);
+        if (waits) busy = true;
+        if (mover.small === to) continue;
+        mover.small = reducedMotion ? to : to ? Math.min(1, mover.small + passed / COWER_MS) : Math.max(0, mover.small - passed / COWER_MS * 2);
+        crouch(mover);
+        busy = true;
+      }
+      for (const mover of movers.values()) {
         const { holder, fall } = mover;
         if (mover.entry) {
           busy = true;
@@ -376,7 +416,11 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           const ms = now - fall.start;
           poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);
           // It is picked up from where it lay.
-          if (ms < GRAB_MS) { holder.position.lerpVectors(fall.from, there.copy(holder.position), Math.max(0, ms / GRAB_MS)); holder.quaternion.slerpQuaternions(fall.turnFrom, spun.copy(holder.quaternion), Math.max(0, ms / GRAB_MS)); }
+          if (ms < GRAB_MS) {
+            const part = Math.max(0, ms / GRAB_MS), eased = part * part * (3 - 2 * part);
+            holder.position.lerpVectors(fall.from, there.copy(holder.position), eased);
+            holder.quaternion.slerpQuaternions(fall.turnFrom, spun.copy(holder.quaternion), eased);
+          }
           busy = true;
           if (ms < fall.tumble.length) continue;
           mover.fall = null;
@@ -396,6 +440,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         mover.way = null;
         // A whole deal lands with a few taps, not with fifty.
         if (way.arc && now - landed > 70) { landed = now; onLand(mover.thing.kind === "card"); }
+      }
+      for (const fight of fights) {
+        if (fight.step(now)) { jump += fight.shake(now); busy = true; } else { fight.dispose(); fights.delete(fight); }
       }
       whole.position.y = jump;
       state.things.forEach((thing, index) => {

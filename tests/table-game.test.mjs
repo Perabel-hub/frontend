@@ -214,3 +214,26 @@ test('the result waits for the show at the end, but not after a reload or withou
   calm.pass();
   assert.deepEqual(calm.show(over), [3, undefined]);
 });
+
+test('the characters of a trick catch each other as the rules of Skull King say', () => {
+  const { duels, entryOf, landing } = load('@/features/perabel/games/skullking/skull-duels'), pirate = { card: 61 }, other = { card: 62 }, mermaid = { card: 67 }, king = { card: 69 }, flag = { card: 56 }, number = { card: 13 };
+  const of = (...trick) => { const { shy, strikes, struck } = duels(trick, 1); return { shy: [...shy.keys()].sort(), strikes: [...strikes].map(([by, { on, look }]) => [by, look, ...on].join(' ')), struck }; };
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(of(pirate, other)), { shy: [62], strikes: [], struck: null });
+  assert.deepEqual(plain(of(mermaid, number, pirate)), { shy: [67], strikes: ['61 net card-67'], struck: 'net' });
+  assert.deepEqual(plain(of(pirate, mermaid, number)), { shy: [67], strikes: ['61 net card-67'], struck: null });
+  assert.deepEqual(plain(of(pirate, other, king)), { shy: [61, 62], strikes: ['69 claw card-61 card-62'], struck: 'claw' });
+  // The mermaid who was caught gets up again when the Skull King comes, for she beats him whatever else lies there.
+  assert.deepEqual(plain(of(pirate, mermaid, king)), { shy: [61, 69], strikes: ['61 net card-67', '67 swirl card-69'], struck: 'swirl' });
+  for (const beast of [72, 73]) assert.deepEqual(plain(of(pirate, { card: beast }, mermaid)).shy, []);
+  assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'doom', null]);
+  for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
+});
+
+test('the announcer has a line of its own for every card of Skull King', () => {
+  const { lineOf } = load('@/features/perabel/games/skullking/skull-voice'), lines = [...Array(56).keys(), 56, 61, 67, 69, 70, 72, 73].map((card) => lineOf({ card }));
+  lines.push(lineOf({ card: 66, as: 'pirate' }), lineOf({ card: 66, as: 'escape' }));
+  lines.sort(([a], [b]) => a - b).forEach(([from, length], i) => { assert.ok(length > 0.4 && length < 1.6); if (i) assert.ok(from >= lines[i - 1][0] + lines[i - 1][1]); });
+  assert.equal(lineOf({ card: 60 }), lineOf({ card: 56 }));
+});
