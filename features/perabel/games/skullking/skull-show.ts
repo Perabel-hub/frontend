@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { pilePlace, type SkullSeat } from "@/features/perabel/games/skullking/skull-places";
-import { ENTRY_MS, countPlace, namePlate, type Entry, pointPlate, type Burst, type PlateText, type Thing } from "@/features/perabel/games/table-game/things";
+import { duels, entryOf, landing } from "@/features/perabel/games/skullking/skull-duels";
+import { useSkullVoice } from "@/features/perabel/games/skullking/skull-voice";
+import { ENTRY_MS, STRIKE_HIT, STRIKE_MS, countPlace, namePlate, type Entry, pointPlate, type Burst, type PlateText, type Thing } from "@/features/perabel/games/table-game/things";
 import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 
 export type Play = { seat: number; card: number; as?: "pirate" | "escape" };
@@ -17,18 +19,16 @@ type Table = {
 };
 
 /** How long everybody looks at the cards of a full trick before its winner is shown, and at the winner before the bonuses. */
-const LOOK = 1700, WON = 900;
+const LOOK = 1900, WON = 900;
 const PILE = 0.42, COUNTED = 0.58;
 const faceOf = ({ card, as }: { card: number; as?: string }) => as ? `${card}/${as}` : String(card);
 const sumOf = (bonus: WonTrick["bonus"]) => bonus.reduce((sum, { points }) => sum + points, 0);
-/** Pirates are slammed down, a mermaid leaps out of the water, and the Skull King hangs over the table before he falls. */
-export const entryOf = ({ card }: Play): Entry | undefined => card >= 61 && card <= 65 ? "slam" : card === 67 || card === 68 ? "splash" : card === 69 ? "doom" : undefined;
 /** When such a card is heard: a mermaid as she breaks through the surface, the others when they come down. */
 const heard = (entry: Entry) => entry === "splash" ? ENTRY_MS.splash * 0.2 : ENTRY_MS[entry];
 export const signed = (points: number) => points > 0 ? `+${points}` : points < 0 ? `−${-points}` : "0";
 /** What happens on the table after a trick and after a round: cards go to whoever took them, and points are counted one card at a time. */
 export function useSkullShow({ id, stage, finished, round, counts, won, trick, taken, tricks, scored, scores, classic, seats, viewer, lies }: Table) {
-  const sound = useTableSound(), still = useReducedMotion();
+  const sound = useTableSound(), voice = useSkullVoice(sound), still = useReducedMotion();
   const winner = stage === "taken" && taken !== null && taken !== undefined ? taken : null, last = winner === null ? undefined : tricks?.[winner].at(-1), bonus = last?.bonus ?? [];
   // First the cards just lie there, then the winner is shown, then every card that brings a bonus, and last all of them go to the winner.
   const takenKey = stage === "taken" && trick.length ? `${id}/${round}/${counts.join()}` : null;
@@ -42,14 +42,17 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
 
   const own = counting?.seats[viewer], hit = own ? own.bid === own.won : !!counting?.seats.some(({ bid, won }) => bid === won);
   const extraNow = !!counting && at > 0 && at <= most && counting.seats.some(({ tricks }) => !!tricks[at - 1]?.bonus.length);
-  const played = trick.length ? `${round}/${trick.map(({ card }) => card).join()}` : "", entry = trick.length ? entryOf(trick[trick.length - 1]) : undefined, known = useRef(played);
+  const played = trick.length ? `${round}/${trick.map(({ card }) => card).join()}` : "", newest = trick.at(-1), entry = newest && entryOf(newest), fight = duels(trick, round), { struck } = fight, known = useRef(played);
   useEffect(() => {
     if (known.current === played) return;
     known.current = played;
-    if (!entry) return;
-    const timer = setTimeout(() => sound.play(entry), still ? 0 : heard(entry));
-    return () => clearTimeout(timer);
-  }, [played, entry, still, sound]);
+    if (!newest) return;
+    voice.say(newest);
+    const timers: ReturnType<typeof setTimeout>[] = [], soon = (name: Parameters<typeof sound.play>[0], ms: number) => timers.push(setTimeout(() => sound.play(name), still ? 0 : ms));
+    if (entry) soon(entry, entry === "flag" && newest.as ? landing(newest) : heard(entry));
+    if (struck) soon(struck, landing(newest) + 80 + STRIKE_HIT * STRIKE_MS);
+    return () => timers.forEach(clearTimeout);
+  }, [played]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (winner === null || !decided) return;
     if (gathered) sound.play("gather"); else if (!paid) sound.play("stamp", 2); else sound.play("bonus", paid - 1);
@@ -66,10 +69,11 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
   const things: Thing[] = [], bursts: Burst[] = [];
   /** Where a card of the running trick lies, once it belongs to the winner. */
   function carried(play: Play, index: number): Partial<Thing> {
-    if (winner === null) return {};
+    const fights: Partial<Thing> = { shy: fight.shy.get(play.card), strike: fight.strikes.get(play.card) };
+    if (winner === null) return fights;
     const shown = bonus.findIndex(({ card }) => card === play.card), best = play.card === last?.card;
-    if (!decided) return {};
-    if (!gathered) return best || (shown >= 0 && shown < paid) ? { lift: 0.32, glow: true, layer: 20 + index } : { dim: true };
+    if (!decided) return fights;
+    if (!gathered) return best || (shown >= 0 && shown < paid) ? { strike: fights.strike, lift: 0.32, glow: true, layer: 20 + index } : { ...fights, dim: true };
     const [x, z] = pilePlace(seats[winner].place, won[winner] - 1);
     return { x, z, w: PILE, d: PILE * 1.4, layer: 6 + (best ? trick.length : index), wait: index * 45, glow: false };
   }
