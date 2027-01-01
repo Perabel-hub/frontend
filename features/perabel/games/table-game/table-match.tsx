@@ -1,6 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Award, BookOpenText } from "lucide-react";
+import { Award } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import type { Art } from "@/features/perabel/games/table-game/paint";
@@ -50,8 +50,6 @@ type Props = {
   /** Shown in the final result, under the points. */
   summary?: ReactNode;
   menu?: ReactNode;
-  /** Without them the menu offers no explanation of the game. */
-  rules?: string[];
   /** False for a game that has no points, only a winner. */
   points?: boolean;
   /** Things may be chosen even while others act, for example to prepare a bomb. */
@@ -74,12 +72,12 @@ type Props = {
   finale?: boolean;
 };
 
-/** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+/** One game on the shared table: players, table, controls and results. */
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(() => own ?? createDesk());
-  const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
+  const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
   const watching = match.hands && g.phase === "playing";
@@ -91,10 +89,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} sign={sign} roster={roster} dial={!!dial} desk={desk} />} plain={plain}
       canResign={ready} actions={tools} onResign={player && resign ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
-      menuActions={<>
-        {menu}
-        {rules && <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>}
-      </>}>
+      menuActions={menu}>
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
@@ -118,9 +113,6 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
         {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
-        </GameDialog>}
-        {reading && rules && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
-          <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
         </GameDialog>}
         <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected && !finale} players={g.players} winnerIds={g.winnerIds}
           result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}

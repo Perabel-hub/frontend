@@ -12,7 +12,7 @@
 
 ## 공통 코드
 
-- 모든 게임은 오른쪽 위 메뉴 버튼 하나(`shared/match-tools.tsx`, PC와 폰이 같은 아이콘)에 관전자, 무르기·무승부·기권과 대기실 복귀를 담는다. 내용은 `shared/match-menu.tsx`가 배치하고, `data-closes` 안의 버튼을 누르면 메뉴가 닫힌다. 설정 변경은 대기실에서만 제공한다.
+- 모든 게임은 오른쪽 위 메뉴 버튼 하나(`shared/match-tools.tsx`, PC와 폰이 같은 아이콘)에 위부터 관전자, 테마(`shared/place-setting.tsx`), 게임 방법과 설정, 무르기·무승부·기권과 대기실 복귀를 담는다. 게임마다 다른 버튼은 `shared/match-menu.tsx`가 배치하고, `data-closes` 안의 버튼을 누르면 메뉴가 닫힌다. 설정 변경은 대기실에서만 제공한다.
 
 - 착수, 카드 내기처럼 차례에 누르는 버튼은 `shared/bottom-bar.tsx`로 감싼다. 화면 맨 아래에 고정되고, 누운 폰에서는 오른쪽 아래에 놓인다.
 - 서버나 상대의 연결이 끊기면 모든 게임이 `shared/reconnect-dialog.tsx` 팝업을 띄운다.
@@ -49,7 +49,7 @@
 2. `<Table3D build state …>`를 감싼 컴포넌트를 만들고 `next/dynamic`으로 불러온다(`board-3d.tsx`, `lazy-board-3d.tsx`). `build`는 `useCallback`으로 유지한다. three.js는 게임을 열 때만 내려받아야 한다.
 3. 게임 화면에 `<TableView across down Table scene>`을 놓는다. `across`와 `down`은 `frame`의 가로·세로와 비율이 같아야 한다.
 
-1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `view-settings.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
+1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `shared/place-setting.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
 
 ### 그래픽 효과
 
@@ -73,5 +73,7 @@
 - 대기방에서 게임이 시작되면 `room/room-entrance.tsx`의 문이 닫히고, `GameConnection`이 그 뒤에서 게임 주소로 옮긴다. `TableView`가 준비를 알리면 문이 열리고 카메라가 자리로 온다. 새로고침이나 재접속, 동작 줄이기 설정에서는 연출이 없다.
 - 자리는 `stage/desk-places.ts`가 정한다. 넓은 화면은 게임의 오른쪽에 타이머, 안내판, 넘김판과 수첩, 왼쪽에 칠판과 시계를 놓고, 세로 폰은 모두 뒤쪽에 놓는다. 돌통이나 잡은 기물처럼 게임이 판 앞뒤에 놓는 것은 `TableScene.aside`로 알려 자리를 비운다. 물건의 모양은 `desk-objects.ts`, 그림은 `desk-paint.ts`에 있다.
 - 시점은 거의 위에서 내려다보며(수직에서 10도, `view.ts`의 `TILT`) 시작한다. 체스는 기물을 알아보도록 `frame.tilt`로 더 눕힌다. 첫 그림이 완성될 때까지 `table-loading.tsx`가 화면을 덮는다.
-- 밝기, 그래픽, 배경 설정(`shared/view-settings.tsx`)은 메뉴 버튼 안에 있다. `room/side-chat.tsx`는 PC에서 3D 화면 위에 팝업으로 뜨는 채팅창이며, 열어도 게임 화면의 크기는 그대로다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
+- 설정 창(`shared/game-settings.tsx`)의 그래픽 품질, 화면 밝기, 효과음 크기는 기기에 저장되고 모든 게임에 적용된다. 효과음을 내는 코드는 `shared/use-effects-volume.ts`의 크기를 따라야 한다.
+- 게임 방법(`guide/game-guide.tsx`)은 `guide/games/`의 게임별 설명을 열 때 불러온다. 게임을 추가하면 세 언어의 설명과 그림을 함께 만든다. 그림은 `guide/picture.tsx`의 도형으로 그린다. 규칙을 바꾸면 설명도 함께 고친다.
+- `room/side-chat.tsx`는 PC에서 3D 화면 위에 팝업으로 뜨는 채팅창이며, 열어도 게임 화면의 크기는 그대로다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
 - WebGL을 쓸 수 없는 기기에서는 판 대신 안내와 다시 불러오기 버튼이 나온다. 다른 참가자는 그 유저를 기다리지 않고 시작한다.

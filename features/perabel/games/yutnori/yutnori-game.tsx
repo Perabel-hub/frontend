@@ -16,15 +16,6 @@ const DEEP = 10.4, HALF = 3.7, MIDDLE = -0.6, FRAME = HALF + 0.75;
 /** The sticks are thrown right onto the board and then gathered in its near field, where they cover no spot. */
 const SHAPE = { deep: DEEP, tilt: 0.34, tray: { x: 0, z: MIDDLE, w: 7.4, d: 7.4 } } satisfies TableShape;
 const NAMES: Record<number, string> = { [-1]: "빽도", 0: "낙", 1: "도", 2: "개 (윷)", 3: "걸", 4: "윷", 5: "모" };
-const RULES = [
-  "차례마다 윷가락 네 개를 던져 나온 만큼 말을 움직여요. 도 1칸, 개 2칸, 걸 3칸, 윷 4칸, 모 5칸이에요.",
-  "윷이나 모가 나오면 한 번 더 던져요.",
-  "모서리나 가운데에 멈추면 다음 차례에 지름길로 갈 수 있어요.",
-  "상대 말이 있는 자리에 멈추면 그 말을 잡고 한 번 더 던져요. 잡힌 말은 처음부터 다시 출발해요.",
-  "우리 말이 있는 자리에 멈추면 업어서 함께 움직여요.",
-  "표시된 윷가락 하나만 뒤집히면 빽도로 한 칸 뒤로 가요. 방 설정에서 끌 수 있어요.",
-  "모든 말이 먼저 출발점을 지나 나가면 이겨요.",
-];
 
 /** Where each spot of the board is on the table. 0 is the corner at the lower right. */
 function spotPlace(spot: number): [number, number] {
@@ -151,7 +142,7 @@ export function YutnoriGame(props: TableGameProps<unknown, unknown>) {
   const status = !landed && v.thrown ? t("윷가락이 구르고 있어요.") : stage === "throw" && mine ? t("윷을 던져 주세요.")
     : moving ? t(chosen === undefined ? "움직일 말을 골라 주세요." : "갈 곳을 선택해 주세요.")
     : stage === "passed" ? t(v.last === 0 ? "윷가락이 판 밖으로 떨어졌어요." : "움직일 수 있는 말이 없어요.") : waiting(match);
-  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground="board" things={things} status={status} rules={RULES} sign
+  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground="board" things={things} status={status} sign
     onPick={(value) => { const at = Number(value.slice(1)); if (value[0] === "m") go(at); else match.choose([at]); }}
     note={(at) => `${v.pieces[v.sides[at]].filter((piece) => piece.at !== HOME && piece.at !== DONE).length}${t("개 이동 중")}`}
     actions={mine && <>

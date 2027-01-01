@@ -1,8 +1,11 @@
 export type Tone = { type?: OscillatorType; delay?: number; /** From -1 at the left to 1 at the right. */ side?: number };
 /** Something that is heard all the time: noise round one pitch, or a plain `hum`. `sway` is how often it swells in a second. */
 export type Bed = { hz: number; narrow: number; strength: number; sway: number; hum?: boolean };
+/** The compressor lifts everything a little. */
+const BUS = .74;
 /** Sounds that are made on the spot: tones that glide and noise through a filter, over one bus that keeps many of them together from being too loud. Only open it from a gesture of the player. */
 export function createSynth() {
+  let level = 1;
   let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, hiss: AudioBuffer | undefined;
   /** A second of noise, made once. */
   function noise(audio: AudioContext) {
@@ -26,8 +29,7 @@ export function createSynth() {
           const press = context.createDynamicsCompressor();
           press.threshold.value = -10; press.knee.value = 6; press.ratio.value = 6; press.attack.value = .002; press.release.value = .16;
           bus = context.createGain();
-          // The compressor lifts everything a little.
-          bus.gain.value = .74;
+          bus.gain.value = BUS * level;
           bus.connect(press).connect(context.destination);
           // A short room: noise that dies away
           const long = Math.floor(context.sampleRate * .9), room = context.createBuffer(2, long, context.sampleRate), echo = context.createConvolver();
@@ -40,6 +42,8 @@ export function createSynth() {
         if (context.state === "suspended") void context.resume().catch(() => {});
       } catch { /* Sound is optional on restricted devices. */ }
     },
+    /** Makes everything louder or softer, also what is heard right now. */
+    loud(next: number) { level = next; if (bus) bus.gain.value = BUS * level; },
     get now() { return context && bus ? context.currentTime : null; },
     /** A tone that glides from one pitch to another. `far` is how much of the room is heard. */
     strike(hz: number, end: number, duration: number, strength: number, { type = "sine", delay = 0, side = 0 }: Tone = {}, far = 0) {

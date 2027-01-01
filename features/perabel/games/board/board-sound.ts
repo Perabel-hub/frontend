@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createSynth } from "@/features/perabel/shared/effects/synth";
+import { loudness, onVolume } from "@/features/perabel/shared/use-effects-volume";
 
 type Synth = ReturnType<typeof createSynth>;
 const drum = (synth: Synth, delay: number, strength: number, hz = 150) => {
@@ -36,10 +37,12 @@ export type BoardSound = keyof typeof sounds;
 export function useBoardSound() {
   const synth = useRef<Synth | null>(null);
   useEffect(() => {
-    const own = synth.current = createSynth(), unlock = () => own.unlock();
+    const own = synth.current = createSynth(), unlock = () => own.unlock(), follow = () => own.loud(loudness()), stop = onVolume(follow);
+    follow();
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
+      stop();
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       own.dispose();
