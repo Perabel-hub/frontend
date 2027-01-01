@@ -59,6 +59,14 @@ export function createTableSound() {
       for (let i = 0; i < 9; i++) { const hz = 620 + i * 431 % 900; strike(hz, hz * 1.7, 0.07, 0.07, { delay: 0.28 + i * 0.06, side: Math.sin(i * 3) * 0.6 }, 0.4); }
       for (const [i, hz] of [784, 988, 1175, 1568].entries()) strike(hz, hz * 1.002, 0.7, 0.045, { type: "triangle", delay: 0.1 + i * 0.07 }, 0.7);
     },
+    /** A flag is shaken out and waved. */
+    flag() { for (let i = 0; i < 4; i++) rush(0.13, [500, 1500 + i % 2 * 500, 420], 0.2 - i * 0.03, 0.8, { delay: i * 0.15, side: i % 2 ? 0.2 : -0.2 }); strike(660, 440, 0.5, 0.05, { type: "triangle", delay: 0.1 }, 0.5); },
+    /** A net is thrown over somebody and pulled tight. */
+    net() { rush(0.28, [500, 2600, 700], 0.3, 0.8); strike(180, 80, 0.16, 0.4, { delay: 0.1 }); for (let i = 0; i < 5; i++) rush(0.04, [2400, 1500, 800], 0.16, 1.4, { delay: 0.2 + i * 0.05 }); },
+    /** Three strokes of a blade. */
+    claw() { for (let i = 0; i < 3; i++) { rush(0.16, [1800, 6800, 1500], 0.34, 1.2, { delay: i * 0.07, side: (i - 1) * 0.3 }); strike(1500 + i * 260, 420, 0.1, 0.08, { type: "sawtooth", delay: i * 0.07 }, 0.4); } drum(0.16, 0.5, 0.8); },
+    /** A whirlpool closes over somebody. */
+    swirl() { rush(1, [260, 1500, 180], 0.42, 1.1, {}, 0.5); for (let i = 0; i < 8; i++) strike(900 - i * 70, 420 - i * 20, 0.1, 0.07, { delay: 0.1 + i * 0.09, side: Math.sin(i * 1.6) * 0.7 }, 0.4); },
     slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
   };
   return {

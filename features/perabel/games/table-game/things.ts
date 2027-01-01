@@ -77,14 +77,24 @@ export type Thing = {
   was?: { face: string; tone: string };
   /** It does not just come flying when it is laid. */
   entry?: Entry;
+  /** How many milliseconds later its entry goes on once it lies there, when it first has to turn into something else. */
+  late?: number;
+  /** It is beaten and makes itself a little smaller, after this many milliseconds. */
+  shy?: number;
+  /** It goes for these other things, one after the other. The same `id` is only seen once. */
+  strike?: Strike;
 };
 /** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
 export type Cloth = { name: string; from?: [x: number, z: number] };
 
-/** Slammed onto the table, hung over it and dropped, or leaping out of water. */
-export type Entry = "slam" | "doom" | "splash";
+/** Slammed onto the table, hung over it and dropped, leaping out of water, or fluttering down below a white flag. */
+export type Entry = "slam" | "doom" | "splash" | "flag";
 /** How long it takes until such a card lies there. */
-export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900 };
+export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900, flag: 760 };
+/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. */
+export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl"; /** Milliseconds until it begins. */ wait: number };
+/** How long one leap takes there and back, and after which part of it the other one is hit. */
+export const STRIKE_MS = 620, STRIKE_HIT = 0.46;
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
 export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke" | "splash"; tone?: string; much?: number };

@@ -78,6 +78,14 @@ export function createSynth() {
       source.start(at, Math.random());
       source.stop(at + duration);
     },
+    /** A part of a recording. Call the answer to cut it short. */
+    clip(buffer: AudioBuffer, from: number, length: number, strength: number, delay = 0) {
+      if (!context || !bus) return () => {};
+      const audio = context, at = audio.currentTime + delay, source = new AudioBufferSourceNode(audio, { buffer }), gain = new GainNode(audio, { gain: strength });
+      source.connect(gain).connect(bus);
+      source.start(at, from, length);
+      return () => { if (audio.state !== "closed") { gain.gain.setTargetAtTime(0, audio.currentTime, .02); source.stop(audio.currentTime + .1); } };
+    },
     /** Air or a hum that goes on, and swells and falls by itself. Call the answer to let it fade away. */
     linger({ hz, narrow, strength, sway, hum }: Bed) {
       if (!context || !bus) return () => {};
