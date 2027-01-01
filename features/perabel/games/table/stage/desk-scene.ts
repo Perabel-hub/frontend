@@ -46,7 +46,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     });
     all.clear();
   }
-  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter, !!state?.note || !!state?.whose, !!state?.whose);
+  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter, !!state?.note || !!state?.whose?.tone, !!state?.whose);
   const reachable = () => {
     const buttons = state?.buttons ?? [];
     return deskButtons(across, deep, aspect, aside, buttons.length, buttons[0]?.kind === "place");
@@ -80,7 +80,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     /** Returns whether the things have found new places, so that the view has to be fitted again. */
     update(next: DeskState) {
       state = next;
-      const plan = [aspect > 1.2, !!next.note, !!next.whose, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
+      const plan = [aspect > 1.2, !!next.note, !!next.whose, !!next.whose?.tone, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
       if (moved) { laid = plan; build(); }
       const look = JSON.stringify(next.players);
       if (card && card.look !== look) { card.look = look; card.paint(); }
