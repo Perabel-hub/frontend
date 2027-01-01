@@ -1,73 +1,88 @@
-/* Every popup: a lacquered card with a thin brass line inside its edge.
-   The colours come from the page, so the card follows the place around the table. */
-.game-dialog, .pb-create-dialog, dialog.block-settings {
+/* Every popup: a dark band with the title, like the banner of a room, and plain paper below it.
+   The band and the buttons stay; only what lies between them scrolls.
+   The colours come from the page, so a popup follows the place around the table. */
+.game-dialog {
   --brass: #b98a3e;
   --brass-line: color-mix(in srgb, var(--brass) 46%, var(--surface));
+  --edge: 24px;
 }
-.game-dialog {
-  width: min(440px, calc(100vw - 32px));
-  max-height: 90dvh;
+body .game-dialog.game-dialog[data-tone="danger"] { --band: #7c2418; --band-light: #a93c2a; }
+
+dialog.game-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(760px, calc(100dvh - 48px));
   margin: auto;
-  padding: 28px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.game-dialog:not([data-scenic]), .game-dialog-card, body .pb-lobby-shell .pb-create-dialog.pb-create-dialog, body dialog.block-settings.block-settings {
-  border: 1px solid color-mix(in srgb, var(--brass) 38%, var(--line-strong));
-  border-radius: 24px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  outline: none;
   color: var(--text);
-  background: radial-gradient(120% 220px at 50% 0, color-mix(in srgb, var(--brass) 13%, var(--surface)), var(--surface)) var(--surface);
-  box-shadow:
-    inset 0 0 0 5px color-mix(in srgb, var(--surface) 70%, transparent),
-    inset 0 0 0 6px var(--brass-line),
-    0 2px 6px #1b0f0826,
-    0 34px 90px -12px #1b0f0880;
+  background: var(--surface);
+  box-shadow: var(--popup-shadow);
 }
-.game-dialog::backdrop, body .pb-lobby-shell .pb-create-dialog.pb-create-dialog::backdrop, body .block-settings.block-settings::backdrop {
-  background: radial-gradient(circle at 50% 42%, #1a100a66, #0d0704b8);
-  backdrop-filter: blur(6px) saturate(.9);
-  animation: game-dialog-dim .28s ease-out;
-}
+dialog.game-dialog[open]:not([data-scenic]) { display: flex; flex-direction: column; animation: game-dialog-in .26s cubic-bezier(.2, .9, .25, 1.15); }
+@keyframes game-dialog-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.game-dialog::backdrop { background: #0b0f0da6; backdrop-filter: blur(3px); animation: game-dialog-dim .22s ease-out; }
 @keyframes game-dialog-dim { from { opacity: 0; } }
+
+.game-dialog-sheet { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.game-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 22px var(--edge) var(--edge);
+  overflow: hidden auto;
+  outline: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* The band */
 .game-dialog-heading {
+  position: relative;
+  isolation: isolate;
+  flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
-  margin-bottom: 18px;
+  min-height: 72px;
+  padding: 14px 14px 14px var(--edge);
+  overflow: hidden;
+  color: var(--on-band);
+  background: radial-gradient(130% 190% at 0 0, var(--band-light), var(--band) 68%);
 }
-.game-dialog-heading[data-icon="true"] { grid-template-columns: 48px minmax(0, 1fr) 44px; }
+.game-dialog-heading[data-icon="true"] { grid-template-columns: 24px minmax(0, 1fr) 44px; }
 .game-dialog-heading[data-dismissible="false"] { grid-template-columns: minmax(0, 1fr); }
-.game-dialog-heading[data-dismissible="false"][data-icon="true"] { grid-template-columns: 48px minmax(0, 1fr); }
-:is(.game-dialog, .pb-create-dialog) .game-dialog-heading h2 {
+.game-dialog-heading[data-dismissible="false"][data-icon="true"] { grid-template-columns: 24px minmax(0, 1fr); }
+.game-dialog .game-dialog-heading h2 {
   min-width: 0;
   margin: 0;
-  color: var(--text);
+  color: inherit !important;
   font-size: 20px !important;
   font-weight: 750;
   letter-spacing: -.03em;
   line-height: 1.35;
+  outline: none;
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
-.game-dialog-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid color-mix(in srgb, var(--brass) 70%, #fff);
-  border-radius: 50%;
-  color: #fff6df;
-  background: radial-gradient(circle at 34% 24%, #dcb266, #a87429 62%, #80531a);
-  box-shadow: inset 0 0 0 3px #ffffff24, inset 0 -3px 6px #4a2c0a59, 0 5px 12px #4a2c0a3d;
+.game-dialog-icon { display: grid; place-items: center; }
+.game-dialog-icon svg { width: 24px; height: 24px; stroke-width: 1.9; }
+
+/* The photo of a game comes out of the dark of the band. */
+.game-dialog-heading[data-photo] { align-items: end; min-height: 124px; padding-bottom: 18px; text-shadow: 0 1px 8px #000a; }
+.game-dialog-heading[data-photo]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 26%;
+  background: var(--photo) 50% 46% / cover;
+  mask-image: linear-gradient(90deg, transparent 4%, #0006 42%, #000 82%);
 }
-.game-dialog-icon svg { width: 22px; height: 22px; stroke-width: 1.9; }
-.game-dialog[data-tone="danger"] .game-dialog-icon {
-  border-color: #e0947f;
-  background: radial-gradient(circle at 34% 24%, #d9745c, #ab3e2b 62%, #7c2719);
-  box-shadow: inset 0 0 0 3px #ffffff24, inset 0 -3px 6px #4a0f0859, 0 5px 12px #4a0f083d;
-}
-.game-dialog p { color: var(--text-secondary); font-size: 14px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
+.game-dialog-heading[data-photo] .game-dialog-icon { height: 27px; filter: drop-shadow(0 1px 4px #0009); }
+
 body .game-dialog.game-dialog .icon-button {
   display: grid;
   place-items: center;
@@ -76,52 +91,152 @@ body .game-dialog.game-dialog .icon-button {
   width: 44px;
   min-width: 44px;
   height: 44px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--text-muted);
+  color: inherit;
   cursor: pointer;
-  transition: background .15s, color .15s;
+  transition: background .15s;
 }
-body .game-dialog.game-dialog .icon-button:hover { border-color: var(--line); background: var(--surface-subtle); color: var(--text); }
+body .game-dialog.game-dialog .icon-button:hover { background: #ffffff2b; }
+body .game-dialog.game-dialog .icon-button:focus-visible { outline: 2px solid var(--on-band); outline-offset: -4px; }
+body .game-dialog.game-dialog [data-photo] .icon-button { background: #0000006b; }
+body .game-dialog.game-dialog [data-photo] .icon-button:hover { background: #000000a3; }
 .game-dialog .icon-button svg { display: block; }
 
-.dialog-actions { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
-.dialog-actions button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 10px 16px; font-size: 15px; }
-/* The same two buttons in every popup. */
-body :is(.game-dialog.game-dialog, .pb-lobby-shell .pb-create-dialog) :is(.primary-button, .secondary-button, .warning-confirm) {
+/* A short message or question */
+dialog.game-dialog[data-ask] { width: min(392px, calc(100vw - 32px)); text-align: center; }
+.game-dialog[data-ask] .game-dialog-heading { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 26px 48px 20px; background: radial-gradient(90% 120% at 50% 0, var(--band-light), var(--band)); }
+.game-dialog[data-ask] .game-dialog-icon svg { width: 38px; height: 38px; stroke-width: 1.6; }
+body .game-dialog.game-dialog[data-ask] .icon-button { position: absolute; top: 8px; right: 8px; }
+
+.game-dialog p { margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.game-dialog[data-ask] p { color: var(--text); text-wrap: balance; }
+.game-dialog[data-ask] p + p { margin-top: 8px; color: var(--text-secondary); font-size: 14px; }
+
+/* Dialogs that show pictures of many games or positions */
+dialog.game-dialog:is(.pb-create-dialog, .pb-game-filter-dialog, .lounge-game-dialog) { width: min(560px, calc(100vw - 32px)); }
+
+/* The buttons stay at the lower edge while the content scrolls beneath them. */
+.game-dialog-body:has(.dialog-actions) { padding-bottom: 0; }
+.dialog-actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px -4px 0;
+  padding: 16px 4px var(--edge, 24px);
+  background: linear-gradient(transparent, var(--surface) 16px);
+}
+body .game-dialog.game-dialog .dialog-actions button { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 10px 16px; font-size: 15px; }
+/* The same two buttons in every popup, with the lower edge of a piece that can be pressed. */
+body .game-dialog.game-dialog :is(.primary-button, .secondary-button) {
+  --under: color-mix(in srgb, var(--action) 76%, #000);
+  border: 0;
   border-radius: 14px;
+  color: var(--on-action);
+  background: var(--action);
+  box-shadow: inset 0 -3px 0 var(--under);
   font-weight: 700;
   cursor: pointer;
-  transition: filter .15s, transform .12s, background .15s;
-}
-body :is(.game-dialog.game-dialog, .pb-lobby-shell .pb-create-dialog) :is(.primary-button, .warning-confirm) {
-  border: 1px solid color-mix(in srgb, var(--action) 80%, #000);
-  color: var(--on-action);
-  background: linear-gradient(color-mix(in srgb, var(--action) 86%, #fff), var(--action) 55%, color-mix(in srgb, var(--action) 90%, #000));
-  box-shadow: inset 0 1px 0 #ffffff47, 0 6px 14px -4px color-mix(in srgb, var(--action) 60%, transparent);
+  transition: filter .15s, transform .1s, box-shadow .1s;
 }
 body .game-dialog.game-dialog[data-tone="danger"] .primary-button { --action: #b0402d; --on-action: #fff8f2; }
-body :is(.game-dialog.game-dialog, .pb-lobby-shell .pb-create-dialog) .secondary-button {
-  border: 1px solid var(--line-strong);
+body .game-dialog.game-dialog .secondary-button { --under: var(--line-strong); color: var(--text); background: var(--surface-muted); }
+body .game-dialog.game-dialog :is(.primary-button, .secondary-button):hover:not(:disabled) { filter: brightness(1.07); }
+body .game-dialog.game-dialog .secondary-button:hover:not(:disabled) { filter: brightness(.97); }
+body .game-dialog.game-dialog :is(.primary-button, .secondary-button):active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--under); }
+body .game-dialog.game-dialog :is(.primary-button, .secondary-button):disabled { opacity: .45; cursor: default; }
+
+/* The same fields in every popup */
+body.perabel-wood .game-dialog.game-dialog :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select) {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
   color: var(--text);
-  background: linear-gradient(var(--surface), var(--surface-subtle));
-  box-shadow: 0 1px 2px #1b0f0814;
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 500;
 }
-body :is(.game-dialog, .pb-create-dialog) :is(.primary-button, .secondary-button, .warning-confirm):hover:not(:disabled) { filter: brightness(1.06); }
-body :is(.game-dialog, .pb-create-dialog) :is(.primary-button, .secondary-button, .warning-confirm):active:not(:disabled) { transform: translateY(1px); }
-body :is(.game-dialog, .pb-create-dialog) :is(.primary-button, .secondary-button, .warning-confirm):disabled { opacity: .5; cursor: default; }
+body.perabel-wood .game-dialog.game-dialog :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):focus-visible { border-color: var(--action); outline: 3px solid color-mix(in srgb, var(--action) 22%, transparent); outline-offset: 0; }
+body.perabel-wood .game-dialog.game-dialog select:not([multiple]) {
+  appearance: none;
+  padding-right: 38px;
+  /* The fields of every page set a plain background with a stronger rule. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23858b7f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+  background-position: right 13px top 50% !important;
+  background-repeat: no-repeat !important;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.game-dialog select option { color: var(--text); background: var(--surface); }
 
-.warning-dialog { width: min(380px, calc(100vw - 32px)); }
-.game-dialog.warning-dialog p[role="alert"] { margin: 0; color: var(--text); white-space: pre-wrap; }
+/* Games to choose from, each with its photo */
+.game-dialog :is(.pb-game-grid, .pb-game-filter-grid, .lounge-game-grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+body .game-dialog.game-dialog :is(.pb-game-grid > label, .pb-game-filter-grid > button, .lounge-game-grid > button) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.game-dialog :is(.pb-game-grid, .pb-game-filter-grid, .lounge-game-grid) .game-preview-image { width: 100%; height: auto; aspect-ratio: 8 / 5; border: 0; border-radius: 0; transition: scale .25s; }
+.game-dialog :is(.pb-game-grid > label, .pb-game-filter-grid > button, .lounge-game-grid > button):hover .game-preview-image { scale: 1.05; }
+.game-dialog :is(.pb-game-grid, .pb-game-filter-grid, .lounge-game-grid) .game-preview-caption { position: relative; padding: 9px 11px 10px; background: var(--surface-subtle); }
+body .game-dialog.game-dialog :is(.pb-game-grid > label[data-selected="true"], .pb-game-filter-grid > button[aria-pressed="true"], .lounge-game-grid > button[aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--action);
+  pointer-events: none;
+}
+.game-dialog :is([data-selected="true"], [aria-pressed="true"]) > .game-preview-caption { background: var(--action-soft); }
+.game-dialog :is(.pb-game-filter-grid .pb-game-filter-check, .lounge-game-check) { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; margin: 0; padding: 4px; border-radius: 50%; color: var(--on-action); background: var(--action); stroke-width: 3; }
+.game-dialog .pb-game-grid input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
+dialog.warning-dialog { width: min(372px, calc(100vw - 32px)); }
+.game-dialog.warning-dialog p[role="alert"] { white-space: pre-wrap; }
+
+/* On a phone a popup comes up from the lower edge, where the thumb is. */
 @media (max-width: 600px) {
-  .game-dialog { padding: 24px 22px 22px; max-height: calc(100dvh - 24px); }
+  .game-dialog { --edge: 20px; }
+  dialog.game-dialog:not([data-scenic]) { width: 100%; max-width: 100%; max-height: calc(100dvh - 28px); margin: auto 0 0; border-radius: 24px 24px 0 0; }
+  dialog.game-dialog[open]:not([data-scenic]) { animation: game-dialog-up .3s cubic-bezier(.2, .8, .2, 1); }
+  .game-dialog:not([data-scenic]) { --edge-foot: max(20px, env(safe-area-inset-bottom)); }
+  .game-dialog-body { padding-bottom: var(--edge-foot); }
+  .game-dialog .dialog-actions { padding-bottom: var(--edge-foot, 20px); }
+  .game-dialog-heading[data-photo] { min-height: 108px; }
+  .game-dialog :is(.pb-game-grid, .pb-game-filter-grid, .lounge-game-grid) { gap: 8px; }
+  .game-dialog .game-preview-image.game-preview-image { aspect-ratio: 4 / 3; }
+  .game-dialog :is(.pb-game-grid, .pb-game-filter-grid, .lounge-game-grid) .game-preview-caption { padding: 7px 9px 8px; }
 }
+@keyframes game-dialog-up { from { transform: translateY(100%); } }
+/* A phone on its side has hardly any height. */
 @media (max-height: 500px) {
-  .game-dialog { padding: 18px 22px; max-height: calc(100dvh - 16px); }
-  .game-dialog-heading { margin-bottom: 8px; }
-  .dialog-actions { margin-top: 14px; }
-  .dialog-actions button { min-height: 44px; }
+  dialog.game-dialog { max-height: calc(100dvh - 12px); }
+  .game-dialog-heading, .game-dialog-heading[data-photo] { min-height: 52px; padding-block: 4px; align-items: center; }
+  .game-dialog[data-ask] .game-dialog-heading { flex-direction: row; padding-block: 10px; }
+  .game-dialog[data-ask] .game-dialog-icon svg { width: 24px; height: 24px; }
+  body .game-dialog.game-dialog[data-ask] .icon-button { top: 2px; }
+  .game-dialog-body { padding-top: 12px; }
+  .dialog-actions { margin-top: 0; padding-block: 10px 12px; }
+  body .game-dialog.game-dialog .dialog-actions button { min-height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .game-dialog::backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.game-dialog[open]:not([data-scenic]), .game-dialog::backdrop { animation: none; }
+  .game-dialog .game-preview-image { transition: none; }
+}

@@ -115,11 +115,11 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
           </div>}
           {!!hand?.cards.length && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
         </BottomBar>}
-        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
+        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" photo={g.type} icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
         </GameDialog>}
-        {reading && rules && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
+        {reading && rules && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" photo={g.type} icon={<BookOpenText />} onClose={() => setReading(false)}>
           <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
         </GameDialog>}
         <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected && !finale} players={g.players} winnerIds={g.winnerIds}

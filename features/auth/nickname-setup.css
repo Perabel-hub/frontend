@@ -1,7 +1,4 @@
-.nickname-setup .profile-editor-photo { width: 68px; margin: 0 auto; }
-.nickname-setup form { display: grid; gap: 10px; margin-top: 24px; }
-.nickname-setup label { color: var(--text-secondary); font-size: 12px; }
-.nickname-setup input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-subtle); color: var(--text); }
-.nickname-setup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
-.nickname-setup-actions :is(.primary-button, .pb-logout) { width: 100%; min-height: 46px; padding: 10px 8px; border-radius: 10px; justify-content: center; font-size: 13px; font-weight: 650; }
-.nickname-setup-actions .pb-logout { border: 1px solid var(--line); background: var(--surface-subtle); }
+.nickname-setup .profile-editor-photo { width: 84px; margin: 0 auto; }
+.nickname-setup form { display: grid; gap: 8px; margin-top: 20px; }
+.nickname-setup label { font-size: 14px; font-weight: 650; }
+.nickname-setup-actions .pb-logout { border: 0; border-radius: 14px; background: var(--surface-muted); box-shadow: inset 0 -3px 0 var(--line-strong); color: var(--text); justify-content: center; font-weight: 700; }

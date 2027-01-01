@@ -148,7 +148,7 @@ export function BoardMatch({
         data-phase={g.phase}
         data-turn={turnState}
       >
-        {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog icon={request.icon} title={t(request.title)} onClose={() => answer(request.no)}>
+        {g.phase === "playing" && agreement && player && agreement.playerId !== viewerId && <GameDialog ask icon={request.icon} title={t(request.title)} onClose={() => answer(request.no)}>
           <p>{t(request.text)}</p>
           <div className="dialog-actions">
             <button className="secondary-button" disabled={!canAct} onClick={() => answer(request.no)}>{t("거절")}</button>

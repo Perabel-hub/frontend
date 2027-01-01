@@ -342,15 +342,17 @@ export function RoomProfileMenu({
               </label>
             </div>
             {error && <WarningDialog key={error} message={error} onClose={() => setError("")} />}
-              <div className="profile-editor-actions">
+              <div className="dialog-actions">
                 <button
                   type="button"
+                  className="secondary-button"
                   disabled={!dirty || reading || saving}
                   onClick={() => reset(profile)}
                 >{t("취소")}
                 </button>
                 <button
                   type="submit"
+                  className="primary-button"
                   disabled={!dirty || reading || saving || !draft.name.trim()}
                 >
                   {saving ? t("저장 중…") : t("저장")}

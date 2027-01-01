@@ -232,7 +232,7 @@ try {
     await command("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
     await waitFor("document.querySelectorAll('.formation-choice').length === 4");
     await sleep(250);
-    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"));
+    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup .game-dialog-body');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"));
     await screenshot("janggi-formation-landscape");
     await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await screenshot("janggi-formation-mobile");
@@ -455,9 +455,9 @@ try {
   await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Backspace', code:'Backspace'});
   // One category is shown at a time.
   assert.ok(await evaluate("document.querySelectorAll('.pb-game-grid img').length > 1"));
-  await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= 54)");
+  await waitFor("Array.from(document.querySelectorAll('.pb-game-grid img')).every(img => img.complete && img.naturalWidth > 0 && img.clientWidth <= img.parentElement.clientWidth)");
   assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
-  assert.equal(await evaluate("document.querySelector('.pb-create-dialog').scrollWidth <= document.querySelector('.pb-create-dialog').clientWidth + 1"), true);
+  assert.equal(await evaluate("document.querySelector('.pb-create-dialog .game-dialog-body').scrollWidth <= document.querySelector('.pb-create-dialog .game-dialog-body').clientWidth + 1"), true);
   await screenshot("room-create-minimal");
   await command("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await screenshot("room-create-desktop");
@@ -512,7 +512,7 @@ try {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
     await click(".profile-shortcut");
     await waitFor("!!document.querySelector('.profile-editor[open]')");
-    assert.equal(await evaluate("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.profile-editor .dialog-actions button[type=submit]:not(:disabled)')"), false);
     assert.ok(await evaluate("document.querySelector('.profile-editor-avatar').getBoundingClientRect().right < document.querySelector('.profile-editor-fields').getBoundingClientRect().left"));
     await screenshot("profile-view-" + width);
     if (width !== 320) {
@@ -541,16 +541,16 @@ try {
         input.files = files.files;
         input.dispatchEvent(new Event('change', {bubbles: true}));
       })()`);
-      await waitFor("!!document.querySelector('.profile-editor-remove') && !!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
+      await waitFor("!!document.querySelector('.profile-editor-remove') && !!document.querySelector('.profile-editor .dialog-actions button[type=submit]:not(:disabled)')");
       await click(".profile-editor-remove");
-      await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
+      await waitFor("!document.querySelector('.profile-editor .dialog-actions button[type=submit]:not(:disabled)')");
     }
     await evaluate("document.querySelector('.profile-editor input[name=bio]').focus()");
     await command("Input.insertText", {text: "오목 한 판 어때요?"});
-    await waitFor("!!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)')");
+    await waitFor("!!document.querySelector('.profile-editor .dialog-actions button[type=submit]:not(:disabled)')");
     await screenshot("profile-edit-" + width);
-    await click(".profile-editor-actions button[type=button]");
-    await waitFor("!document.querySelector('.profile-editor-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
+    await click(".profile-editor .dialog-actions button[type=button]");
+    await waitFor("!document.querySelector('.profile-editor .dialog-actions button[type=submit]:not(:disabled)') && !document.querySelector('.profile-editor input[name=bio]').value");
     assert.equal(await evaluate("!!document.querySelector('.profile-editor .icon-button')"), false);
     await evaluate("document.querySelector('.profile-editor').dispatchEvent(new Event('cancel', {cancelable:true,bubbles:true}))");
   }
@@ -568,8 +568,8 @@ try {
     await screenshot('lobby-ivory-' + width);
     await click('.pb-lobby-game-select');
     await waitFor("!!document.querySelector('.pb-game-filter-dialog[open]')");
-    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length>1 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=54)");
-    assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog').scrollWidth <= document.querySelector('.pb-game-filter-dialog').clientWidth + 1"));
+    await waitFor("Array.from(document.querySelectorAll('.pb-game-filter-grid img')).length>1 && Array.from(document.querySelectorAll('.pb-game-filter-grid img')).every(e=>e.complete&&e.naturalWidth>0&&e.clientWidth<=e.parentElement.clientWidth)");
+    assert.ok(await evaluate("document.querySelector('.pb-game-filter-dialog .game-dialog-body').scrollWidth <= document.querySelector('.pb-game-filter-dialog .game-dialog-body').clientWidth + 1"));
     await screenshot('lobby-game-picker-' + width);
     await click('.pb-game-filter-grid [data-game=gomoku]');
     await waitFor("!document.querySelector('.pb-game-filter-dialog') && document.querySelectorAll('.pb-lobby-row').length===1");
@@ -682,7 +682,7 @@ try {
   for (const [width,height] of [[1440,900],[390,844],[320,568],[568,320]]) {
     await command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:width<900});
     await sleep(150);
-    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"), 'formation dialog fits '+width);
+    assert.ok(await evaluate("(()=>{const d=document.querySelector('.janggi-setup .game-dialog-body');return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1})()"), 'formation dialog fits '+width);
     await screenshot('janggi-setup-'+width);
   }
   await click('.formation-choice:nth-child(2)');

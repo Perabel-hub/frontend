@@ -86,7 +86,7 @@ function NicknameForm({
           <WarningDialog key={error} message={error} onClose={() => setError("")} />
         )}
         <AuthPolicyNotice />
-        <div className="nickname-setup-actions">
+        <div className="nickname-setup-actions dialog-actions">
           <LogoutButton />
           <button
             type="submit"

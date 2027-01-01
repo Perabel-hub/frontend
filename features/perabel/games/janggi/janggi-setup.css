@@ -1,8 +1,6 @@
 .game-dialog.janggi-setup {
   width: min(680px, calc(100vw - 24px));
-  padding: clamp(16px, 4vw, 26px);
 }
-.janggi-setup .game-dialog-heading { margin-bottom: 4px; }
 .game-dialog.janggi-setup p { margin: 0; line-height: 1.55; word-break: keep-all; }
 .game-dialog.janggi-setup .formation-countdown {
   color: var(--text);
@@ -14,7 +12,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin: 14px 0;
+  margin: 12px 0 0;
 }
 .formation-choice {
   display: grid;
@@ -48,34 +46,25 @@
 /* Only the horses and elephants differ between the four pictures. */
 .formation-picture g[data-pair="false"] { opacity: .5; }
 .formation-picture g[data-pair="true"] .formation-piece { fill: #fffbeb; }
-.janggi-setup .formation-confirm {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 4px;
-  border-radius: 12px;
-  font-size: 14px;
-}
-.game-dialog.janggi-setup .formation-status { margin: 0 0 10px; color: var(--text-secondary); text-align: center; font-size: 13px; }
+.game-dialog.janggi-setup .formation-status { margin: 10px 0 0; color: var(--text-secondary); text-align: center; font-size: 13px; }
 
 @media (max-width: 520px) {
-  .formation-choices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 10px 0; }
+  .formation-choices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 10px 0 0; }
   .formation-choice { gap: 3px; padding-bottom: 5px; font-size: 13px; }
 }
 @media (max-height: 480px) {
-  .game-dialog.janggi-setup { padding-block: 8px; max-height: 96dvh; }
+  .janggi-setup .game-dialog-body { padding-top: 4px; }
+  .janggi-setup .dialog-actions { padding-block: 6px 8px; }
   .game-dialog.janggi-setup .formation-countdown { font-size: 16px; }
-  .formation-choices { gap: 6px; margin: 4px 0; }
+  .formation-choices { gap: 6px; margin: 4px 0 0; }
   .formation-choice { gap: 1px; padding: 4px 4px 3px; font-size: 12px; line-height: 1.3; }
-  .janggi-setup .formation-confirm { min-height: 38px; padding-block: 4px; }
-  .game-dialog.janggi-setup .formation-status { margin-bottom: 4px; }
+  .game-dialog.janggi-setup .formation-status { margin-top: 4px; }
 }
-@media (max-width: 520px) and (max-height: 640px) {
-  .game-dialog.janggi-setup { padding-block: 8px; }
-  .janggi-setup .game-dialog-heading h2 { padding-block: 4px; }
+@media (max-width: 520px) and (max-height: 740px) {
+  .janggi-setup .game-dialog-heading[data-photo] { min-height: 56px; padding-block: 6px; align-items: center; }
+  .janggi-setup .game-dialog-body { padding-top: 6px; }
+  .janggi-setup .dialog-actions { margin-top: 0; padding-block: 10px 14px; }
   .game-dialog.janggi-setup .formation-countdown { font-size: 16px; }
-  .formation-choices { gap: 5px; margin: 6px 0; }
+  .formation-choices { gap: 5px; margin: 6px 0 0; }
   .formation-choice { gap: 1px; padding: 4px 4px 3px; font-size: 12px; line-height: 1.3; }
 }

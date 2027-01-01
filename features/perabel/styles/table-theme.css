@@ -381,15 +381,6 @@ body:has(.pb-page, .pb-connection-ended) {
   box-shadow: var(--floating-shadow);
 }
 @media (max-width: 600px) {
-  .pb-create-dialog {
-    width: calc(100% - 24px);
-    max-height: calc(100dvh - 24px);
-    border-radius: 16px;
-  }
-  .pb-create-form {
-    padding: 22px;
-    gap: 12px;
-  }
   .pb-create-form :is(input:not([type="radio"]), select),
   .room-options :is(input, select),
   .room-password-entry input,

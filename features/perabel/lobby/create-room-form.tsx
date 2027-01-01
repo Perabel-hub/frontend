@@ -7,7 +7,7 @@ import { DoorOpen } from "lucide-react";
 import { minPlayers, type GameRoom, type GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { GamePreview } from '@/features/perabel/shared/game-preview';
-import "@/features/perabel/shared/game-dialog.css";
+import { dialogPhoto } from "@/features/perabel/shared/game-dialog";
 
 export function CreateRoomForm({
   onClose,
@@ -61,18 +61,19 @@ export function CreateRoomForm({
   return (
     <dialog
       ref={dialog}
-      className="pb-create-dialog"
+      className="game-dialog pb-create-dialog"
       aria-labelledby="pb-create-title"
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onClose();
       }}
     >
-      <form onSubmit={submit} className="pb-create-form">
-        <div className="game-dialog-heading" data-dismissible={false} data-icon>
+      <form onSubmit={submit} className="pb-create-form game-dialog-sheet">
+        <div className="game-dialog-heading" data-dismissible={false} data-icon data-photo={gameType} style={dialogPhoto(gameType)}>
           <span className="game-dialog-icon" aria-hidden="true"><DoorOpen /></span>
           <h2 id="pb-create-title" tabIndex={-1}>{t("새 게임방 만들기")}</h2>
         </div>
+        <div className="game-dialog-body">
         <label htmlFor="pb-room-name">{t("제목")}</label>
         <input
           id="pb-room-name"
@@ -121,7 +122,7 @@ export function CreateRoomForm({
             )}
           </GameCategories>
         </fieldset>
-        <div className="pb-form-actions">
+        <div className="pb-form-actions dialog-actions">
           <button
             type="button"
             className="secondary-button"
@@ -136,6 +137,7 @@ export function CreateRoomForm({
           >
             {pending ? t("만드는 중…") : t("방 만들기")}
           </button>
+        </div>
         </div>
       </form>
     </dialog>
