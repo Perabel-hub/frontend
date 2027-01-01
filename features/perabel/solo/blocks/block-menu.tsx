@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { qualities, qualityNames } from "@/features/perabel/games/table/graphics";
-import { realBrightness, shownBrightness, type View3D } from "@/features/perabel/shared/use-view-3d";
+import { brightness, realBrightness, shownBrightness, type View3D } from "@/features/perabel/shared/use-view-3d";
 import { neighbour, type Item, type Menu } from "@/features/perabel/solo/blocks/arcade/menu-page";
 import type { Bests } from "@/features/perabel/solo/blocks/block-best";
 import { actions, bind, bindable, defaults, INSTANT, keyName, labels, sliders, type Binding } from "@/features/perabel/solo/blocks/block-controls";
@@ -110,7 +110,7 @@ export function useBlockMenu({ kind, round, state, bests, record, settings: { co
           { name: t("화면 밝기"), note: `${shown}%`, tone: GOLD, tall: 2.3, slide: { value: shown, min: 0, max: 100, step: 1, to: next => { if (next !== shown) view3d.shine(realBrightness(next)); } } },
           ...qualities.map((each): Item => ({ name: t("그래픽 설정"), note: t(qualityNames[each]), tone: BLOCK_COLORS[0], tall: 2.3, of: 3, on: each === view3d.quality, press() { onSelect(); view3d.draw(each); } })),
           { sign: "view", name: t("화면 원위치"), tone: GREEN, tall: 2, press() { onSelect(); onResetView(); } },
-          back(),
+          reset(() => view3d.shine(brightness.usual)), back(2),
         ];
       }
       case "keys": return [
