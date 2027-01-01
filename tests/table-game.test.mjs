@@ -225,9 +225,14 @@ test('the characters of a trick catch each other as the rules of Skull King say'
   assert.deepEqual(plain(of(pirate, other, king)), { shy: [61, 62], strikes: ['69 claw card-61 card-62'], struck: 'claw' });
   // The mermaid who was caught gets up again when the Skull King comes, for she beats him whatever else lies there.
   assert.deepEqual(plain(of(pirate, mermaid, king)), { shy: [61, 69], strikes: ['61 net card-67', '67 swirl card-69'], struck: 'swirl' });
-  for (const beast of [72, 73]) assert.deepEqual(plain(of(pirate, { card: beast }, mermaid)).shy, []);
+  // A kraken leaves nobody to fight, and a whale washes away everything but the numbers, whichever of the two came last.
+  const kraken = { card: 72 }, whale = { card: 73 };
+  assert.deepEqual(plain(of(pirate, kraken, mermaid)), { shy: [], strikes: [], struck: null });
+  assert.deepEqual(plain(of(pirate, number, whale, mermaid)).shy, [61, 67]);
+  assert.deepEqual(plain(of(pirate, kraken, whale)).shy, [61, 72]);
+  assert.deepEqual(plain(of(pirate, whale, kraken)).shy, []);
   assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
-  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'doom', null]);
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'doom', null, 'kraken', 'whale']);
   for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
 });
 

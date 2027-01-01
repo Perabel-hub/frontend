@@ -34,10 +34,9 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
   ],
   skullking: [
     pick("rounds", "라운드 수", 10, [[5, "5라운드"], [7, "7라운드"], [10, "10라운드"]]),
-    pick("scoring", "점수 계산", "classic", [["classic", "기본"], ["rascal", "라스칼"]], "라스칼은 예상이 한 번 빗나가도 절반을 받아요."),
     flag("expansion", "추가 카드", false, "크라켄, 흰 고래, 보물 카드를 섞어요."),
     openHands,
-    seating,
+    { ...seating, default: "random" },
   ],
   tichu: [
     pick("target", "목표 점수", 1000, [[300, "300점"], [500, "500점"], [1000, "1000점"]]),

@@ -3,13 +3,14 @@ import { NOISE } from "@/features/perabel/games/table-game/scene/cloth";
 import { STRIKE_HIT, STRIKE_MS, type Burst, type Strike } from "@/features/perabel/games/table-game/things";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
 
+type Blow = Exclude<Strike["look"], "swallow">;
 /** How long the net, the cuts or the water are seen on whoever was caught, and how long it reels. */
 const SEEN_MS = 1700, REEL_MS = 520;
 const Y = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3(), moved = new THREE.Vector3(), turned = new THREE.Quaternion();
 const smooth = (t: number) => t * t * (3 - 2 * t), part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
 /** `p` runs over the card with its middle at 0 and its near edge at -0.7, `t` from 0 to 1. Each sets `color` and `a`. */
-const LOOKS: Record<Strike["look"], string> = {
+const LOOKS: Record<Blow, string> = {
   // It falls from above, is pulled tight and lies there.
   net: `
   float fall = 1.0 - exp(-t * 16.0); vec2 q = p * mix(0.5, 1.0, fall) + (smoke(p * 2.5 + 3.0) - 0.5) * 0.12; q = mat2(0.7071, 0.7071, -0.7071, 0.7071) * q * 5.2;
@@ -39,7 +40,7 @@ const LOOKS: Record<Strike["look"], string> = {
   a = body * (0.5 + 0.45 * arms) * (1.0 - smoothstep(0.62, 1.0, t));`,
 };
 
-function createCatch(look: Strike["look"], on: THREE.Object3D, w: number) {
+function createCatch(look: Blow, on: THREE.Object3D, w: number) {
   const t = { value: 0 }, wide = w * 2, deep = w * 2.4;
   const material = new THREE.ShaderMaterial({
     uniforms: { t }, transparent: true, depthWrite: false,
@@ -54,15 +55,15 @@ function createCatch(look: Strike["look"], on: THREE.Object3D, w: number) {
 }
 
 export type Fighter = { holder: THREE.Object3D; w: number };
-export type Fight = ReturnType<typeof createStrike>;
-const BURSTS: Record<Strike["look"], (at: { x: number; z: number }) => Omit<Burst, "id">[]> = {
+export type Fight = Pick<ReturnType<typeof createStrike>, "step" | "shake" | "involves" | "dispose">;
+const BURSTS: Record<Blow, (at: { x: number; z: number }) => Omit<Burst, "id">[]> = {
   net: (at) => [{ ...at, look: "smoke", much: 0.35 }],
   claw: (at) => [{ ...at, look: "sparks", tone: "#ff3a1c", much: 1.1 }],
   swirl: (at) => [{ ...at, look: "splash", much: 1 }],
 };
 
 /** One card leaps at others, one after the other, and comes back. Each card keeps its own place: only a frame around it moves. */
-export function createStrike(look: Strike["look"], on: THREE.Object3D, by: Fighter, prey: Fighter[], start: number, burst: (burst: Omit<Burst, "id">) => void, land: () => void) {
+export function createStrike(look: Blow, on: THREE.Object3D, by: Fighter, prey: Fighter[], start: number, burst: (burst: Omit<Burst, "id">) => void, land: () => void) {
   const frames = new Map<Fighter, THREE.Group>(), caught: (ReturnType<typeof createCatch> | null)[] = prey.map(() => null);
   for (const one of [by, ...prey]) { const frame = new THREE.Group(); one.holder.parent?.add(frame); frame.add(one.holder); frames.set(one, frame); }
   /** Moves a card by so much, and turns it around itself. */

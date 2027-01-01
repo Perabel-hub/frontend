@@ -33,7 +33,7 @@ const RULES = [
   "해적은 숫자를 이기고, 스컬킹은 해적을 이기고, 인어는 스컬킹을 이겨요. 해적은 인어를 이겨요.",
   "티그리스는 낼 때 해적이나 백기 중 하나로 정해요.",
   "예상한 횟수를 정확히 맞히면 점수를 얻고, 빗나가면 잃어요. 0번 예상은 라운드 카드 수의 10배를 걸어요.",
-  "클래식 점수에서 보너스는 예상한 횟수를 정확히 맞혔을 때만 받아요.",
+  "보너스는 예상한 횟수를 정확히 맞혔을 때만 받아요.",
   "14 카드 보너스: 빨강, 파랑, 노랑은 10점씩, 검정은 20점이에요.",
   "잡기 보너스: 해적으로 인어를 잡으면 인어마다 20점, 스컬킹으로 해적을 잡으면 해적마다 30점, 인어로 스컬킹을 잡으면 40점이에요.",
   "추가 카드의 보물은 낸 사람과 그 판을 가져간 사람이 둘 다 예상을 맞히면 각각 20점을 줘요.",
@@ -56,7 +56,7 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   const { send } = match, between = stage === "roundEnd" && active;
   useEffect(() => { if (between) void send({ type: "ready" }); }, [between, g.step]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = useSkullShow({
-    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, classic: g.options.scoring !== "rascal", viewer: match.seat, lies: (seat) => skullTrick(count, rel(seat)).at,
+    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, viewer: match.seat, lies: (seat) => skullTrick(count, rel(seat)).at,
     seats: seats.map((seat) => ({ seat, place: skullSeat(count, rel(seat)), name: name(seat), foot: (score: number) => foot(seat, score) })),
   });
   const things: Thing[] = [...show.things];

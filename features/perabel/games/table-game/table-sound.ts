@@ -66,6 +66,19 @@ export function createTableSound() {
     claw() { for (let i = 0; i < 3; i++) { rush(0.16, [1800, 6800, 1500], 0.34, 1.2, { delay: i * 0.07, side: (i - 1) * 0.3 }); strike(1500 + i * 260, 420, 0.1, 0.08, { type: "sawtooth", delay: i * 0.07 }, 0.4); } drum(0.16, 0.5, 0.8); },
     /** A whirlpool closes over somebody. */
     swirl() { rush(1, [260, 1500, 180], 0.42, 1.1, {}, 0.5); for (let i = 0; i < 8; i++) strike(900 - i * 70, 420 - i * 20, 0.1, 0.07, { delay: 0.1 + i * 0.09, side: Math.sin(i * 1.6) * 0.7 }, 0.4); },
+    /** Something huge growls below the table and breaks out of the water. */
+    kraken() {
+      for (const hz of [46, 55, 69]) strike(hz, hz * 1.5, 1.5, 0.16, { type: "sawtooth" }, 0.6);
+      rush(1.3, [180, 900, 160], 0.4, 0.7, {}, 0.5); for (let i = 0; i < 6; i++) strike(300 + i * 47 % 200, 120, 0.14, 0.09, { delay: 0.3 + i * 0.13, side: Math.sin(i * 2) * 0.7 }, 0.4);
+      drum(1.42, 0.9, 0.7); rush(0.5, [700, 2800, 500], 0.44, 0.6, { delay: 1.4 }, 0.4);
+    },
+    /** A whale sings, leaps and falls back into the sea. */
+    whale() {
+      strike(210, 520, 0.9, 0.16, {}, 1); strike(420, 1030, 0.9, 0.05, {}, 1); strike(560, 250, 0.8, 0.13, { delay: 0.62 }, 1);
+      rush(0.5, [500, 2600, 700], 0.34, 0.6, { delay: 0.12 }, 0.4); drum(1.46, 0.8, 0.7); rush(1.3, [900, 3600, 300], 0.5, 0.5, { delay: 1.42 }, 0.6);
+    },
+    /** A whole trick is dragged down. */
+    swallow() { rush(1.5, [200, 1300, 120], 0.5, 1, {}, 0.6); for (let i = 0; i < 14; i++) strike(760 - i * 42, 300 - i * 14, 0.12, 0.08, { delay: 0.15 + i * 0.07, side: Math.sin(i * 1.5) * 0.8 }, 0.4); drum(1.15, 0.8, 0.6); strike(70, 30, 1, 0.4, { delay: 1.15 }, 0.6); },
     slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
   };
   return {

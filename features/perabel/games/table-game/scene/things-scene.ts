@@ -5,6 +5,7 @@ import { BOARD, createShapes, facing, height } from "@/features/perabel/games/ta
 import { poseAt, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
 import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
+import { createKraken, createSwallow, createWhale } from "@/features/perabel/games/table-game/scene/beasts";
 import { createFlag } from "@/features/perabel/games/table-game/scene/flag";
 import { createStrike, type Fight } from "@/features/perabel/games/table-game/scene/strike";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
@@ -32,6 +33,8 @@ type Mover = {
   cower: number | null;
   small: number;
   struck?: string;
+  /** Dragged down by the kraken, and not seen again. */
+  taken?: boolean;
   /** How far a key is pushed down, from 0 to 1. */
   push: number;
   /** How far a die is lifted because the player points at it, from 0 to 1. */
@@ -320,6 +323,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         mover.thing = thing;
         if (thing.shy === undefined) mover.cower = null;
         else if (mover.cower === null) { mover.cower = performance.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
+        if (mover.taken) continue;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
         if (mover.fall) continue;
@@ -327,8 +331,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (staged) {
           mover.entry?.dispose();
           mover.way = null;
-          mover.entry = staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, performance.now() + delay, thing.late ?? 0)
-            : createEntry(staged, whole, mover.holder.position.clone(), at, turn, performance.now() + delay, bursts.burst);
+          const now = performance.now() + delay;
+          mover.entry = staged === "kraken" ? createKraken(whole, at, turn, now, bursts.burst) : staged === "whale" ? createWhale(whole, at, turn, now, bursts.burst) : staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, now, thing.late ?? 0)
+            : createEntry(staged, whole, mover.holder.position.clone(), at, turn, now, bursts.burst);
           continue;
         }
         // While its mark is still seen it may already be taken away again, but it is not stopped in the air.
@@ -349,7 +354,11 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (first || reducedMotion || !prey.length) continue;
         // Nobody is in two fights at once; the newer one counts.
         for (const fight of fights) if ([mover, ...prey].some(({ holder }) => fight.involves(holder))) { fight.dispose(); fights.delete(fight); }
-        fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+        if (strike.look === "swallow") {
+          // From here on the cards belong to the kraken, until the next trick takes them off the table.
+          for (const one of [mover, ...prey]) { one.way = null; one.entry?.dispose(); one.entry = null; one.taken = true; }
+          fights.add(createSwallow(whole, [mover, ...prey].map(({ holder }) => holder), strike.to ?? { x: 0, z: 0 }, performance.now() + strike.wait, bursts.burst));
+        } else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
       }
       for (const [id, mover] of movers) if (!seen.has(id)) {
         for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }
