@@ -117,8 +117,6 @@ const messages: Record<string, readonly [string,string]> = {
 "대기실로":["Lobby","待合室へ"],
 "대기방으로":["Lobby","待合室へ"],
 "대국 중에는 방장만 대기실로 돌아갈 수 있어요.":["Only the host can interrupt an active match.","対局中はホストのみ待合室へ戻れます。"],
-"3D 설정":["3D settings","3D設定"],
-"화면 원위치":["Reset view","視点を戻す"],
 "화면 설정":["Display settings","画面設定"],
 "배경":["Background","背景"],
 "채팅 열기":["Open chat","チャットを開く"],
