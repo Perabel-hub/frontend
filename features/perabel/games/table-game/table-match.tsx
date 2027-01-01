@@ -14,7 +14,7 @@ import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
+import { GameResultDialog, type Ranking } from "@/features/perabel/shared/game-result-dialog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table-game/table-match.css";
@@ -49,6 +49,8 @@ type Props = {
   round?: { title: string; body: ReactNode };
   /** Shown in the final result, under the points. */
   summary?: ReactNode;
+  /** For a game that has places instead of a winner: it is shown in the final result instead of who won. */
+  ranking?: Ranking;
   menu?: ReactNode;
   /** False for a game that has no points, only a winner. */
   points?: boolean;
@@ -73,7 +75,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(() => own ?? createDesk());
@@ -116,7 +118,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
         </GameDialog>}
         <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected && !finale} players={g.players} winnerIds={g.winnerIds}
           result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}
-          playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)} scores={points ? g.scores : undefined} notes={note && seats.map(note)}>
+          playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)} scores={points ? g.scores : undefined} notes={note && seats.map(note)} ranking={ranking}>
           {summary}
         </GameResultDialog>
       </section>

@@ -35,6 +35,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "번":["","番"],
 "명이 모이면 시작할 수 있어요.":[" players are needed to start.","人そろうと開始できます。"],
 "다른 참가자가 모두 나가 승리":["Won because everyone else left","他の参加者が全員退出したため勝利"],
+"참가자가 나가 게임이 끝났어요.":["The game ended because the player left","参加者が退出したため、ゲームが終わりました。"],
 // Yacht
 "야추":["Yacht","ヨット"],
 "야찌":["Yahtzee","ヤッツィー"],
@@ -87,6 +88,9 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "흰 고래":["White whale","白鯨"],
 "예상":["Bid","予想"],
 "예상 적중!":["Bid hit!","予想的中!"],
+"예상 적중":["Exact bids","予想的中"],
+"최종 순위":["Final ranking","最終順位"],
+"나의 순위":["Your place","あなたの順位"],
 "예상이 빗나갔어요.":["Bid missed.","予想が外れました。"],
 "이번 라운드의 점수를 세고 있어요.":["Counting the points of this round.","このラウンドの得点を数えています。"],
 "승":["Won","勝"],

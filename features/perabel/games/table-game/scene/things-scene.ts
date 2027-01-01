@@ -6,6 +6,7 @@ import { poseAt, tumble, type Tumble } from "@/features/perabel/games/table-game
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
 import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
 import { createKraken, createSwallow, createWhale } from "@/features/perabel/games/table-game/scene/beasts";
+import { createAbyss, createSiren } from "@/features/perabel/games/table-game/scene/depths";
 import { createFlag } from "@/features/perabel/games/table-game/scene/flag";
 import { createStrike, type Fight } from "@/features/perabel/games/table-game/scene/strike";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
@@ -332,7 +333,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           mover.entry?.dispose();
           mover.way = null;
           const now = performance.now() + delay;
-          mover.entry = staged === "kraken" ? createKraken(whole, at, turn, now, bursts.burst) : staged === "whale" ? createWhale(whole, at, turn, now, bursts.burst) : staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, now, thing.late ?? 0)
+          mover.entry = staged === "abyss" ? createAbyss(whole, at, turn, now, bursts.burst) : staged === "kraken" ? createKraken(whole, at, turn, now, bursts.burst) : staged === "whale" ? createWhale(whole, at, turn, now, bursts.burst) : staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, now, thing.late ?? 0)
             : createEntry(staged, whole, mover.holder.position.clone(), at, turn, now, bursts.burst);
           continue;
         }
@@ -358,7 +359,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           // From here on the cards belong to the kraken, until the next trick takes them off the table.
           for (const one of [mover, ...prey]) { one.way = null; one.entry?.dispose(); one.entry = null; one.taken = true; }
           fights.add(createSwallow(whole, [mover, ...prey].map(({ holder }) => holder), strike.to ?? { x: 0, z: 0 }, performance.now() + strike.wait, bursts.burst));
-        } else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+        } else if (strike.look === "siren") fights.add(createSiren(whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+        else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
       }
       for (const [id, mover] of movers) if (!seen.has(id)) {
         for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }

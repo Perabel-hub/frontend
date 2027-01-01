@@ -220,7 +220,15 @@ test('the characters of a trick catch each other as the rules of Skull King say'
   assert.deepEqual(plain(of(pirate, mermaid, number)), { shy: [67], strikes: ['61 net card-67'], struck: null });
   assert.deepEqual(plain(of(pirate, other, king)), { shy: [61, 62], strikes: ['69 claw card-61 card-62'], struck: 'claw' });
   // The mermaid who was caught gets up again when the Skull King comes, for she beats him whatever else lies there.
-  assert.deepEqual(plain(of(pirate, mermaid, king)), { shy: [61, 69], strikes: ['61 net card-67', '67 swirl card-69'], struck: 'swirl' });
+  assert.deepEqual(plain(of(pirate, mermaid, king)), { shy: [61, 69], strikes: ['61 net card-67', '67 siren card-61 card-69'], struck: 'siren' });
+  // All three lie there once, so she sings once, whoever of them comes last and whoever follows.
+  for (const three of [[pirate, mermaid, king], [pirate, king, mermaid], [mermaid, pirate, king], [mermaid, king, pirate], [king, pirate, mermaid], [king, mermaid, pirate]]) {
+    const { shy, strikes, struck } = plain(of(...three));
+    assert.deepEqual([shy, struck, strikes.at(-1).startsWith('67 siren')], [[61, 69], 'siren', true]);
+    assert.ok(duels(three, 1).settled > landing(three[2]) + 1500);
+  }
+  assert.deepEqual(plain(of(pirate, king, mermaid, other)), { shy: [61, 62, 69], strikes: ['69 claw card-61', '67 siren card-61 card-69'], struck: null });
+  assert.deepEqual(plain(of(mermaid, king)), { shy: [69], strikes: ['67 swirl card-69'], struck: 'swirl' });
   // A kraken leaves nobody to fight, and a whale washes away everything but the numbers, whichever of the two came last.
   const kraken = { card: 72 }, whale = { card: 73 };
   assert.deepEqual(plain(of(pirate, kraken, mermaid)), { shy: [], strikes: [], struck: null });
@@ -228,8 +236,15 @@ test('the characters of a trick catch each other as the rules of Skull King say'
   assert.deepEqual(plain(of(pirate, kraken, whale)).shy, [61, 72]);
   assert.deepEqual(plain(of(pirate, whale, kraken)).shy, []);
   assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
-  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'doom', null, 'kraken', 'whale']);
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'abyss', null, 'kraken', 'whale']);
   for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
+});
+
+test('the ranking of Skull King shares places and calls up the best one last', () => {
+  const { rank, revealed } = load('@/features/perabel/games/skullking/skull-places'), plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(rank([90, 260, 90, -40])), [{ seat: 1, place: 1 }, { seat: 0, place: 2 }, { seat: 2, place: 2 }, { seat: 3, place: 4 }]);
+  assert.deepEqual([0, 1, 2, 3].map((at) => revealed(4, 1, at)), [false, false, false, true]);
+  assert.ok([0, 1, 2, 3].every((at) => revealed(4, 4, at) && !revealed(4, 0, at)));
 });
 
 test('the announcer has a line of its own for every card of Skull King', () => {

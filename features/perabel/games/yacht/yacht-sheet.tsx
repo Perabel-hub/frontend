@@ -14,6 +14,8 @@ function Die({ n }: { n: number }) {
 }
 
 type Props = {
+  /** Stands beside the dice where nothing else names the sheet. */
+  title?: string;
   rows: SheetRow[];
   seats: number[];
   /** The column of the player whose turn it is. */
@@ -27,11 +29,12 @@ type Props = {
   write?: { label: string; disabled: boolean; onPress: () => void };
 };
 /** The score sheet as a page, for a phone that has no room for it beside the dice. */
-export function YachtSheet({ rows, seats, active, dice, chosen, desk, t, onPick, write }: Props) {
+export function YachtSheet({ title, rows, seats, active, dice, chosen, desk, t, onPick, write }: Props) {
   // The sheet covers the clock on the table.
   const { time, urgent } = useSyncExternalStore(desk.subscribe, () => desk.get().turn, () => desk.get().turn);
   return <div className="yacht-sheet" data-many={seats.length > 4}>
     <div className="yacht-sheet-top">
+      {title && <strong aria-hidden="true">{title}</strong>}
       <span role="img" aria-label={`${t("주사위")} ${dice.join(", ") || "–"}`}>{Array.from({ length: 5 }, (_, i) => <Die key={i} n={dice[i] ?? 0} />)}</span>
       {time && <b data-urgent={urgent}><Timer size={16} aria-hidden="true" /><span className="sr-only">{t("남은 시간")}</span> {time}</b>}
     </div>

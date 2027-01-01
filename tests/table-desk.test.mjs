@@ -113,6 +113,11 @@ test("a game with its own clock has only the round below the play time", () => {
   assert.deepEqual(["paintWhose", "paintCard", "paintNote", "paintTimer"].map(one => painted.some(([name]) => name === one)), [true, false, false, false]);
 });
 
+test("with little in the way the name of the room, the round and the play time stand close to the table", () => {
+  const near = (reach) => edges(deskPlaces(10, 8.4, 0.5, { reach }, false, false, true, false).whose).near;
+  assert.ok(near(0.1) > near(1.4) + 1 && near(0.1) < -4.2 - 0.25);
+});
+
 test("a stacked table has the round and the play time below the name of the room on a phone", () => {
   const places = deskPlaces(10, 11.6, 0.5, { reach: 0, stacked: true }, false, false, true, false), { sign, clock, whose } = places, spots = things(places).map(edges);
   assert.ok(edges(sign).near <= edges(whose).far && whose.z === clock.z && whose.x < clock.x && whose.w === clock.w);
