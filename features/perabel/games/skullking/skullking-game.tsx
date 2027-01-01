@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { loadFigures } from "@/features/perabel/games/skullking/skull-pictures";
-import { START, TURN, dialAt, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
+import { START, TURN, dialAt, leadSuit, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
 import { skullArt, skullName } from "@/features/perabel/games/skullking/skull-art";
 import { signed, useSkullShow, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
@@ -16,13 +16,19 @@ type SkullView = {
 type SkullHand = { cards: number[]; bid: number | null; playable: number[] };
 
 const TIGRESS = 66;
+/** What the colour of the table is called, by suit. */
+const LED = ["빨간 판", "파란 판", "노란 판", "검은 판"];
 const RULES = [
   "라운드마다 받는 카드가 한 장씩 늘어요. 먼저 이번 라운드에 몇 번 이길지 모두 동시에 정해요.",
-  "처음 낸 무늬를 가지고 있으면 같은 무늬를 내야 해요. 특수 카드는 언제든지 낼 수 있어요.",
-  "검은 해골 무늬는 다른 세 무늬를 이겨요. 도망은 항상 져요.",
+  "처음 낸 색을 가지고 있으면 같은 색을 내야 해요. 게임판이 그 색으로 바뀌어요. 특수 카드는 언제든지 낼 수 있어요.",
+  "검정은 빨강, 파랑, 노랑을 이겨요. 백기는 항상 져요.",
   "해적은 숫자를 이기고, 스컬킹은 해적을 이기고, 인어는 스컬킹을 이겨요. 해적은 인어를 이겨요.",
-  "티그리스는 낼 때 해적이나 도망 중 하나로 정해요.",
+  "티그리스는 낼 때 해적이나 백기 중 하나로 정해요.",
   "예상한 횟수를 정확히 맞히면 점수를 얻고, 빗나가면 잃어요. 0번 예상은 라운드 카드 수의 10배를 걸어요.",
+  "클래식 점수에서 보너스는 예상한 횟수를 정확히 맞혔을 때만 받아요.",
+  "14 카드 보너스: 빨강, 파랑, 노랑은 10점씩, 검정은 20점이에요.",
+  "잡기 보너스: 해적으로 인어를 잡으면 인어마다 20점, 스컬킹으로 해적을 잡으면 해적마다 30점, 인어로 스컬킹을 잡으면 40점이에요.",
+  "추가 카드의 보물은 낸 사람과 그 판을 가져간 사람이 둘 다 예상을 맞히면 각각 20점을 줘요.",
   "먼저 시작하는 사람은 라운드마다 바뀌어요. 승수를 예상할 때 빨간 화살표와 START 표시가 알려 줘요.",
   "추가 카드의 크라켄은 그 판을 무효로 만들고, 흰 고래는 무늬를 없애 가장 높은 숫자가 이기게 해요.",
   "카드 문양은 game-icons.net(CC BY 3.0)의 그림을 바탕으로 만들었어요.",
@@ -49,12 +55,12 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
     else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place, skullHold(count)));
     // While the points are counted the plates belong to the show.
     if (!show.counting) things.push(namePlate(seat, place.name, {
-      title: name(seat), foot: foot(seat), flag: bidding && seat === v.lead ? "START" : undefined, value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat] - Number(show.pending === seat)} / ${bid}`, active: match.turn(seat),
+      title: name(seat), foot: foot(seat), flag: bidding && seat === v.lead ? "START" : undefined, value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat] - Number(show.pending === seat)} / ${bid}`, active: match.turn(seat) || (show.decided && v.taken === seat),
     }));
   }
   v.trick.forEach(({ seat, card, as }, i) => {
     const { at: [x, z], w } = skullTrick(count, rel(seat));
-    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? skullSeat(count, rel(seat)).at : ownHand(), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}`, ...show.carried({ seat, card, as }, i) });
+    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? skullSeat(count, rel(seat)).at : ownHand(), label: `${name(seat)}: ${t(skullName(card))}`, ...show.carried({ seat, card, as }, i) });
   });
   const cards = match.front?.cards.map((card) => {
     const may = !!hand?.playable.includes(card), playing = stage === "play" && mine;
@@ -70,18 +76,21 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   const asked = seats.filter(match.turn), pointed = bidding ? v.lead : stage === "play" && asked.length === 1 ? asked[0] : null;
   const dial = { ...dialAt, to: pointed === null ? null : skullSeat(count, rel(pointed)).at, tone: bidding ? START : TURN };
   const starter = `${t("첫 카드를 내는 사람")}: ${name(v.lead)}`;
+  const led = leadSuit(v.trick), followed = led === null ? "" : `${t(LED[led])} · `;
   const status = show.counting ? show.verdict && show.own ? `${t(show.hit ? "예상 적중!" : "예상이 빗나갔어요.")} ${signed(show.own.points)}${t("점")}` : t("이번 라운드의 점수를 세고 있어요.")
     : bidding && mine ? `${v.round}${t("라운드")} · ${t("이번 라운드에 몇 번 이길지 예상해 주세요.")} · ${starter}`
     : bidding && hand && hand.bid !== null ? `${t("내 예상")} ${hand.bid} · ${t("다른 참가자를 기다리고 있어요.")} · ${starter}`
-    : stage === "taken" ? v.taken === null || v.taken === undefined ? t("이번 판은 아무도 가져가지 않아요.") : `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
-    : stage === "play" && mine ? t(chosen === TIGRESS ? "티그리스를 해적과 도망 중에서 골라 주세요." : "낼 카드를 선택해 주세요.") : waiting(match);
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => { if (Number(value) === TIGRESS) match.choose([TIGRESS]); else play(undefined, Number(value)); } }} art={skullArt} ground="sea" things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} status={status} onPick={pick} rules={RULES}
+    : stage === "taken" && !show.decided ? t("모두 카드를 냈어요. 누가 이겼을까요?")
+    : stage === "taken" ? v.taken === null || v.taken === undefined ? t("이번 판은 아무도 가져가지 않아요.") : `${name(v.taken)} · ${t("이번 판을 가져가요.")}${show.bonus ? ` ${t("보너스")} +${show.bonus}` : ""}`
+    : stage === "play" && mine ? followed + t(chosen === TIGRESS ? "티그리스를 해적과 백기 중에서 골라 주세요." : "낼 카드를 선택해 주세요.")
+    : stage === "play" && g.turnIds.length ? followed + waiting(match) : waiting(match);
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => { if (Number(value) === TIGRESS) match.choose([TIGRESS]); else play(undefined, Number(value)); } }} art={skullArt} ground="none" cloth={led === null ? undefined : `suit-${led}`} things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} status={status} onPick={pick} rules={RULES}
     info={[["라운드", `${v.round} / ${v.rounds}`]]}
     note={(seat) => v.bids[seat] === null || v.bids[seat] === undefined ? "" : `${t("예상")} ${v.bids[seat]} · ${t("승")} ${v.won[seat]}`}
     actions={mine && (bidding
       ? Array.from({ length: v.cards + 1 }, (_, bid) => <button key={bid} type="button" className="secondary-button tg-number" disabled={!active} onClick={() => void match.send({ type: "bid", bid })}>{bid}</button>)
       : stage === "play" && (chosen === TIGRESS
         ? <><button type="button" className="primary-button" disabled={!active} onClick={() => play("pirate")}>{t("해적으로 내기")}</button>
-          <button type="button" className="secondary-button" disabled={!active} onClick={() => play("escape")}>{t("도망으로 내기")}</button></>
+          <button type="button" className="secondary-button" disabled={!active} onClick={() => play("escape")}>{t("백기로 내기")}</button></>
         : <button type="button" className="primary-button" disabled={!active || chosen === undefined} onClick={() => play()}>{t("카드 내기")}</button>))} />;
 }
