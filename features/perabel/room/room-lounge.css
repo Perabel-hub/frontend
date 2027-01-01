@@ -635,7 +635,7 @@
   gap: 6px;
 }
 .lounge-actions .room-options { margin: 0; }
-.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button) {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .lounge-guide, .lounge-game-settings, .room-options > button) {
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid #dedacf;
@@ -644,7 +644,7 @@
   color: #25392f;
   font-size: 13px;
 }
-.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .room-options > button):hover:not(:disabled) {
+.room-lounge .lounge-actions :is(.lounge-room-edit, .lounge-select, .lounge-guide, .lounge-game-settings, .room-options > button):hover:not(:disabled) {
   background: #ebece2;
 }
 .lounge-player-toolbar {
@@ -1380,6 +1380,13 @@ body .lounge-dialog .gomoku-setting-switch input[role=switch]:focus-visible { ou
   .room-lounge .lounge-actions .lounge-game-settings { display: inline-flex; }
   .room-lounge .arena-role-board > .room-chat { display: none; }
   .room-lounge .lounge-heading { padding-right: 0; }
+}
+/* On a phone the chat stays beside the heading, and the other buttons are in rows of two. */
+@media (max-width: 560px) {
+  .lounge-player-toolbar { position: relative; }
+  .room-lounge .lounge-player-toolbar .lounge-actions { display: grid; flex: 1 0 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 0 0; }
+  .room-lounge .lounge-player-toolbar .lounge-actions > button:not(.mobile-chat-button) { min-height: 42px; }
+  .room-lounge .lounge-actions .mobile-chat-button { position: absolute; top: -6px; right: 0; }
 }
 
 .room-password-actions { display: flex; flex-wrap: wrap; gap: 8px; }

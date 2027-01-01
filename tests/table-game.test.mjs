@@ -178,12 +178,8 @@ test('every game has a screen, a picture, a category and options with a valid de
     assert.ok(gameOptions.isSwitch(option) || option.choices.some(([value]) => value === gameOptions.optionValue(option, undefined)), `${type} ${option.key}`);
 });
 
-test('rules, settings and results of the games are translated', () => {
-  const texts = games.flatMap(game => {
-    const source = readFileSync(new URL(`features/perabel/games/${game}/${game}-game.tsx`, root), 'utf8');
-    return [...source.matchAll(/^ {2}"(.*[가-힣].*)",$/gm)].map(([, text]) => text);
-  });
-  assert.ok(texts.length > 30);
+test('settings and results of the games are translated', () => {
+  const texts = [];
   for (const options of Object.values(gameOptions.GAME_OPTIONS)) for (const option of options)
     texts.push(option.label, ...(option.note ? [option.note] : []), ...(gameOptions.isSwitch(option) ? [] : Array.from(option.choices, ([, name]) => name)));
   texts.push(...games.map(type => catalog.gameDetails(type).label), '10라운드를 모두 마쳤어요.', '3판을 모두 마쳤어요.');

@@ -22,15 +22,6 @@ type MahjongHand = {
 };
 const WINDS = ["동", "남", "서", "북"];
 const CALL_NAMES = { chi: "치", pon: "퐁", kan: "깡", ankan: "깡", kakan: "깡" };
-const RULES = [
-  "네 명이 하는 리치 마작이에요. 패 13장을 들고 한 장을 뽑아 한 장을 버리며, 몸통 네 개와 머리 하나를 먼저 완성하면 이겨요.",
-  "역이 하나 이상 있어야 화료할 수 있어요. 도라는 점수만 올려 줘요.",
-  "울지 않고 한 장만 기다리면 1000점을 걸고 리치를 선언할 수 있어요. 그 뒤에는 뽑은 패를 그대로 버려요.",
-  "다른 사람이 버린 패로 퐁, 깡을 할 수 있고, 치는 왼쪽 사람이 버린 패로만 할 수 있어요.",
-  "내가 버린 패가 기다리는 패에 있으면 후리텐이라 다른 사람의 패로는 화료할 수 없어요.",
-  "패산이 떨어지면 유국이에요. 텐파이인 사람이 아닌 사람에게 점수를 받아요.",
-  "대국이 끝났을 때 점수가 가장 높은 사람이 이겨요.",
-];
 
 export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<MahjongView, MahjongHand>(props as TableGameProps<MahjongView, MahjongHand>);
@@ -108,7 +99,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
     {result.tenpai.map((one) => <section key={one.seat}><h4>{name(one.seat)}{one.waits.length ? ` · ${t("텐파이")} (${one.waits.map((kind) => t(kindName(kind))).join(", ")})` : ""}</h4><p><Tiles tiles={one.tiles} name={names(one.tiles)} /></p></section>)}
     <div className="tg-sheet"><table><tbody>{seats.map((seat) => <tr key={seat} data-strong={result.gains[seat] > 0}><th>{name(seat)}</th><td>{result.gains[seat] > 0 ? "+" : ""}{result.gains[seat].toLocaleString()}</td><td>{g.scores[seat].toLocaleString()}</td></tr>)}</tbody></table></div>
   </div>;
-  return <TableMatch match={match} art={mahjongArt} ground="table" things={things} status={status} rules={RULES} summary={body}
+  return <TableMatch match={match} art={mahjongArt} ground="table" things={things} status={status} summary={body}
     shape={{ deep: 10, tilt: 0.52 }} hand={{ cards: held, kind: "tile", ratio: 0.92 / 0.67, onPick: pick, onThrow: (value) => throwTile(Number(value)) }} onPick={pick}
     info={[["국", `${t(WINDS[v.wind])} ${v.dealer + 1}`], ["공탁", String(v.sticks)]]}
     note={(seat) => [windOf(seat), seat === v.dealer && t("친"), v.seats[seat].riichi && t("리치")].filter(Boolean).join(" · ")}

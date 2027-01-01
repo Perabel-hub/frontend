@@ -348,7 +348,8 @@ try {
       assert.ok(await evaluate("!!document.querySelector('.round-panel .gm-return-button') && !!document.querySelector('.round-panel .game-spectators-button')"));
       assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
       assert.ok(await evaluate("['undo','draw','surrender'].every(name => document.querySelector('.round-panel .gm-' + name)) && !document.querySelector('.gm-controls .gm-actions')"));
-      assert.ok(await evaluate("!!document.querySelector('.round-panel .view-settings .gm-brightness') && !!document.querySelector('.round-panel .view-settings .gm-places')"));
+      assert.ok(await evaluate("!!document.querySelector('.round-panel .gm-menu-theme .gm-places') && document.querySelectorAll('.round-panel .gm-menu-help button').length === 2"));
+      if (width === 1440) await screenshot("gomoku-menu-1440");
       await click(".match-round-menu .round-button");
       // The chat is a popup over the table, which keeps its size and place.
       const room = () => evaluate("JSON.stringify(document.querySelector('.table-room').getBoundingClientRect())");
@@ -395,9 +396,24 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && !!document.querySelector('#gm-menu-drawer .view-settings .gm-places')"));
-      await click("#gm-menu-drawer .room-drawer-heading button");
-      await waitFor("!document.querySelector('#gm-menu-drawer')");
+      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && !!document.querySelector('#gm-menu-drawer .gm-menu-theme .gm-places')"));
+      if (width === 390) await screenshot("gomoku-menu-390");
+      // The guide and the settings take the place of the menu.
+      await click("#gm-menu-drawer .gm-menu-help button:first-child");
+      await waitFor("!!document.querySelector('dialog.game-guide[open] figure svg') && !document.querySelector('#gm-menu-drawer')");
+      assert.ok(await evaluate("(() => { const e=document.querySelector('dialog.game-guide').getBoundingClientRect(); return e.left>=0 && e.right<=innerWidth && e.top>=0 && e.bottom<=innerHeight; })()"), `guide fit at ${width}`);
+      if (width === 390) { await sleep(300); await screenshot("gomoku-guide-390"); }
+      await click("dialog.game-guide .primary-button");
+      assert.equal(await evaluate("document.querySelector('.game-guide-steps [aria-current]').getAttribute('aria-label').slice(0, 2)"), "2.");
+      await evaluate("document.querySelector('dialog.game-guide').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await waitFor("!document.querySelector('dialog.game-guide')");
+      await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+      await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
+      await click("#gm-menu-drawer .gm-menu-help button:last-child");
+      await waitFor("!!document.querySelector('dialog.game-settings[open]') && !document.querySelector('#gm-menu-drawer')");
+      if (width === 390) { await sleep(300); await screenshot("gomoku-settings-390"); }
+      await evaluate("document.querySelector('dialog.game-settings').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await waitFor("!document.querySelector('dialog.game-settings')");
     }
     console.log(`PASS ${width}x${height}: layout, turn treatment, menu, selector isolation, chat wrapping${mobile ? ', no page scroll' : ''}`);
   }

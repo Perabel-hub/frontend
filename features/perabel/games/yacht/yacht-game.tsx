@@ -15,13 +15,6 @@ import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { useNarrowScreen } from "@/features/perabel/shared/use-narrow-screen";
 
-const RULES = [
-  "차례마다 주사위 다섯 개를 굴리고, 남길 주사위를 골라 나머지를 다시 굴려요.",
-  "굴리기를 마치면 비어 있는 족보 하나를 골라 점수를 적어요. 조건에 맞지 않으면 0점이에요.",
-  "1부터 6까지의 족보는 그 숫자의 합을 받아요. 보너스를 켜면 합이 63점 이상일 때 35점을 더 받아요.",
-  "점수표는 주사위판 옆에 있어요. 폰에서는 굴리기 옆의 점수표 버튼으로 열어요.",
-  "모든 족보를 채운 뒤 총점이 가장 높은 사람이 이겨요.",
-];
 /** Picks 0-4 are dice to keep, the others are lines of the score board. */
 const LINE = 10;
 /** What the next medal hands to the game. */
@@ -196,7 +189,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   const page = <YachtSheet rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
     write={may ? { label: toWrite, disabled: !active || !line, onPress: () => void record() } : undefined} />;
   return <>
-    <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} rules={RULES} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
+    <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
       menu={wide && <button type="button" onClick={() => show(true)}><Table2 size={21} aria-hidden="true" /><span>{t("점수표")}</span></button>} />

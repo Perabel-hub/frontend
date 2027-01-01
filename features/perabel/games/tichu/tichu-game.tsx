@@ -15,16 +15,6 @@ type TichuHand = { cards: number[]; passed?: number[]; received?: { from: number
 
 const COMBOS: Record<string, string> = { dog: "개", single: "싱글", pair: "페어", triple: "트리플", stairs: "연속 페어", fullHouse: "풀하우스", straight: "스트레이트", four: "포카드 폭탄", flush: "스트레이트 플러시 폭탄" };
 const CALLS = { tichu: "티츄", grand: "라지 티츄" };
-const RULES = [
-  "마주 앉은 두 사람이 한 팀이에요. 카드를 먼저 모두 내는 것이 목표예요.",
-  "카드를 받은 뒤 다른 세 사람에게 한 장씩 건네요.",
-  "싱글, 페어, 트리플, 연속 페어, 풀하우스, 다섯 장 이상의 스트레이트를 낼 수 있고, 같은 종류의 더 높은 조합만 이길 수 있어요.",
-  "같은 숫자 네 장이나 같은 무늬의 스트레이트는 폭탄이에요. 차례가 아니어도 낼 수 있고 모든 조합을 이겨요.",
-  "참새를 가진 사람이 먼저 시작해요. 참새를 내며 숫자를 부르면 그 숫자를 낼 수 있는 사람은 꼭 내야 해요.",
-  "개는 차례를 우리 편에게 넘겨요. 봉황은 아무 카드나 대신하고, 용은 가장 높은 싱글이지만 얻은 카드를 상대에게 줘야 해요.",
-  "5는 5점, 10과 K는 10점, 용은 25점, 봉황은 -25점이에요. 한 팀이 1등과 2등을 모두 하면 200점을 받아요.",
-  "첫 카드를 내기 전에 티츄를 부르면 100점, 여덟 장만 보고 라지 티츄를 부르면 200점을 걸어요. 1등으로 나가면 얻고 아니면 잃어요.",
-];
 export function TichuGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<TichuView, TichuHand>(props as TableGameProps<TichuView, TichuHand>, { keep: true });
   const { game: g, view: v, hand, t, active, ready, mine, stage, picks, rel, seats, seat: own, name } = match;
@@ -77,7 +67,7 @@ export function TichuGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" && v.trick.length ? `${name(v.trick.at(-1)!.seat)} · ${t("카드를 가져가요.")}`
     : playing ? t(hand?.hints.length ? hand.canPass ? "더 높은 조합을 내거나 패스하세요." : "낼 카드를 선택해 주세요." : "낼 수 있는 카드가 없어요. 패스해 주세요.") : waiting(match);
   const canCall = ready && !!hand && ["grand", "pass", "play", "taken", "dragon"].includes(stage) && (stage === "grand" || cards.length === 14) && !v.calls[own];
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: (value) => match.toggle(Number(value), passing ? 3 : Infinity), onThrow: toss }} art={tichuArt} ground="silk" things={things} status={status} open={choosing} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: (value) => match.toggle(Number(value), passing ? 3 : Infinity), onThrow: toss }} art={tichuArt} ground="silk" things={things} status={status} open={choosing}
     info={[["라운드", String(v.round)], ["목표 점수", String(v.target)]]}
     note={(seat) => [t(seat % 2 ? "B팀" : "A팀"), v.calls[seat] && t(CALLS[v.calls[seat]!])].filter(Boolean).join(" · ")}
     round={last && { title: `${v.round}${t("라운드 결과")}`, body: <div className="tg-sheet"><table>

@@ -28,7 +28,7 @@ export function GomokuActions({
   const t = useTranslation();
   const { finished, canReturn: canReturnToRoom } = permissions;
   return (
-    <MatchMenu room={room} showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
+    <MatchMenu showReturn={finished || room.hostId === viewerId} canReturn={canReturnToRoom}
       onReturn={() => { if (finished) void returnToRoom(); else openPanel("return"); }}
       options={
         <label className="gm-display-toggle">
