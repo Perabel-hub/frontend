@@ -14,6 +14,7 @@ COPY . .
 # NEXT_PUBLIC_* is embedded in browser JavaScript during the build.
 ARG NEXT_PUBLIC_PERABEL_SERVER_URL=https://game.perabel.net
 ENV NEXT_PUBLIC_PERABEL_SERVER_URL=$NEXT_PUBLIC_PERABEL_SERVER_URL
+ARG DEPLOYMENT_VERSION
 RUN npm run build
 
 FROM base AS runner
