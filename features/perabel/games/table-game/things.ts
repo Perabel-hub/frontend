@@ -68,6 +68,8 @@ export type Thing = {
   label?: string;
   /** Lies on the page beside the table. */
   page?: boolean;
+  /** What a flat sign is about, such as a player. When it changes, the new face glides in while the old one leaves. */
+  swap?: string;
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;

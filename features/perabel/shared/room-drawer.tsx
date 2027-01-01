@@ -13,6 +13,7 @@ export function RoomDrawer({
   heading,
   bodyClassName = "",
   leave = false,
+  hint = true,
 }: {
   title: string;
   id: string;
@@ -23,6 +24,8 @@ export function RoomDrawer({
   bodyClassName?: string;
   /** Glides out as if the player had closed it, and then calls `onClose`. */
   leave?: boolean;
+  /** False to leave out the words on how to close it. */
+  hint?: boolean;
 }) {
   const t = useTranslation();
   const swipe = useRef<{x: number; y: number; at: number} | null>(null);
@@ -82,10 +85,10 @@ export function RoomDrawer({
         onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClose(); }}>
         <header className="room-drawer-heading" data-named={!!heading}>
           {!heading ? <div className="room-drawer-drag">
-            <ChevronRight size={18} aria-hidden="true" />
+            {hint && <ChevronRight size={18} aria-hidden="true" />}
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>{t("오른쪽으로 밀어 닫기")}</span>
+              {hint && <span>{t("오른쪽으로 밀어 닫기")}</span>}
             </div>
           </div> : <><h2 id={`${id}-title`} className="sr-only">{title}</h2><strong className="room-drawer-name" title={heading}>{heading}</strong></>}
           <button type="button" aria-label={`${title} · ${t("닫기")}`} autoFocus onClick={dismiss}><X size={20} /></button>
