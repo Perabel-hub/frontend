@@ -4,8 +4,11 @@ import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import { createOutpost } from "@/features/perabel/solo/blocks/arcade/outpost";
 import { globeMap } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createRuin } from "@/features/perabel/solo/blocks/arcade/ruin";
+import { createTraffic } from "@/features/perabel/solo/blocks/arcade/traffic";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 const SUN = new THREE.Vector3(-.8, .42, .36).normalize();
@@ -31,7 +34,7 @@ vec3 bumped(vec3 n, vec3 at, float high) {
 }`;
 
 /** High over the earth: stars, clouds of gas, a planet with rings, and an astronaut who drifts by on a line. */
-export function createSpace(scene: THREE.Scene, detailed: boolean) {
+export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: THREE.WebGLRenderer, tell: Tell) {
   const stuff = createStuff(detailed), space = group(scene, [0, 0, 0]), time = { value: 0 }, sun = { value: SUN }, random = seeded(19);
   const shader = (fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ uniforms: { time, sun }, vertexShader: vertex, fragmentShader: `uniform float time; uniform vec3 sun; varying vec3 way, there, up; varying vec2 on; ${noise} ${fragmentShader}`, ...more });
   const include = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
@@ -173,7 +176,7 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });
   for (const s of [-1, 1]) { put(station, box(17, 7, .3), panel, [s * 23, 5, 0]); put(station, box(17, 7, .3), panel, [s * 23, -5, 0]); put(station, lathe([[0, 0], [3, 0], [2, 3], [0, 3]], 20), hull, [s * 13, 0, 0], { z: -s * Math.PI / 2 }); }
   weld(space);
-  const ruin = createRuin(space, detailed, SUN, craters);
+  const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, stone, detailed), traffic = createTraffic(space, stuff, tell);
   space.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0x8fa0c6, 0x3f6fb4, .5));
@@ -184,11 +187,13 @@ export function createSpace(scene: THREE.Scene, detailed: boolean) {
   scene.add(day, back);
   scene.background = new THREE.Color(0x02040c);
   return {
-    cleared(rows: number, perfect: boolean) { ruin.call(rows, perfect); },
+    cleared(rows: number, perfect: boolean) { ruin.call(rows, perfect); if (rows > 3 || perfect) traffic.call(); },
     move(passed: number) { return ruin.step(passed / 1000); },
     step(seconds: number) {
       time.value = seconds;
       ruin.drift(seconds);
+      outpost.step(seconds);
+      traffic.step(seconds);
       earth.rotation.y = EAST + seconds * .0012;
       rocks.forEach((rock, i) => rock.rotation.set(seconds * (.05 + i % 5 * .02) + i, seconds * (.04 + i % 3 * .03) + i * 2, 0));
       man.position.y = 6 + Math.sin(seconds * .32) * 1.4;

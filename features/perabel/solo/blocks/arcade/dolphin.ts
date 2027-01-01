@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { group } from "@/features/perabel/games/table/stage/shapes";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { body, dye, fin, join } from "@/features/perabel/solo/blocks/arcade/models";
 
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -38,61 +39,71 @@ function shape(fine: number) {
   return join(parts);
 }
 
-const DROPS = 90, LEAP = 2.1, EVERY = 8;
-/** Two dolphins that leap one after the other every few seconds, with the spray they throw up. The water lies at `level`. */
-export function createDolphins(parent: THREE.Object3D, level: number, detailed: boolean, spots: readonly { x: number; z: number; size: number }[]) {
-  const made = shape(detailed ? 1.4 : 1), pod = group(parent, [0, 0, 0]);
+/** Lets a body along x bend like a bow by `bend`, and its tail beat by `beat`. */
+export function bends(skin: THREE.Material, name: string) {
+  const bend = { value: 0 }, beat = { value: 0 };
+  const arch: THREE.Material["onBeforeCompile"] = shader => {
+    Object.assign(shader.uniforms, { bend, beat });
+    shader.vertexShader = `uniform float bend, beat;\n${shader.vertexShader}`
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+        float behind = max(0.0, 1.0 - position.x) / 6.0, turned = -(bend * position.x) + beat * behind * behind; mat2 lean = mat2(cos(turned), sin(turned), -sin(turned), cos(turned));
+        objectNormal.xy = lean * objectNormal.xy;`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        float arc = abs(bend) < 0.001 ? 0.001 : bend;
+        transformed = vec3(vec2(sin(arc * position.x) / arc, (cos(arc * position.x) - 1.0) / arc - beat * behind * behind * behind * 2.0) + lean * vec2(0.0, position.y), position.z);`);
+  };
+  skin.userData.first = skin.onBeforeCompile = arch;
+  skin.customProgramCacheKey = () => name;
+  return { bend, beat };
+}
+/** Foam that spreads on the water; `age` goes from 0 to 1. */
+export function foam() {
+  const made = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { age: { value: 0 } }, vertexShader: "varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 at; uniform float age;
+      void main() {
+        float r = length(at), a = atan(at.y, at.x), torn = 0.5 + 0.25 * sin(a * 9.0 + r * 14.0) + 0.25 * sin(a * 17.0 - r * 23.0 + age * 3.0);
+        float ring = smoothstep(0.22, 0.0, abs(r - 0.35 - age * 0.55)) + smoothstep(0.5, 0.0, r) * (1.0 - age);
+        gl_FragColor = vec4(0.94, 0.99, 1.0, ring * (0.35 + 0.65 * torn) * (1.0 - age) * smoothstep(1.0, 0.85, r));
+        #include <colorspace_fragment>
+      }` }));
+  made.renderOrder = 1;
+  made.userData.moves = true;
+  return made;
+}
+
+const DROPS = 90, LEAP = 2.1, EVERY = 11, POD = 3;
+const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+/** Dolphins that leap now and then, never at the same place: one, two or three of them, with the spray they throw up. The water lies at `level`. */
+export function createDolphins(parent: THREE.Object3D, level: number, detailed: boolean, tell: Tell) {
+  const made = shape(detailed ? 1.4 : 1), pod = group(parent, [0, 0, 0]), narrow = innerWidth < innerHeight, luck = Math.floor(Math.random() * 900);
   pod.userData.moves = true;
-  const divers = spots.map(({ x, z, size }, i) => {
-    const bend = { value: 0 }, beat = { value: 0 };
+  const divers = Array.from({ length: POD }, (_, i) => {
     const skin = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .3, clearcoat: detailed ? .9 : 0, clearcoatRoughness: .12 }), "skin", { scatter: 0x5a7d92 });
     // The back is an arch while it flies, and the tail beats.
-    const arch: THREE.Material["onBeforeCompile"] = shader => {
-      Object.assign(shader.uniforms, { bend, beat });
-      shader.vertexShader = `uniform float bend, beat;\n${shader.vertexShader}`
-        .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
-          float behind = max(0.0, 1.0 - position.x) / 6.0, turned = -(bend * position.x) + beat * behind * behind; mat2 lean = mat2(cos(turned), sin(turned), -sin(turned), cos(turned));
-          objectNormal.xy = lean * objectNormal.xy;`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>
-          float arc = abs(bend) < 0.001 ? 0.001 : bend;
-          transformed = vec3(vec2(sin(arc * position.x) / arc, (cos(arc * position.x) - 1.0) / arc - beat * behind * behind * behind * 2.0) + lean * vec2(0.0, position.y), position.z);`);
-    };
-    skin.userData.first = skin.onBeforeCompile = arch;
-    skin.customProgramCacheKey = () => "dolphin";
-    const mesh = new THREE.Mesh(made, skin);
-    mesh.scale.setScalar(size);
+    const { bend, beat } = bends(skin, "dolphin"), mesh = new THREE.Mesh(made, skin);
     mesh.frustumCulled = false;
     pod.add(mesh);
-    return { mesh, bend, beat, x, z, size, i };
+    return { mesh, bend, beat, i, wet: [9, 9] };
   });
   // Spray: drops that fly up where a dolphin breaks the water, and foam that spreads there
-  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshPhysicalMaterial({ color: 0xf2fbff, roughness: .08, clearcoat: detailed ? 1 : 0, transparent: true, opacity: .85 }), DROPS * spots.length * 2);
+  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshPhysicalMaterial({ color: 0xf2fbff, roughness: .08, clearcoat: detailed ? 1 : 0, transparent: true, opacity: .85 }), DROPS * POD * 2);
   drops.frustumCulled = false;
   drops.userData.moves = true;
-  const foams = spots.flatMap(() => [0, 1].map(() => {
-    const foam = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { age: { value: 0 } }, vertexShader: "varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `varying vec2 at; uniform float age;
-        void main() {
-          float r = length(at), a = atan(at.y, at.x), torn = 0.5 + 0.25 * sin(a * 9.0 + r * 14.0) + 0.25 * sin(a * 17.0 - r * 23.0 + age * 3.0);
-          float ring = smoothstep(0.22, 0.0, abs(r - 0.35 - age * 0.55)) + smoothstep(0.5, 0.0, r) * (1.0 - age);
-          gl_FragColor = vec4(0.94, 0.99, 1.0, ring * (0.35 + 0.65 * torn) * (1.0 - age) * smoothstep(1.0, 0.85, r));
-          #include <colorspace_fragment>
-        }` }));
-    foam.renderOrder = 1;
-    foam.userData.moves = true;
-    pod.add(foam);
-    return foam;
-  }));
+  const foams = Array.from({ length: POD * 2 }, () => { const each = foam(); pod.add(each); return each; });
   pod.add(drops);
   const matrix = new THREE.Matrix4(), at = new THREE.Vector3(), none = new THREE.Quaternion(), scale = new THREE.Vector3();
-  const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   return {
     step(seconds: number) {
       let drop = 0;
-      for (const { mesh, bend, beat, x, z, size, i } of divers) {
-        const now = seconds + 3.2 - i * .62, round = Math.floor(now / EVERY), way = round % 2 ? -1 : 1, t = (now - round * EVERY) / LEAP, long = size * 9.5, high = size * 4.6, deep = size * 2.6;
-        mesh.visible = t < 1;
-        const middle = round % 2 ? -x : x, on = (t - .5) * 2;
+      for (const { mesh, bend, beat, i, wet } of divers) {
+        // Every while has its own moment, place, direction and number of dolphins.
+        const round = Math.floor((seconds + 5) / EVERY), own = round + luck, late = round ? hash(own * 1.7) * 4.6 : 1, now = (seconds + 5) % EVERY - late - i * (.4 + hash(own * 2.9) * .5);
+        const many = 1 + Math.floor(hash(own * 3.3) * 2.99), way = hash(own * 4.1) < .5 ? -1 : 1, side = hash(own * 5.9) < .5 ? -1 : 1;
+        const z = -96 - hash(own * 6.7) * 84 - i * 15, far = (50 - z) / 160, middle = side * (narrow ? hash(own * 7.9) * 17 : 52 + hash(own * 7.9) * 30) * far - way * i * 9, size = 2.9 * (.85 + hash(own * 9.1 + i) * .35) * Math.sqrt(far);
+        const t = now / LEAP, long = size * 9.5, high = size * 4.6, deep = size * 2.6, here = i < many;
+        mesh.visible = here && t > 0 && t < 1;
+        mesh.scale.setScalar(size);
+        const on = (THREE.MathUtils.clamp(t, 0, 1) - .5) * 2;
         mesh.position.set(middle + way * on * long, level - deep + (1 - on * on) * (high + deep), z);
         // It follows the curve of its way: nose up, level, nose down.
         const slope = Math.atan2(-2 * on * (high + deep), long);
@@ -102,13 +113,15 @@ export function createDolphins(parent: THREE.Object3D, level: number, detailed: 
         // Where the nose leaves the water and where it falls back
         const cross = Math.sqrt(high / (high + deep));
         [-cross, cross].forEach((side, k) => {
-          const since = (t - (side * .5 + .5)) * LEAP + (k ? .1 : .25), foam = foams[i * 2 + k], px = middle + way * side * long * (k ? 1.05 : .95);
-          foam.visible = since > 0 && since < 2.6;
-          if (foam.visible) { foam.position.set(px, level + .5, z); foam.scale.setScalar(size * (1.6 + since * 1.7)); foam.material.uniforms.age.value = since / 2.6; }
+          const since = here ? now - (side * .5 + .5) * LEAP + (k ? .1 : .25) : -1, spread = foams[i * 2 + k], px = middle + way * side * long * (k ? 1.05 : .95);
+          if (wet[k] < 0 && since >= 0 && since < .5) tell("splash", Math.sign(px) * .6);
+          wet[k] = since;
+          spread.visible = since > 0 && since < 2.6;
+          if (spread.visible) { spread.position.set(px, level + .5, z); spread.scale.setScalar(size * (1.6 + since * 1.7)); spread.material.uniforms.age.value = since / 2.6; }
           for (let n = 0; n < DROPS; n++, drop++) {
             const a = hash(n + k * 50) * 6.283, out = (1 + hash(n * 3.1) * 3.4) * size * .7, up = (2.4 + hash(n * 7.7) * 4.6) * size * (k ? 1 : .7), y = up * since - size * 4.4 * since * since;
-            const here = since > 0 && y > -.5;
-            matrix.compose(at.set(px + (Math.cos(a) * out + way * size * 1.3) * since, level + y, z + Math.sin(a) * out * since), none, scale.setScalar(here ? size * (.03 + hash(n * 1.9) ** 3 * .1) : 0));
+            const wet = since > 0 && y > -.5;
+            matrix.compose(at.set(px + (Math.cos(a) * out + way * size * 1.3) * since, level + y, z + Math.sin(a) * out * since), none, scale.setScalar(wet ? size * (.03 + hash(n * 1.9) ** 3 * .1) : 0));
             drops.setMatrixAt(drop, matrix);
           }
         });
