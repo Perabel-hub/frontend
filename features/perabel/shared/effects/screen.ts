@@ -44,7 +44,7 @@ export function createScreen(still: boolean) {
       if (Math.abs(wanted - heat) < .004) heat = wanted;
       pulse *= Math.exp(-seconds * 4.5);
       clock = heat ? clock + seconds : 0;
-      uniforms.energy.value.w = heat * (.72 + .16 * Math.sin(clock * 5.2) + pulse * .8);
+      uniforms.energy.value.w = heat * (.72 + .16 * Math.sin(clock * 5.2) + pulse * .4);
       return moving || heat > 0;
     },
     clear() { wanted = heat = pulse = 0; uniforms.energy.value.w = uniforms.split.value = 0; for (const each of going) each.t = Infinity; for (const wave of waves) wave.w = 0; for (const spring of [x, y, roll]) spring.set(0); },

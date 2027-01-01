@@ -28,7 +28,7 @@
 }
 .play-list a:hover { border-color: #92ab95; box-shadow: 0 5px 14px #36543912; }
 .play-list-picture { display: block; overflow: hidden; width: 96px; height: 96px; border-radius: 13px; }
-.play-list-picture svg { display: block; width: 100%; height: 100%; }
+.play-list-picture > img { display: block; width: 100%; height: 100%; }
 .play-list-rps { position: relative; display: block; height: 100%; background: radial-gradient(circle at 50% 40%, #4a8a69, #234f3b); }
 .play-list-rps img { position: absolute; width: 50%; height: 50%; top: 5%; left: 4%; }
 .play-list-rps img:nth-child(2) { top: 9%; left: 48%; }

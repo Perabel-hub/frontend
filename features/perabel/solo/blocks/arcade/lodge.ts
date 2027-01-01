@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
-import { createVista, paintSky, paintView, type Sky } from "@/features/perabel/games/table/stage/effects/sky";
+import { type Sky } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { bough } from "@/features/perabel/solo/blocks/arcade/props";
+import { livingRoom } from "@/features/perabel/solo/blocks/arcade/living-room";
+import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const HEARTH = -13.8;
@@ -15,10 +17,8 @@ const evening: Sky = { high: 0x1c2f63, low: 0xb58fb4, hill: 0x33456b, ground: 0x
 
 /** A house of logs in the mountains: a fire that burns, a tree with lights, and snow that falls behind a wide window. */
 export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
-  const stuff = createStuff(detailed), house = group(scene, [0, 0, 0]), random = seeded(29), time = { value: 0 }, sky = paintSky(renderer, evening);
+  const stuff = createStuff(detailed), house = group(scene, [0, 0, 0]), random = seeded(29), time = { value: 0 }, sky = openView(renderer, "lodge", evening);
   scene.background = sky.texture;
-  const vista = paintView(renderer, evening, detailed ? 3072 : 2048);
-  scene.add(createVista(vista, 540));
   const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("rock", color, .9, {}, { fine: 1.1, depth: 1.2 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), green = stuff("cloth", 0x2f6d4c, .9, {}, { depth: 1.8 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("snow", 0xeef4ff, .9, {}, { fine: .5, scatter: 0x9fc4ff }), needle = [0x2c6b3f, 0x3c7f45, 0x235a38].map(color => stuff("plain", color, .7, { side: THREE.DoubleSide }, { depth: .3 })), white = stuff("plain", 0xeef4ff, .8, { side: THREE.DoubleSide }), rind = stuff("bark", 0x7a573d, .95, {}, { fine: 1.1 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 });
   const length = FRONT - BACK, middle = (FRONT + BACK) / 2, floor = planks(["#8d5f3a", "#7d5231", "#996842", "#865a37"], "#3b2413", 12, 2, 1);
   floor.repeat.set(1.6, 1.8);
@@ -133,6 +133,7 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (let i = 0; i < 9; i++) put(house, stem([[0, -3.5, 0], [.1, 0, .05], [0, 3.5, 0]], (t, a) => .98 * (1 + .05 * Math.sin(a * 3 + i)), 10, 16), rind, [18.6 + (i % 3) * 2.1 + (i > 5 ? 1 : 0), HEARTH + 1 + Math.floor(i / 3) * 1.8, -24], { x: Math.PI / 2 });
   for (let i = 0; i < 9; i++) put(house, new THREE.CylinderGeometry(.94, .94, .1, 24).rotateX(Math.PI / 2), stuff("wood", 0xd8b483, .8, { map: rings }), [18.6 + (i % 3) * 2.1 + (i > 5 ? 1 : 0), HEARTH + 1 + Math.floor(i / 3) * 1.8, -20.5]);
   put(house, tube([[-46, 27, -38], [-30, 22, -37], [-8, 25.4, -37], [10, 22, -37], [26, 26, -37]], .1), iron);
+  livingRoom({ house, stuff, random, detailed, floor: HEARTH, back: BACK, brass, iron, wool, red, green, post });
   weld(house);
   house.traverse(object => { object.castShadow = false; });
   // Snow outside: thousands of flakes in a box that is always full
@@ -166,6 +167,6 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); vista.dispose(); },
+    dispose() { sky.dispose(); },
   };
 }

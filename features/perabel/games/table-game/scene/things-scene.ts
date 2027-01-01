@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
 import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
+import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
 import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
@@ -12,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** The other side of the table is up. */ flipped?: boolean };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -22,7 +23,7 @@ type Mover = {
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
 };
 
-const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
+const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, FLIP_MS = 1150, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
 /** How thick a round piece is. */
 const DISC = 0.28;
@@ -49,18 +50,36 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
   return best;
 }
 
-export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray }: TableShape = {}): TableScene<ThingsState> {
+export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, back }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
-  const cloth = new THREE.CanvasTexture(paintGround(art, ground, deep, compact ? 1 : 1.8));
-  cloth.colorSpace = THREE.SRGBColorSpace;
-  cloth.anisotropy = anisotropy;
-  const top = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
-  top.position.y = 0.002;
-  board.castShadow = board.receiveShadow = top.receiveShadow = true;
-  scene.add(board, top);
-  own([wood, top.material]);
+  // The table turns around the middle of its board. What lies on its other side hangs below it, and has the same places once that side is up.
+  const whole = new THREE.Group(), front = new THREE.Group(), rear = new THREE.Group();
+  whole.position.y = -THICK / 2;
+  front.position.y = THICK / 2;
+  rear.position.y = -THICK / 2;
+  rear.rotation.z = Math.PI;
+  rear.visible = false;
+  whole.add(front, rear);
+  scene.add(whole);
+  board.castShadow = board.receiveShadow = true;
+  board.position.y = THICK / 2;
+  whole.add(board);
+  own([wood]);
+  function cover(side: THREE.Group, name: string) {
+    const cloth = new THREE.CanvasTexture(paintGround(art, name, deep, compact ? 1 : 1.8));
+    cloth.colorSpace = THREE.SRGBColorSpace;
+    cloth.anisotropy = anisotropy;
+    const top = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
+    top.position.y = 0.002;
+    top.receiveShadow = true;
+    side.add(top);
+    own([top.material]);
+  }
+  cover(front, ground);
+  if (back !== undefined) cover(rear, back);
+  const sideOf = (thing: Thing) => thing.back ? rear : front;
   const turnMark = createTurnMark(scene, ACROSS, deep);
   // The tray has its own floor and rim, because it moves when it is shaken.
   const shaken = tray?.rim ? new THREE.Group() : null;
@@ -76,7 +95,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       put(shaken, new RoundedBoxGeometry(w + 0.4, RIM, 0.2, 3, 0.07), edge, [0, RIM / 2, side * (d / 2 + 0.1)]);
     }
     shaken.position.set(tray.x, 0, tray.z);
-    scene.add(shaken);
+    front.add(shaken);
     own([felt, edge]);
   }
 
@@ -84,8 +103,24 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(0x7fe0a8, 0.8));
   const bursts = createBursts(scene, stage);
   const movers = new Map<string, Mover>();
+  let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
+  /** How far the table is turned over, from 0 to 1, and the way it is on. */
+  let turned = 0, flip: { from: number; to: number; start: number; length: number } | null = null;
+  function pose(at: number) {
+    turned = at;
+    whole.rotation.z = at * Math.PI;
+    // It is lifted just as far as its edge needs to pass.
+    whole.position.y = -THICK / 2 + Math.sin(at * Math.PI) * (ACROSS / 2 + 0.5);
+    front.visible = at < 1;
+    rear.visible = at > 0;
+  }
+  function turnOver(to: number, now: boolean) {
+    if ((flip?.to ?? turned) === to) return;
+    if (now) { flip = null; pose(to); return; }
+    flip = { from: turned, to, start: performance.now(), length: FLIP_MS * Math.sqrt(Math.abs(to - turned)) };
+  }
 
   function dress(mover: Mover, thing: Thing) {
     // The parts belong to the store, so the old ones are only taken off.
@@ -151,7 +186,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
-    turnMark.visible = state.active && !state.quiet;
+    turnMark.visible = state.active && !state.quiet && !flip;
     invalidate();
   }
 
@@ -163,6 +198,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
+      turnOver(Number(back !== undefined && !!next.flipped), first || reducedMotion);
+      if (next.dial && !dial) dial = createDial(stage, next.dial);
+      dial?.update(next.dial);
       const seen = new Set<string>();
       let fresh = 0;
       const thrown: Mover[] = [];
@@ -181,7 +219,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null };
           movers.set(thing.id, mover);
           dress(mover, thing);
-          scene.add(mover.holder);
+          sideOf(thing).add(mover.holder);
           mover.holder.quaternion.copy(rest.turn);
           // What was already there when the table appeared is not dealt again.
           mover.holder.position.copy(rest.at);
@@ -208,15 +246,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = restingPose(mover.thing);
         send(mover, mover.thing, at, turn, 0, true);
       }
-      for (const [id, { holder }] of movers) if (!seen.has(id)) { scene.remove(holder); movers.delete(id); }
+      for (const [id, { holder }] of movers) if (!seen.has(id)) { holder.removeFromParent(); movers.delete(id); }
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
-        const key = `${faceKey(thing, thing.down)}/${thing.w}`;
+        const key = `${faceKey(thing, thing.down)}/${thing.w}${thing.back ? "/rear" : ""}`;
         kinds.set(key, [...kinds.get(key) ?? [], thing]);
       }
       for (const [key, things] of kinds) {
-        if (!piles.has(key)) piles.set(key, createPile(scene, shapes.parts(things[0]), 160));
+        if (!piles.has(key)) piles.set(key, createPile(sideOf(things[0]), shapes.parts(things[0]), 160));
         piles.get(key)!.lay(things.map(restingPose));
       }
       for (const [key, pile] of piles) if (!kinds.has(key)) pile.lay([]);
@@ -229,6 +267,13 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     },
     step(now) {
       let busy = bursts.step(now);
+      if (flip) {
+        const t = Math.min(1, Math.max(0, (now - flip.start) / flip.length)), eased = t * t * t * (t * (t * 6 - 15) + 10);
+        pose(t < 1 ? flip.from + (flip.to - flip.from) * eased : flip.to);
+        busy = true;
+        if (t === 1) { flip = null; onLand(false); lights(); }
+      }
+      if (dial?.step(now)) busy = true;
       for (const mover of movers.values()) {
         const { way, holder, fall } = mover;
         if (fall) {
@@ -267,6 +312,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     refocus: lights,
     active: () => state.active,
     pick({ ray }) {
+      // Nothing can be reached while the table is turning.
+      if (flip) return null;
       const open = state.things.flatMap((thing, index) => {
         const mover = thing.pick ? movers.get(thing.id) : undefined;
         return mover ? [{ index, holder: mover.holder }] : [];

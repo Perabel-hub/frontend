@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { paintSky, pane as skyPane } from "@/features/perabel/games/table/stage/effects/sky";
+import { pane as skyPane } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, put, rod, shine, slab, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -7,6 +7,7 @@ import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { attract, carpet, NEON, neonText, panelArt } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { fuzz } from "@/features/perabel/solo/blocks/arcade/props";
+import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -30,7 +31,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   screens.draw(1.4);
   const ground = carpet();
   ground.repeat.set(4, 4);
-  put(hall, new THREE.PlaneGeometry(SIDE * 2, FRONT - BACK).rotateX(-Math.PI / 2), stuff("glaze", 0xffffff, .22, { map: ground }, { fine: .3, depth: .5, mirror: .42 }), [0, 0, (FRONT + BACK) / 2]).userData.moves = true;
+  put(hall, new THREE.PlaneGeometry(SIDE * 2, FRONT - BACK).rotateX(-Math.PI / 2), stuff("cloth", 0xffffff, .5, { map: ground }, { fine: .55, depth: .9, mirror: .3 }), [0, 0, (FRONT + BACK) / 2]).userData.moves = true;
   const wall = stuff("stone", 0x241b52, .7, {}, { fine: .25, depth: 1.4 }), low = matte(0x120e30);
   put(hall, new THREE.PlaneGeometry(SIDE * 2, HIGH), wall, [0, HIGH / 2, BACK]);
   put(hall, new THREE.PlaneGeometry(SIDE * 2, HIGH), wall, [0, HIGH / 2, FRONT], { y: Math.PI });
@@ -53,7 +54,7 @@ export function createHall(scene: THREE.Scene, detailed: boolean, renderer: THRE
   }
 
   // Tall windows onto the night outside, beside the sign
-  const night = detailed ? paintSky(renderer, "night") : null, outside = night ? skyPane(night.texture, 1.5) : shine(0x1b3566);
+  const night = detailed ? openView(renderer, "arcade", "night") : null, outside = night ? skyPane(night.texture, 1.2) : shine(0x1b3566);
   outside.toneMapped = true;
   for (const side of [-1, 1]) {
     put(hall, new THREE.PlaneGeometry(40, 30), outside, [side * 91, 79, BACK + .6]).castShadow = false;

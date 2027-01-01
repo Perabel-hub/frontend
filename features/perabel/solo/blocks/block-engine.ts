@@ -53,17 +53,22 @@ export const LETTERS = ["I", "O", "T", "J", "L", "S", "Z"];
 export type Spin = { kind: number; mini: boolean };
 
 export type Piece = { kind: number; turn: number; x: number; y: number };
-/** The modes with a target are races: only the time counts there, not the points. */
+export type Family = "marathon" | "sprint" | "dig" | "blitz";
+type Rules = { family: Family; label: string; /** What tells it from others of its family. */ size: string; /** Rows to clear in a race, where only the time counts. */ target: number; /** Seconds until it ends. */ limit: number };
+const race = (family: Family, label: string, target: number): Rules => ({ family, label, size: `${target}줄`, target, limit: 0 });
+const blitz = (minutes: number): Rules => ({ family: "blitz", label: `블리츠 · ${minutes}분`, size: `${minutes}분`, target: 0, limit: minutes * 60 });
+/** An endless game for points, races for time, and games for points against the clock. */
 export const modes = {
-  classic: { label: "무제한", target: 0 },
-  sprint: { label: "40줄", target: 40 },
-  marathon: { label: "100줄", target: 100 },
-  rising: { label: "상승 · 100줄", target: 100 },
+  marathon: { family: "marathon", label: "마라톤", size: "", target: 0, limit: 0 } as Rules,
+  sprint20: race("sprint", "스프린트 · 20줄", 20), sprint40: race("sprint", "스프린트 · 40줄", 40), sprint100: race("sprint", "스프린트 · 100줄", 100),
+  dig: race("dig", "디그", 100),
+  blitz1: blitz(1), blitz2: blitz(2), blitz5: blitz(5),
 };
 export type Mode = keyof typeof modes;
+export const modesOf = (family: Family) => (Object.keys(modes) as Mode[]).filter(mode => modes[mode].family === family);
 /** The number of a cell that came up from below. */
 export const RISING = 8;
-/** Rows that rise in the rising mode, and that always stay on the board. */
+/** Rows that rise in the dig mode, and that always stay on the board. */
 export const RISING_ROWS = 7;
 export type BlockState = {
   mode: Mode;
@@ -79,7 +84,7 @@ export type BlockState = {
   canHold: boolean;
   seed: number;
   score: number;
-  /** Full rows so far. In the rising mode only those count that came up from below. */
+  /** Full rows so far. In the dig mode only those count that came up from below. */
   lines: number;
   /** How many blocks have landed. */
   landed: number;
@@ -159,15 +164,22 @@ function enter(state: BlockState): BlockState {
   if (queue.length <= PREVIEWS) [queue, seed] = refill(queue, seed);
   return admit({ ...state, queue: queue.slice(1), seed }, queue[0]);
 }
-export function newGame(seed: number, mode: Mode = "classic"): BlockState {
+export function newGame(seed: number, mode: Mode = "marathon"): BlockState {
   let below: number[] = [];
-  if (mode === "rising") [below, seed] = risingRows(RISING_ROWS, seed);
+  if (mode === "dig") [below, seed] = risingRows(RISING_ROWS, seed);
   const board = [...Array(COLUMNS * ROWS - below.length).fill(0), ...below];
   return enter({ mode, elapsed: 0, board, above: Array(HIDDEN * COLUMNS).fill(0), piece: entering(1), queue: [], held: null, canHold: true, seed, score: 0, lines: 0, landed: 0, cleared: [], risen: 0, twist: 0, turns: 0, combo: 0, perfect: false, spin: null, strong: false, chained: false, over: false });
 }
-export const levelOf = (state: BlockState) => Math.floor(state.lines / 10) + 1;
+/** Every ten rows make the game faster, and in the endless one every minute as well. */
+const MINUTE = 60;
+export const levelOf = ({ mode, lines, elapsed }: BlockState) => Math.floor(lines / 10) + (mode === "marathon" ? Math.floor(elapsed / MINUTE) : 0) + 1;
 /** Milliseconds a block takes to fall one row. */
-export const fallDelay = (level: number) => Math.max(80, Math.round(800 * 0.85 ** (level - 1)));
+export const fallDelay = (level: number) => Math.max(25, Math.round(800 * 0.85 ** (level - 1)));
+/** The goal of a race is reached, or the time of a game against the clock is over. */
+export function isWon({ mode, lines, elapsed }: BlockState) {
+  const { target, limit } = modes[mode];
+  return target > 0 && lines >= target || limit > 0 && elapsed >= limit;
+}
 export const isGrounded = ({ board, above, piece }: BlockState) => !fits({ board, above }, { ...piece, y: piece.y + 1 });
 
 export function landing({ piece, ...field }: Field & { piece: Piece }): Piece {
@@ -197,7 +209,7 @@ function land(state: BlockState): BlockState {
   const cleared = rows.flatMap((row, y) => row.includes(0) ? [] : [y - HIDDEN]);
   const remaining = rows.filter(row => row.includes(0)).flat();
   // Every cleared row from below is followed by a new one, so there are always as many to dig through.
-  const risen = state.mode === "rising" ? cleared.filter(y => rows[y + HIDDEN].includes(RISING)).length : 0;
+  const risen = state.mode === "dig" ? cleared.filter(y => rows[y + HIDDEN].includes(RISING)).length : 0;
   const [below, seed] = risingRows(risen, state.seed);
   const spin = cleared.length ? spinOf(state) : null, strong = cleared.length === 4 || !!spin, chained = strong && state.strong;
   const points = (spin ? (spin.mini ? MINI_POINTS : SPIN_POINTS) : LINE_POINTS)[cleared.length] * (chained ? 1.5 : 1);
@@ -216,13 +228,11 @@ function land(state: BlockState): BlockState {
     board: after.slice(HIDDEN * COLUMNS),
     canHold: true,
     score: state.score + points * levelOf(state),
-    lines: state.lines + (state.mode === "rising" ? risen : cleared.length),
+    lines: state.lines + (state.mode === "dig" ? risen : cleared.length),
     landed: state.landed + 1,
   };
-  const { target } = modes[state.mode];
-  // A block that comes to rest entirely over the field ends the game (lock out), unless it clears something.
-  const out = !cleared.length && cells.every(([, y]) => y < OPEN);
-  return out || (target && next.lines >= target) ? { ...next, over: true } : enter(next);
+  // Blocks may come to rest over the field. Only a new one without room ends the game.
+  return isWon(next) ? { ...next, over: true } : enter(next);
 }
 
 /** One row down by itself. A block that can not fall any further lands. */
@@ -263,9 +273,10 @@ export function play(state: BlockState, action: BlockAction): BlockState {
 
 /** Catch up even after the browser throttles background timers. */
 export function advanceClock(state: BlockState, seconds: number): BlockState {
-  if (state.over || seconds <= state.elapsed || state.mode === "classic") return state;
-  return { ...state, elapsed: seconds };
+  if (state.over || seconds <= state.elapsed) return state;
+  const { limit } = modes[state.mode];
+  return limit && seconds >= limit ? { ...state, elapsed: limit, over: true } : { ...state, elapsed: seconds };
 }
 
-/** A race is better when it is shorter, the endless mode when it brings more points. */
+/** A race is better when it is shorter, every other game when it brings more points. */
 export const isBetter = (mode: Mode, made: number, best?: number) => made > 0 && (best === undefined || (modes[mode].target ? made < best : made > best));

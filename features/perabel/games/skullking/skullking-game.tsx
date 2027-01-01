@@ -1,9 +1,12 @@
 "use client";
 import { useEffect } from "react";
+import { loadFigures } from "@/features/perabel/games/skullking/skull-pictures";
+import { START, TURN, dialAt, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
 import { skullArt, skullName } from "@/features/perabel/games/skullking/skull-art";
 import { signed, useSkullShow, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, seatPlace, trickPlace, type Thing } from "@/features/perabel/games/table-game/things";
+import { CARD_TABLE, heldCards, namePlate, openCards, ownHand, type Thing } from "@/features/perabel/games/table-game/things";
+import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 
 type SkullView = {
@@ -20,33 +23,38 @@ const RULES = [
   "해적은 숫자를 이기고, 스컬킹은 해적을 이기고, 인어는 스컬킹을 이겨요. 해적은 인어를 이겨요.",
   "티그리스는 낼 때 해적이나 도망 중 하나로 정해요.",
   "예상한 횟수를 정확히 맞히면 점수를 얻고, 빗나가면 잃어요. 0번 예상은 라운드 카드 수의 10배를 걸어요.",
+  "먼저 시작하는 사람은 라운드마다 바뀌어요. 승수를 예상할 때 빨간 화살표와 START 표시가 알려 줘요.",
   "추가 카드의 크라켄은 그 판을 무효로 만들고, 흰 고래는 무늬를 없애 가장 높은 숫자가 이기게 해요.",
+  "카드 문양은 game-icons.net(CC BY 3.0)의 그림을 바탕으로 만들었어요.",
 ];
+/** Every card is painted once, so the figures on them have to be there before the game. */
+export const prepareSkullKing = loadFigures;
 export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<SkullView, SkullHand>(props as TableGameProps<SkullView, SkullHand>);
   const { game: g, view: v, hand, t, active, mine, stage, picks, count, rel, seats, name } = match;
   const chosen = hand?.cards.includes(picks[0]) ? picks[0] : undefined;
-  const bidding = stage === "bid";
+  const bidding = stage === "bid", photos = usePhotos(seats.map(match.photo));
+  const foot = (seat: number, score = g.scores[seat]) => ({ seat, photo: photos[seat], label: t("점수"), value: score.toLocaleString() });
   // A server that still stops between two rounds is told to go on at once.
   const { send } = match, between = stage === "roundEnd" && active;
   useEffect(() => { if (between) void send({ type: "ready" }); }, [between, g.step]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = useSkullShow({
-    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, classic: g.options.scoring !== "rascal", viewer: match.seat, lies: (seat) => trickPlace(count, rel(seat)),
-    seats: seats.map((seat) => ({ seat, place: seatPlace(count, rel(seat)), name: name(seat) })),
+    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, classic: g.options.scoring !== "rascal", viewer: match.seat, lies: (seat) => skullTrick(count, rel(seat)).at,
+    seats: seats.map((seat) => ({ seat, place: skullSeat(count, rel(seat)), name: name(seat), foot: (score: number) => foot(seat, score) })),
   });
   const things: Thing[] = [...show.things];
   for (const seat of seats) {
-    const at = rel(seat), place = seatPlace(count, at), bid = v.bids[seat], secret = match.hands?.[seat].bid;
+    const at = rel(seat), place = skullSeat(count, at), bid = v.bids[seat], secret = match.hands?.[seat].bid;
     if (match.hands) things.push(...openCards(match.hands[seat].cards.map((id) => ({ id: `card-${id}`, face: String(id), label: `${name(seat)}: ${t(skullName(id))}` })), place));
-    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place));
+    else if (at || !hand) things.push(...heldCards(`back-${seat}`, v.counts[seat], place, skullHold(count)));
     // While the points are counted the plates belong to the show.
     if (!show.counting) things.push(namePlate(seat, place.name, {
-      title: name(seat), value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat] - Number(show.pending === seat)} / ${bid}`, active: match.turn(seat),
+      title: name(seat), foot: foot(seat), flag: bidding && seat === v.lead ? "START" : undefined, value: bid === null || bid === undefined ? bidding ? match.turn(seat) ? "?" : secret === null || secret === undefined ? "✓" : `✓ ${secret}` : "" : `${v.won[seat] - Number(show.pending === seat)} / ${bid}`, active: match.turn(seat),
     }));
   }
   v.trick.forEach(({ seat, card, as }, i) => {
-    const [x, z] = trickPlace(count, rel(seat)), w = count > 6 ? 1 : count > 4 ? 1.3 : 1.5;
-    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? seatPlace(count, rel(seat)).at : ownHand(), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}`, ...show.carried({ seat, card, as }, i) });
+    const { at: [x, z], w } = skullTrick(count, rel(seat));
+    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? skullSeat(count, rel(seat)).at : ownHand(), glow: v.taken === seat, label: `${name(seat)}: ${t(skullName(card))}`, ...show.carried({ seat, card, as }, i) });
   });
   const cards = match.front?.cards.map((card) => {
     const may = !!hand?.playable.includes(card), playing = stage === "play" && mine;
@@ -58,12 +66,16 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
     if (card === chosen && card !== TIGRESS) play();
     else match.choose([card]);
   }
+  // While everybody bids the arrow shows who will play the first card, afterwards whose turn it is.
+  const asked = seats.filter(match.turn), pointed = bidding ? v.lead : stage === "play" && asked.length === 1 ? asked[0] : null;
+  const dial = { ...dialAt, to: pointed === null ? null : skullSeat(count, rel(pointed)).at, tone: bidding ? START : TURN };
+  const starter = `${t("첫 카드를 내는 사람")}: ${name(v.lead)}`;
   const status = show.counting ? show.verdict && show.own ? `${t(show.hit ? "예상 적중!" : "예상이 빗나갔어요.")} ${signed(show.own.points)}${t("점")}` : t("이번 라운드의 점수를 세고 있어요.")
-    : bidding && mine ? `${v.round}${t("라운드")} · ${t("이번 라운드에 몇 번 이길지 예상해 주세요.")}`
-    : bidding && hand && hand.bid !== null ? `${t("내 예상")} ${hand.bid} · ${t("다른 참가자를 기다리고 있어요.")}`
+    : bidding && mine ? `${v.round}${t("라운드")} · ${t("이번 라운드에 몇 번 이길지 예상해 주세요.")} · ${starter}`
+    : bidding && hand && hand.bid !== null ? `${t("내 예상")} ${hand.bid} · ${t("다른 참가자를 기다리고 있어요.")} · ${starter}`
     : stage === "taken" ? v.taken === null || v.taken === undefined ? t("이번 판은 아무도 가져가지 않아요.") : `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
     : stage === "play" && mine ? t(chosen === TIGRESS ? "티그리스를 해적과 도망 중에서 골라 주세요." : "낼 카드를 선택해 주세요.") : waiting(match);
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => { if (Number(value) === TIGRESS) match.choose([TIGRESS]); else play(undefined, Number(value)); } }} art={skullArt} ground="sea" things={things} bursts={show.bursts} finale={show.finale} status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => { if (Number(value) === TIGRESS) match.choose([TIGRESS]); else play(undefined, Number(value)); } }} art={skullArt} ground="sea" things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} status={status} onPick={pick} rules={RULES}
     info={[["라운드", `${v.round} / ${v.rounds}`]]}
     note={(seat) => v.bids[seat] === null || v.bids[seat] === undefined ? "" : `${t("예상")} ${v.bids[seat]} · ${t("승")} ${v.won[seat]}`}
     actions={mine && (bidding

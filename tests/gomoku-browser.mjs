@@ -263,10 +263,9 @@ try {
         const layout = await evaluate(`(() => {
           const left = document.querySelector('.gm-controls'), chat = document.querySelector('.gm-sidebar .room-chat');
           const board = document.querySelector('.gm-main, .board-stage');
-          const edge = !!document.querySelector('.side-chat');
           const a = left.getBoundingClientRect(), b = chat.getBoundingClientRect(), c = board.getBoundingClientRect();
           const log = chat.querySelector('.room-chat-log');
-          return {edge, left:a.height, chat:b.height, topDelta:Math.abs(a.top-b.top), bottomDelta:Math.abs(a.bottom-b.bottom),
+          return {left:a.height, chat:b.height, 
             boardHeight:c.height, boardWidth:c.width,
             controlOverflow:left.scrollHeight-left.clientHeight, chatOverflow:log.scrollHeight-log.clientHeight,
             pageWidth:document.documentElement.scrollWidth, pageHeight:document.documentElement.scrollHeight,
@@ -275,8 +274,6 @@ try {
         console.log(type, width, height, JSON.stringify(layout));
         assert.ok(layout.pageWidth <= width+1 && layout.pageHeight <= height+1 && layout.boardWidth > 145);
         if (width > 900) {
-          // The chat of Gomoku clings to the edge of the window instead of standing beside the board.
-          if (!layout.edge) assert.ok(layout.topDelta <= 1 && layout.bottomDelta <= 1, "aligned side panels");
           assert.ok(layout.chatOverflow > 0, "chat history scrolls independently");
           if (height >= 768) {
             assert.ok(layout.controlOverflow <= 1, "compact controls");
@@ -298,10 +295,21 @@ try {
       for (const locale of ["en","ja"]) {
         await click(".lounge-profile summary");
         await waitFor("document.querySelector('.lounge-profile details').open");
-        await evaluate("document.querySelector('.profile-language > button').click()");
+        // On PC, walk the mouse like a player: hover, click, then cross the other rows to the option.
+        const walk = async (from, to) => {
+          const points = await evaluate(`[${JSON.stringify(from)},${JSON.stringify(to)}].map(selector => { const r=document.querySelector(selector).getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })`);
+          for (let step=0;step<=10;step++) await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:points[0].x+(points[1].x-points[0].x)*step/10,y:points[0].y+(points[1].y-points[0].y)*step/10});
+        };
+        const trigger = ".profile-language > button", option = `.profile-language-options button[lang=${locale}]`;
+        if (width > 600) {
+          await walk(".lounge-profile summary", trigger);
+          await waitFor("!!document.querySelector('.profile-language-options')");
+        }
+        await click(trigger);
         await waitFor("!!document.querySelector('.profile-language-options')");
         await screenshot(`profile-language-${locale}-${width}`);
-        await evaluate(`document.querySelector('.profile-language-options button[lang=${locale}]').click()`);
+        if (width > 600) await walk(trigger, option);
+        await click(option);
         await waitFor(`document.documentElement.lang === '${locale}'`);
         assert.equal(await evaluate("document.querySelector('.lounge-profile details').open"),false);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);
@@ -328,8 +336,6 @@ try {
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, `horizontal overflow at ${width}`);
     // The players and the state of the match are things on the table; the same in words is there for a screen reader.
     assert.equal(await evaluate("document.querySelector('.gm-match-overview').getBoundingClientRect().width <= 2 && document.querySelectorAll('.gm-match-overview .gm-player').length === 2"), true);
-    // There is nothing to switch to another view with.
-    assert.equal(await evaluate("document.querySelectorAll('.view-3d-menu input[type=checkbox]').length"), 0);
     if (mobile) {
       const fit = await evaluate("(() => { const room=document.querySelector('.table-room').getBoundingClientRect();return {page:document.documentElement.scrollHeight,body:document.body.scrollHeight,bottom:room.bottom,width:room.width,height:room.height}; })()");
       assert.ok(fit.page <= height + 1 && fit.body <= height + 1 && fit.bottom <= height && fit.width >= 140 && fit.height >= 140, `viewport fit at ${width}x${height}: ${JSON.stringify(fit)}`);
@@ -342,9 +348,20 @@ try {
       assert.ok(await evaluate("!!document.querySelector('.round-panel .gm-return-button') && !!document.querySelector('.round-panel .game-spectators-button')"));
       assert.equal(await evaluate("/착수 기록|방 설정|게임 설정/.test(document.querySelector('.gm-menu-controls').textContent)"), false);
       assert.ok(await evaluate("['undo','draw','surrender'].every(name => document.querySelector('.round-panel .gm-' + name)) && !document.querySelector('.gm-controls .gm-actions')"));
+      assert.ok(await evaluate("!!document.querySelector('.round-panel .view-settings .gm-brightness') && !!document.querySelector('.round-panel .view-settings .gm-places')"));
       await click(".match-round-menu .round-button");
+      // The chat is a popup over the table, which keeps its size and place.
+      const room = () => evaluate("JSON.stringify(document.querySelector('.table-room').getBoundingClientRect())");
+      const alone = await room();
+      assert.equal(await evaluate("document.querySelector('.side-chat-popup').checkVisibility({ visibilityProperty: true })"), false);
+      await click(".side-chat-button");
+      await waitFor("document.querySelector('.side-chat-popup').checkVisibility({ visibilityProperty: true })");
+      await sleep(250);
+      assert.equal(await room(), alone);
+      assert.ok(await evaluate("(() => { const a=document.querySelector('.side-chat-popup').getBoundingClientRect(), b=document.querySelector('.bottom-bar')?.getBoundingClientRect(); return a.height>=200 && a.right<=innerWidth && a.bottom<=(b ? b.top : innerHeight); })()"));
+      // The next window starts without this choice again.
+      await evaluate("localStorage.removeItem('perabel:chat-popup')");
     }
-    assert.ok(await evaluate("[...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
     if (width === 1440 || width === 390) {
       await evaluate("fixture.showMatch()");
       await sleep(400);
@@ -378,7 +395,7 @@ try {
       await waitFor("!document.querySelector('dialog.room-drawer')");
       await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
       await waitFor("!!document.querySelector('#gm-menu-drawer[open]')");
-      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && [...document.querySelectorAll('.view-3d-menu .round-button')].some(button => button.checkVisibility())"));
+      assert.ok(await evaluate("document.querySelectorAll('#gm-menu-drawer .gm-display-toggle input[role=switch]:not(:checked)').length === 1 && !!document.querySelector('#gm-menu-drawer .view-settings .gm-places')"));
       await click("#gm-menu-drawer .room-drawer-heading button");
       await waitFor("!document.querySelector('#gm-menu-drawer')");
     }
@@ -386,7 +403,7 @@ try {
   }
   // The crossing between the four stones, H8, is forbidden. The same press places a stone once the rule is off,
   // or on a phone chooses the place for a button on the table to confirm.
-  for (const [width,height,x,y] of [[1440,960,531,477],[390,844,198,486]]) {
+  for (const [width,height,x,y] of [[1440,960,681,477],[390,844,198,486]]) {
     await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
     await command("Emulation.setTouchEmulationEnabled", {enabled:width<800,maxTouchPoints:1});
     for (const rule of [true, false]) {

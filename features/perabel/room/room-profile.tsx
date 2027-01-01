@@ -220,6 +220,7 @@ export function RoomProfileMenu({
   const [reading, setReading] = useState(false);
   const submitting = useRef(false);
   const menu = useRef<HTMLDetailsElement>(null);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const dirty =
     draft &&
     (draft.name.trim() !== profile.name ||
@@ -241,7 +242,7 @@ export function RoomProfileMenu({
           onClick={() => { closeMenu(); reset(profile); }}>
           <RoomAvatar id={viewerId} />
         </button>
-        <details ref={menu}>
+        <details ref={menu} onToggle={(e) => { if (!e.currentTarget.open) setLanguageOpen(false); }}>
           <summary aria-label={t("프로필 메뉴")}>
             <strong>{profile.name}</strong>
             <ChevronDown size={18} />
@@ -255,7 +256,7 @@ export function RoomProfileMenu({
             >
               <UserRound size={19} />{t("내정보")}
             </button>
-            <LanguageMenu onSelected={() => {
+            <LanguageMenu open={languageOpen} setOpen={setLanguageOpen} onSelected={() => {
               closeMenu();
               menu.current?.querySelector("summary")?.focus();
             }} />
@@ -362,18 +363,31 @@ export function RoomProfileMenu({
   );
 }
 
-export function LanguageMenu({ onSelected }: { onSelected: () => void }) {
+export function LanguageMenu({ open, setOpen, onSelected }: {
+  open: boolean;
+  setOpen: (value: boolean) => void;
+  onSelected: () => void;
+}) {
   const t = useTranslation();
   const { locale, setLocale } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const openedByHover = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <div className="profile-language"
-      onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }}
-      onPointerLeave={(e) => { if (e.pointerType === "mouse" && !e.currentTarget.contains(document.activeElement)) setOpen(false); }}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      // The list stays open when the mouse leaves: the way to an option can cross other menu rows.
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse" || open) return;
+        openedByHover.current = true;
+        setOpen(true);
+      }}
+      // Safari reports no target when a clicked button does not take focus.
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); } }}>
-      <button type="button" ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" ref={trigger} aria-expanded={open} onClick={() => {
+        // The first click after hovering keeps the list that hovering just opened.
+        setOpen(openedByHover.current || !open);
+        openedByHover.current = false;
+      }}>
         <Globe size={19} aria-hidden="true" />{t("언어")}
       </button>
       {open && (

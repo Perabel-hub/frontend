@@ -49,7 +49,7 @@
 2. `<Table3D build state …>`를 감싼 컴포넌트를 만들고 `next/dynamic`으로 불러온다(`board-3d.tsx`, `lazy-board-3d.tsx`). `build`는 `useCallback`으로 유지한다. three.js는 게임을 열 때만 내려받아야 한다.
 3. 게임 화면에 `<TableView across down Table scene>`을 놓는다. `across`와 `down`은 `frame`의 가로·세로와 비율이 같아야 한다.
 
-1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `view-3d-menu.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
+1 단위는 약 4.5cm이고 놀이 면은 y = 0이다. 배경의 컵과 책을 피하려면 게임을 가운데 가로 12, 세로 11 단위 안에 놓는다. 캔버스가 클릭을 받으려면 게임 화면이 `.gm-game` 안에 있어야 한다. 배경을 추가하려면 `places.ts`, `places.css`, `stage/places/`와 `view-settings.tsx`의 아이콘을 함께 추가한다. 방 화면의 새 색은 고정값 대신 `--surface`, `--text`, `--action` 같은 변수를 써야 배경에 맞게 바뀐다.
 
 ### 그래픽 효과
 
@@ -67,9 +67,11 @@
 
 모든 게임은 방 제목(칠판), 플레이어(안내판), 누구 차례이고 얼마나 남았는지(고리 타이머), 플레이 시간(전자시계)을 책상 위의 물건으로 보여 준다. 같은 내용의 글은 화면 읽기 프로그램에만 들린다. 상태와 남은 시간은 안내판의 이름 칸에 넣지 않는다. 보드게임은 진행 수를 세는 넘김판과 마지막 착수를 적은 수첩을 놓고, 카드·주사위·타일 게임은 넘김판 없이(`counter: null`) 수첩에 라운드 같은 게임 정보를 적는다.
 
+- 플레이어를 게임판에서 직접 보여 주는 게임은 `TableMatch`에 `roster={false}`를 넘긴다. 오른쪽 안내판과 수첩이 없어지고, `info`의 첫 줄(라운드)이 시계 아래 나무 패에 놓인다.
+- 야추의 판은 양면이다. `TableShape.back`이 뒷면의 바닥 그림이고, 물건에 `back: true`를 주면 뒷면에 놓인다. `flipped`를 바꾸면 판이 180도 뒤집힌다. 좌표는 그 면이 위로 왔을 때를 기준으로 적는다.
 - 게임 화면은 `createDesk()`로 만든 `desk`에 `put`으로 내용을 쓰고 `TableView`의 장면에 넘긴다(`gomoku-desk.tsx`, `go-match-overview.tsx`, `table-players.tsx`). 시계가 매초 바뀌어도 판은 다시 그리지 않는다.
 - 대기방에서 게임이 시작되면 `room/room-entrance.tsx`의 문이 닫히고, `GameConnection`이 그 뒤에서 게임 주소로 옮긴다. `TableView`가 준비를 알리면 문이 열리고 카메라가 자리로 온다. 새로고침이나 재접속, 동작 줄이기 설정에서는 연출이 없다.
 - 자리는 `stage/desk-places.ts`가 정한다. 넓은 화면은 게임의 오른쪽에 타이머, 안내판, 넘김판과 수첩, 왼쪽에 칠판과 시계를 놓고, 세로 폰은 모두 뒤쪽에 놓는다. 돌통이나 잡은 기물처럼 게임이 판 앞뒤에 놓는 것은 `TableScene.aside`로 알려 자리를 비운다. 물건의 모양은 `desk-objects.ts`, 그림은 `desk-paint.ts`에 있다.
 - 시점은 거의 위에서 내려다보며(수직에서 10도, `view.ts`의 `TILT`) 시작한다. 체스는 기물을 알아보도록 `frame.tilt`로 더 눕힌다. 첫 그림이 완성될 때까지 `table-loading.tsx`가 화면을 덮는다.
-- `shared/view-3d-menu.tsx`는 둥근 3D 버튼과 설정 팝업이다. `room/side-chat.tsx`는 오른쪽에 붙는 반투명 채팅창이다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
+- 밝기, 그래픽, 배경 설정(`shared/view-settings.tsx`)은 메뉴 버튼 안에 있다. `room/side-chat.tsx`는 PC에서 3D 화면 위에 팝업으로 뜨는 채팅창이며, 열어도 게임 화면의 크기는 그대로다. 스페이스바는 입력 중이 아닐 때 화면을 원위치로 돌린다.
 - WebGL을 쓸 수 없는 기기에서는 판 대신 안내와 다시 불러오기 버튼이 나온다. 다른 참가자는 그 유저를 기다리지 않고 시작한다.

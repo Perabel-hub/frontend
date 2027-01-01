@@ -1,5 +1,6 @@
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { createArcade, createStage, type Arcade, type ArcadeOptions, type Shown } from "@/features/perabel/solo/blocks/arcade/arcade-scene";
+import { loadView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
@@ -10,14 +11,14 @@ type Options = ArcadeOptions & {
   /** Retain previously visited places. Otherwise there is only one at a time, for devices without the memory. */
   all: boolean;
   shown: Shown;
-  /** Readiness of the selected place. */
-  onReady: (active: boolean) => void;
+  /** How much of the chosen place is there. The player waits until it is 1. */
+  onProgress: (share: number) => void;
   /** Neither this place nor another one can be drawn any more. */
   onLost: () => void;
 };
 const FADE_MS = 600;
 
-export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement, { graphics, all, shown, onReady, onLost, ...options }: Options) {
+export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement, { graphics, all, shown, onProgress, onLost, ...options }: Options) {
   const stage = createStage(canvas, graphics), made = new Map<Theme, Arcade>();
   let wanted = options.theme, front: Arcade | null = null, awake = false, busy = false, gone = false;
   const onContextLost = (event: Event) => { event.preventDefault(); if (!gone) onLost(); };
@@ -26,14 +27,16 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
   async function make(theme: Theme) {
     const each = createArcade(stage, { ...options, theme }, shown);
     made.set(theme, each);
+    onProgress(.5);
     await each.done;
+    if (!gone) onProgress(.85);
     if (!gone) await stage.settled();
   }
   // Serialize shader preparation on the shared renderer. Latest selection wins.
   async function load() {
     busy = true;
     awake = false;
-    onReady(false);
+    onProgress(.1);
     while (!gone) {
       const theme = wanted;
       try {
@@ -45,6 +48,9 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
           await new Promise(resolve => setTimeout(resolve, 32));
           if (gone) return;
           if (theme !== wanted) continue;
+          await loadView(theme);
+          if (gone) return;
+          if (theme !== wanted) continue;
           await make(theme);
         }
         if (gone) return;
@@ -53,7 +59,7 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
         front.wake(shown);
         awake = true;
         busy = false;
-        onReady(true);
+        onProgress(1);
         return;
       } catch (error) {
         if (gone) return;
@@ -95,7 +101,6 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
       if (awake) front?.update(next, impact, call);
     },
     press(action: BlockAction, held: boolean) { if (awake) front?.press(action, held); },
-    resetView() { front?.resetView(); },
     dispose() {
       gone = true;
       canvas.removeEventListener("webglcontextlost", onContextLost);

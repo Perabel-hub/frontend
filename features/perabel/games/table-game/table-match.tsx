@@ -2,10 +2,11 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Award, BookOpenText } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
+import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
-import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { ACROSS, DEEP, type Burst, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
@@ -27,6 +28,10 @@ type Props = {
   art: Art;
   ground: string;
   things: Thing[];
+  /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
+  dial?: Dial;
+  /** False for a game that nobody can give up. */
+  resign?: boolean;
   /** What flies up from the table at this moment. */
   bursts?: Burst[];
   /** Lies over the table while something is celebrated. */
@@ -53,12 +58,18 @@ type Props = {
   plain?: boolean;
   /** Says whose turn it is on a sign below the clock instead of in the notebook. */
   sign?: boolean;
+  /** False for a game that shows its players itself: no card lies beside it, and the first line of `info` stands below the clock. */
+  roster?: boolean;
+  /** Buttons that lie on the table beside the game. */
+  tools?: MatchAction[];
+  /** The other side of the table is up, for a shape that has one. */
+  flipped?: boolean;
   /** The end of the game is still being shown on the table; the result waits for it. */
   finale?: boolean;
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand, match, art, ground, things, bursts, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, back } = {}, hand, match, art, ground, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, flipped, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(createDesk);
@@ -71,8 +82,8 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
-      overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} sign={sign} desk={desk} />} plain={plain}
-      canResign={ready} onResign={player ? () => client.tableResign(g.id) : undefined}
+      overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} sign={sign} roster={roster} dial={!!dial} desk={desk} />} plain={plain}
+      canResign={ready} actions={tools} onResign={player && resign ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
       menuActions={<>
         {menu}
@@ -81,7 +92,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray } = {}, hand
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, things, bursts, deep, tilt, over, tray, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, things, bursts, dial, deep, tilt, over, tray, back, flipped, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
         {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>

@@ -118,7 +118,7 @@ void main() {
   if (energy.w > 0.0) {
     // The place lights up from its edges, most at the sides of the board.
     vec2 rim = abs(seat - 0.5) * 2.0;
-    color += energy.rgb * energy.w * (pow(max(rim.x, rim.y), 3.5) * 0.22 + 0.006) * (0.75 + 0.5 * noise3(vec3(seat * 3.0, energy.w * 4.0)));
+    color += energy.rgb * energy.w * (pow(max(rim.x, rim.y), 5.0) * 0.16) * (0.75 + 0.5 * noise3(vec3(seat * 3.0, energy.w * 4.0)));
   }
   #endif
   #ifdef NEUTRAL

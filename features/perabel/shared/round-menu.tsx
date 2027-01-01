@@ -7,13 +7,12 @@ type Props = {
   /** What stands on the round button. */
   face: ReactNode;
   className: string;
-  onOpen?: () => void;
   /** A press on a button inside `data-closes` also closes the panel. */
   children: ReactNode;
 };
 
 /** A round button over the table that opens a small panel below it. */
-export function RoundMenu({ label, face, className, onOpen, children }: Props) {
+export function RoundMenu({ label, face, className, children }: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
@@ -34,7 +33,7 @@ export function RoundMenu({ label, face, className, onOpen, children }: Props) {
     <div ref={box} className={`round-menu ${className}`}>
       <button ref={button} type="button" className="round-button" aria-label={label} title={label}
         aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>{face}</button>
+        onClick={() => setOpen(!open)}>{face}</button>
       {open && <div id={id} className="round-panel" role="group" aria-label={label}
         onClick={(event) => { if ((event.target as Element).closest("[data-closes] button")) setOpen(false); }}>
         {children}

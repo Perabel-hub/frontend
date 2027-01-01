@@ -1,59 +1,23 @@
-/* How much of the window the open chat takes. Everything beside it follows this one length, so that all of it moves together. */
-@property --chat { syntax: "<length>"; inherits: true; initial-value: 0px; }
-/* The chat of a page whose table fills the whole window. It is glass over whatever lies behind it. */
+/* The chat of a page whose table fills the whole window. It opens over the table and never takes room from it. */
 @media (min-width: 901px) {
   .gm-room-page .gm-game > .side-chat {
     position: fixed;
-    z-index: 10;
+    z-index: 12;
     top: 64px;
     right: 0;
-    bottom: 0;
-    width: 300px;
+    bottom: var(--foot, 0px);
+    width: 352px;
+    padding: 72px 16px 12px;
     contain: none;
     pointer-events: none;
   }
-  .gm-room-page:has(.side-chat[data-open="true"]) { --chat: 300px; }
-  .gm-room-page .gm-game .side-chat > .room-chat {
-    width: 300px;
-    flex: none;
-    border: 0;
-    border-left: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
-    border-radius: 0;
-    background: color-mix(in srgb, var(--surface) 62%, transparent);
-    backdrop-filter: blur(14px) saturate(1.2);
-    box-shadow: none;
-    pointer-events: auto;
-    transform: translateX(calc(300px - var(--chat)));
-    transition: visibility 0s;
-  }
-  .gm-room-page .gm-game .side-chat[data-open="false"] > .room-chat {
-    visibility: hidden;
-    transition: visibility 0s .5s;
-  }
-  .gm-room-page .side-chat :is(.room-chat-message p, form) { background: color-mix(in srgb, var(--surface-subtle) 80%, transparent); }
-  .gm-room-page .side-tools { position: absolute; z-index: 5; top: 16px; right: calc(var(--chat) + 16px); display: flex; gap: 8px; pointer-events: auto; }
-  .gm-room-page .gm-game .side-chat-tab {
+  .gm-room-page .side-tools { position: absolute; z-index: 5; top: 16px; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
+  .gm-room-page .side-chat-button { position: relative; }
+  .gm-room-page .side-chat-button[aria-expanded="true"] { border-color: var(--action); background: var(--action-soft); color: var(--action); }
+  .gm-room-page .side-chat-button b {
     position: absolute;
-    top: 76px;
-    right: var(--chat);
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 76px;
-    padding: 0;
-    border: 1px solid color-mix(in srgb, var(--line-strong) 60%, transparent);
-    border-right: 0;
-    border-radius: 14px 0 0 14px;
-    background: color-mix(in srgb, var(--surface) 78%, transparent);
-    backdrop-filter: blur(14px);
-    color: var(--text);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-  .gm-room-page .side-chat-tab b {
-    position: absolute;
-    top: 6px;
-    left: 4px;
+    top: -4px;
+    right: -4px;
     min-width: 18px;
     padding: 0 4px;
     border-radius: 9px;
@@ -63,7 +27,27 @@
     line-height: 18px;
     text-align: center;
   }
-  .gm-room-page .table-room { right: var(--chat); }
+  .gm-room-page .side-chat-popup {
+    flex: 0 1 560px;
+    display: flex;
+    min-height: 0;
+    transform-origin: calc(100% - 77px) 0;
+    transition: opacity .18s ease-out, transform .18s ease-out, visibility 0s;
+    pointer-events: auto;
+  }
+  .gm-room-page .side-chat[data-open="false"] > .side-chat-popup {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px) scale(.96);
+    transition: opacity .14s ease-in, transform .14s ease-in, visibility 0s .14s;
+    pointer-events: none;
+  }
+  .gm-room-page[data-place] .gm-game .side-chat-popup > .room-chat {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 16px 44px #0005;
+  }
 }
-@media (max-width: 900px) { .side-chat-tab, .side-tools { display: none; } }
-@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .room-chat { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-game .side-chat > .side-chat-popup { transition: none; } }

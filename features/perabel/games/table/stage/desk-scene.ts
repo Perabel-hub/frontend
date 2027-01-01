@@ -23,7 +23,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   let state: DeskState | null = null, aspect = 1.6, laid = "";
   let card: { paint: () => void; look: string } | null = null;
   let things: {
-    sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer>; clock: ReturnType<typeof createClock>;
+    sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer> | null; clock: ReturnType<typeof createClock>;
     counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote> | null; whose: ReturnType<typeof createWhose> | null;
     buttons: ReturnType<typeof createButton>[];
   } | null = null;
@@ -46,7 +46,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     });
     all.clear();
   }
-  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter, !!state?.note || !!state?.whose, !!state?.whose);
+  const where = () => deskPlaces(across, deep, aspect, aside, !!state?.counter, !!state?.note || !!state?.whose?.tone, !!state?.whose, state?.timed);
   const reachable = () => {
     const buttons = state?.buttons ?? [];
     return deskButtons(across, deep, aspect, aside, buttons.length, buttons[0]?.kind === "place");
@@ -70,7 +70,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     if (places.card) stand(places.card);
     const kit = { face, wood: walnut, brass, dark };
     things = {
-      sign: createSign(all, places.sign, kit), timer: createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
+      sign: createSign(all, places.sign, kit), timer: places.timer && createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
       counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: places.note && createNote(all, places.note, kit),
       whose: places.whose && createWhose(all, places.whose, kit),
       buttons: reachable().map((spot, i) => createButton(all, spot, kit, state!.buttons[i], reducedMotion)),
@@ -80,12 +80,12 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     /** Returns whether the things have found new places, so that the view has to be fitted again. */
     update(next: DeskState) {
       state = next;
-      const plan = [aspect > 1.2, !!next.note, !!next.whose, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
+      const plan = [aspect > 1.2, !!next.note, !!next.whose, !!next.whose?.tone, next.timed, ...next.buttons.map(({ kind }) => kind)].join(), moved = laid !== plan;
       if (moved) { laid = plan; build(); }
       const look = JSON.stringify(next.players);
       if (card && card.look !== look) { card.look = look; card.paint(); }
       things?.sign.show(next.title);
-      things?.timer.show(next.turn);
+      things?.timer?.show(next.turn);
       things?.clock.show(next.clock);
       if (next.counter) things?.counter?.show(next.counter);
       if (next.note) things?.note?.show(next.note);

@@ -15,8 +15,8 @@
 .gm-room-page .gm-game {
   --match-height: clamp(500px, calc(100dvh - 112px), 900px);
   --match-padding: 24px;
-  /* Clear of the chat and of the round buttons beside it */
-  --beside: calc(132px + var(--chat));
+  /* Clear of the round buttons */
+  --beside: 132px;
   display: grid;
   grid-template-columns: clamp(208px, 20vw, 268px) minmax(0, calc(var(--match-height) + 12px));
   grid-template-rows: minmax(0, 1fr);

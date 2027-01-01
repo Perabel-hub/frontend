@@ -29,6 +29,7 @@ import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createRack } from "@/features/perabel/solo/blocks/arcade/rack";
 import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
 import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
+import { createSign } from "@/features/perabel/solo/blocks/arcade/sign";
 import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
@@ -64,9 +65,11 @@ export type ArcadeOptions = {
   words: Words;
   theme: Theme;
   turned: Turned;
-  /** A plate of the menu lies under the pointer (or none, at -1), or was pressed. */
+  /** A plate of the menu lies under the pointer, or was pressed (or the key beside the board, see `KEY`). */
   onPoint: (at: number) => void;
   onPick: (at: number) => void;
+  /** A knob is pushed so far along its groove, from 0 to 1, and was let go there. */
+  onSlide: (at: number, share: number, done: boolean) => void;
 };
 /** What every place around the board can do. */
 export type Around = {
@@ -78,8 +81,8 @@ export type Around = {
   move?(passed: number): boolean;
   /** Rows at these heights are cut. */
   cut?(heights: readonly number[]): void;
-  /** So many rows were cleared at once. */
-  cleared?(rows: number): void;
+  /** So many rows were cleared at once, and nothing is left on the board after a perfect one. */
+  cleared?(rows: number, perfect: boolean): void;
   /** Hands over the mirrors, for surfaces with a shader of their own. */
   reflect?(mirrors: Mirrors): void;
   /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
@@ -111,7 +114,7 @@ const WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick }: ArcadeOptions, first: Shown) {
+export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick, onSlide }: ArcadeOptions, first: Shown) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
@@ -163,8 +166,9 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
+    createSign(theme, cabinet, next, effects);
     tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut });
-    choice = createMenu(cabinet.face, next, skin);
+    choice = createMenu(cabinet.face, next, skin, words, () => { choice?.draw(last.menu); invalidate(); });
     choice.draw(last.menu);
     tiles.update(last.blocks, null, null);
     cabinet.score.draw(last.readings);
@@ -189,7 +193,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     renderer.setPixelRatio(ratio);
     renderer.setSize(full.width, full.height, false);
     // With room to spare what stands above and below the board is seen as well; on a phone every pixel goes to the board.
-    const roomy = !next.row && box.height > 520;
+    const roomy = !next.row && box.height > 420;
     const over = roomy ? skin.over : .3, under = roomy ? skin.under : .3, beside = roomy ? 1.2 : .2;
     const wide = next.w + beside * 2, high = next.h + over + under;
     const unit = Math.min(box.width / wide, box.height / high);
@@ -280,21 +284,26 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   const zoom = (by: number) => { goal.zoom = clamp(goal.zoom * by, .55, 1.7); keep(); invalidate(); };
   /** The plate of the menu under the pointer, and the one on which it went down. */
   const point = new THREE.Vector2();
-  const under = (event: PointerEvent) => {
-    if (!choice?.open) return -1;
+  const aimed = (event: PointerEvent) => {
     const { left, top, width, height } = canvas.getBoundingClientRect();
-    return choice.hit(point.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2), camera);
+    return point.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2);
   };
-  let held = -1, pointed = -1, walked = 0;
+  const under = (event: PointerEvent) => choice?.hit(aimed(event), camera) ?? -1;
+  /** `sliding` is the plate whose knob follows the finger. */
+  let held = -1, pointed = -1, walked = 0, sliding = -1;
+  const slide = (event: PointerEvent, done = false) => { if (choice?.slides(sliding)) onSlide(sliding, choice.along(sliding, aimed(event), camera), done); };
   const hover = (at: number) => {
     if (at === pointed) return;
     pointed = at;
-    if (at < 0) delete canvas.dataset.pointing; else { canvas.dataset.pointing = "true"; onPoint(at); }
+    if (at === -1) delete canvas.dataset.pointing; else canvas.dataset.pointing = "true";
+    if (at >= 0) onPoint(at);
   };
   const down = (event: PointerEvent) => {
     walked = 0;
     held = event.isPrimary && !event.button ? under(event) : -1;
-    if (held >= 0) { choice?.press(held); invalidate(); }
+    if (held >= 0) onPoint(held);
+    if (choice?.slides(held)) { sliding = held; held = -1; slide(event); }
+    if (held !== -1) { choice?.press(held); invalidate(); }
     canvas.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.dataset.dragging = "true";
@@ -302,10 +311,11 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   const move = (event: PointerEvent) => {
     const finger = fingers.get(event.pointerId);
     if (!finger) { hover(under(event)); return; }
+    if (sliding >= 0) { if (event.isPrimary) slide(event); return; }
     const old = fingers.size === 2 ? apart() : 0, dx = event.clientX - finger.x, dy = event.clientY - finger.y;
     walked += Math.hypot(dx, dy);
-    if (held >= 0 && walked < 9) return;
-    if (held >= 0) { held = -1; choice?.press(-1); }
+    if (held !== -1 && walked < 9) return;
+    if (held !== -1) { held = -1; choice?.press(-1); }
     finger.x = event.clientX;
     finger.y = event.clientY;
     if (old) return zoom(apart() / old);
@@ -316,7 +326,8 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   };
   const up = (event: PointerEvent) => {
     fingers.delete(event.pointerId);
-    if (held >= 0) {
+    if (sliding >= 0 && event.isPrimary) { slide(event, true); sliding = -1; }
+    if (held !== -1) {
       choice?.press(-1);
       invalidate();
       if (event.type === "pointerup" && under(event) === held) onPick(held);
@@ -325,6 +336,8 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     if (!fingers.size) delete canvas.dataset.dragging;
   };
   const wheel = (event: WheelEvent) => { event.preventDefault(); zoom(Math.exp(-event.deltaY * .001)); };
+  /** A press must not take the focus from the menu. */
+  const stay = (event: Event) => event.preventDefault();
   const observer = new ResizeObserver(fit);
   /** Follows the page and the pointer while this place is the one that is seen. */
   function listen(on: boolean) {
@@ -332,10 +345,10 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     if (on) { observer.observe(canvas); observer.observe(slot); }
     const change = on ? "addEventListener" : "removeEventListener";
     window[change]("scroll", fit, { passive: true });
-    for (const [name, each] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel]] as const) canvas[change](name, each as EventListener, { passive: false });
+    for (const [name, each] of [["mousedown", stay], ["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel]] as const) canvas[change](name, each as EventListener, { passive: false });
     if (on) return;
     fingers.clear();
-    held = pointed = -1;
+    held = pointed = sliding = -1;
     delete canvas.dataset.pointing;
     delete canvas.dataset.dragging;
   }
@@ -381,9 +394,9 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       const landed = blocks.landed === last.blocks.landed + 1;
       last = { blocks, readings, count, menu };
       choice?.draw(menu);
-      if (!menu) hover(-1);
-      tiles?.update(blocks, impact, call);
-      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length);
+      if (!menu && pointed >= 0) hover(-1);
+      tiles?.update(blocks, impact, call, !!menu);
+      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length, impact.perfect);
       cabinet?.cover.draw(count);
       cabinet?.score.draw(readings);
       invalidate();
@@ -408,7 +421,6 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     still() { draw(performance.now(), true); },
     sleep,
     press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
-    resetView() { Object.assign(goal, HOME); keep(); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);

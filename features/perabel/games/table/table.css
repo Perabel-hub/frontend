@@ -35,7 +35,7 @@
 
 /* Empty space between the panels belongs to the table. */
 .gm-room-page:has(> .table-scene) .gm-game { pointer-events: none; }
-.gm-room-page:has(> .table-scene) .gm-game :is(.gm-sidebar, .round-panel, button, dialog) { pointer-events: auto; }
+.gm-room-page:has(> .table-scene) .gm-game :is(.round-panel, button, dialog) { pointer-events: auto; }
 
 /* Where the game and the things beside it have to fit. */
 .table-room { position: absolute; inset: 64px 0 0; visibility: hidden; pointer-events: none; }
