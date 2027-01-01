@@ -20,3 +20,6 @@ compose*.yaml
 README.md
 docs
 tests
+
+# Private Petris preview audio must never enter deployed images
+public/audio/petris/local-preview/

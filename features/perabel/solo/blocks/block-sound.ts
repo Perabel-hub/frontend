@@ -238,25 +238,3 @@ export function createSound() {
     dispose() { hush(); synth.dispose(); },
   };
 }
-
-/** Start the download only in the start/resume gesture. Never hold up play for audio. */
-export function createMusic() {
-  let player: HTMLAudioElement | undefined;
-  return {
-    play(volume: number, restart = false) {
-      if (!volume || document.hidden) { player?.pause(); return; }
-      player ??= new Audio("/audio/petris/prism-drift.mp3");
-      player.loop = true;
-      player.volume = volume / 100;
-      if (restart) player.currentTime = 0;
-      void player.play().catch(() => { /* Autoplay restrictions must not interrupt a round. */ });
-    },
-    pause() { player?.pause(); },
-    dispose() {
-      player?.pause();
-      player?.removeAttribute("src");
-      player?.load();
-      player = undefined;
-    },
-  };
-}
