@@ -107,7 +107,27 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     listeners.forEach((listener) => listener());
   }
 
-  async function request(event: string, payload?: unknown): Promise<unknown> {
+  // Only a rejected join/create can be redirected. Never replay a timed-out mutation.
+  let handoff: (() => void) | undefined;
+  function route(owner: string) {
+    socket.io.opts.query = { delta: "1", owner };
+  }
+  async function transfer(owner: string) {
+    if (handoff || snapshot.room || !active) throw new Error("진행 중인 방을 먼저 확인해 주세요.");
+    route(owner);
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        handoff = undefined;
+        update({ pending: false });
+        reject(new Error("담당 서버에 다시 연결해 주세요."));
+      }, 15000);
+      handoff = () => { clearTimeout(timer); resolve(); };
+      socket.disconnect();
+      socket.connect();
+    });
+  }
+
+  async function request(event: string, payload?: unknown, routed = false): Promise<unknown> {
     if (!authenticated && event !== 'room:list') throw new Error('로그인이 필요합니다.');
     if (!socket.connected) {
       throw new Error("게임 서버 연결을 기다려 주세요.");
@@ -129,6 +149,15 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
         "success" in response &&
         response.success === false
       ) {
+        if (!routed && (event === "room:join" || event === "room:create") &&
+            "owner" in response && typeof response.owner === "string" && /^[abc]$/.test(response.owner)) {
+          await transfer(response.owner);
+          try {
+            return await request(event, payload, true);
+          } finally {
+            update({ pending: false });
+          }
+        }
         if (event === "room:join" && "message" in response && response.message === "Room not found") throw new RoomGone();
         throw new RequestRejected(
           "message" in response && typeof response.message === "string"
@@ -302,6 +331,14 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   socket.on("connect", () => {
     connectionVersion++;
     connectionErrorShown = false;
+    if (handoff && authenticated && active) {
+      const ready = handoff;
+      handoff = undefined;
+      update({ status: "connected", viewerId: socket.id ?? "", pending: true });
+      ready();
+      void refresh();
+      return;
+    }
     const version = connectionVersion;
     if (!authenticated) {
       update({ status: 'connected', room: null, viewerId: '', pending: false, error: '' });
@@ -372,14 +409,20 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     connectionVersion++;
     const closedByServer = reason === "io server disconnect";
     update({
-      pending: false,
-      status: socket.active || closedByServer ? "reconnecting" : "closed",
+      pending: !!handoff,
+      status: handoff || socket.active || closedByServer ? "reconnecting" : "closed",
       loading: false,
     });
     if (closedByServer) scheduleReconnect();
   });
 
   socket.on("connect_error", (cause?: Error) => {
+    const owner = /^ROOM_OWNER_([abc])$/.exec(cause?.message ?? "")?.[1];
+    if (owner && active) {
+      route(owner);
+      scheduleReconnect();
+      return;
+    }
     const rejected = cause?.message === "UNAUTHORIZED";
     // Report an outage once. A preserved room already shows its own reconnecting state.
     const report = !rejected && !snapshot.room && !connectionErrorShown;
@@ -390,6 +433,26 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
       ...(report ? { error: "게임 서버에 연결하지 못했어요. 연결될 때까지 자동으로 다시 시도할게요." } : {}),
     });
     if (!socket.active && !rejected) scheduleReconnect();
+  });
+
+  socket.on("release:lobby", () => {
+    if (!active || snapshot.room || snapshot.pending || desiredRoomCode || snapshot.status !== "connected") return;
+    route("");
+    socket.disconnect();
+    socket.connect();
+  });
+
+  socket.on("room:delta", (patch: { upsert?: unknown; remove?: unknown }) => {
+    if (snapshot.loading || !isRoomList(patch?.upsert) || !Array.isArray(patch.remove) ||
+        !patch.remove.every(code => typeof code === "string")) {
+      void refresh();
+      return;
+    }
+    const rooms = new Map(snapshot.rooms.map(room => [room.roomCode, room]));
+    for (const code of patch.remove) rooms.delete(code);
+    for (const room of patch.upsert) rooms.set(room.roomCode, room);
+    listVersion++;
+    update({ rooms: [...rooms.values()] });
   });
 
   socket.on("room:list", (rooms: unknown) => {
@@ -447,7 +510,9 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
 
   async function gameAction(event: string, payload?: unknown) {
     return mutate(async () => {
-      const response = await request(event, payload);
+      const track = /^(gomoku|board|table):/.test(event) && payload && typeof payload === 'object';
+      const commandId = track && globalThis.crypto?.randomUUID?.();
+      const response = await request(event, commandId ? { ...payload as object, commandId } : payload);
       if (
         !response ||
         typeof response !== "object" ||
