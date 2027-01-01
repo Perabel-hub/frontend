@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
+import { pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { chair, cup, roundTable, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { dent, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { potted } from "@/features/perabel/solo/blocks/arcade/props";
+import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const COUNTER = -13.8;
@@ -13,7 +14,7 @@ const BACK = -58, SIDE = 72, LOW = -40, HIGH = 46;
 
 /** The counter of a café in the morning: a coffee machine, cakes under glass, shelves of cups, and light from tall windows. */
 export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
-  const stuff = createStuff(detailed), room = group(scene, [0, 0, 0]), random = seeded(8), sky = paintSky(renderer, "morning");
+  const stuff = createStuff(detailed), room = group(scene, [0, 0, 0]), random = seeded(8), sky = openView(renderer, "cafe", "morning");
   const oak = stuff("wood", 0xffffff, .42, { map: grain("#b98455", "#74472a", 1, 13, 260) }, { mirror: .34, depth: 1.2 }), walnut = stuff("wood", 0x6a4329, .5, {}, { depth: 1.3 }), china = stuff("glaze", 0xf8f2e6, .25), sage = stuff("glaze", 0x8fae9b, .3), rose = stuff("glaze", 0xd98d7a, .3), brass = stuff("metal", 0xd6a351, .3, { metalness: .9 }), steel = stuff("brushed", 0xd6d9db, .24, { metalness: .92 }, { fine: .8 }), black = stuff("metal", 0x2b2a2c, .45, { metalness: .5 }), leaf = stuff("foliage", 0x4f9a50, .42, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), soil = stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), clay = stuff("stone", 0xc47c55, .85), coffee = stuff("glaze", 0x4a2613, .2), cream = stuff("glaze", 0xf3dfc0, .5);
   const top = put(room, slab(128, 30, 1.8, 1, .3), oak, [0, COUNTER, -4]);
   top.userData.moves = true;
@@ -30,7 +31,7 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
   put(room, new THREE.PlaneGeometry(SIDE * 2, 150), stuff("wood", 0xffffff, .55, { map: planks(["#b58a5e", "#a97e53", "#c0966a", "#9f754c"], "#5e4228", 14, 3, 4) }), [0, LOW, 16], { x: -Math.PI / 2 }).userData.moves = true;
   put(room, new THREE.PlaneGeometry(SIDE * 2, 150), stuff("wood", 0x7b5638, .8), [0, HIGH, 16], { x: Math.PI / 2 });
   for (let i = 0; i < 6; i++) put(room, box(SIDE * 2, 2.4, 2.6), walnut, [0, HIGH - 1.3, BACK + 12 + i * 20]);
-  const far = paintView(renderer, "morning", 2048), view = pane(sky.texture, 1.1, far), white = stuff("wood", 0xf4ead8, .5);
+  const view = pane(sky.texture, 2.6), white = stuff("wood", 0xf4ead8, .5);
   view.toneMapped = true;
   const window_ = (parent: THREE.Object3D, w: number, h: number) => {
     put(parent, new THREE.PlaneGeometry(w, h), view);
@@ -50,7 +51,7 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
       else for (let s = 0; s < 1 + (i + k) % 3; s++) { put(room, lathe([[0, 0], [1, 0], [1.6, .9], [1.75, 2], [1.6, 2], [1.4, .9], [0, .4]], 28), made, [x, y + .55 + s * 1.5, BACK + 3.6]); }
     }
   }
-  const menu = group(room, [4, 15, BACK + .8]);
+  const menu = group(room, [4, 9.5, BACK + .8]);
   put(menu, box(29, 24, 1), walnut);
   put(menu, new THREE.PlaneGeometry(26.6, 21.6), stuff("paper", 0xffffff, .95, { map: picture(512, 416, c => {
     c.fillStyle = "#26302b"; c.fillRect(0, 0, 512, 416);
@@ -152,6 +153,6 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); far.dispose(); },
+    dispose() { sky.dispose(); },
   };
 }

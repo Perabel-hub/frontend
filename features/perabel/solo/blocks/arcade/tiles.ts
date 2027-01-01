@@ -33,16 +33,19 @@ export type Blocks = {
   landed: number;
   risen: number;
   combo: number;
-  /** The goal of a race is reached. */
+  /** The game has ended, and whether the goal of a race was reached. */
+  over: boolean;
   won: boolean;
+  /** A soft drop goes to the ground at once. */
+  instant: boolean;
 };
-const MOST = COLUMNS * ROWS + 40, SPARKS = 420;
+const MOST = COLUMNS * ROWS * 2 + 40, SPARKS = 420;
 /** How fast a block follows its place, and rows close up, in milliseconds. */
 const FOLLOW = 26, CLOSE = 58;
 /** Jelly is water after this time, and the rows above come down. */
 const MELT = 380;
 /** What becomes of a full row of these blocks, and how long the rows above it wait. */
-const FADE: { [look in Skin["blocks"]]?: number } = { mallow: 330, ice: 520, pixel: 400 };
+const FADE: { [look in Skin["blocks"]]?: number } = { mallow: 330, ice: 520, pixel: 400, pearl: 560 };
 /** Clouds of cream that hop up from the counter, and steam from ice that the fire has melted. */
 const WEATHER: { [look in Skin["blocks"]]?: Weather } = {
   jelly: { rise: -2, drag: 2.4, swirl: 9, firm: 0, light: 0xffffff, shadow: 0xa9d9ea },
@@ -73,7 +76,7 @@ type Options = {
 /** Every block on the board: those that lie, the falling one, its shadow and the ones that wait. */
 export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut }: Options) {
   const fall = SPRAY[blocks]?.fall ?? 34;
-  const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
+  const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", foamy = blocks === "pearl", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
   const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : cloudy ? createMallow(face, MOST) : createHard(face, MOST, blocks as Exclude<typeof blocks, "jelly" | "mallow">);
   const halves = blocks === "lacquer" ? createHalves(face, detailed) : null;
   const weather = WEATHER[blocks], puffs = weather ? createPuffs(face, detailed ? 240 : 130, weather) : null;
@@ -145,6 +148,8 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   });
 
   let now: Blocks | null = null, turn = "", shown = 0, whirl = 0, sparked = 0, heat = 0, beat = 0, washed = 0, clock = 0;
+  /** The menu is open, so the light of a series goes out. */
+  let calm = false;
   /** For a moment after a great blow what flies almost stands still. The game goes on meanwhile. */
   let stop = 0;
   /** The game is over, and for how many milliseconds. */
@@ -195,6 +200,14 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
           // It puffs up like something in an oven, and is gone in its own cloud.
           const own = Math.min(1, Math.max(0, t * 1.5 - near * .4)), scale = own < .55 ? 1 + Math.sin(own / .55 * Math.PI / 2) * .3 : 1.3 * (1 - (own - .55) / .45) ** .6;
           if (scale > .02) place(kind, x, y + own * .12, scale);
+        } else if (foamy) {
+          // It begins to seethe, breaks up into round bubbles, and these rise and burst one after the other.
+          const own = Math.max(0, t * 1.45 - near * .35);
+          if (own < .3) { const boil = own / .3; place(kind, x + Math.sin(left * .055 + column * 2) * .05 * boil, y + Math.sin(left * .07 + column) * .05 * boil, 1 - boil * .16 + Math.sin(left * .09 + column * 3) * .05 * boil); }
+          else for (let i = 0; i < 5; i++) {
+            const luck = (column * 7 + row * 3 + i * 5) % 11 / 11, age = (own - .3) / (.5 + luck * .6), a = i * 2.4 + column;
+            if (age < 1) place(kind, x + Math.cos(a) * (.2 + age * .22) + Math.sin(left * .012 + i * 2) * .1 * age, y + Math.sin(a) * .2 + age * (.7 + luck * 1.1), (.34 + luck * .14) * (age > .82 ? 1 + (age - .82) * 1.6 : 1) * Math.min(1, (1 - age) * 9));
+          }
         } else if (icy) {
           // Melting ice loses its corners first, and sinks as it grows smaller.
           const own = Math.min(1, Math.max(0, t * 1.35 - near * .3)), scale = 1 - own ** 1.6 * .9;
@@ -339,7 +352,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     screen.impulse(many > 3 ? 3.4 : many > 2 ? 2 : .7, many > 2 ? (cells[0][0] < COLUMNS / 2 ? 1 : -1) * many * .5 : 0);
     kick.hit(-(many > 3 || perfect ? 9 : 2 + many + Math.min(3, combo * .4)));
     if (many > 3) { screen.split(1); stop = .075; blaze(); }
-    if (!dotted) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
+    if (!dotted) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
     if (water || halves || fade) {
       leaving = full;
       left = sparked = 0;
@@ -359,9 +372,10 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   }
 
   return {
-    update(next: Blocks, impact: Impact | null, call: Call | null) {
+    update(next: Blocks, impact: Impact | null, call: Call | null, rests = false) {
       const before = now;
       now = next;
+      calm = rests;
       const { piece } = next, name = piece ? `${piece.kind} ${piece.turn} ${next.landed} ${next.held}` : "";
       if (before && next.landed === before.landed + 1 && impact && !reducedMotion) {
         strike(impact, before, call);
@@ -384,7 +398,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       }
       if (before && !reducedMotion) {
         if (!before.piece && piece) show({ kind: "start" });
-        if (before.piece && !piece && !next.won) { ended = 0; screen.impulse(2.4, 1.5); }
+        if (next.over && !before.over && !next.won) { ended = 0; screen.impulse(2.4, 1.5); }
         if (next.won && !before.won) celebrate();
         if (before.piece && piece && next.landed !== before.landed || next.held !== before.held && !before.held) slide = 1;
         if (next.held !== before.held && next.held) { kept.set(.34); kept.goal = 0; }
@@ -394,7 +408,9 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       const old = before?.piece, turned = !!piece && !!old && old.turn !== piece.turn && old.kind === piece.kind && next.landed === before!.landed && next.held === before!.held;
       if (name === turn && piece && before?.piece && !reducedMotion) {
         drift.x += before.piece.x - piece.x;
-        drift.y += piece.y - before.piece.y;
+        // A drop that is at the ground at once shows nothing on the way.
+        if (next.instant && piece.y > before.piece.y && landing(next as Blocks & { piece: Piece }).y === piece.y) drift.y = 0;
+        else drift.y += piece.y - before.piece.y;
         const [dx, dy] = [piece.x - before.piece.x, piece.y - before.piece.y];
         // The upper part of soft jelly comes after the lower one.
         if (soft && (dx || dy)) loose.push((_, row) => [-Math.sign(dx) * (5.5 - row * 1.6), Math.min(3, dy) * (1 + row * .3)]);
@@ -487,7 +503,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       if (lying.step(passed / 1000)) moving = true;
       if (loose.step(passed / 1000)) moving = true;
       // It stays as long as the player goes on clearing.
-      const combo = now?.combo ?? 0, warm = combo > 1 && now?.piece ? Math.min(1, .45 + combo * .1) : 0;
+      const combo = now?.combo ?? 0, warm = combo > 1 && now?.piece && !calm ? Math.min(.62, .26 + combo * .05) : 0;
       if (heat !== warm || heat) screen.warm(heatOf(combo), warm ? warmth(combo) : 0);
       if (heat !== warm) {
         heat = Math.abs(heat - warm) < .01 ? warm : heat + (warm - heat) * (1 - Math.exp(-passed / (warm ? 60 : 220)));
@@ -499,7 +515,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         // The edge breathes, faster and stronger the longer the series is.
         clock += seconds;
         beat *= Math.exp(-seconds * 6);
-        edge.material.opacity = Math.min(1.5, heat * (.78 + .22 * Math.sin(clock * (4 + combo * .7))) + beat * .7);
+        edge.material.opacity = Math.min(.9, heat * (.8 + .2 * Math.sin(clock * (4 + combo * .7))) + beat * heat * .5);
         edge.scale.setScalar(1 + (reducedMotion ? 0 : beat * .035));
         moving = true;
       }

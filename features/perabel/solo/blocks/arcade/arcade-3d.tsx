@@ -32,8 +32,8 @@ type Props = {
   onPick: (at: number) => void;
   /** How the player has turned the view, the same for every place. */
   turned: RefObject<Turned>;
-  /** Hands over the cabinet while it stands, to press its buttons and to put the view back. */
-  onCabinet: (cabinet: Pick<Arcades, "press" | "resetView"> | null) => void;
+  /** Hands over the cabinet while it stands, to press its buttons. */
+  onCabinet: (cabinet: Pick<Arcades, "press"> | null) => void;
   onSlide: (at: number, share: number, done: boolean) => void;
   /** How much of the chosen place is there, up to 1. */
   onProgress: (share: number) => void;

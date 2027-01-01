@@ -5,6 +5,7 @@ import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { body, dent, fin, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { furnish } from "@/features/perabel/solo/blocks/arcade/reef";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const BED = -13.6;
@@ -157,6 +158,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
     jelly.userData.moves = true;
     return { jelly, bell, y, i };
   });
+  const { swim } = furnish({ deep, stuff, random, high, sway, detailed, rock, corals });
   // Bubbles rise in threads
   const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0xe8ffff, roughness: .05, transparent: true, opacity: .42, clearcoat: 1, depthWrite: false }), 70);
   bubbles.frustumCulled = false;
@@ -205,6 +207,7 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
       jelly.position.y = y + Math.sin(seconds * .24 + i) * 3 + beat * .15;
       jelly.rotation.z = Math.sin(seconds * .3 + i * 2) * .16;
     }
+    swim(seconds);
     turn.identity();
     for (let i = 0; i < 70; i++) {
       const line = i % 5, rise = (seconds * (.1 + line * .012) + i / 14) % 1, x = [-21, 24, 13.5, -34, 34][line], z = [-12, -13, -9, -28, -30][line];

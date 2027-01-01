@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { paintSky, paintView, pane } from "@/features/perabel/games/table/stage/effects/sky";
+import { pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { books, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -7,6 +7,8 @@ import { weld } from "@/features/perabel/games/table/stage/weld";
 import { attract } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { fuzz, potted } from "@/features/perabel/solo/blocks/arcade/props";
+import { playroom } from "@/features/perabel/solo/blocks/arcade/playroom";
+import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const DESK = -14.4;
@@ -35,7 +37,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("cloth", 0x5a4a4a, 1, {}, { fine: .4 }), [0, -34, 14], { x: -Math.PI / 2 });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 90), stuff("paper", 0x3b4560, .95), [0, 12, 76], { y: Math.PI });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("paper", 0xb9ae9d, 1), [0, 50, 14], { x: Math.PI / 2 });
-  const sky = paintSky(renderer, "dusk"), far = paintView(renderer, "dusk", 2048), view = pane(sky.texture, 1.4, far), white = stuff("wood", 0xe8dfcc, .6);
+  const sky = openView(renderer, "retro", "dusk"), view = pane(sky.texture, .42), white = stuff("wood", 0xe8dfcc, .6);
   view.toneMapped = true;
   put(room, new THREE.PlaneGeometry(30, 26), view, [31, 17, BACK + .5]);
   for (const x of [-15.5, 0, 15.5]) put(room, box(1.4, 28, 1.6), white, [31 + x, 17, BACK + .9]);
@@ -50,8 +52,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const shelf = group(room, [-34, 7, BACK + 3]);
   put(shelf, box(40, 1.1, 7), wood, [0, 0, 0]);
   books(group(shelf, [-8, .6, 0]), 20, 1, 9, TONES, 5);
-  put(shelf, slab(5, 5, 5, .4, .2), stuff("plastic", 0xe8504f, .4), [8, 5.6, .5], { y: .4 });
-  potted(shelf, [15, .6, 0], 1.9, cream, stuff("foliage", 0x4d9a4f, .5, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), 8);
+  potted(shelf, [18, .6, 0], 1.5, cream, stuff("foliage", 0x4d9a4f, .5, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), 8);
 
   // The television: a wooden box, a bulging glass, knobs and a pair of ears
   const tv = group(room, [-25, DESK, -21], .42);
@@ -178,6 +179,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .75 : 1.6, a = i * Math.PI / 5 + Math.PI / 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
   const moon = new THREE.Shape(); moon.absarc(0, 0, 1.7, .9, 5.38, false); moon.absarc(1.1, 0, 1.36, 4.9, 1.38, true);
   for (const [x, z, long, shape, tone] of [[-6.3, 0, 7, star, 2], [6.3, 0, 6, moon, 2], [0, -6.3, 5, star, 1], [0, 6.3, 5.4, star, 0]] as const) { put(mobile, rod(.03, long, .03, 5), white, [x, -long / 2, z]); put(mobile, new THREE.ExtrudeGeometry(shape, { depth: .5, bevelSize: .2, bevelThickness: .2, bevelSegments: 3 }), stuff("cloth", TONES[tone], .85, {}, { depth: 1.4 }), [x, -long - 1.2, z]); }
+  const { wake } = playroom({ room, stuff, random, desk: DESK, back: BACK, tones: TONES, chrome, black, cream, grey });
   weld(room);
   room.traverse(object => { object.castShadow = false; });
   scene.add(new THREE.HemisphereLight(0xffe2c4, 0x5a4a6a, .95));
@@ -189,6 +191,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   return {
     step(seconds: number) {
       time.value = seconds;
+      wake(seconds);
       if (seconds - drawn < .08) return;
       drawn = seconds;
       screens.draw(seconds);
@@ -204,6 +207,6 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); far.dispose(); },
+    dispose() { sky.dispose(); },
   };
 }

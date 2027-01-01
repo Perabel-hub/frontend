@@ -29,6 +29,7 @@ import { SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { createRack } from "@/features/perabel/solo/blocks/arcade/rack";
 import { createSea } from "@/features/perabel/solo/blocks/arcade/sea";
 import { skins } from "@/features/perabel/solo/blocks/arcade/skins";
+import { createSign } from "@/features/perabel/solo/blocks/arcade/sign";
 import { createStand } from "@/features/perabel/solo/blocks/arcade/stand";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import { createTiles, type Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
@@ -80,8 +81,8 @@ export type Around = {
   move?(passed: number): boolean;
   /** Rows at these heights are cut. */
   cut?(heights: readonly number[]): void;
-  /** So many rows were cleared at once. */
-  cleared?(rows: number): void;
+  /** So many rows were cleared at once, and nothing is left on the board after a perfect one. */
+  cleared?(rows: number, perfect: boolean): void;
   /** Hands over the mirrors, for surfaces with a shader of their own. */
   reflect?(mirrors: Mirrors): void;
   /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
@@ -165,8 +166,9 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     if (cabinet) { scene.remove(cabinet.body); clear(cabinet.body); }
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
+    createSign(theme, cabinet, next, effects);
     tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut });
-    choice = createMenu(cabinet.face, next, skin, words);
+    choice = createMenu(cabinet.face, next, skin, words, () => { choice?.draw(last.menu); invalidate(); });
     choice.draw(last.menu);
     tiles.update(last.blocks, null, null);
     cabinet.score.draw(last.readings);
@@ -191,7 +193,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     renderer.setPixelRatio(ratio);
     renderer.setSize(full.width, full.height, false);
     // With room to spare what stands above and below the board is seen as well; on a phone every pixel goes to the board.
-    const roomy = !next.row && box.height > 520;
+    const roomy = !next.row && box.height > 420;
     const over = roomy ? skin.over : .3, under = roomy ? skin.under : .3, beside = roomy ? 1.2 : .2;
     const wide = next.w + beside * 2, high = next.h + over + under;
     const unit = Math.min(box.width / wide, box.height / high);
@@ -393,8 +395,8 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       last = { blocks, readings, count, menu };
       choice?.draw(menu);
       if (!menu && pointed >= 0) hover(-1);
-      tiles?.update(blocks, impact, call);
-      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length);
+      tiles?.update(blocks, impact, call, !!menu);
+      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length, impact.perfect);
       cabinet?.cover.draw(count);
       cabinet?.score.draw(readings);
       invalidate();
@@ -419,7 +421,6 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     still() { draw(performance.now(), true); },
     sleep,
     press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
-    resetView() { Object.assign(goal, HOME); keep(); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
