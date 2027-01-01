@@ -13,7 +13,7 @@ import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
 import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
-import { woodGrain } from "@/features/perabel/games/table/stage/textures";
+import { sheet as paper, woodGrain } from "@/features/perabel/games/table/stage/textures";
 
 export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: Cloth };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
@@ -26,12 +26,21 @@ type Mover = {
   melt: Melt | null;
   /** How far a key is pushed down, from 0 to 1. */
   push: number;
+  /** How far a die is lifted because the player points at it, from 0 to 1. */
+  rise: number;
+  swap: Swap | null;
 };
+/** An old face that leaves and the new one that comes. Both have see-through finishes of their own for that time. */
+type Swap = { old: THREE.Object3D; start: number; out: THREE.Material[]; in: THREE.Material[] };
 
 const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
 /** How deep a key is pushed, how long that takes, and how long even the shortest tap is seen. */
 const PUSH = 0.3, PUSH_MS = 70, TAP_MS = 130;
+/** How high a die is lifted under the mouse, and how quickly. */
+const RISE = 0.2, RISE_MS = 75;
+/** How long a sign takes to change, and how far its faces glide. */
+const SWAP_MS = 620, GLIDE = 0.5;
 /** The room between the table and the page beside it. */
 const BETWEEN = 0.65;
 /** How thick a round piece is. */
@@ -96,6 +105,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
 
   const shapes = createShapes(stage, art);
   const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(art.glow ?? 0x7fe0a8, 0.8));
+  const warm = shapes.material("halo/warm", () => {
+    const { context: c, texture } = paper(128), light = c.createRadialGradient(64, 64, 20, 64, 64, 64);
+    light.addColorStop(0, "#ffd873");
+    light.addColorStop(0.66, "#ffc94a80");
+    light.addColorStop(1, "#ffc33d00");
+    c.fillStyle = light;
+    c.fillRect(0, 0, 128, 128);
+    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+  });
   const bursts = createBursts(scene, stage);
   const movers = new Map<string, Mover>();
   let dial: ReturnType<typeof createDial> | null = null;
@@ -106,7 +124,53 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   sheet.position.x = besides;
   sheet.visible = false;
 
+  const open = (thing: Thing) => !!thing.pick && (state.active || !!thing.free);
+  const isPointed = (thing: Thing, index: number) => open(thing) && (focus.hover === index || focus.cursor === index);
+  /** Lifts a die straight up, whichever way it has fallen, and lays its light on the ground below it. */
+  function float({ holder, halo, thing: { w } }: Mover, by: number) {
+    const eased = by * by * (3 - 2 * by), up = there.set(0, 1, 0).applyQuaternion(spun.copy(holder.quaternion).invert());
+    holder.children[0].position.copy(up).multiplyScalar(RISE * eased);
+    holder.children[0].scale.setScalar(1 + 0.05 * eased);
+    halo.quaternion.copy(spun);
+    halo.position.copy(up).multiplyScalar(0.03 - w / 2);
+    halo.scale.setScalar(0.6 + 0.4 * eased);
+    halo.visible = by > 0;
+  }
+  function see(object: THREE.Object3D) {
+    const made: THREE.Material[] = [];
+    object.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      part.material = (part.material as THREE.Material).clone();
+      part.material.transparent = true;
+      made.push(part.material);
+    });
+    return made;
+  }
+  function endSwap(mover: Mover) {
+    if (!mover.swap) return;
+    for (const material of [...mover.swap.out, ...mover.swap.in]) material.dispose();
+    mover.swap = null;
+  }
+  function beginSwap(mover: Mover, thing: Thing) {
+    // One that is still changing starts again from what it was about to show.
+    if (mover.swap) { endSwap(mover); dress(mover, mover.thing); }
+    const old = mover.holder.children[0];
+    dress(mover, thing);
+    mover.holder.add(old);
+    mover.swap = { old, start: performance.now(), out: see(old), in: see(mover.holder.children[0]) };
+    glide(mover, mover.swap, 0);
+  }
+  /** The old face goes up and away, and the new one comes from below and settles. */
+  function glide({ holder: { children: [face] } }: Mover, { old, out, in: fresh }: Swap, t: number) {
+    const gone = Math.min(1, t / 0.5), come = Math.max(0, (t - 0.28) / 0.72), settled = 1 - (1 - come) ** 3;
+    old.position.z = -GLIDE * gone * gone;
+    face.position.z = GLIDE * (1 - settled);
+    for (const material of out) material.opacity = 1 - gone;
+    for (const material of fresh) material.opacity = Math.min(1, come * 1.6);
+  }
+
   function dress(mover: Mover, thing: Thing) {
+    endSwap(mover);
     // The parts belong to the store, so the old ones are only taken off.
     mover.holder.clear();
     mover.holder.add(model(shapes.parts(thing), thing.kind !== "plate" && thing.kind !== "spot"), mover.halo);
@@ -168,7 +232,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     state.things.forEach((thing, index) => {
       const mover = movers.get(thing.id);
       if (!mover) return;
-      const pointed = (state.active || !!thing.free) && !!thing.pick && (focus.hover === index || focus.cursor === index);
+      // The light under a die comes and goes with its lift.
+      if (thing.kind === "die") { mover.halo.material = warm; return; }
+      const pointed = isPointed(thing, index);
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
@@ -185,7 +251,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       return page && next ? [{ x: besides, z: 0, ...page }] : [];
     },
     update(next) {
-      const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
+      const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, under = focus.hover === null ? null : state.things[focus.hover], first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
       cloth.lay(next.cloth, first);
@@ -208,7 +274,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, push: 0 };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, push: 0, rise: 0, swap: null };
           movers.set(thing.id, mover);
           dress(mover, thing);
           sideOf(thing).add(mover.holder);
@@ -220,7 +286,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
             delay = Math.min(500, fresh++ * 30);
           }
         } else if (mover.look !== look) {
-          dress(mover, thing);
+          if (thing.swap !== mover.thing.swap && !reducedMotion) beginSwap(mover, thing);
+          else dress(mover, thing);
           mover.look = look;
           // A card that is put on a smaller pile shrinks on its way there.
           if (thing.kind === "card") mover.holder.scale.multiplyScalar(mover.thing.w / thing.w);
@@ -245,7 +312,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = restingPose(mover.thing);
         send(mover, mover.thing, at, turn, 0, true);
       }
-      for (const [id, { holder, melt }] of movers) if (!seen.has(id)) { melt?.dispose(); holder.removeFromParent(); movers.delete(id); }
+      for (const [id, mover] of movers) if (!seen.has(id)) { mover.melt?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
@@ -261,7 +328,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
 
       const kept = cursor === null ? -1 : next.things.findIndex((thing) => thing.id === cursor && thing.pick);
       focus.cursor = kept < 0 ? null : kept;
-      focus.hover = null;
+      // The mouse still points at the same thing, unless that has gone somewhere else. The clock alone brings news every second.
+      const still = under ? next.things.findIndex(({ id, pick, x, z }) => id === under.id && pick && x === under.x && z === under.z) : -1;
+      focus.hover = still < 0 ? null : still;
       lights();
     },
     step(now) {
@@ -305,6 +374,22 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         // A whole deal lands with a few taps, not with fifty.
         if (way.arc && now - landed > 70) { landed = now; onLand(mover.thing.kind === "card"); }
       }
+      state.things.forEach((thing, index) => {
+        const mover = movers.get(thing.id);
+        if (mover?.swap) {
+          const t = Math.min(1, Math.max(0, (now - mover.swap.start) / SWAP_MS));
+          glide(mover, mover.swap, t);
+          if (t === 1) dress(mover, thing);
+          busy = true;
+        }
+        if (!mover || thing.kind !== "die") return;
+        const to = Number(!mover.fall && isPointed(thing, index));
+        if (!to && !mover.rise) return;
+        const left = to - mover.rise;
+        mover.rise = reducedMotion || Math.abs(left) < 0.01 ? to : mover.rise + left * (1 - Math.exp(-passed / RISE_MS));
+        float(mover, mover.rise);
+        if (mover.rise !== to || mover.way || mover.fall) busy = true;
+      });
       while (knocks.length && knocks[0] <= now) { knocks.shift(); onLand(false); }
       if (shaken && shakeFrom) {
         const by = shakenBy((now - shakeFrom) / 1000);
@@ -323,15 +408,19 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     refocus: lights,
     active: () => state.active || state.things.some(({ free }) => free),
     pick({ ray }) {
-      const open = state.things.flatMap((thing, index) => {
+      // A lifted die is looked for where it lies, or it would slip away from a mouse at its edge.
+      const lifted = [...movers.values()].filter(({ rise }) => rise);
+      for (const mover of lifted) { float(mover, 0); mover.holder.updateMatrixWorld(true); }
+      const choices = state.things.flatMap((thing, index) => {
         const mover = thing.pick ? movers.get(thing.id) : undefined;
         return mover ? [{ index, holder: mover.holder }] : [];
       });
-      const [hit] = ray.intersectObjects(open.map(({ holder }) => holder), true);
+      const [hit] = ray.intersectObjects(choices.map(({ holder }) => holder), true);
+      for (const mover of lifted) { float(mover, mover.rise); mover.holder.updateMatrixWorld(true); }
       if (!hit) return null;
       let at: THREE.Object3D | null = hit.object;
-      while (at && !open.some(({ holder }) => holder === at)) at = at.parent;
-      return open.find(({ holder }) => holder === at)?.index ?? null;
+      while (at && !choices.some(({ holder }) => holder === at)) at = at.parent;
+      return choices.find(({ holder }) => holder === at)?.index ?? null;
     },
     walk: (from, x, z) => nextPick(state.things, from, x, z),
   };

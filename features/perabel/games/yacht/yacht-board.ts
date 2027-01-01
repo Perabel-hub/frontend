@@ -62,24 +62,24 @@ export function paintButton(c: Ctx, { label, icon, lit, off }: ButtonFace, h: nu
 }
 
 const BRASS = "#d9ae62", CREAM = "#fff4dc";
-/** Whose turn it is, written beside the clock on the same piece of wood. */
-export type TurnFace = { name: string; seat: number; photo: string; tone: string; say: string; mine: boolean; sub: string };
-export function paintTurn(c: Ctx, { name, seat, photo, tone, say, mine, sub }: TurnFace, h: number) {
-  const r = h * 0.35, x = r + 2, from = x + r + 4, size = h * 0.34, line = sub ? h * 0.33 : h * 0.5;
+/** The player whose turn it is, beside the clock on the same piece of wood. */
+export type TurnFace = { name: string; seat: number; photo: string; tone: string };
+export function paintTurn(c: Ctx, { name, seat, photo, tone }: TurnFace, h: number) {
+  const r = h * 0.38, x = r + 2.5, from = x + r + 5;
   portrait(c, { photo, active: false }, seat, x, h / 2, r, photoOf);
   c.strokeStyle = tone;
-  c.lineWidth = 1.6;
-  c.beginPath(); c.arc(x, h / 2, r + 0.8, 0, 7); c.stroke();
-  c.font = `800 ${size * 0.66}px ${SANS}`;
-  const wide = Math.min(32, c.measureText(say).width + 6), end = 99;
-  if (say) {
-    rounded(c, end - wide, line - size * 0.58, wide, size * 1.16, size * 0.58);
-    c.fillStyle = mine ? "#ffc53d" : "#ffffff24";
-    c.fill();
-    write(c, say, end - wide / 2, line + 0.2, size * 0.66, { color: mine ? "#3a2100" : CREAM, weight: 800, max: wide - 3 });
-  }
-  write(c, name, from, line, size, { color: CREAM, align: "left", weight: 800, max: end - from - (say ? wide + 2 : 0) });
-  if (sub) write(c, sub, from, h * 0.73, h * 0.21, { color: "#f0d9ad", align: "left", weight: 650, max: end - from });
+  c.lineWidth = 2.2;
+  c.beginPath(); c.arc(x, h / 2, r + 1, 0, 7); c.stroke();
+  write(c, name, from, h / 2 + 0.5, h * 0.36, { color: CREAM, align: "left", weight: 800, max: 99 - from });
+}
+/** The sign beside the name, bright for the viewer's own turn. */
+export type SayFace = { text: string; mine: boolean };
+export function paintSay(c: Ctx, { text, mine }: SayFace, h: number) {
+  if (!text) return;
+  rounded(c, 1, 1, 98, h - 2, h / 2 - 1);
+  c.fillStyle = mine ? "#ffc53d" : "#ffffff24";
+  c.fill();
+  write(c, text, 50, h / 2 + 0.8, h * 0.54, { color: mine ? "#3a2100" : CREAM, weight: 800, max: 86 });
 }
 /** The title above the medals: how many throws of this turn have been made. */
 export function paintRolls(c: Ctx, { label, used, all }: { label: string; used: number; all: number }, h: number) {

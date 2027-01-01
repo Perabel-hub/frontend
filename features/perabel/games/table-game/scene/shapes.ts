@@ -157,6 +157,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
     const flat = kind === "card" || kind === "plate" || kind === "spot";
     const round = kind === "disc" || kind === "pawn" || kind === "spot" || kind === "medal", extra = kind === "plate" ? 0.06 : 0.14;
     const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : kind === "key" ? 0.2 - KEY.up + KEY.tall / 2 : 0;
+    // The light under a die is soft and round, so that it looks the same whichever way the die has fallen.
+    if (kind === "die") return shape(`halo/die/${w}`, () => new THREE.CircleGeometry(w * 0.95, 40).rotateX(-PI / 2));
     return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : kind === "key" ? 0.22 : w * 0.1).translate(0, lift, 0));
   }
   /** Scores change all the time; pictures of old ones are not kept. */
