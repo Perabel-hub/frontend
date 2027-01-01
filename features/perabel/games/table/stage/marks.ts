@@ -35,11 +35,11 @@ export function createMarks(scene: THREE.Object3D, geometry: THREE.BufferGeometr
 }
 
 /** A thin green edge that says it is the viewer's turn. */
-export function createTurnMark(scene: THREE.Object3D, across: number, deep: number) {
+export function createTurnMark(scene: THREE.Object3D, across: number, deep: number, tone = 0x7fd0a0) {
   const corners = (dx: number, dz: number, signs: number[][]) => signs.map(([x, y]) => new THREE.Vector2(x * dx, y * dz));
   const edge = new THREE.Shape(corners(across / 2, deep / 2, [[-1, -1], [1, -1], [1, 1], [-1, 1]]));
   edge.holes.push(new THREE.Path(corners(across / 2 - 0.07, deep / 2 - 0.07, [[-1, -1], [-1, 1], [1, 1], [1, -1]])));
-  const { mesh } = createMark(scene, flat(new THREE.ShapeGeometry(edge)), glow(0x7fd0a0, 0.85));
+  const { mesh } = createMark(scene, flat(new THREE.ShapeGeometry(edge)), glow(tone, 0.85));
   mesh.position.y = 0.006;
   return mesh;
 }

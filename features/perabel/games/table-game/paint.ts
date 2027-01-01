@@ -10,6 +10,10 @@ export type Art = {
   ground: (c: Ctx, name: string, height: number) => void;
   /** Paints one face that is 100 wide. The height follows from the shape of the thing. */
   face: (c: Ctx, face: string, height: number) => void;
+  /** The cloth changes its colour during the game. */
+  washes?: boolean;
+  /** The light around a thing that is pointed out, when it is not the usual one. */
+  glow?: number;
 };
 export const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 export const SERIF = '"Noto Serif KR", "Batang", Georgia, "Times New Roman", serif';
@@ -204,7 +208,7 @@ export function pictureUrl(art: Art, key: string, paint: () => HTMLCanvasElement
   let url = known.get(key);
   if (!url) {
     if (known.size > 700) known.clear();
-    known.set(key, url = `url(${paint().toDataURL()})`);
+    known.set(key, url = `url(${paint().toDataURL("image/webp", 0.92)})`);
   }
   return url;
 }

@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
+import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-game/paint";
 import { BOARD, createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
+import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
+import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
-import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { ACROSS, DEEP, type Burst, type Cloth, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
 import { createPile, model, type Pose } from "@/features/perabel/games/table/stage/models";
@@ -13,7 +15,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: string };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: Cloth };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -21,6 +23,7 @@ type Mover = {
   /** The throw it takes part in, and where it came to lie. */
   fall: Fall | null;
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
+  melt: Melt | null;
   /** How far a key is pushed down, from 0 to 1. */
   push: number;
 };
@@ -57,7 +60,7 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
 }
 
 export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page, stacked }: TableShape = {}): TableScene<ThingsState> {
-  const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
+  const { scene, focus, reducedMotion, anisotropy, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
   // The table and the page beside it. What lies on the page has its places from the middle of the page.
@@ -69,25 +72,10 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   whole.add(board);
   scene.add(whole, sheet);
   own([wood]);
-  function cover(name: string) {
-    const cloth = new THREE.CanvasTexture(paintGround(art, name, deep, compact ? 1 : 1.8));
-    cloth.colorSpace = THREE.SRGBColorSpace;
-    cloth.anisotropy = anisotropy;
-    const laid = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
-    laid.position.y = 0.002;
-    laid.receiveShadow = true;
-    whole.add(laid);
-    own([laid.material]);
-    return laid;
-  }
-  // Each cloth is laid the first time it is needed and kept, and only one of them is seen.
-  const cloths = new Map([[ground, cover(ground)]]);
-  function change(name: string) {
-    if (!cloths.has(name)) cloths.set(name, cover(name));
-    for (const [other, laid] of cloths) laid.visible = other === name;
-  }
+  const cloth = createCloth(stage, art, ground, deep);
+  whole.add(cloth.mesh);
   const sideOf = (thing: Thing) => thing.page ? thing.kind === "board" ? sheet : top : whole;
-  const turnMark = createTurnMark(whole, ACROSS, deep);
+  const turnMark = createTurnMark(whole, ACROSS, deep, art.glow);
   // The tray has its own floor and rim, because it moves when it is shaken.
   const shaken = tray?.rim ? new THREE.Group() : null;
   if (tray && shaken) {
@@ -107,7 +95,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   }
 
   const shapes = createShapes(stage, art);
-  const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(0x7fe0a8, 0.8));
+  const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(art.glow ?? 0x7fe0a8, 0.8));
   const bursts = createBursts(scene, stage);
   const movers = new Map<string, Mover>();
   let dial: ReturnType<typeof createDial> | null = null;
@@ -123,6 +111,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     mover.holder.clear();
     mover.holder.add(model(shapes.parts(thing), thing.kind !== "plate" && thing.kind !== "spot"), mover.halo);
     mover.halo.geometry = shapes.halo(thing);
+    if (mover.melt) mover.holder.add(mover.melt.mesh);
     mover.holder.children[0].position.y = -PUSH * mover.push;
   }
   function send(mover: Mover, thing: Thing, at: THREE.Vector3, turn: THREE.Quaternion, delay: number, tumble: boolean) {
@@ -199,7 +188,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
-      change(next.cloth ?? ground);
+      cloth.lay(next.cloth, first);
       if (next.dial && !dial) dial = createDial(stage, next.dial);
       if (dial && next.dial) whole.add(dial.root);
       dial?.update(next.dial);
@@ -214,11 +203,12 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const look = `${faceKey(thing)}/${thing.w}/${thing.tone ?? ""}/${thing.dim ?? ""}/${thing.down && thing.face === "back"}`;
         const rest = restingPose(thing);
         let mover = movers.get(thing.id), delay = 0;
+        const arrived = !mover;
         const again = !!mover && thing.roll !== mover.thing.roll, rolled = again && thing.roll !== undefined && !thing.kept;
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, push: 0 };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, push: 0 };
           movers.set(thing.id, mover);
           dress(mover, thing);
           sideOf(thing).add(mover.holder);
@@ -235,6 +225,13 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           // A card that is put on a smaller pile shrinks on its way there.
           if (thing.kind === "card") mover.holder.scale.multiplyScalar(mover.thing.w / thing.w);
         }
+        // A card that was turned into another one shows the old one first, but not to somebody who has only just come.
+        if (!thing.was) { mover.melt?.dispose(); mover.melt = null; }
+        else if ((arrived || !mover.thing.was) && !first && !reducedMotion) {
+          mover.melt?.dispose();
+          mover.melt = createMelt(art, thing, thing.was);
+          mover.holder.add(mover.melt.mesh);
+        }
         mover.thing = thing;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
@@ -248,7 +245,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = restingPose(mover.thing);
         send(mover, mover.thing, at, turn, 0, true);
       }
-      for (const [id, { holder }] of movers) if (!seen.has(id)) { holder.removeFromParent(); movers.delete(id); }
+      for (const [id, { holder, melt }] of movers) if (!seen.has(id)) { melt?.dispose(); holder.removeFromParent(); movers.delete(id); }
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
@@ -270,6 +267,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     step(now) {
       let busy = bursts.step(now);
       if (dial?.step(now)) busy = true;
+      if (cloth.step(now)) busy = true;
       const passed = Math.min(40, now - before);
       before = now;
       if (pushed && !pushed.held && now >= pushed.until) pushed = null;
@@ -282,6 +280,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       }
       for (const mover of movers.values()) {
         const { way, holder, fall } = mover;
+        if (mover.melt) { busy = true; if (!mover.melt.step(now, !way)) { mover.melt.dispose(); mover.melt = null; } }
         if (fall) {
           const ms = now - fall.start;
           poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);

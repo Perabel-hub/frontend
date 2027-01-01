@@ -71,7 +71,11 @@ export type Thing = {
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;
+  /** The face it was laid with. Once it lies there, that one burns away and shows its own. */
+  was?: { face: string; tone: string };
 };
+/** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
+export type Cloth = { name: string; from?: [x: number, z: number] };
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
 export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke"; tone?: string; much?: number };
