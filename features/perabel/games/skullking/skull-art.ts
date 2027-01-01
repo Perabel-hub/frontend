@@ -1,85 +1,27 @@
-import { across, corners, disc, filigree, glowing, gold, hatch, medallion, numeral, parchment, rays, ribbon, rope, sea, shape, wovenBack } from "@/features/perabel/games/table-game/card-art/ornament";
-import { at, chest, clouds, coins, crossedBones, cutlass, jollyRoger, krakenArms, mermaid, parrot, rowingBoat, sailor, seascape, ship, skullHead, tigerHead, treasureMap, whale, type Crew } from "@/features/perabel/games/table-game/card-art/seafarers";
-import { felt, icon, rounded, type Art, type Ctx } from "@/features/perabel/games/table-game/paint";
+import { EMBLEMS, type Emblem } from "@/features/perabel/games/skullking/skull-emblems";
+import { figure, type Figure } from "@/features/perabel/games/skullking/skull-pictures";
+import { across, corners, disc, glowing, gold, inside, pipPlaces, type Paint } from "@/features/perabel/games/table-game/card-art/ornament";
+import { felt, icon, rounded, SERIF, write, type Art, type Ctx } from "@/features/perabel/games/table-game/paint";
 
-type Suit = { name: string; color: string; paper: string; sky: string[]; emblem: (c: Ctx) => void };
+type Suit = { name: string; sign: Emblem; ink: string; light: string; stock: [light: string, dark: string]; line: string };
+const IVORY: [string, string] = ["#fffdf7", "#f4ecd9"];
+/** Three suits on ivory and the trump on black, so that it stands out in every trick. */
 const SUITS: Suit[] = [
-  { name: "앵무새", color: "#1f6b41", paper: "#eff0cd", sky: ["#d9f3c6", "#6fb77c", "#1d5c3a"], emblem: (c) => parrot(c) },
-  { name: "보물 지도", color: "#63307f", paper: "#efe0ec", sky: ["#f0daf6", "#a273bd", "#46215f"], emblem: treasureMap },
-  { name: "보물 상자", color: "#96600a", paper: "#f9e9bd", sky: ["#fff3c2", "#e3b045", "#81500c"], emblem: (c) => chest(c) },
-  { name: "해골", color: "#1b1e24", paper: "#d6d4cd", sky: ["#8d97a5", "#454d5a", "#14171d"], emblem: jollyRoger },
+  { name: "앵무새", sign: "parrot", ink: "#0b5a3c", light: "#1d8a5c", stock: IVORY, line: "#0b5a3c" },
+  { name: "보물 지도", sign: "map", ink: "#55217a", light: "#8a46b4", stock: IVORY, line: "#55217a" },
+  { name: "보물 상자", sign: "chest", ink: "#a8480c", light: "#dd8420", stock: IVORY, line: "#a8480c" },
+  { name: "해골", sign: "skull", ink: "#f3e6c2", light: "#fffaf0", stock: ["#2b2e37", "#101116"], line: "#d9b25c" },
 ];
-type Special = { name: string; color: string; count: number; badge: (c: Ctx) => void; scene: (c: Ctx, h: number, nth: number) => void };
-const CREW: Crew[] = [
-  { coat: "#8d2320", skin: "#e8b88c", hair: "#2c1a10", plume: "#d8412f", patch: true, beard: true },
-  { coat: "#23508a", skin: "#c98d5f", hair: "#17100c", plume: "#f0c64e", beard: true, hat: false },
-  { coat: "#6a2a72", skin: "#f3cba6", hair: "#a83a1c", plume: "#e9a0c8", lady: true },
-  { coat: "#1f6650", skin: "#9c6841", hair: "#110c09", plume: "#5fd0a4", patch: true },
-  { coat: "#7a4b16", skin: "#efc7a0", hair: "#e9e2d2", plume: "#ffffff", beard: true },
-];
-const dusk = (c: Ctx, h: number) => seascape(c, h, ["#2b1840", "#a03a3a", "#f3a14e", "#ffdf94"], ["#7c3440", "#4d2136", "#241226"], { moon: [50, h * 0.5, 17, "#ffd27a"], level: 0.64 });
+type Special = { name: string; sign: Emblem; ink: string; count: number; figures?: Figure[]; scene?: { sign: Emblem; ground: [string, string]; paint: [string, string]; line: string } };
 const SPECIALS: Special[] = [
-  { name: "도망", color: "#3f6d8d", count: 5, badge: (c) => icon(c, "flag", 0, 0, 14, { stroke: "#25506f", fill: "#fff", width: 2 }), scene(c, h, nth) {
-    seascape(c, h, ["#6fa9cb", "#bfe0e6", "#fff0cf"], ["#5fa3b8", "#3a7f9b", "#215d7b", "#123f5c"], { moon: [24 + nth * 13, h * 0.32, 8, "#fff0b8"], level: 0.62 });
-    clouds(c, [[24, h * 0.3, 0.9], [76, h * 0.24, 1.1], [58, h * 0.42, 0.6]], "#ffffffb0");
-    at(c, 50, h * 0.6, 1.18, () => rowingBoat(c), nth % 2 ? 4 : -4);
-    sea(c, h * 0.73, h, ["#2f7894d9", "#174b69"]);
-  } },
-  { name: "해적", color: "#8e211d", count: 5, badge: (c) => { for (const side of [-1, 1]) at(c, side * 1.4, 1, 0.3, () => cutlass(c), side * 42); }, scene(c, h, nth) {
-    dusk(c, h);
-    at(c, 19 + nth * 3, h * 0.57, 0.52, () => ship(c));
-    rays(c, 50, h * 0.42, 70, "#ffe2a05c", 18);
-    for (const side of [-1, 1]) at(c, 50 + side * 25, h * 0.63, 1.05, () => cutlass(c), side * 28);
-    at(c, 50, h * 0.55, 1.42, () => sailor(c, CREW[nth % CREW.length]));
-  } },
-  { name: "티그리스", color: "#b3500f", count: 1, badge: (c) => at(c, 0, 0, 0.32, () => tigerHead(c)), scene(c, h) {
-    dusk(c, h);
-    rays(c, 50, h * 0.48, 76, "#fff0b066", 20);
-    for (const side of [-1, 1]) at(c, 50 + side * 22, h * 0.68, 1.1, () => cutlass(c), side * 36);
-    at(c, 50, h * 0.5, 1.5, () => tigerHead(c));
-  } },
-  { name: "인어", color: "#14757c", count: 2, badge: (c) => shape(c, "M0 6C-1.4 1-6 0-7-6-3.6-6-1-4 0-1 1-4 3.6-6 7-6 6 0 1.4 1 0 6Z", { fill: "#1c9c98", line: "#0b3d4a", width: 0.8 }), scene(c, h, nth) {
-    seascape(c, h, nth ? ["#3a1c5a", "#8e4a94", "#f2a5a8"] : ["#0b2447", "#1f6a8a", "#86dcd0"], ["#2a8a96", "#176476", "#0b3f55"], { moon: [62, h * 0.34, 20, nth ? "#ffd9d2" : "#eafff2"], stars: 40, level: 0.66 });
-    at(c, 47, h * 0.51, 1.5, () => nth ? mermaid(c, "#e2b23f", ["#ffc7ec", "#b04a9a", "#4b1a5e"]) : mermaid(c));
-    sea(c, h * 0.77, h, ["#1d7a89e0", "#0a3a50"]);
-  } },
-  { name: "스컬킹", color: "#5c0f14", count: 1, badge: (c) => shape(c, "M-7 5-8-5-4-1 0-7 4-1 8-5 7 5Z", { fill: gold(c, -8, -7, 8, 5), line: "#3c2408", width: 0.8 }), scene(c, h) {
-    c.fillStyle = glowing(c, 50, h * 0.45, h * 0.62, "#ff9a3c", "#b3211c", "#3b0a18", "#0d0408");
-    c.fillRect(0, 0, 100, h);
-    rays(c, 50, h * 0.45, 90, "#ffd06a8c", 24, 0.4);
-    at(c, 50, h * 0.6, 1.5, () => crossedBones(c, 25));
-    shape(c, "M-34 44C-34 22-22 12-12 10H12C22 12 34 22 34 44Z", { fill: across(c, 0, 10, 0, 44, "#a5191e", "#3f0509"), line: "#1c0a06", width: 1.2, x: 50, y: h * 0.55 });
-    for (const side of [-1, 1]) shape(c, "M10 10C22 11 32 20 34 34 25 28 17 24 6 25Z", { fill: "#f6efe0", line: "#1c0a06", width: 0.8, x: 50, y: h * 0.55, flip: side < 0 });
-    for (const [x, y] of [[-24, 20], [-18, 21], [-28, 26], [24, 20], [18, 21], [28, 26]]) shape(c, "M0-1.8 1 0 0 2-1 0Z", { fill: "#1c0a06", x: 50 + x, y: h * 0.55 + y });
-    at(c, 50, h * 0.49, 1.42, () => skullHead(c, { eyes: "#ff3b1f", bone: ["#fffdf0", "#f0dba2", "#9a6c2c"] }));
-    at(c, 50, h * 0.49 - 20, 1.5, () => {
-      shape(c, "M-15 0-19-17-10-9-6-22 0-11 6-22 10-9 19-17 15 0C6-3.4-6-3.4-15 0Z", { fill: gold(c, -18, -22, 18, 0), line: "#2c1705", width: 0.9 });
-      shape(c, "M-15 0C-6-3.4 6-3.4 15 0V3.6C6 .4-6 .4-15 3.6Z", { fill: gold(c, -15, -2, 15, 4), line: "#2c1705", width: 0.8 });
-      for (const [x, y, tone] of [[-9, -5.6, "#1c6fd0"], [0, -7, "#d21d38"], [9, -5.6, "#1c6fd0"]] as const) shape(c, "M0-2.6 2 0 0 2.6-2 0Z", { fill: tone, line: "#2c1705", width: 0.4, x, y });
-      for (const [x, y] of [[-19, -18], [-6, -23], [6, -23], [19, -18]]) disc(c, x, y, 1.7, "#fff7dc", "#2c1705", 0.4);
-    });
-  } },
-  { name: "보물", color: "#8c5d0a", count: 2, badge: (c) => coins(c, [[-2.4, 2, 4.4], [2.8, 0, 4.4], [0, -3, 4.4]]), scene(c, h, nth) {
-    c.fillStyle = glowing(c, 50, h * 0.42, h * 0.66, "#ffeeb0", nth ? "#3d8d86" : "#c98528", nth ? "#0c3338" : "#4a250b", "#170b04");
-    c.fillRect(0, 0, 100, h);
-    rays(c, 50, h * 0.44, 86, "#fff2b88c", 20);
-    coins(c, Array.from({ length: 34 }, (_, i): [number, number, number] => [8 + i * 37 % 86, h * 0.72 + i * 23 % 24, 4.4]).sort((a, b) => a[1] - b[1]));
-    at(c, 50, h * 0.56, 1.5, () => chest(c, { full: true }));
-    coins(c, [[17, h * 0.79, 5], [83, h * 0.8, 5], [30, h * 0.82, 4.6], [70, h * 0.83, 4.6]]);
-  } },
-  { name: "크라켄", color: "#54215a", count: 1, badge: (c) => shape(c, "M-5 6C-7 0-4-7 2-6 6-5 6 0 2 0 0 0-.6-2 1-2.6", { line: "#6b2f6f", width: 3 }), scene(c, h) {
-    seascape(c, h, ["#10142e", "#34306a", "#7a5a9a"], ["#3b3a72", "#262553", "#131333"], { moon: [74, h * 0.22, 8, "#e9e2ff"], stars: 50, level: 0.5 });
-    at(c, 50, h * 0.35, 0.86, () => ship(c), -13);
-    at(c, 50, h * 0.56, 1.36, () => krakenArms(c));
-    sea(c, h * 0.79, h, ["#2a2960e0", "#0d0e28"], "#cfc6ff77");
-  } },
-  { name: "흰 고래", color: "#486777", count: 1, badge: (c) => at(c, -1, 0, 0.26, () => whale(c)), scene(c, h) {
-    seascape(c, h, ["#1a3d58", "#5f95ad", "#d8eef0"], ["#4f8ba3", "#2f6884", "#1a4a66"], { moon: [26, h * 0.24, 8, "#ffffff"], level: 0.6 });
-    clouds(c, [[74, h * 0.24, 1], [44, h * 0.32, 0.6]], "#ffffff70");
-    at(c, 47, h * 0.52, 1.3, () => whale(c), -16);
-    for (let i = 0; i < 26; i++) disc(c, 14 + i * 41 % 74, h * (0.6 + i * 17 % 13 / 100), 0.5 + i % 4 * 0.4, "#ffffffcc");
-    sea(c, h * 0.7, h, ["#3a7d98e6", "#225a77", "#123d57"], "#ffffffaa");
-  } },
+  { name: "도망", sign: "flag", ink: "#1f5f8c", count: 5, scene: { sign: "ship", ground: ["#f2f9fc", "#b9dbea"], paint: ["#2f83b4", "#123f63"], line: "#2f7ba6" } },
+  { name: "해적", sign: "hat", ink: "#a3161f", count: 5, figures: ["pirate0", "pirate1", "pirate2", "pirate3", "pirate4"] },
+  { name: "티그리스", sign: "tiger", ink: "#b3480d", count: 1, figures: ["tigress"] },
+  { name: "인어", sign: "mermaid", ink: "#0c7077", count: 2, figures: ["mermaid0", "mermaid1"] },
+  { name: "스컬킹", sign: "crown", ink: "#7c0f17", count: 1, figures: ["king"] },
+  { name: "보물", sign: "hoard", ink: "#8c5d0a", count: 2, scene: { sign: "hoard", ground: ["#7c1a22", "#35080f"], paint: ["#ffeaa6", "#d99a2c"], line: "#e9bf62" } },
+  { name: "크라켄", sign: "octopus", ink: "#4d1f63", count: 1, scene: { sign: "octopus", ground: ["#4a2568", "#150a26"], paint: ["#e7b8ff", "#9a55c9"], line: "#b98ad8" } },
+  { name: "흰 고래", sign: "tail", ink: "#2b5a72", count: 1, scene: { sign: "tail", ground: ["#1f6280", "#08202f"], paint: ["#ffffff", "#b5d8e6"], line: "#8cc3da" } },
 ];
 function special(card: number): [Special, nth: number] {
   let nth = card - 56;
@@ -88,57 +30,171 @@ function special(card: number): [Special, nth: number] {
 }
 export const skullName = (card: number) => card < 56 ? `${SUITS[Math.floor(card / 14)].name} ${card % 14 + 1}` : special(card)[0].name;
 
+const outlines = new Map<Emblem, Path2D>();
+/** One sign around a point, `size` wide. */
+function emblem(c: Ctx, sign: Emblem, x: number, y: number, size: number, fill: Paint, { turned = false, line }: { turned?: boolean; line?: [Paint, width: number] } = {}) {
+  let outline = outlines.get(sign);
+  if (!outline) outlines.set(sign, outline = new Path2D(EMBLEMS[sign]));
+  c.save();
+  c.translate(x, y);
+  if (turned) c.rotate(Math.PI);
+  c.scale(size / 512, size / 512);
+  c.translate(-256, -256);
+  if (line) { c.lineJoin = "round"; c.strokeStyle = line[0]; c.lineWidth = line[1] * 512 / size; c.stroke(outline); }
+  c.fillStyle = fill;
+  c.fill(outline);
+  c.restore();
+}
+/** Coated card stock with a fine linen weave, and the cut edge around it. */
+function stock(c: Ctx, h: number, [light, dark]: [string, string], edge: string) {
+  rounded(c, 0.5, 0.5, 99, h - 1, 6.4);
+  c.fillStyle = across(c, 0, 0, 100, h, light, light, dark);
+  c.fill();
+  inside(c, () => rounded(c, 0.5, 0.5, 99, h - 1, 6.4), () => {
+    c.lineWidth = 0.22;
+    for (const [tone, shift] of [["#ffffff1f", 0], ["#00000009", 0.45]] as const) {
+      c.strokeStyle = tone;
+      c.beginPath();
+      for (let at = shift; at < h; at += 0.95) { c.moveTo(0, at); c.lineTo(100, at); if (at < 100) { c.moveTo(at, 0); c.lineTo(at, h); } }
+      c.stroke();
+    }
+  });
+  rounded(c, 0.6, 0.6, 98.8, h - 1.2, 6.3);
+  c.strokeStyle = edge; c.lineWidth = 0.8; c.stroke();
+}
+/** The turned lines of an engraver, as on banknotes: one wave that is led around again and again. */
+function rosette(c: Ctx, x: number, y: number, r: number, color: Paint, { petals = 12, rings = 9, deep = 0.2, hole = 0.4, width = 0.3 } = {}) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  for (let ring = 0; ring < rings; ring++) {
+    const base = r * (hole + (1 - deep - hole) * ring / (rings - 1));
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const a = i * Math.PI / 120, out = base + r * deep * (0.5 + side * 0.5 * Math.cos(petals * a + ring * 0.35));
+        c.lineTo(x + Math.cos(a) * out, y + Math.sin(a) * out);
+      }
+      c.stroke();
+    }
+  }
+}
+function index(c: Ctx, text: string, color: string, x: number, most: number) {
+  c.save();
+  c.font = `900 21px ${SERIF}`;
+  const wide = c.measureText(text).width;
+  c.translate(x, 14.6);
+  c.scale(Math.min(1, most / wide), 1);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = color;
+  c.fillText(text, 0, 0);
+  c.restore();
+}
+/** Where the signs of 11 to 14 stand: three full columns, which no ordinary card has. */
+function places(rank: number): [x: number, y: number][] {
+  if (rank < 11) return pipPlaces(rank);
+  const sides = rank === 14 ? 5 : 4, middle = rank - sides * 2, column = (x: number, count: number, from = 0): [number, number][] =>
+    Array.from({ length: count }, (_, i) => [x, from + (1 - from * 2) * i / (count - 1)]);
+  return [...column(0, sides), ...column(0.5, middle, middle < sides ? 1 / 6 : 0), ...column(1, sides)];
+}
+
 function numbered(c: Ctx, h: number, card: number) {
-  const suit = SUITS[Math.floor(card / 14)], rank = card % 14 + 1, best = rank === 14, middle = h / 2;
-  parchment(c, h, suit.paper, best ? "#7d5210" : "#8a6330");
-  rounded(c, 4.5, 4.5, 91, h - 9, 4.6);
-  c.strokeStyle = best ? gold(c, 0, 0, 100, h) : suit.color;
-  c.lineWidth = best ? 2.6 : 1.3;
-  c.stroke();
-  filigree(c, h, best ? gold(c, 0, 0, 100, h) : `${suit.color}bb`, { inset: 7.4, size: 0.8, width: 0.95 });
-  if (best) rays(c, 50, middle, 62, "#e5ad3c88", 28);
-  medallion(c, 50, middle, 27.5, 36, () => {
-    c.fillStyle = glowing(c, 50, middle - 10, 50, ...suit.sky);
-    c.fillRect(18, middle - 40, 64, 80);
-    hatch(c, "#00000024", 2.4, -32, 0.5);
-    sea(c, middle + 21, middle + 38, [`${suit.color}aa`, suit.color], "#ffffff55");
-    at(c, 50, middle - 1, 1.08, () => suit.emblem(c));
-  }, { rim: 3.2, cord: !best });
-  // Small studs count the number around the picture.
-  for (let i = 0; i < rank; i++) {
-    const a = -Math.PI / 2 + (i - (rank - 1) / 2) * 0.235;
-    disc(c, 50 + Math.cos(a) * 30.7 * 1.17, middle + Math.sin(a) * 39.2 * 1.13, 1.45, best ? "#fff2bd" : suit.color, "#fff6de", 0.5);
+  const suit = SUITS[Math.floor(card / 14)], rank = card % 14 + 1, best = rank === 14, trump = suit === SUITS[3], middle = h / 2;
+  const ink = across(c, 0, 0, 0, h, suit.light, suit.ink);
+  stock(c, h, suit.stock, trump ? "#000000" : "#b9ab8c");
+  if (best || trump) {
+    rounded(c, 2.6, 2.6, 94.8, h - 5.2, 4.8);
+    c.strokeStyle = gold(c, 0, 0, 100, h); c.lineWidth = best ? 1.7 : 0.8; c.stroke();
+  }
+  if (rank === 1 || best) {
+    // One large sign, engraved like an ace; the highest card also gets gold.
+    const r = best ? 33 : 27;
+    if (best) disc(c, 50, middle, r * 0.99, glowing(c, 50, middle, r, trump ? "#4d4220" : "#fff3c6", trump ? "#1b1a1b" : "#fdf6e0"));
+    rosette(c, 50, middle, r, best ? gold(c, 20, middle - r, 80, middle + r) : `${suit.line}88`, { petals: best ? 16 : 12, rings: best ? 10 : 7, width: best ? 0.42 : 0.3 });
+    disc(c, 50, middle, r * 0.68, suit.stock[0], best ? gold(c, 25, middle - 20, 75, middle + 20) : suit.line, best ? 1.4 : 0.7);
+    emblem(c, suit.sign, 50, middle, r * 1.02, ink);
+    if (best) for (const side of [-1, 1]) {
+      // What it brings is printed above and below the sign, for both sides of the table.
+      c.save();
+      c.translate(50, middle); if (side < 0) c.rotate(Math.PI);
+      rounded(c, -12, 39, 24, 11, 5.5);
+      c.fillStyle = gold(c, -12, 39, 12, 50); c.fill();
+      c.strokeStyle = "#6a430e"; c.lineWidth = 0.5; c.stroke();
+      write(c, trump ? "+20" : "+10", 0, 45, 8, { color: "#3c2306", font: SERIF, weight: 900 });
+      c.restore();
+    }
+  } else {
+    const size = rank > 10 ? 15.6 : 18.4, top = rank > 10 ? 20 : 23, from = 33, to = 67;
+    for (const [x, y] of places(rank)) emblem(c, suit.sign, from + (to - from) * x, top + (h - top * 2) * y, size, ink, { turned: y > 0.5 });
   }
   corners(c, h, () => {
-    numeral(c, String(rank), rank > 9 ? 18.6 : 16.4, 20, 27, suit.color, { max: 27 });
-    disc(c, 16.4, 41, 7.2, "#fff8e4", suit.color, 1);
-    at(c, 16.4, 41, 0.2, () => suit.emblem(c));
+    const x = best ? 13 : 11.4;
+    index(c, String(rank), suit.ink, x, best ? 15.6 : 16.5);
+    emblem(c, suit.sign, x, 33.4, 12.6, suit.ink);
   });
-  if (best) ribbon(c, h - 20, suit === SUITS[3] ? "+20" : "+10", suit.color, { wide: 34, tall: 11, size: 9 });
+}
+
+const FRAME = { x: 18, y: 14, w: 64 };
+/** The same picture upright and upside down with a band of waves between them, like the two halves of a court card. */
+function halves(c: Ctx, h: number, { sign, ground, paint, line }: NonNullable<Special["scene"]>) {
+  const { x, y, w } = FRAME, tall = h - y * 2, middle = h / 2;
+  inside(c, () => rounded(c, x, y, w, tall, 2.8), () => {
+    c.fillStyle = glowing(c, 50, middle, tall * 0.62, ground[0], ground[1]);
+    c.fillRect(x, y, w, tall);
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(x + w / 2, middle); if (side > 0) c.rotate(Math.PI);
+      rosette(c, 0, -29, 27, `${line}99`, { petals: 14, rings: 8, hole: 0.3 });
+      c.fillStyle = glowing(c, 0, -29, 21, `${ground[0]}f2`, `${ground[0]}00`);
+      c.fillRect(-32, -56, 64, 54);
+      emblem(c, sign, 0, -29.5, 40, across(c, 0, 0, 0, 512, ...paint), { line: [ground[1], 1.6] });
+      c.restore();
+    }
+    c.lineWidth = 0.55;
+    for (let row = -3; row <= 3; row++) {
+      c.beginPath();
+      for (let at = 0; at <= w; at += 1) c.lineTo(x + at, middle + row * 1.35 + Math.sin(at / w * Math.PI * 10 + row * 0.9) * 1.1);
+      c.strokeStyle = row % 2 ? line : paint[0]; c.stroke();
+    }
+  });
+  rounded(c, x, y, w, tall, 2.8);
+  c.strokeStyle = gold(c, x, y, x + w, h - y); c.lineWidth = 1.3; c.stroke();
 }
 function character(c: Ctx, h: number, card: number, as?: string) {
-  const [kind, nth] = special(card);
-  parchment(c, h, "#e9d3a0", "#5e3c12");
-  rounded(c, 3.6, 3.6, 92.8, h - 7.2, 5);
-  c.fillStyle = gold(c, 0, 0, 100, h); c.fill();
-  rounded(c, 7.4, 7.4, 85.2, h - 14.8, 3.4);
-  c.save();
-  c.clip();
-  kind.scene(c, h, nth);
-  hatch(c, "#1a0c0414", 2, -38, 0.5);
-  c.fillStyle = across(c, 0, h * 0.62, 0, h, "#0a050200", "#0a0502b3");
-  c.fillRect(0, h * 0.62, 100, h);
-  c.fillStyle = glowing(c, 50, h * 0.46, h * 0.72, "#0000", "#0000", "#0a050299");
-  c.fillRect(0, 0, 100, h);
-  c.restore();
-  rounded(c, 7.4, 7.4, 85.2, h - 14.8, 3.4);
-  rope(c, 2.6);
-  rounded(c, 3.6, 3.6, 92.8, h - 7.2, 5);
-  c.strokeStyle = "#4a2d0c"; c.lineWidth = 0.7; c.stroke();
-  disc(c, 18.5, 18.5, 11.4, gold(c, 7, 7, 30, 30), "#3c2408", 0.8);
-  disc(c, 18.5, 18.5, 9, glowing(c, 16, 15, 14, "#fffbea", "#efd9a4"), "#6d4a18", 0.7);
-  at(c, 18.5, 18.5, 1, () => kind.badge(c));
-  ribbon(c, h - 27, as ? as === "pirate" ? "티그리스 · 해적" : "티그리스 · 도망" : kind.name, kind.color, { wide: 78, tall: 15, size: 11.4 });
+  const [{ name, sign, ink, figures, scene }, nth] = special(card), painted = figures && figure(figures[nth]);
+  stock(c, h, IVORY, "#b9ab8c");
+  // The picture keeps a margin for hats and crowns that reach over the frame.
+  if (painted) { const size = FRAME.w / 121.6; c.drawImage(painted, FRAME.x - 11 * size, h / 2 - 115.4 * size, 143 * size, 230.7 * size); }
+  else halves(c, h, scene ?? { sign, ground: ["#fff8e6", "#e6d3a4"], paint: [ink, ink], line: ink });
+  corners(c, h, () => {
+    emblem(c, sign, 10.6, 12.6, 14.4, ink);
+    // Down the edge, as jokers carry their name.
+    const letters = [...name].filter((letter) => letter !== " "), step = letters.length > 3 ? 10.4 : 11.4;
+    letters.forEach((letter, i) => write(c, letter, 10.6, 27.4 + i * step, 10.4, { color: ink, font: SERIF, weight: 900 }));
+  });
+  if (as) {
+    const pirate = as === "pirate";
+    rounded(c, 19.5, h / 2 - 9, 61, 18, 4);
+    c.fillStyle = pirate ? across(c, 0, h / 2 - 9, 0, h / 2 + 9, "#b3202a", "#6f0f17") : across(c, 0, h / 2 - 9, 0, h / 2 + 9, "#2f83b4", "#123f63"); c.fill();
+    c.strokeStyle = gold(c, 20, h / 2 - 9, 80, h / 2 + 9); c.lineWidth = 1.4; c.stroke();
+    write(c, pirate ? "해적" : "도망", 50, h / 2 + 0.6, 12.6, { color: "#fff6dc", font: SERIF, weight: 900 });
+  }
+}
+/** The same from both sides, as the back of a deck has to be. */
+function back(c: Ctx, h: number) {
+  const middle = h / 2, line = "#e8dcc0";
+  stock(c, h, IVORY, "#b9ab8c");
+  rounded(c, 5, 5, 90, h - 10, 3.6);
+  c.fillStyle = glowing(c, 50, middle, h * 0.6, "#1f4f7c", "#0b2340"); c.fill();
+  inside(c, () => rounded(c, 5, 5, 90, h - 10, 3.6), () => {
+    for (const y of [0, h / 4, h * 0.75, h]) for (const x of [0, 50, 100]) rosette(c, x, y, 26, `${line}59`, { petals: 10, rings: 6, hole: 0.12, deep: 0.3 });
+    for (const x of [20, 80]) rosette(c, x, middle, 24, `${line}59`, { petals: 8, rings: 5, hole: 0.15, deep: 0.3 });
+    for (const x of [25, 75]) for (const y of [h / 8, h * 0.375, h * 0.625, h * 0.875]) { emblem(c, "skull", x, y, 8.4, `${line}cc`, { turned: y > middle }); }
+  });
+  for (const [inset, width] of [[7.6, 1.1], [9.8, 0.4]]) { rounded(c, inset, inset, 100 - inset * 2, h - inset * 2, 2.6); c.strokeStyle = line; c.lineWidth = width; c.stroke(); }
+  disc(c, 50, middle, 27, glowing(c, 50, middle, 27, "#1d4a75", "#0b2340"), line, 1);
+  rosette(c, 50, middle, 26, gold(c, 24, middle - 26, 76, middle + 26), { petals: 18, rings: 7, hole: 0.62, deep: 0.16, width: 0.45 });
+  disc(c, 50, middle, 16.4, "#0b2340", gold(c, 34, middle - 16, 66, middle + 16), 1.2);
+  emblem(c, "skull", 50, middle, 24, line);
 }
 
 export const skullArt: Art = {
@@ -147,7 +203,7 @@ export const skullArt: Art = {
     icon(c, "anchor", 500, height / 2, 250, { stroke: "#ffffff12", width: 1.4 });
   },
   face(c, face, height) {
-    if (face === "back") return wovenBack(c, height, { color: "#27506e", dark: "#0c1e2e", line: "#d9b466", sign: () => at(c, 50, height / 2 - 1, 0.86, () => { at(c, 0, 5, 0.86, () => crossedBones(c, 21)); skullHead(c); }) });
+    if (face === "back") return back(c, height);
     const [id, as] = face.split("/"), card = Number(id);
     if (card < 56) numbered(c, height, card); else character(c, height, card, as);
   },
