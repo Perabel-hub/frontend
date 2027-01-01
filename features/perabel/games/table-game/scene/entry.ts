@@ -3,7 +3,7 @@ import { NOISE } from "@/features/perabel/games/table-game/scene/cloth";
 import { ENTRY_MS, type Burst, type Entry } from "@/features/perabel/games/table-game/things";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
 
-type Landing = Exclude<Entry, "flag">;
+type Landing = Exclude<Entry, "flag" | "kraken" | "whale">;
 /** How long the mark on the cloth is seen after the card has landed, and how wide it can become. */
 const AFTER_MS = 950, WIDE = 6.4;
 /** When the card breaks through the water, as a part of its way. */
