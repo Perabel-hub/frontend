@@ -3,18 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { BLOCK_COLORS } from "@/features/perabel/solo/blocks/block-engine";
 import { KINDS } from "@/features/perabel/simulation/rps/rps-engine";
 import { kindPortrait } from "@/features/perabel/simulation/rps/rps-art";
 
-function BlocksPicture() {
-  const cells = [[2, 0, 6], [2, 1, 6], [3, 1, 6], [3, 2, 6], [0, 3, 4], [0, 4, 4], [1, 4, 4], [2, 4, 4], [4, 3, 2], [4, 4, 2], [0, 5, 1], [1, 5, 1], [3, 5, 5], [4, 5, 5]];
-  return (
-    <svg viewBox="0 0 62 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="62" height="72" fill="#33261b" />
-      {cells.map(([x, y, kind]) => <rect key={`${x}-${y}`} x={1.5 + x * 12} y={y * 12} width="11" height="11" rx="2" fill={BLOCK_COLORS[kind - 1]} />)}
-    </svg>
-  );
+/** The game as it is played. */
+function PetrisPicture() {
+  return <Image src="/petris/in-game.webp" alt="" width={320} height={320} unoptimized draggable={false} />;
 }
 function RpsPicture() {
   return <span className="play-list-rps">{KINDS.map(kind => <Image key={kind} src={kindPortrait(kind)} alt="" width={64} height={64} unoptimized draggable={false} />)}</span>;
@@ -23,7 +17,7 @@ function RpsPicture() {
 const MENUS = {
   solo: {
     title: "혼자하기",
-    items: [{ href: "/solo/petris", name: "페트리스", text: "내려오는 조각을 돌려 맞춰 줄을 채워요.", picture: BlocksPicture }],
+    items: [{ href: "/solo/petris", name: "PETRIS", text: "", picture: PetrisPicture }],
   },
   simulation: {
     title: "시뮬레이션",
@@ -47,7 +41,7 @@ export function PlayList({ menu }: { menu: keyof typeof MENUS }) {
           <li key={href}>
             <Link href={href} draggable={false}>
               <span className="play-list-picture"><Picture /></span>
-              <div><h3>{t(name)}</h3><p>{t(text)}</p></div>
+              <div><h3>{t(name)}</h3>{text && <p>{t(text)}</p>}</div>
               <span className="play-list-go"><ArrowRight size={18} aria-hidden="true" /></span>
             </Link>
           </li>

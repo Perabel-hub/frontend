@@ -185,7 +185,7 @@ test('rps: a change of map or window brings everyone back inside', () => {
 });
 
 test('blocks: races continue beyond old limits and freeze on completion', () => {
-  for (const [mode, target] of [['sprint', 40], ['marathon', 100]]) {
+  for (const [mode, target] of [['sprint20', 20], ['sprint40', 40], ['sprint100', 100]]) {
     const start = at(['###....###'], { kind: 1, turn: 0, x: 3, y: -1 }, { lines: target - 1, mode });
     const win = blocks.play(blocks.advanceClock(start, 900.25), 'drop');
     assert.equal(win.over, true);
@@ -200,7 +200,7 @@ const lines = board => Array.from({ length: ROWS }, (_, y) => board.slice(y * CO
 test('blocks: every rising row has exactly one empty cell, in a random column', () => {
   const gaps = new Set();
   for (let seed = 1; seed <= 40; seed++) {
-    const rows = lines(blocks.newGame(seed, 'rising').board);
+    const rows = lines(blocks.newGame(seed, 'dig').board);
     assert.equal(rows.slice(0, -blocks.RISING_ROWS).flat().some(Boolean), false);
     for (const row of rows.slice(-blocks.RISING_ROWS)) {
       assert.equal(row.filter(cell => cell === blocks.RISING).length, COLUMNS - 1);
@@ -208,7 +208,7 @@ test('blocks: every rising row has exactly one empty cell, in a random column', 
     }
   }
   assert.equal(gaps.size, COLUMNS, 'the empty cell can be in any column');
-  const start = blocks.newGame(15, 'rising');
+  const start = blocks.newGame(15, 'dig');
   assert.deepEqual(blocks.advanceClock(start, 1000), { ...start, elapsed: 1000 }, 'time alone adds no rows');
 });
 
@@ -216,7 +216,7 @@ test('blocks: each cleared rising row is replaced by a new one, rows of the play
   const own = '####.#####', rising = '8888.88888';
   for (const [rows, risen] of [[[own], 0], [[rising], 1], [[own, rising], 1], [[rising, rising, rising, rising], 4]]) {
     const board = rows.join('').split('').map(cell => cell === '.' ? 0 : cell === '8' ? 8 : 1);
-    const start = at([], { kind: 1, turn: 1, x: 2, y: 0 }, { mode: 'rising', board: [...Array(COLUMNS * ROWS - board.length).fill(0), ...board], lines: 10 });
+    const start = at([], { kind: 1, turn: 1, x: 2, y: 0 }, { mode: 'dig', board: [...Array(COLUMNS * ROWS - board.length).fill(0), ...board], lines: 10 });
     const next = blocks.play(start, 'drop');
     assert.equal(next.lines, 10 + risen, 'only rows from below count towards the 100');
     assert.equal(next.risen, risen);
@@ -249,7 +249,7 @@ function bestDrop(game) {
 test('blocks: a careful player can finish the last 50 of the 100 rising lines, and the clock then stops', () => {
   let won = 0;
   for (let seed = 1; seed <= 6 && !won; seed++) {
-    let game = { ...blocks.newGame(seed, 'rising'), lines: 50 };
+    let game = { ...blocks.newGame(seed, 'dig'), lines: 50 };
     for (let i = 0; i < 2400 && !game.over; i++) game = bestDrop(game);
     if (game.lines < 100) continue;
     won++;
@@ -464,14 +464,14 @@ test('petris: clears in a row are counted, and an empty board is a perfect clear
   assert.deepEqual([state.combo, state.perfect], [0, false]);
 });
 
-test('petris: the best of a race is the shortest time, that of the endless mode the most points', () => {
+test('petris: the best of a race is the shortest time, that of every other mode the most points', () => {
   const { isBetter } = blocks;
-  assert.equal(isBetter('sprint', 60), true); assert.equal(isBetter('sprint', 59, 60), true); assert.equal(isBetter('sprint', 61, 60), false);
-  assert.equal(isBetter('classic', 61, 60), true); assert.equal(isBetter('classic', 59, 60), false);
-  assert.equal(isBetter('rising', 0), false, 'a race that was not finished does not count');
+  assert.equal(isBetter('sprint40', 60), true); assert.equal(isBetter('sprint40', 59, 60), true); assert.equal(isBetter('sprint40', 61, 60), false);
+  for (const mode of ['marathon', 'blitz2']) { assert.equal(isBetter(mode, 61, 60), true); assert.equal(isBetter(mode, 59, 60), false); }
+  assert.equal(isBetter('dig', 0), false, 'a race that was not finished does not count');
 });
 
-test('petris: a game ends when a new block has no room, or when one comes to rest entirely over the field', () => {
+test('petris: a game ends only when a new block has no room, however high the others lie', () => {
   const { OPEN, HIDDEN, FIELD } = blocks;
   assert.deepEqual([FIELD, ROWS, ROWS + HIDDEN], [20, 22, 40]);
   // Every new block enters in the open rows over the field.
@@ -482,10 +482,14 @@ test('petris: a game ends when a new block has no room, or when one comes to res
   }
   // Blocks that reach over the field, or the full field itself, are no end while the next one has room.
   const sides = Array.from({ length: FIELD }, () => '###....##.');
-  const over = blocks.play(at(sides.slice(1), { kind: 2, turn: 0, x: 0, y: 0 }), 'drop');
-  assert.equal(over.over, false, 'half of it lies in the field');
-  // Lock out: all of it lies over the field.
-  assert.equal(blocks.play(at(sides, { kind: 2, turn: 0, x: 0, y: 0 }), 'drop').over, true);
+  for (const rows of [sides.slice(1), sides]) {
+    const next = blocks.play(at(rows, { kind: 2, turn: 0, x: 0, y: 0 }), 'drop');
+    assert.equal(next.over, false, 'it may lie over the field, in full or in part');
+    assert.equal(next.landed, 1);
+  }
+  // Even through the top of what is seen, as long as the middle is free.
+  const tower = blocks.play(at([...sides, '..........', '..........'].map(() => '###....##.'), { kind: 1, turn: 1, x: -2, y: -4 }), 'drop');
+  assert.deepEqual([tower.over, tower.above.filter(Boolean).length], [false, 4]);
   // Block out: the next block overlaps what lies in its place.
   const high = Array.from({ length: FIELD + 1 }, (_, y) => (y ? '..........' : '...#......'));
   const next = kind => blocks.play({ ...at(high, { kind: 2, turn: 0, x: 8, y: 5 }), queue: [kind, 1, 2, 3, 4, 5, 6, 7] }, 'drop').over;
@@ -493,6 +497,40 @@ test('petris: a game ends when a new block has no room, or when one comes to res
   assert.equal(next(2), false, 'the square enters beside it');
   // So does a held one.
   assert.equal(blocks.play({ ...at(high, { kind: 2, turn: 0, x: 8, y: 5 }), held: 1 }, 'hold').over, true);
+});
+test('petris: the endless mode grows faster with rows and with time, the others only with rows', () => {
+  const { levelOf, fallDelay, newGame } = blocks;
+  assert.deepEqual(['marathon', 'blitz1'].map(mode => levelOf({ ...newGame(1, mode), lines: 25 })), [3, 3]);
+  assert.deepEqual(['marathon', 'sprint100', 'dig'].map(mode => levelOf({ ...newGame(1, mode), lines: 10, elapsed: 130 })), [4, 2, 2]);
+  for (let level = 1; level < 20; level++) assert.ok(fallDelay(level + 1) < fallDelay(level));
+});
+test('petris: a game against the clock ends on time and not before', () => {
+  for (const [mode, seconds] of [['blitz1', 60], ['blitz2', 120], ['blitz5', 300]]) {
+    const start = blocks.newGame(1, mode), late = blocks.advanceClock(start, seconds - .01), end = blocks.advanceClock(late, seconds + 7);
+    assert.deepEqual([late.over, blocks.isWon(late)], [false, false]);
+    assert.deepEqual([end.over, blocks.isWon(end), end.elapsed], [true, true, seconds]);
+    assert.equal(blocks.play(end, 'drop'), end);
+  }
+  const endless = blocks.advanceClock(blocks.newGame(1, 'marathon'), 1e5);
+  assert.deepEqual([endless.over, blocks.isWon({ ...endless, lines: 500 })], [false, false]);
+});
+const page = await import(address(source('../features/perabel/solo/blocks/arcade/menu-page.ts').replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
+test('petris: every plate of the menu lies on the board beside the others, however many there are', () => {
+  const row = (count, of, tall) => Array.from({ length: count }, () => ({ of, tall })), none = { label: '', praise: '', stats: [] };
+  const full = { label: 'a', praise: 'b', stats: [['a', '1'], ['b', '2']] };
+  for (const menu of [{ ...full, items: [...row(2, 2, 2.3), ...row(4, 1, 2.6), ...row(1, 1, 1.8)] }, { ...none, items: [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)] }, { ...none, items: [...row(8, 2, 2.9), ...row(1, 1, 1.7)] }]) {
+    const { head, plates } = page.arrange(menu);
+    assert.equal(plates.length, menu.items.length);
+    assert.ok(head.y + head.h / 2 < ROWS / 2);
+    plates.forEach((a, i) => {
+      assert.ok(a.h > 1.1 && Math.abs(a.x) + a.w / 2 < COLUMNS / 2 && Math.abs(a.y) + a.h / 2 < ROWS / 2 && a.y + a.h / 2 <= head.y - head.h / 2 + 1e-9);
+      for (const b of plates.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) > (a.w + b.w) / 2 || Math.abs(a.y - b.y) > (a.h + b.h) / 2);
+    });
+  }
+  const keys = [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)], go = (at, dx, dy) => page.neighbour(keys, at, dx, dy);
+  assert.deepEqual([go(-1, 0, 1), go(1, 0, 1), go(7, 0, 1), go(11, 0, 1), go(13, 0, 1), go(0, -1, 0), go(0, 0, -1)], [0, 4, 9, 13, 2, 13, 12]);
+  const slide = { value: 30, min: 0, max: 300, step: 5 };
+  assert.deepEqual([page.shareOf(slide), page.valueAt(slide, .101), page.valueAt(slide, -3), page.valueAt(slide, 4)], [.1, 30, 0, 300]);
 });
 test('petris: rows pushed up over the top are kept and come down again, and a clear saves a full board', () => {
   const { HIDDEN } = blocks, above = Array(HIDDEN * COLUMNS).fill(0);
