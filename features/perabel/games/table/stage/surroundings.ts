@@ -108,6 +108,13 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       small.dispose();
       return { cube: beyond.texture, bright: Math.max(.02, bright / 384) };
     },
+    /** Moves the place sideways under a game that does not lie in the middle. */
+    shift(x: number) {
+      if (!setting || setting.table.position.x === x) return;
+      setting.table.position.x = setting.room.position.x = x;
+      setting.room.updateMatrixWorld(true);
+      seen = "";
+    },
     /** Takes away the cups and other things that would lie where the player has buttons. */
     makeRoom(spots: Spot[], lens: boolean) {
       const box = new THREE.Box3(), wide = new THREE.Vector3();

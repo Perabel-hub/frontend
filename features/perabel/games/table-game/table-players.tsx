@@ -9,11 +9,13 @@ import type { TableMatchState } from "@/features/perabel/games/table-game/use-ta
 import { RoomAvatar, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 
+export type InfoLine = [label: string, value: string, bare?: boolean];
 type Props = {
   match: TableMatchState;
   /** What the game says about a seat, such as its bid. */
   note?: (seat: number) => string;
-  info?: [label: string, value: string][];
+  /** What the game says about itself. The sign on the table leaves out the label of one that is `bare`. */
+  info?: InfoLine[];
   /** False for a game that has no points, only a winner. */
   points?: boolean;
   /** The table itself shows the players, and nothing points out whose turn it is. */
@@ -54,7 +56,7 @@ function Players({ match, note, info = [], points = true, plain, sign, dial, ros
     : !connected ? "재접속 대기"
     : room.loading ? "준비 중"
     : g.stage === "roundEnd" ? "라운드 종료"
-    : plain ? "남은 시간"
+    : plain ? !player ? "남은 시간" : mine ? "내 턴" : "상대 턴"
     : mine ? "내 차례"
     : asked.length === 1 && player ? "상대 차례" : "진행 중";
   const waited = seated.filter(({ active }) => active);
@@ -77,7 +79,7 @@ function Players({ match, note, info = [], points = true, plain, sign, dial, ros
       counter: null,
       note: plain || sign || !roster ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
         : [[t("차례"), waited.map(({ seat }) => name(seat)).join(", ") || "–"]] },
-      whose: !roster ? info[0] ? { label: t(info[0][0]), name: info[0][1], tone: "", mine: false } : null
+      whose: !roster ? info[0] ? { label: info[0][2] ? "" : t(info[0][0]), name: info[0][1], tone: "", mine: false } : null
         : sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running } : null,
       timed: !dial,
     });

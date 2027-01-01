@@ -10,11 +10,17 @@ export type Art = {
   ground: (c: Ctx, name: string, height: number) => void;
   /** Paints one face that is 100 wide. The height follows from the shape of the thing. */
   face: (c: Ctx, face: string, height: number) => void;
+  /** Plates with two rows that look like the rest of the game, for a plate `w` by `h` in hundredths of the table. */
+  plate?: (c: Ctx, text: PlateText & { foot: NonNullable<PlateText["foot"]> }, w: number, h: number) => void;
+  /** The cloth changes its colour during the game. */
+  washes?: boolean;
+  /** The light around a thing that is pointed out, when it is not the usual one. */
+  glow?: number;
 };
 export const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 export const SERIF = '"Noto Serif KR", "Batang", Georgia, "Times New Roman", serif';
 
-export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number) {
+export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number | number[]) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
 }
@@ -119,11 +125,11 @@ function footed(c: Ctx, { title, value, flag, foot, mood, active }: Pick<PlateTe
   } else write(c, foot.label, from, second, size * 0.78, { color: ink, align: "left", weight: 600, max: space });
   write(c, foot.value, end, second, size * 1.2, { color: ink, align: "right", weight: 900 });
 }
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill, mood, foot, flag }: PlateText, w: number, h: number) {
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, mood, foot, flag }: PlateText, w: number, h: number) {
   const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
-    c.fillStyle = mood ? metal(c, mood, h) : fill ?? (active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee");
+    c.fillStyle = mood ? metal(c, mood, h) : active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee";
     c.fill();
     c.strokeStyle = mood ? mood === "good" ? "#8a5a10" : "#e08a7a" : active ? "#e0982b" : "#5a483035";
     c.lineWidth = active ? 5 : mood ? 3 : 2;
@@ -175,9 +181,9 @@ export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasEleme
   const canvas = document.createElement("canvas");
   // Small things are painted a little larger than they are, for sharp screens.
   const sharp = thing.text?.foot ? 2.4 : 1;
-  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" || thing.kind === "key" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
-  if (thing.text) { c.scale(sharp, sharp); plate(c, thing.text, wide / sharp, high / sharp); }
+  if (thing.text) { c.scale(sharp, sharp); const { text } = thing, [w, h] = [wide / sharp, high / sharp]; if (text.foot && art.plate) art.plate(c, { ...text, foot: text.foot }, w, h); else plate(c, text, w, h); }
   else {
     c.scale(wide / 100, wide / 100);
     const height = 100 * thing.d / thing.w;
@@ -204,7 +210,7 @@ export function pictureUrl(art: Art, key: string, paint: () => HTMLCanvasElement
   let url = known.get(key);
   if (!url) {
     if (known.size > 700) known.clear();
-    known.set(key, url = `url(${paint().toDataURL()})`);
+    known.set(key, url = `url(${paint().toDataURL("image/webp", 0.92)})`);
   }
   return url;
 }

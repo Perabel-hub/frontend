@@ -26,11 +26,9 @@
   max-height: calc(100dvh - 150px);
   padding: 14px;
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow: 0 16px 44px #0005;
-  backdrop-filter: blur(16px);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--popup-shadow);
   color: var(--text);
   animation: gm-places-in .18s ease-out;
 }

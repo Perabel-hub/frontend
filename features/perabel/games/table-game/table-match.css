@@ -1,5 +1,6 @@
 /* The table takes what the controls below it leave. */
 .table-match {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 10px;
@@ -42,7 +43,6 @@
 .gm-room-page .table-watch button[data-turn="true"] { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
 .gm-room-page .table-watch button[aria-pressed="true"] { background: var(--action); color: #fffefa; border-color: var(--action); }
 
-.table-rules ul { display: grid; gap: 9px; margin: 0; padding-left: 18px; list-style: disc; font-size: 14px; line-height: 1.6; text-align: left; word-break: keep-all; }
 .tg-sheet { max-width: 100%; overflow-x: auto; }
 .tg-sheet table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tg-sheet :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line, #e6e3d9); text-align: center; white-space: nowrap; }
@@ -59,3 +59,8 @@
 @media (min-width: 480px) and (max-height: 520px) and (max-width: 900px) {
   .table-match { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) clamp(110px, 24vw, 170px); }
 }
+
+/* Without a bar only the hand and the choice of whose cards are seen stay below the table. */
+.gm-room-page > .table-silent { min-height: 0; padding: 0 0 env(safe-area-inset-bottom); border: 0; background: none; backdrop-filter: none; pointer-events: none; }
+.table-silent > * { pointer-events: auto; }
+.gm-room-page > .table-silent .table-held { justify-self: center; width: fit-content; padding: 7px 16px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 92%, transparent); }

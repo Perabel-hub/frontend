@@ -1,4 +1,4 @@
-import { Body, Box, ContactMaterial, Cylinder, Material, Plane, Vec3, World } from "cannon-es";
+import { Body, Box, ContactMaterial, Cylinder, Material, Plane, Quaternion, Vec3, World } from "cannon-es";
 import * as THREE from "three";
 import type { Tray } from "@/features/perabel/games/table-game/things";
 
@@ -6,7 +6,7 @@ import type { Tray } from "@/features/perabel/games/table-game/things";
 export type Thrown = {
   /** Half of its width, height and depth. */
   half: [x: number, y: number, z: number];
-  /** Where it lies before the throw. Without a place inside the tray it is dropped into it. */
+  /** Where a stick lies before the throw. Without a place on the mat it is dropped onto it. Dice for a tray come from the near side. */
   from?: { x: number; z: number };
   /** How it has to be turned at the end for the wanted side to be on top. Its other directions are free. */
   side: THREE.Quaternion;
@@ -28,9 +28,13 @@ export type Tumble = {
   knocks: number[];
 };
 
-const STEP = 1 / 240, EVERY = 4, FRAME_MS = STEP * EVERY * 1000, LONGEST = 2.1, TRIES = 30;
+const STEP = 1 / 240, EVERY = 4, FRAME_MS = STEP * EVERY * 1000, COARSE = 2, LONGEST = 2.1, TRIES = 30;
+/** Dice for a tray are picked up and each leaves the hand at about this moment. The whole throw may take a little longer. */
+const HELD = 0.24, HURLED = 2.7;
+/** As long as there are tries left, dice that came to lie close together are thrown again. */
+const APART = 1.3, PICKY = 6;
 const SHAKE = 0.5, SWING = 0.24, KICK = 0.1;
-/** How far the tray is pushed aside, some seconds after somebody took hold of it. */
+/** How far the mat under the sticks is pushed aside, some seconds after somebody took hold of it. */
 export const shakenBy = (time: number) => time <= 0 || time >= SHAKE ? 0 : Math.sin(time / SHAKE * Math.PI * 5) * SWING * Math.sin(time / SHAKE * Math.PI);
 
 const up = new THREE.Vector3(0, 1, 0);
@@ -45,15 +49,18 @@ function seeded(seed: number) {
 }
 
 /** Shakes the tray and lets everything in it tumble. Returns null when something did not come to lie flat. */
-function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tumble | null {
-  const random = seeded(seed), world = new World({ gravity: new Vec3(0, -36, 0), allowSleep: false });
-  (world.solver as unknown as { iterations: number }).iterations = 14;
+function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[], apart = 0): Tumble | null {
+  const hurled = !!tray.rim, random = seeded(seed), world = new World({ gravity: new Vec3(0, hurled ? -62 : -36, 0), allowSleep: false });
+  (world.solver as unknown as { iterations: number }).iterations = hurled ? 10 : 14;
   const hard = new Material("hard");
-  world.addContactMaterial(new ContactMaterial(hard, hard, { friction: 0.22, restitution: 0.42 }));
+  world.addContactMaterial(new ContactMaterial(hard, hard, hurled ? { friction: 0.2, restitution: 0.38 } : { friction: 0.22, restitution: 0.42 }));
+  // The rim throws dice back into the middle.
+  const rim = new Material("rim");
+  world.addContactMaterial(new ContactMaterial(rim, hard, { friction: hurled ? 0.1 : 0.22, restitution: hurled ? 0.72 : 0.42 }));
   // The floor and the four walls move with the tray. The walls are higher than they look, so that nothing jumps out.
   const moving: Body[] = [];
   const wall = (x: number, z: number, turn: number) => {
-    const body = new Body({ mass: 0, type: Body.KINEMATIC, material: hard, shape: new Plane() });
+    const body = new Body({ mass: 0, type: Body.KINEMATIC, material: rim, shape: new Plane() });
     body.position.set(x, 0, z);
     body.quaternion.setFromEuler(0, turn, 0);
     world.addBody(body);
@@ -73,6 +80,8 @@ function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tum
     world.addBody(body);
   }
 
+  // Dice are simple enough for longer steps, which spares a phone half of the work.
+  const pace = STEP * (hurled ? COARSE : 1), every = EVERY / (hurled ? COARSE : 1);
   let time = 0;
   const knocks: number[] = [];
   const bodies = things.map(({ half, from }, i) => {
@@ -88,10 +97,40 @@ function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tum
   });
 
   const poses: number[] = [];
+  const note = () => { for (const { position: p, quaternion: q } of bodies) poses.push(p.x, p.y, p.z, q.x, q.y, q.z, q.w); };
   let calm = 0, kicked = false;
-  for (let step = 0; time < LONGEST && calm < 0.12; step++) {
-    if (step % EVERY === 0) for (const { position: p, quaternion: q } of bodies) poses.push(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
-    if (!kicked && time >= KICK) {
+  // Each die of its own comes from another place at the near side and flies its own way through the tray, turning the way it
+  // will roll. Where it lay before makes no difference.
+  const size = Math.max(...things.map(({ half }) => half[0])) * 2, slots = things.map((_, i) => i);
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  const gap = (tray.w - size * 1.8) / things.length;
+  const flights = !hurled ? [] : slots.map((slot) => {
+    const from = new Vec3(
+      tray.x + (slot + 0.5 - things.length / 2) * gap + (random() - 0.5) * Math.max(0, gap - size) * 0.8,
+      size * (1.5 + random() * 0.5 + (gap < size * 1.3 ? slot % 3 * 1.5 : 0)),
+      tray.z + tray.d / 2 - size * (0.95 + random() * 1.4),
+    );
+    const to = [tray.x + (random() - 0.5) * tray.w * 0.95, tray.z + tray.d * (random() * 0.9 - 0.5)], way = Math.atan2(to[1] - from.z, to[0] - from.x), speed = (0.8 + random() * 2.6) * tray.d;
+    const velocity = new Vec3(Math.cos(way) * speed, random() * 3 - 1, Math.sin(way) * speed), roll = (0.7 + random() * 0.5) / (size / 2);
+    const spin = new Vec3(velocity.z * roll + (random() - 0.5) * 7, (random() - 0.5) * 9, -velocity.x * roll + (random() - 0.5) * 7);
+    const turn = new Quaternion().setFromEuler(random() * 6, random() * 6, random() * 6);
+    return { from, velocity, spin, turn, at: HELD + random() * 0.14 };
+  });
+  /** Before it is let go a die already moves as it will fly, so that nothing starts with a jerk. */
+  function carry(body: Body, { from, velocity, spin, turn, at }: (typeof flights)[number]) {
+    const left = time - at, much = spin.length();
+    body.position.set(from.x + velocity.x * left * 0.6, from.y + velocity.y * left * 0.6, from.z + velocity.z * left * 0.6);
+    body.quaternion.setFromAxisAngle(spin.unit(), much * left).mult(turn, body.quaternion);
+    body.velocity.copy(velocity);
+    body.angularVelocity.copy(spin);
+  }
+  for (let step = 0; time < (hurled ? HURLED : LONGEST) && calm < 0.12; step++) {
+    if (hurled) {
+      kicked = flights.every(({ at }) => time >= at);
+      bodies.forEach((body, i) => { if (time < flights[i].at) carry(body, flights[i]); });
+    }
+    if (step % every === 0) note();
+    if (!hurled && !kicked && time >= KICK) {
       kicked = true;
       // The jolt of the tray throws everything into the air, each a little differently and rather towards the middle.
       for (const [i, body] of bodies.entries()) {
@@ -100,13 +139,14 @@ function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tum
         body.angularVelocity.set((random() - 0.5) * 2 * spin, (random() - 0.5) * spin, (random() - 0.5) * 2 * spin);
       }
     }
-    const speed = (shakenBy(time + STEP) - shakenBy(time)) / STEP;
+    const speed = hurled ? 0 : (shakenBy(time + pace) - shakenBy(time)) / pace;
     for (const body of moving) body.velocity.x = speed;
-    world.step(STEP);
-    time += STEP;
-    calm = kicked && time > SHAKE && bodies.every(({ velocity, angularVelocity }) => velocity.lengthSquared() < 0.02 && angularVelocity.lengthSquared() < 0.03) ? calm + STEP : 0;
+    world.step(pace);
+    time += pace;
+    calm = kicked && time > SHAKE && bodies.every(({ velocity, angularVelocity }) => velocity.lengthSquared() < 0.02 && angularVelocity.lengthSquared() < 0.03) ? calm + pace : 0;
   }
   if (!calm) return null;
+  if (apart && bodies.some((one, i) => bodies.slice(i + 1).some((other) => one.position.distanceTo(other.position) < size * apart))) return null;
 
   const end: Tumble["end"] = [], turns: THREE.Quaternion[] = [];
   for (const [i, { position: p, quaternion: q }] of bodies.entries()) {
@@ -133,7 +173,7 @@ function attempt(things: Thrown[], tray: Tray, seed: number, bumps: Bump[]): Tum
 export function tumble(things: Thrown[], tray: Tray, seed: number, bumps: Bump[] = []): Tumble | null {
   if (!things.length) return null;
   for (let i = 0; i < TRIES; i++) {
-    const made = attempt(things, tray, seed * 31 + i * 977 + 1, bumps);
+    const made = attempt(things, tray, seed * 31 + i * 977 + 1, bumps, tray.rim && i < PICKY ? APART : 0);
     if (made) return made;
   }
   return null;

@@ -18,15 +18,6 @@ type MightyView = {
 type MightyHand = { cards: number[]; playable: number[]; kitty?: number[]; misdeal: boolean; isFriend: boolean };
 
 const MAX = 20;
-const RULES = [
-  "카드 53장을 다섯 명이 열 장씩 받고 세 장은 바닥에 남겨요. A, K, Q, J, 10이 점수 카드이고 모두 스무 장이에요.",
-  "차례대로 기루다와 따낼 점수 카드 수를 부르고, 가장 높게 부른 사람이 주공이 돼요. 같은 수라면 노기루다가 더 높아요.",
-  "주공은 바닥 카드를 받아 세 장을 버리고 프렌드를 정해요. 기루다를 바꾸려면 공약을 2 올려야 해요.",
-  "처음 낸 무늬를 가지고 있으면 같은 무늬를 내야 해요. 기루다는 다른 무늬를 이겨요.",
-  "마이티는 스페이드 A이고 언제든지 낼 수 있는 가장 강한 카드예요. 스페이드가 기루다이면 다이아몬드 A가 마이티예요.",
-  "조커는 마이티 다음으로 강하지만 첫 판과 마지막 판에는 힘이 없어요. 클로버 3으로 시작하며 조커를 부르면 조커가 힘을 잃어요.",
-  "주공과 프렌드가 공약만큼 점수 카드를 모으면 이기고, 나머지 세 사람은 막으면 이겨요.",
-];
 const sign = (trump: number) => trump < 0 ? "NT" : SUITS[trump].sign;
 const short = (card: number) => card === JOKER ? "Joker" : `${SUITS[suitOf(card)].sign}${RANKS[rankOf(card)] ?? rankOf(card)}`;
 
@@ -120,7 +111,7 @@ export function MightyGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" && v.taken !== undefined ? `${name(v.taken)} · ${t("이번 판을 가져가요.")}`
     : stage === "play" && mine ? t(hand?.isFriend ? "당신이 프렌드예요. 낼 카드를 선택해 주세요." : "낼 카드를 선택해 주세요.")
     : waiting(match);
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: pick, onThrow: toss }} art={mightyArt} ground="club" things={things} bursts={bursts} status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards: held, onPick: pick, onThrow: toss }} art={mightyArt} ground="club" things={things} bursts={bursts} status={status} onPick={pick}
     info={[["판", `${v.round} / ${v.rounds}`], ["프렌드", friendText]]}
     note={(seat) => role(seat) || (v.bids[seat] === "pass" ? t("패스") : "")}
     round={last && { title: `${v.round}${t("번째 판 결과")}`, body: <>

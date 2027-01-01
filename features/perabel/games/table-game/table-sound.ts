@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createSynth } from "@/features/perabel/shared/effects/synth";
+import { loudness, onVolume } from "@/features/perabel/shared/use-effects-volume";
 
 /** Steps of a scale without sour notes, so that points counted one after the other climb like a tune. */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
@@ -45,6 +46,40 @@ export function createTableSound() {
     },
     /** Points change hands. */
     coins() { for (let i = 0; i < 14; i++) coin(i * 0.06, 0.85 + i * 17 % 7 * 0.05, Math.sin(i * 2) * 0.6); bell(1047, 0.1, 0.8, 0.09); bell(1319, 0.2, 0.9, 0.08); },
+    /** A card is slammed onto the table. */
+    slam() { drum(0, 0.7); strike(95, 34, 0.5, 0.5, {}, 0.5); strike(820, 240, 0.06, 0.26, { type: "triangle" }); rush(0.07, [4200, 2200, 600], 0.42, 0.7); rush(0.5, [420, 260, 120], 0.2, 0.6, { delay: 0.05 }, 0.5); },
+    /** The heaviest card of all comes down. */
+    doom() {
+      drum(0, 0.85, 0.7); drum(0.11, 0.5, 0.55); strike(62, 27, 1.1, 0.6, {}, 0.7); rush(0.09, [5200, 2400, 500], 0.46, 0.7); rush(0.9, [500, 240, 90], 0.3, 0.6, { delay: 0.04 }, 0.7);
+      for (const hz of [98, 117, 147]) strike(hz, hz * 0.985, 1.3, 0.09, { type: "sawtooth", delay: 0.05 }, 0.7);
+    },
+    /** Something breaks through water, and its drops fall back. */
+    splash() {
+      rush(0.55, [700, 3400, 900], 0.42, 0.6, {}, 0.4); rush(0.3, [300, 1100, 260], 0.34, 0.7);
+      for (let i = 0; i < 9; i++) { const hz = 620 + i * 431 % 900; strike(hz, hz * 1.7, 0.07, 0.07, { delay: 0.28 + i * 0.06, side: Math.sin(i * 3) * 0.6 }, 0.4); }
+      for (const [i, hz] of [784, 988, 1175, 1568].entries()) strike(hz, hz * 1.002, 0.7, 0.045, { type: "triangle", delay: 0.1 + i * 0.07 }, 0.7);
+    },
+    /** A flag is shaken out and waved. */
+    flag() { for (let i = 0; i < 4; i++) rush(0.13, [500, 1500 + i % 2 * 500, 420], 0.2 - i * 0.03, 0.8, { delay: i * 0.15, side: i % 2 ? 0.2 : -0.2 }); strike(660, 440, 0.5, 0.05, { type: "triangle", delay: 0.1 }, 0.5); },
+    /** A net is thrown over somebody and pulled tight. */
+    net() { rush(0.28, [500, 2600, 700], 0.3, 0.8); strike(180, 80, 0.16, 0.4, { delay: 0.1 }); for (let i = 0; i < 5; i++) rush(0.04, [2400, 1500, 800], 0.16, 1.4, { delay: 0.2 + i * 0.05 }); },
+    /** Three strokes of a blade. */
+    claw() { for (let i = 0; i < 3; i++) { rush(0.16, [1800, 6800, 1500], 0.34, 1.2, { delay: i * 0.07, side: (i - 1) * 0.3 }); strike(1500 + i * 260, 420, 0.1, 0.08, { type: "sawtooth", delay: i * 0.07 }, 0.4); } drum(0.16, 0.5, 0.8); },
+    /** A whirlpool closes over somebody. */
+    swirl() { rush(1, [260, 1500, 180], 0.42, 1.1, {}, 0.5); for (let i = 0; i < 8; i++) strike(900 - i * 70, 420 - i * 20, 0.1, 0.07, { delay: 0.1 + i * 0.09, side: Math.sin(i * 1.6) * 0.7 }, 0.4); },
+    /** Something huge growls below the table and breaks out of the water. */
+    kraken() {
+      for (const hz of [46, 55, 69]) strike(hz, hz * 1.5, 1.5, 0.16, { type: "sawtooth" }, 0.6);
+      rush(1.3, [180, 900, 160], 0.4, 0.7, {}, 0.5); for (let i = 0; i < 6; i++) strike(300 + i * 47 % 200, 120, 0.14, 0.09, { delay: 0.3 + i * 0.13, side: Math.sin(i * 2) * 0.7 }, 0.4);
+      drum(1.42, 0.9, 0.7); rush(0.5, [700, 2800, 500], 0.44, 0.6, { delay: 1.4 }, 0.4);
+    },
+    /** A whale sings, leaps and falls back into the sea. */
+    whale() {
+      strike(210, 520, 0.9, 0.16, {}, 1); strike(420, 1030, 0.9, 0.05, {}, 1); strike(560, 250, 0.8, 0.13, { delay: 0.62 }, 1);
+      rush(0.5, [500, 2600, 700], 0.34, 0.6, { delay: 0.12 }, 0.4); drum(1.46, 0.8, 0.7); rush(1.3, [900, 3600, 300], 0.5, 0.5, { delay: 1.42 }, 0.6);
+    },
+    /** A whole trick is dragged down. */
+    swallow() { rush(1.5, [200, 1300, 120], 0.5, 1, {}, 0.6); for (let i = 0; i < 14; i++) strike(760 - i * 42, 300 - i * 14, 0.12, 0.08, { delay: 0.15 + i * 0.07, side: Math.sin(i * 1.5) * 0.8 }, 0.4); drum(1.15, 0.8, 0.6); strike(70, 30, 1, 0.4, { delay: 1.15 }, 0.6); },
     slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
   };
   return {
@@ -58,10 +93,11 @@ export type TableSound = ReturnType<typeof createTableSound>;
 export function useTableSound(): TableSound {
   const [sound] = useState(createTableSound);
   useEffect(() => {
-    const unlock = () => sound.unlock();
+    const unlock = () => sound.unlock(), follow = () => sound.synth.loud(loudness()), stop = onVolume(follow);
+    follow();
     addEventListener("pointerdown", unlock);
     addEventListener("keydown", unlock);
-    return () => { removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); sound.dispose(); };
+    return () => { stop(); removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); sound.dispose(); };
   }, [sound]);
   return sound;
 }

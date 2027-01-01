@@ -12,8 +12,6 @@ export type PlateText = {
   /** A coloured dot, the edge of an active plate and so on. */
   tone?: string;
   active?: boolean;
-  /** Another background, for a plate that has to stand out. */
-  fill?: string;
   /** Without a background, for writing straight on the table. */
   bare?: boolean;
   faint?: boolean;
@@ -31,7 +29,7 @@ export type PlateText = {
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
   id: string;
-  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "cup" | "plate" | "slab" | "spot";
+  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "medal" | "board" | "plate" | "slab" | "spot" | "key";
   /** What the art of the game paints on it. */
   face?: string;
   x: number;
@@ -48,6 +46,7 @@ export type Thing = {
   tip?: number;
   /** How far above the table it is held. */
   lift?: number;
+  /** Turned over. A key that is down has sunk into its frame and cannot be pressed. */
   down?: boolean;
   tone?: string;
   text?: PlateText;
@@ -64,16 +63,43 @@ export type Thing = {
   still?: boolean;
   /** Handed to the game when the player chooses it. */
   pick?: string;
+  /** May be chosen at any time and by anyone who watches, such as a button that only shows something. */
+  free?: boolean;
   label?: string;
-  /** Lies on the other side of the table, which is seen once the table is turned over. */
-  back?: boolean;
+  /** Lies on the page beside the table. */
+  page?: boolean;
+  /** What a flat sign is about, such as a player. When it changes, the new face glides in while the old one leaves. */
+  swap?: string;
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;
+  /** The face it was laid with. Once it lies there, that one burns away and shows its own. */
+  was?: { face: string; tone: string };
+  /** It does not just come flying when it is laid. */
+  entry?: Entry;
+  /** How many milliseconds later its entry goes on once it lies there, when it first has to turn into something else. */
+  late?: number;
+  /** It is beaten and makes itself a little smaller, after this many milliseconds. */
+  shy?: number;
+  /** It goes for these other things, one after the other. The same `id` is only seen once. */
+  strike?: Strike;
 };
+/** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
+export type Cloth = { name: string; from?: [x: number, z: number] };
+
+/** Slammed onto the table, hung over it and dropped, leaping out of water, or fluttering down below a white flag. A kraken lifts its card out of the sea, and a whale leaps over the table. */
+export type Entry = "slam" | "doom" | "splash" | "flag" | "kraken" | "whale";
+/** How long it takes until such a card lies there. */
+export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900, flag: 760, kraken: 1450, whale: 1500 };
+/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. Whom a kraken swallows is gone for good. */
+export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl" | "swallow"; /** Milliseconds until it begins. */ wait: number; /** Where the kraken drags them down. */ to?: { x: number; z: number } };
+/** How long one leap takes there and back, and after which part of it the other one is hit. */
+export const STRIKE_MS = 620, STRIKE_HIT = 0.46;
+/** How long the kraken takes to drag a whole trick down. */
+export const SWALLOW_MS = 1700;
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
-export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke"; tone?: string; much?: number };
+export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke" | "splash"; tone?: string; much?: number };
 
 /** A clock in the middle of the table for whoever has to act, with an arrow to their seat. */
 export type Dial = {
@@ -87,6 +113,8 @@ export type Dial = {
   reach: number;
   /** The colour of the arrow. */
   tone: string;
+  /** How far above the table it lies. */
+  lift?: number;
 };
 
 /** How large the table is and from where the player looks at it, 0 being straight above. */
@@ -97,10 +125,15 @@ export type TableShape = {
   over?: number;
   /** Where dice or sticks tumble. It has to be the same object all the time. */
   tray?: Tray;
-  /** The ground of the other side, for a table that can be turned over. */
-  back?: string;
+  /**
+   * A board beside the table, this large on a wide picture. A narrow one has no room for it and leaves it out.
+   * It has to be the same object all the time.
+   */
+  page?: { w: number; d: number };
+  /** On a narrow picture the name of the room has a row of its own, with the round and the play time below it. */
+  stacked?: boolean;
 };
-export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
+export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood into which dice are hurled from the hand, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */
 export const CARD_TABLE = { deep: 8.4, tilt: 0.66, over: 1.4 } satisfies TableShape;
 

@@ -89,6 +89,17 @@ test('the clock of Skull King stays clear of cards and plates, and its arrow poi
   assert.ok(Math.abs(shortest(3, -3)) < 0.3);
 });
 
+test('the table of Skull King takes the colour that has to be followed', () => {
+  const { leadSuit } = load('@/features/perabel/games/skullking/skull-places'), led = (...cards) => leadSuit(cards.map((card) => typeof card === 'number' ? { card } : card));
+  const flag = 56, pirate = 61, tigress = 66, mermaid = 67, loot = 70, kraken = 72;
+  assert.equal(led(), null);
+  for (const [card, suit] of [[0, 0], [13, 0], [14, 1], [41, 2], [42, 3], [55, 3]]) assert.equal(led(card, 3), suit);
+  // Flags and loot pass the choice on, and a character that leads frees everyone.
+  assert.equal(led(flag, { card: tigress, as: 'escape' }, loot, 20), 1);
+  for (const free of [pirate, mermaid, 69, kraken, 73, { card: tigress, as: 'pirate' }]) assert.equal(led(free, 20), null);
+  assert.equal(led(20, pirate), 1);
+});
+
 test('opened hands lie on the table with their faces to the spectator', () => {
   for (let count = 2; count <= 8; count++) for (let rel = 0; rel < count; rel++) {
     const cards = Array.from({ length: 14 }, (_, i) => ({ id: `card-${i}`, face: String(i), label: `a: ${i}` })), open = openCards(cards, seatPlace(count, rel));
@@ -123,11 +134,16 @@ test('a die shows the number it was given', () => {
   assert.equal(seen.size, 6);
 });
 
-test('a cup that is used up lies on the table on its side', () => {
-  const cup = { id: 'a', kind: 'cup', x: 0, z: 0, w: 1, d: 1 }, lying = restingPose({ ...cup, down: true, turn: 30 });
-  assert.deepEqual(restingPose(cup).at.toArray(), [0, 0, 0]);
-  const points = [[0.39, 0], [0.5, 1.16]].flatMap(([r, h]) => Array.from({ length: 72 }, (_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 36) * r, h, Math.sin(i * Math.PI / 36) * r).applyQuaternion(lying.turn).add(lying.at)));
-  assert.ok(Math.min(...points.map(({ y }) => y)) > -0.02 && Math.max(...points.map(({ y }) => y)) < 1.1);
+test('a medal is turned over in its place', () => {
+  const medal = { id: 'a', kind: 'medal', x: 1, z: 2, w: 1, d: 1 }, won = restingPose(medal), open = restingPose({ ...medal, down: true });
+  assert.deepEqual(won.at.toArray(), open.at.toArray());
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(open.turn).y < -0.99 && won.at.y > 0);
+});
+
+test('a button stands out of the table, and sinks without turning over when it cannot be pressed', () => {
+  const key = { id: 'a', kind: 'key', x: 1, z: 2, w: 4, d: 1 }, up = restingPose(key), down = restingPose({ ...key, down: true });
+  assert.ok(up.at.y > down.at.y + 0.3);
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(down.turn).y > 0.99);
 });
 
 test('chosen and stacked things lie higher, face-down ones are turned over', () => {
@@ -162,12 +178,8 @@ test('every game has a screen, a picture, a category and options with a valid de
     assert.ok(gameOptions.isSwitch(option) || option.choices.some(([value]) => value === gameOptions.optionValue(option, undefined)), `${type} ${option.key}`);
 });
 
-test('rules, settings and results of the games are translated', () => {
-  const texts = games.flatMap(game => {
-    const source = readFileSync(new URL(`features/perabel/games/${game}/${game}-game.tsx`, root), 'utf8');
-    return [...source.matchAll(/^ {2}"(.*[가-힣].*)",$/gm)].map(([, text]) => text);
-  });
-  assert.ok(texts.length > 30);
+test('settings and results of the games are translated', () => {
+  const texts = [];
   for (const options of Object.values(gameOptions.GAME_OPTIONS)) for (const option of options)
     texts.push(option.label, ...(option.note ? [option.note] : []), ...(gameOptions.isSwitch(option) ? [] : Array.from(option.choices, ([, name]) => name)));
   texts.push(...games.map(type => catalog.gameDetails(type).label), '10라운드를 모두 마쳤어요.', '3판을 모두 마쳤어요.');
@@ -197,4 +209,32 @@ test('the result waits for the show at the end, but not after a reload or withou
   assert.deepEqual(calm.show(over), [0, 0]);
   calm.pass();
   assert.deepEqual(calm.show(over), [3, undefined]);
+});
+
+test('the characters of a trick catch each other as the rules of Skull King say', () => {
+  const { duels, entryOf, landing } = load('@/features/perabel/games/skullking/skull-duels'), pirate = { card: 61 }, other = { card: 62 }, mermaid = { card: 67 }, king = { card: 69 }, flag = { card: 56 }, number = { card: 13 };
+  const of = (...trick) => { const { shy, strikes, struck } = duels(trick, 1); return { shy: [...shy.keys()].sort(), strikes: [...strikes].map(([by, { on, look }]) => [by, look, ...on].join(' ')), struck }; };
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(of(pirate, other)), { shy: [62], strikes: [], struck: null });
+  assert.deepEqual(plain(of(mermaid, number, pirate)), { shy: [67], strikes: ['61 net card-67'], struck: 'net' });
+  assert.deepEqual(plain(of(pirate, mermaid, number)), { shy: [67], strikes: ['61 net card-67'], struck: null });
+  assert.deepEqual(plain(of(pirate, other, king)), { shy: [61, 62], strikes: ['69 claw card-61 card-62'], struck: 'claw' });
+  // The mermaid who was caught gets up again when the Skull King comes, for she beats him whatever else lies there.
+  assert.deepEqual(plain(of(pirate, mermaid, king)), { shy: [61, 69], strikes: ['61 net card-67', '67 swirl card-69'], struck: 'swirl' });
+  // A kraken leaves nobody to fight, and a whale washes away everything but the numbers, whichever of the two came last.
+  const kraken = { card: 72 }, whale = { card: 73 };
+  assert.deepEqual(plain(of(pirate, kraken, mermaid)), { shy: [], strikes: [], struck: null });
+  assert.deepEqual(plain(of(pirate, number, whale, mermaid)).shy, [61, 67]);
+  assert.deepEqual(plain(of(pirate, kraken, whale)).shy, [61, 72]);
+  assert.deepEqual(plain(of(pirate, whale, kraken)).shy, []);
+  assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'doom', null, 'kraken', 'whale']);
+  for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
+});
+
+test('the announcer has a line of its own for every card of Skull King', () => {
+  const { lineOf } = load('@/features/perabel/games/skullking/skull-voice'), lines = [...Array(56).keys(), 56, 61, 67, 69, 70, 72, 73].map((card) => lineOf({ card }));
+  lines.push(lineOf({ card: 66, as: 'pirate' }), lineOf({ card: 66, as: 'escape' }));
+  lines.sort(([a], [b]) => a - b).forEach(([from, length], i) => { assert.ok(length > 0.4 && length < 1.6); if (i) assert.ok(from >= lines[i - 1][0] + lines[i - 1][1]); });
+  assert.equal(lineOf({ card: 60 }), lineOf({ card: 56 }));
 });

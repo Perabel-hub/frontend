@@ -62,6 +62,8 @@ test("a game that shows its players itself has neither a card nor a notebook bes
     const places = deskPlaces(10, deep, aspect, { reach: 0 }, false, false), spots = things(places).map(edges);
     assert.deepEqual([places.card, places.counter, places.note], [null, null, null]);
     assert.equal(spots.length, 3);
+    // The clock lies right below the name of the room.
+    assert.ok(places.clock.x === places.sign.x && edges(places.clock).far >= edges(places.sign).near);
     spots.push({ left: -5, right: 5, far: -deep / 2, near: deep / 2 }, ...deskButtons(10, deep, aspect, { reach: 0 }, 1, false).map(edges));
     spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect} ${deep}`); });
   }
@@ -101,12 +103,23 @@ test("a game with its own clock has only the round below the play time", () => {
     const places = deskPlaces(10, 8.4, aspect, { reach: 1.4 }, false, false, true, false), { clock, whose } = places, spots = things(places).map(edges);
     assert.deepEqual([places.card, places.timer, places.counter, places.note], [null, null, null, null]);
     if (aspect > 1.2) assert.ok(whose.x === clock.x && edges(whose).far >= edges(clock).near);
+    // On a phone they stand next to each other: the name of the room, the round and the play time.
+    else assert.ok(places.sign.x < whose.x && whose.x < clock.x && places.sign.z === whose.z && whose.z === clock.z);
     spots.push({ left: -5, right: 5, far: -4.2, near: 4.2 });
     spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect}`); });
   }
   const { desk, painted, state } = table();
   desk.update({ ...state, counter: null, note: null, whose: { label: "라운드", name: "9 / 10", tone: "", mine: false }, timed: false });
   assert.deepEqual(["paintWhose", "paintCard", "paintNote", "paintTimer"].map(one => painted.some(([name]) => name === one)), [true, false, false, false]);
+});
+
+test("a stacked table has the round and the play time below the name of the room on a phone", () => {
+  const places = deskPlaces(10, 11.6, 0.5, { reach: 0, stacked: true }, false, false, true, false), { sign, clock, whose } = places, spots = things(places).map(edges);
+  assert.ok(edges(sign).near <= edges(whose).far && whose.z === clock.z && whose.x < clock.x && whose.w === clock.w);
+  spots.push({ left: -5, right: 5, far: -5.8, near: 5.8 });
+  spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other)); });
+  const plain = JSON.stringify(deskPlaces(10, 11.6, 1.6, { reach: 0 }, false, false, true, false));
+  assert.equal(JSON.stringify(deskPlaces(10, 11.6, 1.6, { reach: 0, stacked: true }, false, false, true, false)), plain);
 });
 
 test("the table is told only about changes that can be seen", () => {

@@ -25,6 +25,7 @@ import "@/features/perabel/solo/blocks/block-themes.css";
 
 /** The 3D engine is only needed in the browser. */
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
+const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then(module => module.GameGuide), { ssr: false });
 
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
   counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
@@ -33,7 +34,7 @@ const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "le
 const scarce = () => typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2;
 
 export function BlockGame() {
-  const t = useTranslation(), router = useRouter(), { authenticated } = useAuthSession();
+  const t = useTranslation(), router = useRouter(), { authenticated } = useAuthSession(), [reading, setReading] = useState(false);
   const { state, round, ready, dealing, placed, countdown, running, paused, impact, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(authenticated);
   const bests = useBlockBests(), { mode } = state, best = bests[mode] ?? 0;
   const { target, limit } = modes[mode], won = state.over && isWon(state);
@@ -68,7 +69,7 @@ export function BlockGame() {
 
   const volume = preferences.controls.volume;
   const menu = useBlockMenu({ kind, round, state, bests, settings: preferences, view3d, theme, onResume: resume, onLeave: leave, onStart: start, placed, member: authenticated,
-    onExit: () => router.push("/"), onLogin: () => router.push("/login?next=%2Fsolo%2Fpetris"),
+    onGuide: () => setReading(true), onExit: () => router.push("/"), onLogin: () => router.push("/login?next=%2Fsolo%2Fpetris"),
     onTheme: next => { saveBlockTheme(next); sound.play("select", volume, { theme: next }); },
     onSelect: useCallback(() => { sound.unlock(volume); sound.play("select", volume, { theme }); }, [sound, volume, theme]),
     onTry: value => { sound.unlock(value); sound.play("drop", value, { theme }); } });
@@ -139,6 +140,7 @@ export function BlockGame() {
             </button>;
           })}
         </div>
+        {reading && <GameGuide type="petris" onClose={() => setReading(false)} />}
         {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} theme={theme} />}
       </main>
     </div>

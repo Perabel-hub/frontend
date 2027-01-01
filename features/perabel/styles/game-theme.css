@@ -378,7 +378,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pb-create-dialog[open],
   .pb-settings-dialog[open],
   .arena-live-menu[open] > div,
   .pb-word-overlay form {

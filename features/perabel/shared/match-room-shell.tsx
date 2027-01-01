@@ -57,7 +57,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   }
   const all: MatchAction[] = onResign ? [...actions, { kind: "resign", label: t("기권"), disabled: !canResign, onPress: () => setPanel("resign") }] : actions;
   const menu = (
-    <MatchMenu room={room} showReturn={finished || host} canReturn={canReturn}
+    <MatchMenu showReturn={finished || host} canReturn={canReturn}
       onReturn={() => { if (finished) void returnToRoom(); else setPanel("return"); }}>
       {menuActions}
       <MenuActions actions={all} />
@@ -71,11 +71,11 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
       </aside>
       <DeskActions desk={desk} actions={all} />
       <div className="board-stage">{children}</div>
-      {panel === "return" && !finished && <GameDialog icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
+      {panel === "return" && !finished && <GameDialog ask icon={<DoorOpen />} title={t("대국을 중단할까요?")} onClose={() => setPanel(null)}>
         <p>{t("진행 중인 게임을 중단하고 모든 참가자가 대기실로 돌아갑니다.")}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canReturn} onClick={() => void returnToRoom()}>{t("대기실로 돌아가기")}</button></div>
       </GameDialog>}
-      {panel === "resign" && !finished && <GameDialog icon={<Flag />} tone="danger" title={t("기권하시겠어요?")} onClose={() => setPanel(null)}>
+      {panel === "resign" && !finished && <GameDialog ask icon={<Flag />} tone="danger" title={t("기권하시겠어요?")} onClose={() => setPanel(null)}>
         <p>{t(resignNote)}</p>
         <div className="dialog-actions"><button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}</button><button className="primary-button" disabled={!canResign} onClick={() => { if (canResign && onResign) void onResign().then(() => setPanel(null)).catch(() => {}); }}>{t("기권하기")}</button></div>
       </GameDialog>}

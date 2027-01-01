@@ -1,14 +1,14 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Award, BookOpenText } from "lucide-react";
+import { Award } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import type { Art } from "@/features/perabel/games/table-game/paint";
-import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
+import { TablePlayers, type InfoLine } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
-import { ACROSS, DEEP, type Burst, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
-import { createDesk } from "@/features/perabel/games/table/desk";
+import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
@@ -27,6 +27,8 @@ type Props = {
   match: TableMatchState;
   art: Art;
   ground: string;
+  /** Another cloth of the same art that covers the table for now, such as one in the colour that was led. */
+  cloth?: Cloth;
   things: Thing[];
   /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
   dial?: Dial;
@@ -42,14 +44,12 @@ type Props = {
   /** Buttons and choices under the table. */
   actions?: ReactNode;
   note?: (seat: number) => string;
-  info?: [label: string, value: string][];
+  info?: InfoLine[];
   /** The result of the round, shown until the viewer is ready for the next one. */
   round?: { title: string; body: ReactNode };
   /** Shown in the final result, under the points. */
   summary?: ReactNode;
   menu?: ReactNode;
-  /** Without them the menu offers no explanation of the game. */
-  rules?: string[];
   /** False for a game that has no points, only a winner. */
   points?: boolean;
   /** Things may be chosen even while others act, for example to prepare a bomb. */
@@ -62,58 +62,57 @@ type Props = {
   roster?: boolean;
   /** Buttons that lie on the table beside the game. */
   tools?: MatchAction[];
-  /** The other side of the table is up, for a shape that has one. */
-  flipped?: boolean;
+  /** False for a game whose buttons all lie on the table: nothing stands at the bottom of the window. */
+  bar?: boolean;
+  /** The desk, for a game that wants to know how wide the picture is. */
+  desk?: Desk;
+  /** Nothing is written or pressed below the table: the cards and the table say it all. What is happening is only read aloud. */
+  silent?: boolean;
   /** The end of the game is still being shown on the table; the result waits for it. */
   finale?: boolean;
 };
 
-/** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, back } = {}, hand, match, art, ground, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, flipped, finale }: Props) {
+/** One game on the shared table: players, table, controls and results. */
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
-  const [desk] = useState(createDesk);
-  const [reading, setReading] = useState(false), [seen, setSeen] = useState("");
+  const [desk] = useState(() => own ?? createDesk());
+  const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
   const watching = match.hands && g.phase === "playing";
   const choosing = active || (!!open && ready);
-  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick?.(chosen); };
+  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && (choosing || things[index].free)) onPick?.(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
       overview={<TablePlayers match={match} note={note} info={info} points={points} plain={plain} sign={sign} roster={roster} dial={!!dial} desk={desk} />} plain={plain}
       canResign={ready} actions={tools} onResign={player && resign ? () => client.tableResign(g.id) : undefined}
       resignNote={g.players.length > 2 ? "기권하면 남은 게임은 자동으로 진행되고 다시 참여할 수 없어요." : undefined}
-      menuActions={<>
-        {menu}
-        {rules && <button type="button" onClick={() => setReading(true)}><BookOpenText size={21} aria-hidden="true" /><span>{t("게임 방법")}</span></button>}
-      </>}>
+      menuActions={menu}>
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, things, bursts, dial, deep, tilt, over, tray, back, flipped, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, stacked, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
-        {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
-          <div className="table-say">
+        {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}
+        {bar && (g.phase === "playing" || finale) && <BottomBar className={silent ? "table-actions table-silent" : "table-actions"} mine={active && !plain}>
+          {silent ? <p role="status" aria-live="polite" className={holdup(match) ? "table-held" : "pb-sr-only"}>{holdup(match) || status}</p> : <div className="table-say">
             <p role="status" aria-live="polite">{status}</p>
             <div className="table-buttons">{between
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
-          </div>
+          </div>}
           {watching && <div className="table-watch" role="group" aria-label={t("패를 볼 참가자")}>
             {seats.map((seat) => <button key={seat} type="button" aria-pressed={match.watched === seat} data-turn={match.turn(seat)}
               style={{ "--seat": seatColor(g.teams?.[seat] ?? seat) } as CSSProperties} onClick={() => match.watch(seat)}><span>{match.name(seat)}</span></button>)}
           </div>}
           {!!hand?.cards.length && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
         </BottomBar>}
-        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" icon={<Award />} onClose={() => setSeen(here)}>
+        {between && round && seen !== here && <GameDialog title={round.title} className="table-round" photo={g.type} icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSeen(here)}>{t("판 보기")}</button>{player && next}</div>
-        </GameDialog>}
-        {reading && rules && <GameDialog title={`${t(gameDetails(g.type).label)} · ${t("게임 방법")}`} className="table-rules" icon={<BookOpenText />} onClose={() => setReading(false)}>
-          <ul>{rules.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul>
         </GameDialog>}
         <GameResultDialog gameId={g.id} finished={g.phase === "finished" && connected && !finale} players={g.players} winnerIds={g.winnerIds}
           result={g.result} room={room} viewerId={viewerId} canReturn={!pending && connected} onReturn={client.returnToRoom}

@@ -12,6 +12,7 @@ export function RoomDrawer({
   children,
   heading,
   bodyClassName = "",
+  hint = true,
 }: {
   title: string;
   id: string;
@@ -20,11 +21,14 @@ export function RoomDrawer({
   /** Stands beside the button that closes the drawer, instead of the title and how to close it. */
   heading?: string;
   bodyClassName?: string;
+  /** False to leave out the words on how to close it. */
+  hint?: boolean;
 }) {
   const t = useTranslation();
   const swipe = useRef<{x: number; y: number; at: number} | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
+  const pressed = useRef(false);
   const [closing, setClosing] = useState(false);
 
   useEffect(() => { close.current = onClose; }, [onClose]);
@@ -53,6 +57,9 @@ export function RoomDrawer({
       className="room-drawer"
       aria-labelledby={`${id}-title`}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      // The tap on the table that opened the drawer is followed by a click, which would land on the drawer.
+      onPointerDownCapture={() => { pressed.current = true; }}
+      onClickCapture={(event) => { if (event.detail && !pressed.current) { event.preventDefault(); event.stopPropagation(); } }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
       onTouchStart={(event) => {
         const touch = event.touches[0];
@@ -74,10 +81,10 @@ export function RoomDrawer({
         onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClose(); }}>
         <header className="room-drawer-heading" data-named={!!heading}>
           {!heading ? <div className="room-drawer-drag">
-            <ChevronRight size={18} aria-hidden="true" />
+            {hint && <ChevronRight size={18} aria-hidden="true" />}
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>{t("오른쪽으로 밀어 닫기")}</span>
+              {hint && <span>{t("오른쪽으로 밀어 닫기")}</span>}
             </div>
           </div> : <><h2 id={`${id}-title`} className="sr-only">{title}</h2><strong className="room-drawer-name" title={heading}>{heading}</strong></>}
           <button type="button" aria-label={`${title} · ${t("닫기")}`} autoFocus onClick={dismiss}><X size={20} /></button>

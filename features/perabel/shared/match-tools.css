@@ -1,0 +1,78 @@
+.gm-room-page .gm-display-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+}
+.gm-room-page .gm-display-toggle input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--track);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.gm-room-page .gm-display-toggle input::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fffefa;
+  box-shadow: 0 1px 3px #293d3520;
+  transition: transform 160ms ease;
+}
+.gm-room-page .gm-display-toggle input:checked {
+  background: var(--action);
+  border-color: var(--action);
+}
+.gm-room-page .gm-display-toggle input:checked::before {
+  transform: translateX(18px);
+  background: #fffefa;
+}
+.gm-room-page .gm-display-toggle input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.gm-room-page .gm-display-toggle input:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+.gm-room-page .round-panel :is(.gm-display-toggle, .gm-places, .gm-menu-heading) { margin: 0; }
+.gm-room-page .gm-menu-theme { display: grid; gap: 7px; }
+.gm-room-page .gm-menu-theme h3 { margin: 0; color: var(--text); font-size: 12px; font-weight: 700; }
+.gm-room-page .gm-menu-help { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.gm-room-page .gm-menu-help button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 1px solid var(--action-line);
+  border-radius: 14px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gm-room-page .gm-menu-help button:hover { border-color: var(--action); }
+.gm-room-page .gm-menu-help svg { flex: none; stroke-width: 1.8; }
+.gm-room-page .gm-drawer-menu .gm-menu-help { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { .gm-room-page .gm-display-toggle input, .gm-room-page .gm-display-toggle input::before { transition: none; } }

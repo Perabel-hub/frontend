@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
@@ -64,4 +64,11 @@ test("a dialog that fills the window closes beside its card, not on it", () => {
     props.onClick(press);
     assert.equal(closed, count);
   }
+});
+
+test("a dialog about a game shows its photo behind the title", () => {
+  const heading = exports.GameDialog({ title: "오목 설정", photo: "gomoku", onClose() {} }).props.children[1].props.children[0];
+  assert.equal(heading.props["data-photo"], "gomoku");
+  assert.match(heading.props.style["--photo"], /game-banners\/gomoku\.webp/);
+  assert.ok(existsSync(new URL("../public/textures/game-banners/gomoku.webp", import.meta.url)));
 });

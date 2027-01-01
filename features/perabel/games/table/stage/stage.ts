@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
 import type { Place } from "@/features/perabel/games/table/places";
-import type { Aside } from "@/features/perabel/games/table/stage/desk-places";
+import type { Aside, Spot } from "@/features/perabel/games/table/stage/desk-places";
+import { isWide } from "@/features/perabel/games/table/stage/desk-places";
 import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import { cookie } from "@/features/perabel/games/table/stage/effects/cookies";
 import { createGather } from "@/features/perabel/games/table/stage/effects/gather";
@@ -38,6 +39,8 @@ export type TableScene<State> = {
   frame: Frame;
   /** What the game keeps behind and in front of its frame. */
   aside?: Aside;
+  /** What the game lays beside its frame when the picture is wide or narrow. It has to stay in sight as well. */
+  spread?: (wide: boolean) => Spot[];
   /** Low pieces such as stones and cards need finer shadows and less light from the side. */
   low?: boolean;
   update: (state: State) => void;
@@ -50,6 +53,8 @@ export type TableScene<State> = {
   active: () => boolean;
   pick: (pointer: Pointer) => number | null;
   walk: (from: number | null, x: number, z: number) => number | null;
+  /** A finger or the mouse rests on this place, or on none any more. */
+  press?: (at: number | null) => void;
 };
 export type StageOptions = {
   slot: HTMLElement;
@@ -61,6 +66,8 @@ export type StageOptions = {
   keyboard: boolean;
   /** The first picture is complete, with everything that had to load. */
   onReady?: () => void;
+  /** The picture has become wide enough for things beside the game, or too narrow. */
+  onSpread?: (wide: boolean) => void;
   onPick: (at: number) => void;
   /** A button that lies on the table was pressed. */
   onPress: (button: ActionKind) => void;
@@ -70,6 +77,8 @@ export type StageOptions = {
 
 /** The largest blur behind the game, as a part of the height of the picture. */
 const LENS = 0.012;
+/** How far a place moves to the right when a game has something large there. */
+const SHIFT = 1.8;
 /** Dust and steam move this often while nothing else does. */
 const DRIFT_MS = 33;
 /** A picture that takes longer than this, this many times in a row, asks too much of the device. */
@@ -107,7 +116,19 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     },
   });
   const desk = createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, aside: game.aside ?? { reach: 0 }, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate });
-  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside: aspect => desk.arrange(aspect) });
+  let extra: Spot[] = [], spread: boolean | null = null;
+  function beside(aspect: number) {
+    const points = desk.arrange(aspect), wide = isWide(aspect);
+    if (wide !== spread) { spread = wide; extra = game.spread?.(wide) ?? []; options.onSpread?.(wide); }
+    // Without anything on the desk nothing is in its final place yet.
+    return points.length ? [...points, ...extra.flatMap(({ x, z, w, d }) => [-1, 1].flatMap(a => [-1, 1].map(b => new THREE.Vector3(x + a * w / 2, 0, z + b * d / 2))))] : points;
+  }
+  /** The place moves along, so that the game and what lies beside it are in the middle of the real table. */
+  function makeRoom() {
+    surroundings.shift(extra.length ? SHIFT : 0);
+    surroundings.makeRoom([...desk.buttons(), ...extra], graphics.lens);
+  }
+  const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside });
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);
 
   // One main light, a coloured rim and a soft fill; each place sets its own
@@ -132,7 +153,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     room3.table.traverse(object => { if (object.userData.lens) object.visible = graphics.lens; });
     const { light, air, beams, grade } = room3;
     uncollected = true;
-    surroundings.makeRoom(desk.buttons(), graphics.lens);
+    makeRoom();
     mirrors?.tidy();
     particles?.fill(air, -game.frame.thick, compact);
     post?.enter(grade, beams);
@@ -214,7 +235,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   function fit() {
     const change = view.fit();
     if (!change) return;
-    surroundings.makeRoom(desk.buttons(), graphics.lens);
+    makeRoom();
     // An emptied picture would flash.
     if (change === "emptied") paint();
     invalidate();
@@ -247,7 +268,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
 
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onPress, onCursor,
-    active: game.active, pick: game.pick, walk: game.walk, onFocus: game.refocus, onTurn: invalidate,
+    active: game.active, pick: game.pick, walk: game.walk, press: game.press, onFocus: game.refocus, onTurn: invalidate,
     desk,
   });
   // The slot can move without changing size, for example when a notice appears above it.

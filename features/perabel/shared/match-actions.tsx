@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { Calculator, Check, Flag, Handshake, RefreshCw, SkipForward, Undo2 } from "lucide-react";
+import { Calculator, Check, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useNarrowScreen } from "@/features/perabel/shared/use-narrow-screen";
 import type { ActionKind, Desk } from "@/features/perabel/games/table/desk";
@@ -11,7 +11,6 @@ const looks = {
   pass: { icon: SkipForward, className: "gm-pass", short: "패스" },
   draw: { icon: Handshake, className: "gm-draw", short: "무승부" },
   score: { icon: Calculator, className: "gm-score", short: "계가" },
-  flip: { icon: RefreshCw, className: "gm-flip", short: "뒤집기" },
   resign: { icon: Flag, className: "gm-surrender", short: "기권" },
 };
 /** Something a player can do besides choosing a place on the board. */
@@ -38,7 +37,7 @@ export function MenuActions({ actions }: { actions: MatchAction[] }) {
 }
 
 /** What has to be at hand on a phone as well, and is called by its own name. */
-const near = (kind: ActionKind) => kind === "place" || kind === "flip";
+const near = (kind: ActionKind) => kind === "place";
 /** The same actions as buttons that lie on the table. On a phone only those that are needed all the time do; the others are in the menu. */
 export function DeskActions({ desk, actions }: { desk: Desk; actions: MatchAction[] }) {
   const t = useTranslation(), narrow = useNarrowScreen();
