@@ -72,12 +72,11 @@ const signs: Record<ActionKind, string> = {
   pass: "M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
   draw: "m11 17 2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8",
   score: "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01",
-  flip: "M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4",
   resign: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
 };
 /** The colours of a button: its top and what is written on it. */
 export const buttonColors = (kind: ActionKind): [top: string, ink: string] =>
-  kind === "place" ? ["#e0a548", "#2b1607"] : kind === "resign" ? ["#6a2c22", "#fdeede"] : kind === "flip" ? ["#2c6b50", "#fff6df"] : ["#f1e4c9", "#3b2412"];
+  kind === "place" ? ["#e0a548", "#2b1607"] : kind === "resign" ? ["#6a2c22", "#fdeede"] : ["#f1e4c9", "#3b2412"];
 
 /** The top of a button: a sign and its name, beside each other or, on a narrow one, below. */
 export function paintButton(c: CanvasRenderingContext2D, { kind, label }: Pick<DeskButton, "kind" | "label">) {

@@ -18,6 +18,8 @@ export type Aside = {
   reach: number;
   /** Behind the game nothing stands to the right of this; without it the whole width is taken. */
   clear?: number;
+  /** On a narrow picture the blackboard stands behind the round and the clock, which then have half the width each. */
+  stacked?: boolean;
 };
 /** Whether a picture of these proportions has room to the left and right of the game. */
 export const isWide = (aspect: number) => aspect > 1.2;
@@ -65,7 +67,7 @@ export function deskButtons(across: number, deep: number, aspect: number, { reac
 }
 
 /** The name of the room, the clock and below it the sign if it is `named` and the timer if it is `timed` are all that lies beside a game that shows its players itself. */
-function barePlaces(across: number, deep: number, aspect: number, reach: number, named: boolean, timed: boolean): DeskPlaces {
+function barePlaces(across: number, deep: number, aspect: number, { reach, stacked }: Aside, named: boolean, timed: boolean): DeskPlaces {
   const none = { card: null, counter: null, note: null, whose: null };
   if (isWide(aspect)) {
     const edge = across / 2 + GAP, top = -deep / 2 + 0.6;
@@ -77,6 +79,10 @@ function barePlaces(across: number, deep: number, aspect: number, reach: number,
   }
   const back = -deep / 2 - reach - 0.45;
   if (named && !timed) {
+    if (stacked) {
+      const [whose, clock] = row(-5, back - 0.65, 1.3, [4.9, 4.9]);
+      return { ...none, sign: { x: 0, z: back - 1.3 - ROOM - 0.6, w: 10, d: 1.2 }, clock, timer: null, whose };
+    }
     const [sign, clock, whose] = row(-5, back - 0.6, 1.2, [3.8, 2.9, 2.9]);
     return { ...none, sign, clock, timer: null, whose };
   }
@@ -97,8 +103,8 @@ function barePlaces(across: number, deep: number, aspect: number, reach: number,
  * `named` is true for a game without a counter that has a small sign below the clock instead of a notebook.
  * `timed` is false for a game that shows its players itself and has the clock for the turn on its own table.
  */
-export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true, named = false, timed = true): DeskPlaces {
-  if (!seated) return barePlaces(across, deep, aspect, reach, named, timed);
+export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity, stacked }: Aside, counted = true, seated = true, named = false, timed = true): DeskPlaces {
+  if (!seated) return barePlaces(across, deep, aspect, { reach, stacked }, named, timed);
   if (isWide(aspect)) {
     const right = 4.7, edge = across / 2 + GAP, top = -deep / 2 + 0.6, middle = edge + right / 2, left = -edge - 1.6;
     const high = counted ? 3.2 : 3.9, low = top + 2 + ROOM + high + ROOM;

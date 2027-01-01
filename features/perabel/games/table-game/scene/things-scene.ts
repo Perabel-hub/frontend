@@ -13,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** A narrow picture shows the page in place of the table. */ paged?: boolean; /** Another cloth that covers the table for now. */ cloth?: string };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: string };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -21,10 +21,14 @@ type Mover = {
   /** The throw it takes part in, and where it came to lie. */
   fall: Fall | null;
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
+  /** How far a key is pushed down, from 0 to 1. */
+  push: number;
 };
 
-const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, SLIDE_MS = 620, SLIDE = 17, THICK = 0.5, RIM = 0.42;
+const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
+/** How deep a key is pushed, how long that takes, and how long even the shortest tap is seen. */
+const PUSH = 0.3, PUSH_MS = 70, TAP_MS = 130;
 /** The room between the table and the page beside it. */
 const BETWEEN = 0.65;
 /** How thick a round piece is. */
@@ -52,7 +56,7 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
   return best;
 }
 
-export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page }: TableShape = {}): TableScene<ThingsState> {
+export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page, stacked }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
@@ -109,28 +113,17 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
+  let pushed: { id: string; held: boolean; until: number } | null = null, before = 0;
   const besides = page ? ACROSS / 2 + 0.25 + BETWEEN + page.w / 2 : 0;
-  /** How far the page has taken the place of the table, from 0 to 1, and the way it is on. Side by side nothing moves. */
-  let wide = false, turned = 0, slide: { from: number; to: number; start: number } | null = null;
-  function pose(at: number) {
-    turned = at;
-    whole.position.x = wide ? 0 : -SLIDE * at;
-    sheet.position.x = wide ? besides : SLIDE * (1 - at);
-    whole.visible = wide || at < 1;
-    sheet.visible = !!page && (wide || at > 0);
-  }
-  pose(0);
-  function turnTo(to: number, now: boolean) {
-    if ((slide?.to ?? turned) === to) return;
-    if (now) { slide = null; pose(to); return; }
-    slide = { from: turned, to, start: performance.now() };
-  }
+  sheet.position.x = besides;
+  sheet.visible = false;
 
   function dress(mover: Mover, thing: Thing) {
     // The parts belong to the store, so the old ones are only taken off.
     mover.holder.clear();
     mover.holder.add(model(shapes.parts(thing), thing.kind !== "plate" && thing.kind !== "spot"), mover.halo);
     mover.halo.geometry = shapes.halo(thing);
+    mover.holder.children[0].position.y = -PUSH * mover.push;
   }
   function send(mover: Mover, thing: Thing, at: THREE.Vector3, turn: THREE.Quaternion, delay: number, tumble: boolean) {
     const { holder } = mover, size = holder.scale.x, still = holder.position.distanceToSquared(at) < 1e-6 && holder.quaternion.angleTo(turn) < 1e-3 && Math.abs(size - 1) < 1e-3;
@@ -186,7 +179,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     state.things.forEach((thing, index) => {
       const mover = movers.get(thing.id);
       if (!mover) return;
-      const pointed = state.active && !!thing.pick && (focus.hover === index || focus.cursor === index);
+      const pointed = (state.active || !!thing.free) && !!thing.pick && (focus.hover === index || focus.cursor === index);
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
@@ -196,20 +189,17 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
 
   return {
     frame: { across: ACROSS, deep, tall: over ? 1.3 : 0.8, thick: THICK, tilt },
-    aside: { reach: over },
+    aside: { reach: over, stacked },
     low: true,
     spread(next) {
-      wide = next;
-      slide = null;
-      pose(Number(!!page && !!state.paged));
-      return page && wide ? [{ x: besides, z: 0, ...page }] : [];
+      sheet.visible = !!page && next;
+      return page && next ? [{ x: besides, z: 0, ...page }] : [];
     },
     update(next) {
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
       change(next.cloth ?? ground);
-      turnTo(Number(!!page && !!next.paged), first || reducedMotion || wide);
       if (next.dial && !dial) dial = createDial(stage, next.dial);
       if (dial && next.dial) whole.add(dial.root);
       dial?.update(next.dial);
@@ -228,7 +218,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, push: 0 };
           movers.set(thing.id, mover);
           dress(mover, thing);
           sideOf(thing).add(mover.holder);
@@ -279,13 +269,17 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     },
     step(now) {
       let busy = bursts.step(now);
-      if (slide) {
-        const t = Math.min(1, Math.max(0, (now - slide.start) / SLIDE_MS)), eased = t * t * (3 - 2 * t);
-        pose(t < 1 ? slide.from + (slide.to - slide.from) * eased : slide.to);
-        busy = true;
-        if (t === 1) { slide = null; lights(); }
-      }
       if (dial?.step(now)) busy = true;
+      const passed = Math.min(40, now - before);
+      before = now;
+      if (pushed && !pushed.held && now >= pushed.until) pushed = null;
+      for (const mover of movers.values()) {
+        const to = Number(pushed?.id === mover.thing.id);
+        if (mover.thing.kind !== "key" || (!to && !mover.push)) continue;
+        mover.push = reducedMotion ? to : mover.push < to ? Math.min(to, mover.push + passed / PUSH_MS) : Math.max(to, mover.push - passed / PUSH_MS / 2);
+        mover.holder.children[0].position.y = -PUSH * mover.push;
+        busy = true;
+      }
       for (const mover of movers.values()) {
         const { way, holder, fall } = mover;
         if (fall) {
@@ -321,11 +315,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       return busy;
     },
     settle() {},
+    press(at) {
+      const thing = at === null ? null : state.things[at];
+      if (thing?.kind === "key" && (state.active || thing.free)) pushed = { id: thing.id, held: true, until: performance.now() + TAP_MS };
+      else if (pushed) pushed.held = false;
+      invalidate();
+    },
     refocus: lights,
-    active: () => state.active,
+    active: () => state.active || state.things.some(({ free }) => free),
     pick({ ray }) {
-      // Nothing can be reached while the boards change places.
-      if (slide) return null;
       const open = state.things.flatMap((thing, index) => {
         const mover = thing.pick ? movers.get(thing.id) : undefined;
         return mover ? [{ index, holder: mover.holder }] : [];

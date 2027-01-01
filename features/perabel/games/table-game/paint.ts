@@ -175,7 +175,7 @@ export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasEleme
   const canvas = document.createElement("canvas");
   // Small things are painted a little larger than they are, for sharp screens.
   const sharp = thing.text?.foot ? 2.4 : 1;
-  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" || thing.kind === "key" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
   if (thing.text) { c.scale(sharp, sharp); plate(c, thing.text, wide / sharp, high / sharp); }
   else {

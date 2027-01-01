@@ -53,6 +53,8 @@ export type TableScene<State> = {
   active: () => boolean;
   pick: (pointer: Pointer) => number | null;
   walk: (from: number | null, x: number, z: number) => number | null;
+  /** A finger or the mouse rests on this place, or on none any more. */
+  press?: (at: number | null) => void;
 };
 export type StageOptions = {
   slot: HTMLElement;
@@ -266,7 +268,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
 
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onPress, onCursor,
-    active: game.active, pick: game.pick, walk: game.walk, onFocus: game.refocus, onTurn: invalidate,
+    active: game.active, pick: game.pick, walk: game.walk, press: game.press, onFocus: game.refocus, onTurn: invalidate,
     desk,
   });
   // The slot can move without changing size, for example when a notice appears above it.
