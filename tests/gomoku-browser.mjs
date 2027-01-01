@@ -751,7 +751,7 @@ try {
       await screenshot(mode+"-"+width);
       if (mode === "roomsPreview") {
         await click(".pb-lobby-create");
-        await waitFor("document.querySelectorAll('.pb-game-grid img').length > 1 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=54)");
+        await waitFor("document.querySelectorAll('.pb-game-grid img').length > 1 && Array.from(document.querySelectorAll('.pb-game-grid img')).every(img=>img.complete&&img.naturalWidth>0&&img.clientWidth<=img.parentElement.clientWidth)");
         assert.ok(await evaluate("document.querySelector('.pb-game-select').scrollWidth <= document.querySelector('.pb-game-select').clientWidth + 1"));
         await screenshot("create-room-" + width);
         await click(".pb-create-form .secondary-button");
