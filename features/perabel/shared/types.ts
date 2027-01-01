@@ -17,6 +17,7 @@ export const PLAYER_COUNTS = {
     2
   ],
   "yacht": [
+    1,
     2,
     3,
     4,
@@ -56,7 +57,8 @@ export function isGameType(value: unknown): value is GameType {
   return typeof value === 'string' && Object.hasOwn(PLAYER_COUNTS, value);
 }
 export const playerCounts = (type: GameType = "gomoku"): readonly number[] => PLAYER_COUNTS[type];
-export const minPlayers = (type?: GameType) => Math.min(...playerCounts(type));
+/** The smallest room for a game. A game for one is still played in a room for two. */
+export const minPlayers = (type?: GameType) => Math.max(2, Math.min(...playerCounts(type)));
 export const maxPlayers = (type?: GameType) => Math.max(...playerCounts(type));
 /** Seats of a room; everyone else watches. */
 export const seatLimit = (room: Pick<GameRoom, "gameType" | "maxPlayer">) => Math.min(maxPlayers(room.gameType), room.maxPlayer);

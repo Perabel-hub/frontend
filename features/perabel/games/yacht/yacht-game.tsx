@@ -175,7 +175,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   }
   const status = !mine ? waiting(match) : !rolled ? t("주사위를 굴려 주세요.") : !landed ? t("주사위가 굴러가고 있어요.")
     : t(v.rollsLeft ? "남길 주사위를 고르고 다시 굴리거나, 점수표에 점수를 적으세요." : "점수를 적을 족보를 선택하세요.");
-  const page = <YachtSheet rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
+  const page = (title?: string) => <YachtSheet title={title} rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
     write={may ? { label: toWrite, disabled: !active || !line, onPress: () => void record() } : undefined} />;
   return <>
     <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
@@ -183,7 +183,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
       menu={wide && <button type="button" onClick={() => show(true)}><Table2 size={21} aria-hidden="true" /><span>{t("점수표")}</span></button>} />
     {sheetUp && (narrow
-      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" hint={false} onClose={() => show(false)}>{page}</RoomDrawer>
-      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page}</GameDialog>)}
+      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => show(false)}>{page(t("점수표"))}</RoomDrawer>
+      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page()}</GameDialog>)}
   </>;
 }

@@ -1,12 +1,15 @@
 .room-drawer .yacht-drawer { display: flex; overflow: hidden; padding: 0; }
 .yacht-sheet { display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 0; color: var(--text); }
-.yacht-drawer > .yacht-sheet { padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
+.yacht-drawer > .yacht-sheet { padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 12px; }
 .yacht-sheet-top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: none; min-height: 34px; }
-.yacht-sheet-top > span { display: flex; gap: 5px; }
+.yacht-sheet-top > strong { margin-right: auto; font-size: 18px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+.yacht-sheet-top > span { display: flex; gap: 4px; }
 .yacht-sheet-top > b { display: inline-flex; align-items: center; gap: 5px; min-width: 62px; justify-content: flex-end; font-size: 18px; font-variant-numeric: tabular-nums; }
 .yacht-sheet-top > b[data-urgent="true"] { color: #c4483e; }
 .yacht-die { flex: none; width: 20px; height: 20px; }
-.yacht-sheet-top .yacht-die { width: 32px; height: 32px; }
+.yacht-sheet-top .yacht-die { width: min(32px, 7vw); height: min(32px, 7vw); }
+/* Enough of the dark table stays beside the sheet to press it. */
+#yacht-sheet .room-drawer-surface { width: min(360px, calc(100% - 48px)); }
 .yacht-die rect { fill: #fffaf0; stroke: #b9a888; stroke-width: 1.5; }
 /* Nothing has been thrown yet, or the dice are still rolling. */
 .yacht-die[data-empty="true"] rect { fill: #0000000a; stroke-dasharray: 4 3; }
@@ -14,7 +17,7 @@
 .yacht-die circle[data-one="true"] { fill: #c01208; }
 
 /* The same colours as the board beside the table of a computer. */
-.yacht-sheet-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border: 3px solid #2b1610; border-radius: 10px; background: #0b1424; }
+.yacht-sheet-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 3px solid #2b1610; border-radius: 10px; background: #0b1424; }
 .yacht-sheet table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .yacht-sheet tr { height: 36px; border-bottom: 1px solid #0b142466; }
 .yacht-sheet tr[data-last="true"] { border-bottom: 3px solid #0b1424; }
