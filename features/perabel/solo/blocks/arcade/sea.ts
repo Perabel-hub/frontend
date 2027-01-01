@@ -5,10 +5,13 @@ import { box, finish, group, lathe, put, rod, slab, tube, type Place3 } from "@/
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { hasView, openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import { createShore } from "@/features/perabel/solo/blocks/arcade/shore";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { body, dent, dye, fin, frond, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { createWhale } from "@/features/perabel/solo/blocks/arcade/whale";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
 const HAZE = 0xbfe6f2;
@@ -37,7 +40,7 @@ function sail(w: number, h: number, belly: number) {
 }
 
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
-export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
+export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell) {
   const view = hasView("sea") ? openView(renderer, "sea", "noon") : null;
   const { time, water, sky, mirror } = createOcean(detailed, view?.texture ?? null), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
@@ -241,7 +244,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }
-  const dolphins = createDolphins(sea, WATER, detailed, [{ x: 74, z: -112, size: 3.1 }, { x: 60, z: -128, size: 2.7 }]);
+  const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock });
   // A flag tells how the wind blows.
   put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
   const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
@@ -269,10 +272,14 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
       wings[1].rotation.z = flap;
     });
     dolphins.step(seconds);
+    shore.step(seconds);
   }
   step(4.2);
   return {
-    step, flows: true, dispose() { view?.dispose(); },
+    step, flows: true,
+    cleared(rows: number, perfect: boolean) { if (rows > 3 || perfect) whale.call(); },
+    move(passed: number) { return whale.step(passed / 1000); },
+    dispose() { view?.dispose(); },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {
       // Gaps between palms and clouds let the sun through in slanting shafts.

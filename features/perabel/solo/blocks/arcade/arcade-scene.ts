@@ -21,6 +21,7 @@ import { createLodge, HEARTH } from "@/features/perabel/solo/blocks/arcade/lodge
 import { createRetro, DESK, LARGE } from "@/features/perabel/solo/blocks/arcade/retro";
 import { createSpace } from "@/features/perabel/solo/blocks/arcade/space";
 import { BOARDS, createDojo } from "@/features/perabel/solo/blocks/arcade/dojo";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { createHall, FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
 import { layoutFor, type Layout } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createMenu, type Menu } from "@/features/perabel/solo/blocks/arcade/menu";
@@ -70,6 +71,8 @@ export type ArcadeOptions = {
   onPick: (at: number) => void;
   /** A knob is pushed so far along its groove, from 0 to 1, and was let go there. */
   onSlide: (at: number, share: number, done: boolean) => void;
+  /** Something in the place can be heard. */
+  onHeard: Tell;
 };
 /** What every place around the board can do. */
 export type Around = {
@@ -114,12 +117,12 @@ const WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick, onSlide }: ArcadeOptions, first: Shown) {
+export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick, onSlide, onHeard }: ArcadeOptions, first: Shown) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
-  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer);
+  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard);
   // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
   const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);

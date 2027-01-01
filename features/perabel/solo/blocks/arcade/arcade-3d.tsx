@@ -4,6 +4,7 @@ import { graphics, type Quality } from "@/features/perabel/games/table/graphics"
 import type { Turned } from "@/features/perabel/solo/blocks/arcade/arcade-scene";
 import { createArcades, type Arcades } from "@/features/perabel/solo/blocks/arcade/arcades";
 import type { Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
@@ -35,6 +36,7 @@ type Props = {
   /** Hands over the cabinet while it stands, to press its buttons. */
   onCabinet: (cabinet: Pick<Arcades, "press"> | null) => void;
   onSlide: (at: number, share: number, done: boolean) => void;
+  onHeard: Tell;
   /** How much of the chosen place is there, up to 1. */
   onProgress: (share: number) => void;
   onLost: () => void;
@@ -44,10 +46,10 @@ type Props = {
 const levels = { ...graphics, low: { ...graphics.low, textures: true } };
 
 /** The game on a machine in the place the player chose. It lies behind the page; load it with `next/dynamic`. */
-export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onSlide, onCabinet, onProgress, onLost }: Props) {
+export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onSlide, onHeard, onCabinet, onProgress, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLCanvasElement>(null), arcades = useRef<Arcades | null>(null);
-  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onProgress, onLost });
-  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onProgress, onLost }; });
+  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onHeard, onProgress, onLost });
+  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onHeard, onProgress, onLost }; });
   const { hold, next, menu: key } = words;
   useEffect(() => {
     let made: Arcades;
@@ -61,6 +63,7 @@ export function Arcade3D({ slot, quality, theme, all, words, label, blocks, read
         onPoint: at => latest.current.onPoint(at),
         onPick: at => latest.current.onPick(at),
         onSlide: (at, share, done) => latest.current.onSlide(at, share, done),
+        onHeard: (what, side) => latest.current.onHeard(what, side),
       });
     } catch {
       // Without WebGL there is no picture at all.

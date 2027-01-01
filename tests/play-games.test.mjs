@@ -518,7 +518,8 @@ const page = await import(address(source('../features/perabel/solo/blocks/arcade
 test('petris: every plate of the menu lies on the board beside the others, however many there are', () => {
   const row = (count, of, tall) => Array.from({ length: count }, () => ({ of, tall })), none = { label: '', praise: '', stats: [] };
   const full = { label: 'a', praise: 'b', stats: [['a', '1'], ['b', '2']] };
-  for (const menu of [{ ...full, items: [...row(2, 2, 2.3), ...row(4, 1, 2.6), ...row(1, 1, 1.8)] }, { ...none, items: [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)] }, { ...none, items: [...row(8, 2, 3.8), ...row(1, 1, 1.7)] }, { ...full, items: row(3, 1, 3) }]) {
+  for (const menu of [{ ...full, items: [...row(2, 2, 2.3), ...row(4, 1, 2.6), ...row(1, 1, 1.8)] }, { ...none, items: [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)] }, { ...none, items: [...row(8, 2, 3.8), ...row(1, 1, 1.7)] }, { ...full, items: row(3, 1, 3) },
+    { ...none, logo: true, items: [...row(3, 1, 3.1), ...row(2, 2, 2.9)] }, { ...none, result: ['a', '1'], stats: [['b', '2']], items: row(2, 1, 3) }, { ...none, items: [...row(8, 1, 2), ...row(1, 1, 1.7)] }, { ...none, items: [...row(11, 1, 1.55), ...row(1, 1, 1.9), ...row(1, 1, 1.7)] }]) {
     const { head, plates } = page.arrange(menu);
     assert.equal(plates.length, menu.items.length);
     assert.ok(head.y + head.h / 2 < ROWS / 2);
@@ -634,4 +635,43 @@ test('Petris migrates old controls without enabling audio for muted players', t 
   assert.deepEqual(controls.readControls(), { ...saved, ambience: 0, music: 0 });
   saved.volume = ambience;
   assert.deepEqual(controls.readControls(), { ...saved, ambience, music });
+});
+/** The same player as in `src/petris/replay.spec.ts` of the backend. */
+function bestPlace(state) {
+  let found = { turns: 0, side: 0, cost: Infinity };
+  for (let turns = 0; turns < 4; turns++) {
+    let turned = state;
+    for (let i = 0; i < turns; i++) turned = blocks.play(turned, "turn");
+    for (let side = -6; side <= 6; side++) {
+      let moved = turned;
+      for (let i = 0; i < Math.abs(side); i++) moved = blocks.play(moved, side < 0 ? "left" : "right");
+      const after = blocks.play({ ...moved, piece: blocks.landing(moved) }, "drop");
+      let cost = -after.cleared.length * 8;
+      const tops = Array.from({ length: 10 }, (_, x) => { let y = 0; while (y < 22 && !after.board[y * 10 + x]) y++; for (let d = y; d < 22; d++) if (!after.board[d * 10 + x]) cost += 9; return 22 - y; });
+      tops.forEach((top, x) => { cost += top * .6 + (x ? Math.abs(top - tops[x - 1]) : 0); });
+      if (cost < found.cost) found = { turns, side, cost };
+    }
+  }
+  return found;
+}
+test('petris: the rules are the ones the server plays by', () => {
+  // When these numbers change, the rules changed: copy the engine to the backend and raise `RULES` in both places.
+  let state = blocks.newGame(7, 'marathon'), at = 0;
+  for (; !state.over; state = blocks.play(state, 'drop')) {
+    at += 40;
+    state = blocks.advanceClock(state, at / 100);
+    if (state.over || state.landed >= 60) continue;
+    const { turns, side } = bestPlace(state);
+    for (let i = 0; i < turns; i++) state = blocks.play(state, 'turn');
+    for (let i = 0; i < Math.abs(side); i++) state = blocks.play(state, side < 0 ? 'left' : 'right');
+  }
+  assert.deepEqual([state.score, state.lines, state.landed], [6376, 22, 70]);
+});
+test('petris: a game is written down with the time since the move before', async () => {
+  const { createRecord } = await load('../features/perabel/solo/blocks/block-record.ts'), record = createRecord();
+  assert.equal(record.empty, true);
+  record.add('left', 3, .4); record.add('turn', 1, .4); record.add('gravity', 1, 1.4); record.add('drop', 1, 1.5);
+  assert.equal(record.end(2), 'L14*3T0G2sXaE1e');
+  record.clear();
+  assert.equal(record.empty, true);
 });
