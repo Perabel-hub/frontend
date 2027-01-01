@@ -42,7 +42,7 @@ vec3 chop(vec2 p, float far, out float lost) {
 }`;
 
 /** The open sea and the sky over it. Calm water mirrors what stands on the beach, where `mirrors` are given. */
-export function createOcean(detailed: boolean) {
+export function createOcean(detailed: boolean, photo: THREE.Texture | null) {
   const time = { value: 0 }, sun = { value: SUN };
   const water = new THREE.ShaderMaterial({
     uniforms: { time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
@@ -114,14 +114,22 @@ export function createOcean(detailed: boolean) {
       }`,
   });
   const sky = new THREE.ShaderMaterial({
-    uniforms: { time, sun }, side: THREE.BackSide, depthWrite: false,
+    uniforms: { time, sun, photo: { value: photo } }, defines: photo ? { PHOTO: 1 } : {}, side: THREE.BackSide, depthWrite: false,
     vertexShader: "varying vec3 way; void main() { way = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform float time; uniform vec3 sun; varying vec3 way; ${noise} ${skyColors}
+      uniform float time; uniform vec3 sun; uniform sampler2D photo; varying vec3 way; ${noise} ${skyColors}
       void main() {
         vec3 w = normalize(way), color = skyAt(w, sun);
         // The sun is far brighter than the rest, so that it glitters in everything wet.
         color += vec3(1.0, 0.92, 0.75) * smoothstep(0.9994, 0.9998, dot(w, sun)) * 30.0;
+        #ifdef PHOTO
+        // Real clouds, which drift over the sea and fade into its haze
+        vec2 spot = vec2(atan(w.z, w.x) / 6.2831853 + 0.5 - time * 0.00012, asin(clamp(w.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+        vec3 real = textureLod(photo, spot, 0.0).rgb;
+        float grey = dot(real, vec3(0.3, 0.59, 0.11)), white = smoothstep(0.55, 0.9, min(real.r, real.b) / max(real.b, 0.001));
+        real = min(mix(vec3(grey), real, mix(1.7, 1.0, white)) * mix(vec3(0.72, 1.04, 1.12), vec3(1.16, 1.13, 1.08), white), vec3(6.0));
+        color = mix(color, real, smoothstep(0.0, 0.09, w.y) * 0.9);
+        #else
         // Heaps of cloud that grow flatter towards the horizon, bright at the top and grey below
         vec2 p = w.xz / (max(w.y, 0.0) + 0.16) * 1.5 + time * 0.006;
         float heap = fbm3(vec3(p, 3.0)), cover = smoothstep(0.47, 0.68, heap) * smoothstep(0.015, 0.12, w.y);
@@ -129,6 +137,7 @@ export function createOcean(detailed: boolean) {
         vec3 cloud = mix(vec3(0.52, 0.63, 0.75), vec3(1.12, 1.08, 1.0), clamp(lit * 0.7 + thin * 0.45, 0.0, 1.0));
         cloud += vec3(1.0, 0.85, 0.6) * pow(max(dot(w, sun), 0.0), 10.0) * thin * 0.7;
         color = mix(color, cloud, cover * 0.94);
+        #endif
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

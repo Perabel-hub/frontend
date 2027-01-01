@@ -19,7 +19,7 @@ export function neonText(text: string, color: string, width = 1024, height = 256
   });
 }
 
-/** The lit sign on top of the cabinet. */
+/** The lit sign on top of the cabinet, behind the letters of `sign.ts`. */
 export function marquee(colors: readonly string[]) {
   return picture(1280, 208, c => {
     const back = c.createLinearGradient(0, 0, 1280, 208);
@@ -44,11 +44,6 @@ export function marquee(colors: readonly string[]) {
       const high = Math.max(1, Math.round(4.6 - column * .8 + random() * 1.3));
       for (let k = 0; k < high; k++) block(side ? 1280 - (column + 1) * tile : column * tile, 208 - (k + 1) * tile, colors[Math.floor(random() * 7)]);
     }
-    // A long row of blocks in place of letters
-    const shapes = [[[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 0], [2, 0]], [[0, 0], [1, 0], [2, 0], [2, 1]]], big = 1.35;
-    c.save(); c.translate(306, 40); c.scale(big, big);
-    shapes.forEach((cells, i) => cells.forEach(([x, y]) => { c.shadowColor = colors[i]; c.shadowBlur = 26; block(i * 104 + x * tile * .72, (1 - y) * tile * .72 + 22, colors[i], tile * .72); }));
-    c.restore();
   });
 }
 
@@ -56,7 +51,7 @@ export function marquee(colors: readonly string[]) {
 export function carpet() {
   const texture = picture(1024, 1024, c => {
     const random = seeded(23);
-    c.fillStyle = "#0d0a2b"; c.fillRect(0, 0, 1024, 1024);
+    c.fillStyle = "#1b1550"; c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 5200; i++) { c.fillStyle = i % 2 ? "#ffffff0a" : "#0000002e"; c.fillRect(random() * 1024, random() * 1024, 3, 3); }
     c.lineCap = "round"; c.lineJoin = "round";
     for (let i = 0; i < 74; i++) {

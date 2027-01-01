@@ -11,7 +11,7 @@ import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/block-best";
 import { callOf } from "@/features/perabel/solo/blocks/block-calls";
 import { saveBlockTheme, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
-import { labels } from "@/features/perabel/solo/blocks/block-controls";
+import { INSTANT, labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockLoading, BlockMissing } from "@/features/perabel/solo/blocks/block-loading";
 import { BlockMenu, formatTime, useBlockMenu } from "@/features/perabel/solo/blocks/block-menu";
 import { isWon, modes, SAMPLE, levelOf, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
@@ -31,7 +31,7 @@ const scarce = () => typeof navigator !== "undefined" && ((navigator as { device
 
 export function BlockGame() {
   const t = useTranslation();
-  const { state, round, ready, countdown, running, paused, impact, start, pause, resume, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame();
+  const { state, round, ready, countdown, running, paused, impact, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame();
   const bests = useBlockBests(), { mode } = state, best = bests[mode] ?? 0;
   const { target, limit } = modes[mode], won = state.over && isWon(state);
   /** What this game is worth: points, or seconds once the goal of a race is reached. */
@@ -56,18 +56,16 @@ export function BlockGame() {
   }, [loading]);
   // Nobody can play what is not seen.
   useEffect(() => { if (loading || unavailable) pause(); }, [loading, unavailable, pause]);
-  const turned = useRef({ azimuth: 0, polar: 0, zoom: 1 }), home = useRef<(() => void) | null>(null);
+  const turned = useRef({ azimuth: 0, polar: 0, zoom: 1 });
   const onCabinet = useCallback((cabinet: Parameters<ComponentProps<typeof Arcade3D>["onCabinet"]>[0]) => {
-    home.current = cabinet?.resetView ?? null;
     watch(cabinet?.press ?? null);
   }, [watch]);
   useEffect(() => { setPlace(theme); }, [setPlace, theme]);
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
   const volume = preferences.controls.volume;
-  const menu = useBlockMenu({ kind, round, state, bests, record: result > 0 && result === bests[mode], settings: preferences, view3d, theme, onResume: resume, onStart: start,
+  const menu = useBlockMenu({ kind, round, state, bests, record: result > 0 && result === bests[mode], settings: preferences, view3d, theme, onResume: resume, onLeave: leave, onStart: start,
     onTheme: next => { saveBlockTheme(next); sound.play("select", volume, { theme: next }); },
-    onResetView: () => home.current?.(),
     onSelect: useCallback(() => { sound.unlock(volume); sound.play("select", volume, { theme }); }, [sound, volume, theme]),
     onTry: value => { sound.unlock(value); sound.play("drop", value, { theme }); } });
   const box = useRef<HTMLDivElement>(null), [active, setActive] = useState(-1);
@@ -86,9 +84,9 @@ export function BlockGame() {
     if (limit) return [{ label: t("남은 시간"), value: formatTime(Math.max(0, limit - time)), color: limit - time <= 10 ? "#ff6a7d" : "#a6ffca", share: 1 - time / limit }, points, rows, most];
     return [points, rows, { label: t("단계"), value: String(level), color: "#a6ffca" }, most];
   }, [t, target, limit, lines, score, level, time, best]);
-  const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo, won }),
-    [won, ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
+  const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state, instant = preferences.controls.speed >= INSTANT;
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo, over, won, instant }),
+    [won, instant, ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음"), menu: t("메뉴") }), [t]);
 
   return (

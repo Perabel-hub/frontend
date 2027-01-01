@@ -7,7 +7,7 @@ import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 export const HEAT = ["#35e6ff", "#4dffa6", "#ffd23f", "#ff9a3c", "#ff4f7b", "#c46bff"];
 export const heatOf = (combo: number) => HEAT[Math.min(HEAT.length, Math.max(1, combo - 1)) - 1];
 /** How strongly the place answers to a series of clears, from 0 to 1. */
-export const warmth = (combo: number) => (combo > 1 ? Math.min(1, .3 + combo * .1) : 0);
+export const warmth = (combo: number) => (combo > 1 ? Math.min(.6, .2 + combo * .05) : 0);
 
 /** Things that happen on the board. Columns count from the left, rows from the top. */
 export type Show =
@@ -101,8 +101,8 @@ const plays: Record<Theme, Play> = {
   },
   // Bubbles that rise, and plankton that lights up where the water is stirred
   deep: {
-    row: [{ look: "bubble", many: 1.6, fast: 4, up: .6, size: .2, life: 1.3, fall: -8, drag: 1.5, swirl: 1, grown: 1.35, tones: ["#c8fff6", "#ffffff"] }, { look: "dot", many: 1, fast: 7, size: .13, life: 1.1, drag: 2.4, swirl: .8, tones: PLANKTON }],
-    wait: middle, land: { look: "bubble", many: 1.8, fast: 4, up: .6, size: .13, life: .7, fall: -9, drag: 1.8, swirl: .8, tones: ["#c8fff6"] }, climb: { look: "bubble", many: 1, fast: 9, size: .22, life: 1.3, fall: -5, drag: .8, swirl: 1.3, grown: 1.3, tones: ["#c8fff6"] }, sweep: "#9ffff0", ring: "#5affd8",
+    row: [{ look: "bubble", many: 2.4, fast: 1.8, up: 1, size: .15, life: 1.2, fall: -10, drag: 1.9, swirl: 1.1, grown: 1.7, tones: ["#c8fff6", "#ffffff", "#9ff0ff"] }, { look: "bubble", many: 1.6, fast: 1.2, up: .6, size: .07, life: .9, fall: -7, drag: 2.2, swirl: .9, grown: 1.2, tones: ["#ffffff"] }, { look: "dot", many: .4, fast: 5, size: .12, life: 1, drag: 2.4, swirl: .8, tones: PLANKTON }],
+    wait: (_, column) => .06 + Math.abs(column - 4.5) * .03 + any() * .34, land: { look: "bubble", many: 1.8, fast: 4, up: .6, size: .13, life: .7, fall: -9, drag: 1.8, swirl: .8, tones: ["#c8fff6"] }, climb: { look: "bubble", many: 1, fast: 9, size: .22, life: 1.3, fall: -5, drag: .8, swirl: 1.3, grown: 1.3, tones: ["#c8fff6"] }, sweep: "#9ffff0", ring: "#5affd8",
     four(emit, share) {
       whirl(emit, 60 * share, () => ({ look: "dot", size: .2 + any() * .16, life: 1.6, drag: .9, swirl: 1.1, color: pick(PLANKTON) }), 9);
       jets(emit, 44 * share, 12, () => ({ look: "bubble", size: .2 + any() * .28, life: 1.7, fall: -7, drag: 1, swirl: 1.1, grown: 1.3, color: "#d6fffa" }));
@@ -148,7 +148,7 @@ export function play(theme: Theme, show: Show, share: number, emit: Emit) {
     if (many > 3) four(emit, share);
   } else if (show.kind === "combo") {
     const color = heatOf(show.combo);
-    for (let i = 0; i < Math.min(46, 6 + show.combo * 5) * share; i++) {
+    for (let i = 0; i < Math.min(30, 6 + show.combo * 3) * share; i++) {
       const side = i % 2 ? 1 : -1, { look, tones, fast, size, life, fall, drag, swirl, long, spin, grown } = climb;
       emit({ fall, drag, swirl, long, spin, grown, look, x: side > 0 ? COLUMNS + .15 : -.15, y: any() * ROWS * .6, z: .8, vx: side * (.4 + any() * 2.4), vy: fast * (.6 + any() * .6), vz: 1 + any() * 3, size: size * (.8 + any() * .5), life: life * (.7 + any() * .5), color: tones && i % 3 ? pick(tones) : color, wait: any() * .12 });
     }

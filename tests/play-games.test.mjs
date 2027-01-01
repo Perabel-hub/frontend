@@ -518,7 +518,7 @@ const page = await import(address(source('../features/perabel/solo/blocks/arcade
 test('petris: every plate of the menu lies on the board beside the others, however many there are', () => {
   const row = (count, of, tall) => Array.from({ length: count }, () => ({ of, tall })), none = { label: '', praise: '', stats: [] };
   const full = { label: 'a', praise: 'b', stats: [['a', '1'], ['b', '2']] };
-  for (const menu of [{ ...full, items: [...row(2, 2, 2.3), ...row(4, 1, 2.6), ...row(1, 1, 1.8)] }, { ...none, items: [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)] }, { ...none, items: [...row(8, 2, 2.9), ...row(1, 1, 1.7)] }]) {
+  for (const menu of [{ ...full, items: [...row(2, 2, 2.3), ...row(4, 1, 2.6), ...row(1, 1, 1.8)] }, { ...none, items: [...row(9, 3, 1.9), ...row(3, 1, 2.3), ...row(2, 2, 2)] }, { ...none, items: [...row(8, 2, 3.8), ...row(1, 1, 1.7)] }, { ...full, items: row(3, 1, 3) }]) {
     const { head, plates } = page.arrange(menu);
     assert.equal(plates.length, menu.items.length);
     assert.ok(head.y + head.h / 2 < ROWS / 2);
