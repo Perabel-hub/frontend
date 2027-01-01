@@ -80,12 +80,14 @@ function barePlaces(across: number, deep: number, aspect: number, reach: number,
     const [sign, clock, whose] = row(-5, back - 0.6, 1.2, [3.8, 2.9, 2.9]);
     return { ...none, sign, clock, timer: null, whose };
   }
-  const [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
   if (named) {
+    const [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
     const [timer, whose] = row(-5, back - 0.9, 1.8, [5.8, 4]);
     return { ...none, sign, clock, timer, whose: { ...whose, z: back - 1.2, d: 1.2 } };
   }
-  return { ...none, sign, clock, timer: { x: 0, z: back - 0.9, w: 4.8, d: 1.8 } };
+  // The clock lies right below the name of the room, and the timer is as high as the two together.
+  const [first, timer] = row(-5, back - 1, 2, [5, 4.8]), each = (first.d - 0.16) / 2;
+  return { ...none, timer, whose: null, sign: { ...first, z: first.z - (each + 0.16) / 2, d: each }, clock: { ...first, z: first.z + (each + 0.16) / 2, d: each } };
 }
 
 /**

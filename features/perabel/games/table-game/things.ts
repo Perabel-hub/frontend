@@ -12,8 +12,6 @@ export type PlateText = {
   /** A coloured dot, the edge of an active plate and so on. */
   tone?: string;
   active?: boolean;
-  /** Another background, for a plate that has to stand out. */
-  fill?: string;
   /** Without a background, for writing straight on the table. */
   bare?: boolean;
   faint?: boolean;
