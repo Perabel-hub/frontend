@@ -148,6 +148,8 @@ const messages: Record<string, readonly [string,string]> = {
 "아직 없음":["None yet","まだありません"],
 "내 차례":["Your turn","あなたの手番"],
 "상대 차례":["Opponent's turn","相手の手番"],
+"내 턴":["Your turn","自分の番"],
+"상대 턴":["Opponent's turn","相手の番"],
 "대기 중":["Waiting","待機中"],
 "진행 중":["In progress","進行中"],
 "포진 선택 중":["Choosing formation","配置選択中"],

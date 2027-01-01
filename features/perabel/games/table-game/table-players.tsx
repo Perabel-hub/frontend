@@ -54,7 +54,7 @@ function Players({ match, note, info = [], points = true, plain, sign, dial, ros
     : !connected ? "재접속 대기"
     : room.loading ? "준비 중"
     : g.stage === "roundEnd" ? "라운드 종료"
-    : plain ? "남은 시간"
+    : plain ? !player ? "남은 시간" : mine ? "내 턴" : "상대 턴"
     : mine ? "내 차례"
     : asked.length === 1 && player ? "상대 차례" : "진행 중";
   const waited = seated.filter(({ active }) => active);

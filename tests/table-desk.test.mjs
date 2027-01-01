@@ -62,6 +62,8 @@ test("a game that shows its players itself has neither a card nor a notebook bes
     const places = deskPlaces(10, deep, aspect, { reach: 0 }, false, false), spots = things(places).map(edges);
     assert.deepEqual([places.card, places.counter, places.note], [null, null, null]);
     assert.equal(spots.length, 3);
+    // The clock lies right below the name of the room.
+    assert.ok(places.clock.x === places.sign.x && edges(places.clock).far >= edges(places.sign).near);
     spots.push({ left: -5, right: 5, far: -deep / 2, near: deep / 2 }, ...deskButtons(10, deep, aspect, { reach: 0 }, 1, false).map(edges));
     spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect} ${deep}`); });
   }

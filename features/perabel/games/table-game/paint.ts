@@ -119,11 +119,11 @@ function footed(c: Ctx, { title, value, flag, foot, mood, active }: Pick<PlateTe
   } else write(c, foot.label, from, second, size * 0.78, { color: ink, align: "left", weight: 600, max: space });
   write(c, foot.value, end, second, size * 1.2, { color: ink, align: "right", weight: 900 });
 }
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill, mood, foot, flag }: PlateText, w: number, h: number) {
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, mood, foot, flag }: PlateText, w: number, h: number) {
   const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
-    c.fillStyle = mood ? metal(c, mood, h) : fill ?? (active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee");
+    c.fillStyle = mood ? metal(c, mood, h) : active ? "#fff6d8" : faint ? "#fffdf59c" : "#fffdf5ee";
     c.fill();
     c.strokeStyle = mood ? mood === "good" ? "#8a5a10" : "#e08a7a" : active ? "#e0982b" : "#5a483035";
     c.lineWidth = active ? 5 : mood ? 3 : 2;

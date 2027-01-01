@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
-import { planksOf, rounded, type Art } from "@/features/perabel/games/table-game/paint";
+import { planksOf, rounded, write, type Art, type Ctx } from "@/features/perabel/games/table-game/paint";
+import { photoOf } from "@/features/perabel/games/table/photos";
+import { portrait } from "@/features/perabel/games/table/stage/desk-paint";
 import { TableMatch, holdup } from "@/features/perabel/games/table-game/table-match";
 import type { TableShape, Thing } from "@/features/perabel/games/table-game/things";
 import { useFinale } from "@/features/perabel/games/table-game/use-finale";
@@ -33,6 +35,41 @@ function tinted(shade: number, seat: number | undefined) {
 /** The show at the end: the winner arrives, their side lights up from there cell by cell, and their name appears. */
 const lightUp = (size: number) => [450, ...Array<number>(size - 1).fill(80), 200, 2100];
 
+/** The sign of a player that is let into the frame. `turn` is the viewer's own one, `next` that of anybody else who has to move. */
+type Sign = { seat: number; name: string; left: number; photo: string; turn: boolean; next: boolean };
+
+/** A plate of dark wood with a line of brass, the picture of the player in a ring of their colour and how many walls are left. */
+function paintSign(c: Ctx, { seat, name, left, photo, turn, next }: Sign, h: number) {
+  const r = h * 0.35, x = h * 0.52, size = h * 0.42, ink = turn ? "#3b1d08" : "#ffeccb";
+  c.save();
+  rounded(c, 0.4, 0.4, 99.2, h - 0.8, h * 0.24);
+  c.clip();
+  if (turn) {
+    const brass = c.createLinearGradient(0, 0, 0, h);
+    brass.addColorStop(0, "#ffe28a"); brass.addColorStop(0.5, "#f5bf45"); brass.addColorStop(1, "#d8952a");
+    c.fillStyle = brass; c.fillRect(0, 0, 100, h);
+  } else {
+    c.scale(0.25, 0.25);
+    planksOf(c, 0, 0, 400, h * 4, next ? "#6a3a18" : "#4a2611", "#1c0a03");
+  }
+  c.restore();
+  rounded(c, h * 0.07, h * 0.07, 100 - h * 0.14, h * 0.86, h * 0.2);
+  c.strokeStyle = turn ? "#8a4d12" : next ? "#ffd453" : "#b98a45";
+  c.lineWidth = h * (next ? 0.07 : 0.035);
+  c.stroke();
+  portrait(c, { photo, active: false }, seat, x, h / 2, r, photoOf);
+  c.beginPath(); c.arc(x, h / 2, r, 0, 7);
+  c.strokeStyle = "#fff1d2"; c.lineWidth = h * 0.11; c.stroke();
+  c.strokeStyle = seatColor(seat); c.lineWidth = h * 0.07; c.stroke();
+  // How many walls are left stands in a well next to the rack.
+  const well = h * 0.86, from = 100 - well - h * 0.16;
+  rounded(c, from, h * 0.18, well, h * 0.64, h * 0.16);
+  c.fillStyle = turn ? "#5a2f0e" : "#22100580"; c.fill();
+  write(c, String(left), from + well / 2, h * 0.52, h * 0.48, { color: "#ffdf9a", weight: 800, max: well * 0.86 });
+  const text = x + r + h * 0.16;
+  write(c, name, text, h * 0.52, size, { color: ink, weight: 800, align: "left", max: from - text - h * 0.1 });
+}
+
 const quoridorArt: Art = {
   ground(c, name, height) {
     const size = Number(name), { cell, step } = grid(size), first = 500 - (size - 1) / 2 * step * 100, top = first + height / 2 - 500;
@@ -58,6 +95,20 @@ const quoridorArt: Art = {
       c.clip();
       planksOf(c, 0, 0, 100, height, tinted(Number(shade), seat === undefined ? undefined : Number(seat)), "#6b3c16");
       c.restore();
+      return;
+    }
+    if (kind === "name") return paintSign(c, JSON.parse(of) as Sign, height);
+    if (kind === "rack") {
+      // A groove in the frame with a slot for every wall the player had at the start
+      const slots = Number(of), gap = 100 / slots, w = Math.min(height * 0.2, gap * 0.55);
+      rounded(c, 0.4, height * 0.04, 99.2, height * 0.92, height * 0.14);
+      c.fillStyle = "#2f1508"; c.fill();
+      c.strokeStyle = "#b98a4588"; c.lineWidth = height * 0.03; c.stroke();
+      for (let i = 0; i < slots; i++) {
+        rounded(c, (i + 0.5) * gap - w / 2, height * 0.13, w, height * 0.74, w * 0.3);
+        c.fillStyle = "#150702"; c.fill();
+        c.strokeStyle = "#8a5a2c77"; c.lineWidth = height * 0.018; c.stroke();
+      }
       return;
     }
     if (kind === "wall") {
@@ -201,12 +252,13 @@ export function QuoridorGame(props: TableGameProps<unknown, unknown>) {
   // Everybody sits at the side they start from: two face each other, four go round the corners. Their walls lie beside them.
   seats.forEach((one) => {
     const rel = match.rel(one), four = seats.length > 2, near = four ? rel === 0 || rel === 3 : rel === 0, z = near ? SEAT : -SEAT;
-    const x = !four ? 0 : rel === 0 || rel === 1 ? -2.36 : 2.36, w = four ? 4.5 : 7.6, plate = four ? 2.9 : 4, room = w - plate - 0.16;
-    const start = v.left[one] + v.walls.filter((wall) => wall.seat === one).length, gap = room / Math.max(1, start);
-    const acting = mine && one === seat;
-    // The own plate rises and turns gold while the viewer has to move.
-    things.push({ id: `name-${one}`, kind: "plate", x: x - (w - plate) / 2, z: acting ? z + 0.2 : z, w: plate, d: 0.86, text: { title: acting ? t("내 차례") : name(one), value: String(v.left[one]), tone: seatColor(one), face: face(one), active: acting, fill: acting ? "#ffd453" : undefined }, selected: acting, label: `${name(one)} · ${t("벽")} ${v.left[one]}` });
-    for (let n = 0; n < v.left[one]; n++) things.push({ id: `left-${one}-${n}`, kind: "wall", face: "wall", tone: WOOD, still: true, x: x + w / 2 - room + (n + 0.5) * gap, z, w: Math.min(0.17, gap * 0.55), d: 0.8 });
+    const x = !four ? 0 : rel === 0 || rel === 1 ? -2.36 : 2.36, w = four ? 4.5 : SIDE, plate = four ? 2.9 : 4.1, room = w - plate - 0.1;
+    const start = v.left[one] + v.walls.filter((wall) => wall.seat === one).length, gap = room / Math.max(1, start), from = x + w / 2 - room;
+    const turn = mine && one === seat, sign: Sign = { seat: one, name: turn ? t("내 턴") : name(one), left: v.left[one], photo: photos[one], turn, next: !turn && match.turn(one) };
+    // The own sign rises and turns to brass while the viewer has to move.
+    things.push({ id: `name-${one}`, kind: "plate", face: `name${JSON.stringify(sign)}`, x: x - (w - plate) / 2, z: turn ? z + 0.2 : z, w: plate, d: 0.86, layer: 1, selected: turn, label: `${name(one)} · ${t("벽")} ${v.left[one]}` });
+    if (start) things.push({ id: `rack-${one}`, kind: "plate", face: `rack${start}`, x: from + room / 2, z, w: room, d: 0.9 });
+    for (let n = 0; n < v.left[one]; n++) things.push({ id: `left-${one}-${n}`, kind: "wall", face: "wall", tone: WOOD, still: true, x: from + (n + 0.5) * gap, z, w: Math.min(0.17, gap * 0.5), d: 0.64 });
   });
   if (winner !== undefined && ended) {
     const { cell: home, goal: side } = v.pawns[winner], spot = at(home), arrived = reaches(home, side);
