@@ -15,9 +15,9 @@
 }
 .bottom-bar > :is(.primary-button, .secondary-button) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; }
 .bottom-bar > p { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.4; text-align: center; color: var(--text-secondary); word-break: keep-all; }
-/* The bar stands in the middle of the table, beside the chat. */
+/* The bar stands in the middle of the table. */
 @media (min-width: 901px) {
-  .gm-room-page > .bottom-bar { left: calc((100% - var(--chat, 0px)) / 2); width: min(720px, calc(100% - var(--chat, 0px) - 32px)); translate: -50% 0; }
+  .gm-room-page > .bottom-bar { left: 50%; width: min(720px, calc(100% - 32px)); translate: -50% 0; }
 }
 .gm-room-page:has(.bottom-bar) .table-room { bottom: calc(var(--foot, 60px) + 4px); }
 .gm-room-page > .bottom-bar:not(.table-actions) > p { padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 86%, transparent); flex-basis: auto; }

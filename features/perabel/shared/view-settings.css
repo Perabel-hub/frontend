@@ -52,7 +52,9 @@
   outline: 2px solid var(--action);
   outline-offset: 3px;
 }
-.gm-room-page .round-panel :is(.gm-graphics, .gm-places, .gm-display-toggle) { margin: 0; }
+.gm-room-page .view-settings { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.gm-room-page .round-panel .view-settings { margin-top: 0; }
+.gm-room-page .view-settings :is(.gm-graphics, .gm-places), .gm-room-page .round-panel .gm-display-toggle { margin: 0; }
 .gm-room-page .gm-brightness { grid-template-columns: 1fr auto; align-items: center; }
 .gm-room-page .gm-brightness label { font-weight: 700; color: var(--text); }
 .gm-room-page .gm-brightness button { min-height: 26px; padding: 2px 9px; font-variant-numeric: tabular-nums; }
@@ -71,32 +73,5 @@
 .gm-room-page .gm-brightness input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border: 2px solid var(--action); border-radius: 50%; background: var(--surface); }
 .gm-room-page .gm-brightness input::-moz-range-thumb { width: 16px; height: 16px; border: 2px solid var(--action); border-radius: 50%; background: var(--surface); }
 .gm-room-page .gm-brightness input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
-.gm-room-page .view-3d-heading { font-size: 12px; font-weight: 700; }
-.gm-room-page .view-3d-reset {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface-subtle);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.gm-room-page .view-3d-reset:not(:disabled):hover { border-color: var(--accent-line); }
-.gm-room-page .view-3d-reset kbd {
-  margin-left: auto;
-  padding: 2px 7px;
-  border: 1px solid var(--line-strong);
-  border-bottom-width: 2px;
-  border-radius: 6px;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 11px;
-}
-@media (max-width: 900px), (pointer: coarse) { .gm-room-page .view-3d-reset kbd { display: none; } }
-.gm-room-page .view-3d-reset:disabled { opacity: .5; cursor: default; }
+.gm-room-page .view-settings-heading { font-size: 12px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-display-toggle input, .gm-room-page .gm-display-toggle input::before { transition: none; } }

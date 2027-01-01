@@ -113,7 +113,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
         initial={reduced ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
       >
-        <MatchTools room={room} players={game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
+        <MatchTools room={room} players={game.players} name={name} view3d={view3d} menu={menu} />
         <aside className="gm-controls" aria-label={t("대국 정보")}>
           <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}>
             <h2>{room.name}</h2>

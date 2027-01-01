@@ -79,7 +79,7 @@ function harness(touch = true) {
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
     "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
-    "@/features/perabel/shared/view-3d-menu": { View3DMenu: "view-3d-menu", PlaceSetting: stub },
+    "@/features/perabel/shared/view-settings": { ViewSettings: "view-settings" },
     "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
     "@/features/perabel/room/side-chat": { SideChat: "side-chat" },
     "@/features/perabel/room/room-chat": { RoomChat: stub },

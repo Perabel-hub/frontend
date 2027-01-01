@@ -34,12 +34,6 @@
   color: var(--text);
   animation: gm-places-in .18s ease-out;
 }
-@media (max-width: 900px) {
-  .gm-room-page .round-button { width: 44px; height: 44px; }
-  /* The panel belongs to the edge of the screen, not to its button in the middle of the row. */
-  .gm-room-page .gm-mobile-toolbar { position: relative; }
-  .gm-room-page .gm-mobile-toolbar .round-menu { position: static; }
-}
 @media (prefers-reduced-motion: reduce) { .gm-room-page .round-panel { animation: none; } }
 .gm-room-page .round-panel .gm-menu-controls { display: grid; gap: 4px; }
 .gm-room-page .round-panel .gm-return-area { margin-top: 0; padding-top: 0; border-top: 0; }
