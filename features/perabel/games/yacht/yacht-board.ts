@@ -168,7 +168,7 @@ type Board = {
   chosen?: string;
   /** What each line would give now, once the dice lie still. */
   offers: Record<string, number>;
-  /** The dice as they lie now; none before the first throw and while they roll. */
+  /** The dice from the lowest to the highest; none before the first throw and while they roll. */
   dice: number[];
   bonus: boolean;
   t: (text: string) => string;
