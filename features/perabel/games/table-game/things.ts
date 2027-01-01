@@ -21,6 +21,10 @@ export type PlateText = {
   face?: { seat: number; photo: string };
   /** Larger writing, for an announcement. */
   big?: boolean;
+  /** A second row below a line: the picture of the player, and their points. */
+  foot?: { seat: number; photo: string; label: string; value: string };
+  /** A small red flag in place of the label of that row. */
+  flag?: string;
   /** Points that were won, written on gold, or lost, written on red. */
   mood?: "good" | "bad";
 };
@@ -70,6 +74,20 @@ export type Thing = {
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
 export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke"; tone?: string; much?: number };
+
+/** A clock in the middle of the table for whoever has to act, with an arrow to their seat. */
+export type Dial = {
+  x: number;
+  z: number;
+  /** How wide the clock itself is, without the arrow. */
+  size: number;
+  /** Where the arrow points to, or null for no arrow. */
+  to: [x: number, z: number] | null;
+  /** How far the arrow reaches from the middle. */
+  reach: number;
+  /** The colour of the arrow. */
+  tone: string;
+};
 
 /** How large the table is and from where the player looks at it, 0 being straight above. */
 export type TableShape = {
@@ -127,10 +145,10 @@ export function countPlace({ name: [x, z] }: Seat, index: number, count: number)
 const LEAN = 104, OPEN_LEAN = 58, HOLD = 2.3;
 export type OpenCard = { id: string; face: string; label: string };
 /** Cards in the hand of somebody else: they stand upright in a fan and show their backs, tipped up a little, to everyone else. */
-export function heldCards(id: string, count: number, { at: [x, z], turn }: Seat, { w = 1, d = 1.4, face = "back", lean: leaning = LEAN } = {}): Thing[] {
+export function heldCards(id: string, count: number, { at: [x, z], turn }: Seat, { w = 1, d = 1.4, face = "back", lean: leaning = LEAN, hold = HOLD } = {}): Thing[] {
   const shown = Math.min(count, 15), step = shown > 1 ? Math.min(7, 54 / (shown - 1)) : 0, seat = -turn * Math.PI / 180, lean = leaning * Math.PI / 180;
   return Array.from({ length: shown }, (_, i) => {
-    const tip = (i - (shown - 1) / 2) * step, a = tip * Math.PI / 180, along = Math.sin(a) * HOLD, up = (Math.cos(a) - 1) * HOLD;
+    const tip = (i - (shown - 1) / 2) * step, a = tip * Math.PI / 180, along = Math.sin(a) * hold, up = (Math.cos(a) - 1) * hold;
     // Each card is held a little closer to its owner than the one before, so that they never cut through each other.
     const back = i * 0.014 - up * Math.cos(lean);
     return {
@@ -147,5 +165,5 @@ export function openCards(cards: OpenCard[], { at: [x, z] }: Seat, { w = 0.86, d
   return heldCards("", cards.length, { at, turn: 0, name: at }, { w, d, lean: OPEN_LEAN }).map((thing, i) => ({ ...thing, ...cards[i], still: false, layer: 14 }));
 }
 export function namePlate(seat: number, [x, z]: [number, number], text: PlateText, w = 2.45): Thing {
-  return { id: `name-${seat}`, kind: "plate", x, z, w, d: text.sub ? 0.86 : 0.56, layer: 18, text: { tone: seatColor(seat), ...text } };
+  return { id: `name-${seat}`, kind: "plate", x, z, w, d: text.foot ? 1.06 : text.sub ? 0.86 : 0.56, layer: 18, text: { tone: seatColor(seat), ...text } };
 }

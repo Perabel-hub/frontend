@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
-import { countPlace, namePlate, pointPlate, takenPlace, type Burst, type Seat, type Thing } from "@/features/perabel/games/table-game/things";
+import { pilePlace, type SkullSeat } from "@/features/perabel/games/skullking/skull-places";
+import { countPlace, namePlate, pointPlate, type Burst, type PlateText, type Thing } from "@/features/perabel/games/table-game/things";
 import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 
 export type Play = { seat: number; card: number; as?: "pirate" | "escape" };
@@ -9,7 +10,7 @@ export type WonTrick = { card: number; as?: Play["as"]; bonus: { card: number; p
 export type Scored = { round: number; cards: number; seats: { bid: number; won: number; points: number; extra: number; tricks: WonTrick[] }[] };
 type Table = {
   id: string; stage: string; finished: boolean; round: number; counts: number[]; won: number[]; trick: Play[]; taken?: number | null; tricks?: WonTrick[][]; scored?: Scored;
-  scores: number[]; classic: boolean; seats: { seat: number; place: Seat; name: string }[]; viewer: number;
+  scores: number[]; classic: boolean; seats: { seat: number; place: SkullSeat; name: string; foot: (score: number) => PlateText["foot"] }[]; viewer: number;
   /** Where a seat plays its card. */
   lies: (seat: number) => [number, number];
 };
@@ -50,7 +51,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     if (winner === null) return {};
     const shown = bonus.findIndex(({ card }) => card === play.card);
     if (!gathered) return shown >= 0 && shown < step ? { lift: 0.32, glow: true, layer: 20 + index } : {};
-    const [x, z] = takenPlace(seats[winner].place, won[winner] - 1), top = play.card === last?.card;
+    const [x, z] = pilePlace(seats[winner].place, won[winner] - 1), top = play.card === last?.card;
     return { x, z, w: PILE, d: PILE * 1.4, layer: 6 + (top ? trick.length : index), wait: index * 45, glow: false };
   }
   if (winner !== null) {
@@ -63,12 +64,12 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
   }
   if (sunk) bursts.push({ id: `${id}/${round}/${counts.join()}/sunk`, x: 0, z: 0, look: "smoke", much: 2.4 });
 
-  for (const { seat, place, name } of seats) {
+  for (const { seat, place, name, foot } of seats) {
     const result = counting?.seats[seat];
     if (!result) {
       // The last trick is still on the table while it is being taken.
       const pile = (tricks?.[seat] ?? []).slice(0, seat === winner ? -1 : undefined);
-      pile.forEach((one, i) => { const [x, z] = takenPlace(place, i); things.push({ id: `card-${one.card}`, kind: "card", face: faceOf(one), x, z, w: PILE, d: PILE * 1.4, layer: 6 + i }); });
+      pile.forEach((one, i) => { const [x, z] = pilePlace(place, i); things.push({ id: `card-${one.card}`, kind: "card", face: faceOf(one), x, z, w: PILE, d: PILE * 1.4, layer: 6 + i }); });
       continue;
     }
     const { bid, won: count, tricks: all, extra } = result, exact = bid === count, seen = Math.min(Math.max(0, at), all.length);
@@ -83,14 +84,16 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     });
     const mood = !verdict ? undefined : exact ? "good" : "bad";
     things.push({
-      ...namePlate(seat, place.name, total
-        ? { title: name, value: String(scores[seat]), sub: `${bid} / ${count} · ${signed(result.points)}`, mood }
-        : { title: name, value: verdict ? signed(result.points) : at > 0 ? signed(sum) : `${count} / ${bid}`, mood, active: verdict && exact }),
+      // The points move from the upper row to those of the player below it.
+      ...namePlate(seat, place.name, {
+        title: name, value: total ? `${count} / ${bid}` : verdict ? signed(result.points) : at > 0 ? signed(sum) : `${count} / ${bid}`, mood,
+        active: verdict && !total && exact, foot: foot(total ? scores[seat] : scores[seat] - result.points),
+      }),
       // The more points lie on it the higher it rises. A wrong bid lets it fall again.
       lift: verdict ? exact ? 0.55 : 0 : seen * 0.13, lean: verdict && exact ? 16 : 0, turn: verdict && !exact && !total ? (seat % 2 ? -5 : 5) : 0,
     });
     if (verdict) bursts.push({ id: `${scoreKey}/${seat}`, x: place.name[0], z: place.name[1], look: exact ? "coins" : "smoke", much: exact ? 1.5 : 1 });
-    if (verdict && !total && exact && extra) things.push(pointPlate(`extra-${seat}`, `+${extra}`, [place.name[0], place.name[1] - 0.6]));
+    if (verdict && !total && exact && extra) things.push(pointPlate(`extra-${seat}`, `+${extra}`, [place.name[0], place.name[1] - 0.85]));
   }
   return { things, bursts, carried, counting: !!counting, hit, verdict, own, /** The last points are still being counted. */ finale: finished && at >= 0 && at < waits.length, /** The trick has not reached its winner yet. */ pending: winner !== null && !gathered ? winner : null };
 }

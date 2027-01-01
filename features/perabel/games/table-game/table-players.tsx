@@ -22,6 +22,8 @@ type Props = {
   sign?: boolean;
   /** False for a game that shows its players itself: no card lies beside it, and the first line of `info` stands below the clock. */
   roster?: boolean;
+  /** The table has its own clock and shows the players. */
+  dial?: boolean;
   desk: Desk;
 };
 
@@ -30,7 +32,7 @@ export function TablePlayers(props: Props) {
   const { game } = props.match;
   return <Players key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} {...props} />;
 }
-function Players({ match, note, info = [], points = true, plain, sign, roster = true, desk }: Props) {
+function Players({ match, note, info = [], points = true, plain, sign, dial, roster = !dial, desk }: Props) {
   const t = useTranslation(), { profile } = useRoomProfile();
   const { game: g, room, viewerId, paused, connected, seats, name, mine, player } = match;
   const playing = g.phase === "playing";
@@ -75,8 +77,9 @@ function Players({ match, note, info = [], points = true, plain, sign, roster = 
       counter: null,
       note: plain || sign || !roster ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
         : [[t("차례"), waited.map(({ seat }) => name(seat)).join(", ") || "–"]] },
-      whose: sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running }
-        : !roster && info.length ? { label: t(info[0][0]), name: info[0][1], tone: "", mine: false } : null,
+      whose: !roster ? info[0] ? { label: t(info[0][0]), name: info[0][1], tone: "", mine: false } : null
+        : sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running } : null,
+      timed: !dial,
     });
   });
   return <>

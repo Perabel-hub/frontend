@@ -96,6 +96,19 @@ test("a game with a sign for the turn has it right below the clock and no notebo
   assert.ok(painted.some(([name]) => name === "paintWhose") && painted.some(([name]) => name === "paintCard") && !painted.some(([name]) => name === "paintNote"));
 });
 
+test("a game with its own clock has only the round below the play time", () => {
+  for (const aspect of [1.6, 0.6, 2.1]) {
+    const places = deskPlaces(10, 8.4, aspect, { reach: 1.4 }, false, false, true, false), { clock, whose } = places, spots = things(places).map(edges);
+    assert.deepEqual([places.card, places.timer, places.counter, places.note], [null, null, null, null]);
+    if (aspect > 1.2) assert.ok(whose.x === clock.x && edges(whose).far >= edges(clock).near);
+    spots.push({ left: -5, right: 5, far: -4.2, near: 4.2 });
+    spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other), `${aspect}`); });
+  }
+  const { desk, painted, state } = table();
+  desk.update({ ...state, counter: null, note: null, whose: { label: "라운드", name: "9 / 10", tone: "", mine: false }, timed: false });
+  assert.deepEqual(["paintWhose", "paintCard", "paintNote", "paintTimer"].map(one => painted.some(([name]) => name === one)), [true, false, false, false]);
+});
+
 test("the table is told only about changes that can be seen", () => {
   const desk = createDesk();
   let told = 0;

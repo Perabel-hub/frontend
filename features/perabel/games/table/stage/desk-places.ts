@@ -4,8 +4,8 @@ export type DeskPlaces = {
   sign: Spot;
   /** The card with the players. A tall one shows them below each other. */
   card: (Spot & { tall: boolean }) | null;
-  /** Whose turn it is and how long they still have. */
-  timer: Spot;
+  /** Whose turn it is and how long they still have. A game with a clock on its own table has none. */
+  timer: Spot | null;
   clock: Spot;
   counter: Spot | null;
   note: Spot | null;
@@ -62,17 +62,23 @@ export function deskButtons(across: number, deep: number, aspect: number, { reac
   return keys(-half, half, beyond + 0.6, 1.2, count, 2.6);
 }
 
-/** The name of the room, the clock, below it the round if it is `named`, and the timer are all that lies beside a game that shows its players itself. */
-function barePlaces(across: number, deep: number, aspect: number, reach: number, named: boolean): DeskPlaces {
+/** The name of the room, the clock and below it the sign if it is `named` and the timer if it is `timed` are all that lies beside a game that shows its players itself. */
+function barePlaces(across: number, deep: number, aspect: number, reach: number, named: boolean, timed: boolean): DeskPlaces {
   const none = { card: null, counter: null, note: null, whose: null };
   if (aspect > 1.2) {
     const edge = across / 2 + GAP, top = -deep / 2 + 0.6;
+    const column = { x: -edge - 1.6, w: 3.2 }, last = { ...column, z: top + 4.55, d: 1.5 };
     return {
-      ...none, sign: { x: -edge - 1.6, z: top + 0.95, w: 3.2, d: 1.9 }, clock: { x: -edge - 1.6, z: top + 2.9, w: 3.2, d: 1.4 },
-      whose: named ? { x: -edge - 1.6, z: top + 4.4, w: 3.2, d: 1.2 } : null, timer: { x: -edge - 1.6, z: top + (named ? 5.95 : 4.55), w: 3.2, d: 1.5 },
+      ...none, sign: { ...column, z: top + 0.95, d: 1.9 }, clock: { ...column, z: top + 2.9, d: 1.4 },
+      whose: !named ? null : timed ? { ...column, z: top + 4.4, d: 1.2 } : last, timer: !timed ? null : named ? { ...last, z: top + 5.95 } : last,
     };
   }
-  const back = -deep / 2 - reach - 0.45, [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
+  const back = -deep / 2 - reach - 0.45;
+  if (named && !timed) {
+    const [sign, clock, whose] = row(-5, back - 0.6, 1.2, [3.8, 2.9, 2.9]);
+    return { ...none, sign, clock, timer: null, whose };
+  }
+  const [sign, clock] = row(-5, back - 1.8 - ROOM - 0.55, 1.1, [5.8, 4]);
   if (named) {
     const [timer, whose] = row(-5, back - 0.9, 1.8, [5.8, 4]);
     return { ...none, sign, clock, timer, whose: { ...whose, z: back - 1.2, d: 1.2 } };
@@ -84,11 +90,11 @@ function barePlaces(across: number, deep: number, aspect: number, reach: number,
  * Where everything lies around a game of this size. A wide picture has room to the left and right of the
  * game; a narrow one, such as a phone held upright, only behind it. Without a counter the rest gets its room.
  * `seated` is false for a game that shows its players itself: it has no card and no notebook.
- * `named` is true for a game without a counter that says whose turn it is below the clock instead of in a notebook.
- * Without the card the same place says which round it is.
+ * `named` is true for a game without a counter that has a small sign below the clock instead of a notebook.
+ * `timed` is false for a game that shows its players itself and has the clock for the turn on its own table.
  */
-export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true, named = false): DeskPlaces {
-  if (!seated) return barePlaces(across, deep, aspect, reach, named);
+export function deskPlaces(across: number, deep: number, aspect: number, { reach, clear = Infinity }: Aside, counted = true, seated = true, named = false, timed = true): DeskPlaces {
+  if (!seated) return barePlaces(across, deep, aspect, reach, named, timed);
   if (aspect > 1.2) {
     const right = 4.7, edge = across / 2 + GAP, top = -deep / 2 + 0.6, middle = edge + right / 2, left = -edge - 1.6;
     const high = counted ? 3.2 : 3.9, low = top + 2 + ROOM + high + ROOM;
