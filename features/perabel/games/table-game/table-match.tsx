@@ -6,7 +6,7 @@ import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import type { Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
-import { ACROSS, DEEP, type Burst, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
+import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
@@ -28,7 +28,7 @@ type Props = {
   art: Art;
   ground: string;
   /** Another cloth of the same art that covers the table for now, such as one in the colour that was led. */
-  cloth?: string;
+  cloth?: Cloth;
   things: Thing[];
   /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
   dial?: Dial;
@@ -68,12 +68,14 @@ type Props = {
   paged?: boolean;
   /** The desk, for a game that wants to know how wide the picture is. */
   desk?: Desk;
+  /** Nothing is written or pressed below the table: the cards and the table say it all. What is happening is only read aloud. */
+  silent?: boolean;
   /** The end of the game is still being shown on the table; the result waits for it. */
   finale?: boolean;
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(() => own ?? createDesk());
@@ -99,13 +101,13 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}
             scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, paged, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
-        {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
-          <div className="table-say">
+        {(g.phase === "playing" || finale) && <BottomBar className={silent ? "table-actions table-silent" : "table-actions"} mine={active && !plain}>
+          {silent ? <p role="status" aria-live="polite" className={holdup(match) ? "table-held" : "pb-sr-only"}>{holdup(match) || status}</p> : <div className="table-say">
             <p role="status" aria-live="polite">{status}</p>
             <div className="table-buttons">{between
             ? <>{round && <button type="button" className="secondary-button" onClick={() => setSeen("")}>{t("결과 보기")}</button>}{player && next}</>
             : actions}</div>
-          </div>
+          </div>}
           {watching && <div className="table-watch" role="group" aria-label={t("패를 볼 참가자")}>
             {seats.map((seat) => <button key={seat} type="button" aria-pressed={match.watched === seat} data-turn={match.turn(seat)}
               style={{ "--seat": seatColor(g.teams?.[seat] ?? seat) } as CSSProperties} onClick={() => match.watch(seat)}><span>{match.name(seat)}</span></button>)}
