@@ -40,7 +40,7 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   const { send } = match, between = stage === "roundEnd" && active;
   useEffect(() => { if (between) void send({ type: "ready" }); }, [between, g.step]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = useSkullShow({
-    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, classic: g.options.scoring !== "rascal", viewer: match.seat, lies: (seat) => skullTrick(count, rel(seat)).at,
+    ...v, id: g.id, stage, finished: g.phase === "finished", scores: g.scores, viewer: match.seat, lies: (seat) => skullTrick(count, rel(seat)).at,
     seats: seats.map((seat) => ({ seat, place: skullSeat(count, rel(seat)), name: name(seat), foot: (score: number) => foot(seat, score) })),
   });
   const things: Thing[] = [...show.things];

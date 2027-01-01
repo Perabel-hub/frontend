@@ -69,7 +69,7 @@ docker compose --env-file .env.docker up --build -d
 실행 이미지는 Node.js 24와 Next.js standalone 출력물을 사용하며 일반 사용자 `node`로 실행합니다. `Dockerfile`은 의존성 설치·빌드·실행 단계를 나눴습니다. 관련 방식은 [Docker 멀티 스테이지 빌드 문서](https://docs.docker.com/build/building/multi-stage/)를 참고하세요.
 
 ## 구조
-- 카드를 내는 연출은 물건의 `entry`로 고른다. `slam`은 내려찍기, `doom`은 더 무겁게 내려찍기, `splash`는 물에서 솟아오르기(`scene/entry.ts`), `flag`는 백기 흔들기(`scene/flag.ts`)이다. `strike`는 다른 물건을 덮치는 연출(`scene/strike.ts`), `shy`는 지고 쭈그러드는 연출이고 스컬킹에서는 `skull-duels.ts`가 누가 누구를 잡는지 정한다. 낸 카드를 말하는 음성은 `public/audio/skullking/cards.mp3` 하나이고 각 문장의 위치는 `skull-voice.ts`에 있다. 카드 글자는 `skullArt(locale)`처럼 언어마다 따로 그린 `Art`를 넘겨 바꾼다.
+- 카드를 내는 연출은 물건의 `entry`로 고른다. `slam`은 내려찍기, `doom`은 더 무겁게 내려찍기, `splash`는 물에서 솟아오르기(`scene/entry.ts`), `flag`는 백기 흔들기(`scene/flag.ts`), `kraken`과 `whale`은 바다 괴물(`scene/beasts.ts`)이다. `strike`는 다른 물건을 덮치는 연출(`scene/strike.ts`), `shy`는 지고 쭈그러드는 연출이고 스컬킹에서는 `skull-duels.ts`가 누가 누구를 잡는지 정한다. 낸 카드를 말하는 음성은 `public/audio/skullking/cards.mp3` 하나이고 각 문장의 위치는 `skull-voice.ts`에 있다. 카드 글자는 `skullArt(locale)`처럼 언어마다 따로 그린 `Art`를 넘겨 바꾼다.
 
 ```text
 app/

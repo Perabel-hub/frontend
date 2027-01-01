@@ -87,14 +87,16 @@ export type Thing = {
 /** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
 export type Cloth = { name: string; from?: [x: number, z: number] };
 
-/** Slammed onto the table, hung over it and dropped, leaping out of water, or fluttering down below a white flag. */
-export type Entry = "slam" | "doom" | "splash" | "flag";
+/** Slammed onto the table, hung over it and dropped, leaping out of water, or fluttering down below a white flag. A kraken lifts its card out of the sea, and a whale leaps over the table. */
+export type Entry = "slam" | "doom" | "splash" | "flag" | "kraken" | "whale";
 /** How long it takes until such a card lies there. */
-export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900, flag: 760 };
-/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. */
-export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl"; /** Milliseconds until it begins. */ wait: number };
+export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900, flag: 760, kraken: 1450, whale: 1500 };
+/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. Whom a kraken swallows is gone for good. */
+export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl" | "swallow"; /** Milliseconds until it begins. */ wait: number; /** Where the kraken drags them down. */ to?: { x: number; z: number } };
 /** How long one leap takes there and back, and after which part of it the other one is hit. */
 export const STRIKE_MS = 620, STRIKE_HIT = 0.46;
+/** How long the kraken takes to drag a whole trick down. */
+export const SWALLOW_MS = 1700;
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
 export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke" | "splash"; tone?: string; much?: number };

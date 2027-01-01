@@ -36,7 +36,7 @@ const guide: Guide = {
     },
     {
       title: ["정확히 맞혀야 점수", "Only an exact guess scores", "ぴったり当てると得点"],
-      text: ["맞히면 1승마다 20점, 빗나가면 차이마다 10점을 잃어요. 0번을 예상하면 카드 수의 10배를 걸어요. 라스칼 방식은 방 설정에서 고를 수 있어요.", "An exact guess earns 20 per win; otherwise you lose 10 for each one you are off. Predicting 0 stakes 10 per card dealt. The host can choose Rascal scoring instead.", "当たれば1勝につき20点、外れると差1につき10点を失います。0回の予想は配られた枚数の10倍を賭けます。ラスカル方式は部屋の設定で選べます。"],
+      text: ["맞히면 1승마다 20점, 빗나가면 차이마다 10점을 잃어요. 0번을 예상하면 카드 수의 10배를 걸어요.", "An exact guess earns 20 per win; otherwise you lose 10 for each one you are off. Predicting 0 stakes 10 per card dealt.", "当たれば1勝につき20点、外れると差1につき10点を失います。0回の予想は配られた枚数の10倍を賭けます。"],
       Picture: () => <Scene cloth="navy">{([["2", "2", "+40", true], ["2", "4", "−20", false], ["0", "0", "+50", true]] as const).map(([bid, won, points, ok], i) => <g key={i}><Tag x={170} y={102 + i * 84} say={bid} size={34} /><Arrow from={[222, 102 + i * 84]} to={[298, 102 + i * 84]} /><Tag x={350} y={102 + i * 84} say={won} size={34} /><Mark x={432} y={102 + i * 84} ok={ok} /><Tag x={536} y={102 + i * 84} say={points} tone={ok ? "gold" : "bad"} size={32} /></g>)}<Tag x={170} y={36} say={["예상", "Guess", "予想"]} tone="dark" /><Tag x={350} y={36} say={["실제", "Won", "実際"]} tone="dark" /><Tag x={80} y={270} say={["5장", "5 cards", "5枚"]} tone="dark" size={18} /></Scene>,
     },
     {

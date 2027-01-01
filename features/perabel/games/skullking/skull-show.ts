@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { pilePlace, type SkullSeat } from "@/features/perabel/games/skullking/skull-places";
-import { duels, entryOf, landing } from "@/features/perabel/games/skullking/skull-duels";
+import { beastOf, duels, kindOf, entryOf, landing } from "@/features/perabel/games/skullking/skull-duels";
 import { useSkullVoice } from "@/features/perabel/games/skullking/skull-voice";
 import { ENTRY_MS, STRIKE_HIT, STRIKE_MS, countPlace, namePlate, type Entry, pointPlate, type Burst, type PlateText, type Thing } from "@/features/perabel/games/table-game/things";
 import { useSteps } from "@/features/perabel/games/table-game/use-steps";
@@ -13,7 +13,7 @@ export type WonTrick = { card: number; as?: Play["as"]; bonus: { card: number; p
 export type Scored = { round: number; cards: number; seats: { bid: number; won: number; points: number; extra: number; tricks: WonTrick[] }[] };
 type Table = {
   id: string; stage: string; finished: boolean; round: number; counts: number[]; won: number[]; trick: Play[]; taken?: number | null; tricks?: WonTrick[][]; scored?: Scored;
-  scores: number[]; classic: boolean; seats: { seat: number; place: SkullSeat; name: string; foot: (score: number) => PlateText["foot"] }[]; viewer: number;
+  scores: number[]; seats: { seat: number; place: SkullSeat; name: string; foot: (score: number) => PlateText["foot"] }[]; viewer: number;
   /** Where a seat plays its card. */
   lies: (seat: number) => [number, number];
 };
@@ -24,10 +24,10 @@ const PILE = 0.42, COUNTED = 0.58;
 const faceOf = ({ card, as }: { card: number; as?: string }) => as ? `${card}/${as}` : String(card);
 const sumOf = (bonus: WonTrick["bonus"]) => bonus.reduce((sum, { points }) => sum + points, 0);
 /** When such a card is heard: a mermaid as she breaks through the surface, the others when they come down. */
-const heard = (entry: Entry) => entry === "splash" ? ENTRY_MS.splash * 0.2 : ENTRY_MS[entry];
+const heard = (entry: Entry) => entry === "kraken" || entry === "whale" ? 0 : entry === "splash" ? ENTRY_MS.splash * 0.2 : ENTRY_MS[entry];
 export const signed = (points: number) => points > 0 ? `+${points}` : points < 0 ? `−${-points}` : "0";
 /** What happens on the table after a trick and after a round: cards go to whoever took them, and points are counted one card at a time. */
-export function useSkullShow({ id, stage, finished, round, counts, won, trick, taken, tricks, scored, scores, classic, seats, viewer, lies }: Table) {
+export function useSkullShow({ id, stage, finished, round, counts, won, trick, taken, tricks, scored, scores, seats, viewer, lies }: Table) {
   const sound = useTableSound(), voice = useSkullVoice(sound), still = useReducedMotion();
   const winner = stage === "taken" && taken !== null && taken !== undefined ? taken : null, last = winner === null ? undefined : tricks?.[winner].at(-1), bonus = last?.bonus ?? [];
   // First the cards just lie there, then the winner is shown, then every card that brings a bonus, and last all of them go to the winner.
@@ -36,6 +36,8 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
   const decided = step > 0, paid = Math.max(0, step - 1), gathered = winner !== null && step >= bonus.length + 2;
   const sunk = stage === "taken" && taken === null && trick.length > 0 && decided;
 
+  // Only a kraken drags the cards down; those that the whale has emptied of numbers are just lost.
+  const beast = sunk ? beastOf(trick) : undefined, drags = beast && kindOf(beast) === "kraken" ? beast : undefined;
   const counting = scored && (stage === "scored" || finished) ? scored : null, most = counting ? Math.max(0, ...counting.seats.map(({ tricks }) => tricks.length)) : 0;
   const scoreKey = counting && `${id}/${counting.round}/score`, waits = [600, ...Array<number>(most).fill(420), 1500, ...(finished ? [1800] : [])];
   const at = useSteps(scoreKey, waits), verdict = at > most, total = at > most + 1;
@@ -57,7 +59,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     if (winner === null || !decided) return;
     if (gathered) sound.play("gather"); else if (!paid) sound.play("stamp", 2); else sound.play("bonus", paid - 1);
   }, [takenKey, step]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sunk) sound.play("failure"); }, [sunk, sound]);
+  useEffect(() => { if (sunk) sound.play(drags ? "swallow" : "failure"); }, [sunk, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (at < 0) return;
     if (!at) sound.play("slide");
@@ -70,7 +72,11 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
   /** Where a card of the running trick lies, once it belongs to the winner. */
   function carried(play: Play, index: number): Partial<Thing> {
     const fights: Partial<Thing> = { shy: fight.shy.get(play.card), strike: fight.strikes.get(play.card) };
-    if (winner === null) return fights;
+    if (drags && drags.card === play.card) {
+      const [x, z] = lies(play.seat);
+      return { ...fights, strike: { id: `${takenKey}/swallow`, on: trick.flatMap(({ card }) => card === play.card ? [] : [`card-${card}`]), look: "swallow", wait: 0, to: { x, z } } };
+    }
+    if (winner === null) return sunk && !drags ? { ...fights, dim: true } : fights;
     const shown = bonus.findIndex(({ card }) => card === play.card), best = play.card === last?.card;
     if (!decided) return fights;
     if (!gathered) return best || (shown >= 0 && shown < paid) ? { strike: fights.strike, lift: 0.32, glow: true, layer: 20 + index } : { ...fights, dim: true };
@@ -85,7 +91,7 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     if (decided) bursts.push({ id: `${takenKey}/won`, x: lies(winner)[0], z: lies(winner)[1], look: "sparks", much: 1 });
     if (gathered) bursts.push({ id: `${takenKey}/home`, x: place.name[0], z: place.name[1], look: bonus.length ? "coins" : "sparks", much: bonus.length ? 0.8 + bonus.length * 0.3 : 0.4 });
   }
-  if (sunk) bursts.push({ id: `${id}/${round}/${counts.join()}/sunk`, x: 0, z: 0, look: "smoke", much: 2.4 });
+  if (sunk && !drags) bursts.push({ id: `${id}/${round}/${counts.join()}/sunk`, x: 0, z: 0, look: "smoke", much: 2.4 });
 
   for (const { seat, place, name, foot } of seats) {
     const result = counting?.seats[seat];
@@ -98,8 +104,8 @@ export function useSkullShow({ id, stage, finished, round, counts, won, trick, t
     const { bid, won: count, tricks: all, extra } = result, exact = bid === count, seen = Math.min(Math.max(0, at), all.length);
     let sum = 0;
     all.forEach((one, i) => {
-      const [x, z] = countPlace(place, i, all.length), open = i < seen, over = classic && i >= bid;
-      const worth = (classic && !over ? 20 : 0) + sumOf(one.bonus);
+      const [x, z] = countPlace(place, i, all.length), open = i < seen, over = i >= bid;
+      const worth = (over ? 0 : 20) + sumOf(one.bonus);
       if (open) sum += worth;
       things.push({ id: `card-${one.card}`, kind: "card", face: faceOf(one), x, z, w: COUNTED, d: COUNTED * 1.4, layer: 6 + i, down: !open, lift: verdict ? exact ? 0.18 : 0 : i === seen - 1 && i === at - 1 ? 0.3 : 0.04, turn: verdict && !exact ? (i * 37 + seat * 13) % 23 - 11 : 0, dim: verdict && !exact, wait: at ? 0 : i * 40 });
       if (open && !verdict) things.push(pointPlate(`worth-${seat}-${i}`, over ? "✕" : worth ? `+${worth}` : `${i + 1}`, [x, z + (z > place.name[1] ? 0.5 : -0.5)], { w: 0.6, d: 0.3, lift: 0.34, bad: over, from: [x, z] }));
