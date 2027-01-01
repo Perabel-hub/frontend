@@ -140,6 +140,12 @@ test('a medal is turned over in its place', () => {
   assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(open.turn).y < -0.99 && won.at.y > 0);
 });
 
+test('a button stands out of the table, and sinks without turning over when it cannot be pressed', () => {
+  const key = { id: 'a', kind: 'key', x: 1, z: 2, w: 4, d: 1 }, up = restingPose(key), down = restingPose({ ...key, down: true });
+  assert.ok(up.at.y > down.at.y + 0.3);
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(down.turn).y > 0.99);
+});
+
 test('chosen and stacked things lie higher, face-down ones are turned over', () => {
   const card = { id: 'a', kind: 'card', x: 1, z: 2, w: 1, d: 1.4 };
   assert.ok(restingPose({ ...card, selected: true }).at.y > restingPose({ ...card, layer: 5 }).at.y);

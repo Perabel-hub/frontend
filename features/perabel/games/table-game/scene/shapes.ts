@@ -18,6 +18,9 @@ export const SLAB = 0.16;
 /** How thick a board is that lies beside the table, and a medal against its width. */
 export const BOARD = 0.36, MEDAL = 0.14;
 
+/** How thick a button is, and how far it stands out of the table while it can be pressed and while it cannot. */
+export const KEY = { tall: 0.66, up: 0.68, down: 0.3 };
+
 /** How far the middle of a thing is above what it lies on. */
 export function height({ kind, w, down }: Thing) {
   switch (kind) {
@@ -28,6 +31,7 @@ export function height({ kind, w, down }: Thing) {
     case "slab": return SLAB / 2;
     case "board": return BOARD / 2;
     case "medal": return w * MEDAL / 2;
+    case "key": return (down ? KEY.down : KEY.up) - KEY.tall / 2;
     default: return 0.006;
   }
 }
@@ -36,7 +40,7 @@ export function facing({ kind, turn = 0, lean = 0, tip = 0, down, face }: Thing)
   if (lean) made.multiply(turned(x, lean * PI / 180));
   if (tip) made.multiply(turned(y, -tip * PI / 180));
   if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
-  return down ? made.multiply(over) : made;
+  return down && kind !== "key" ? made.multiply(over) : made;
 }
 
 /** Builds the parts of things and keeps them, so that a hundred cards share a few shapes and pictures. */
@@ -139,6 +143,11 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           { geometry: shape(`${size}/bed`, () => leaf(w - 0.28, d - 0.28, 0.06).translate(0, BOARD / 2 + 0.01, 0)), material: solid(tone, 0.55, "wood") },
         ];
       }
+      // A button: a thick cap with its picture a little smaller than its top, so that the edge around it catches the light.
+      case "key": return [
+        { geometry: shape(size, () => new RoundedBoxGeometry(w, KEY.tall, d, 5, 0.17)), material: material(`key/${tone}`, () => new THREE.MeshStandardMaterial({ color: tone, roughness: 0.38 })) },
+        { geometry: shape(`${size}/face`, () => leaf(w - 0.26, d - 0.26, 0.15).translate(0, KEY.tall / 2 + 0.004, 0)), material: picture({ ...thing, w: w - 0.26, d: d - 0.26 }, false, true) },
+      ];
       case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
       default: return [{ geometry: shape(size, () => leaf(w, d, Math.min(w, d) * 0.12)), material: picture(thing, false, true) }];
     }
@@ -147,8 +156,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
   function halo({ kind, w, d }: Thing) {
     const flat = kind === "card" || kind === "plate" || kind === "spot";
     const round = kind === "disc" || kind === "pawn" || kind === "spot" || kind === "medal", extra = kind === "plate" ? 0.06 : 0.14;
-    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : 0;
-    return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : w * 0.1).translate(0, lift, 0));
+    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : kind === "key" ? 0.2 - KEY.up + KEY.tall / 2 : 0;
+    return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : kind === "key" ? 0.22 : w * 0.1).translate(0, lift, 0));
   }
   /** Scores change all the time; pictures of old ones are not kept. */
   function tidy(used: Thing[]) {

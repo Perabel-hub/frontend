@@ -12,6 +12,7 @@ export function RoomDrawer({
   children,
   heading,
   bodyClassName = "",
+  leave = false,
 }: {
   title: string;
   id: string;
@@ -20,14 +21,18 @@ export function RoomDrawer({
   /** Stands beside the button that closes the drawer, instead of the title and how to close it. */
   heading?: string;
   bodyClassName?: string;
+  /** Glides out as if the player had closed it, and then calls `onClose`. */
+  leave?: boolean;
 }) {
   const t = useTranslation();
   const swipe = useRef<{x: number; y: number; at: number} | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
-  const [closing, setClosing] = useState(false);
+  const pressed = useRef(false);
+  const [dismissed, setClosing] = useState(false), closing = dismissed || leave;
 
   useEffect(() => { close.current = onClose; }, [onClose]);
+  useEffect(() => { if (leave && window.matchMedia("(prefers-reduced-motion: reduce)").matches) close.current(); }, [leave]);
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -53,6 +58,9 @@ export function RoomDrawer({
       className="room-drawer"
       aria-labelledby={`${id}-title`}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      // The tap on the table that opened the drawer is followed by a click, which would land on the drawer.
+      onPointerDownCapture={() => { pressed.current = true; }}
+      onClickCapture={(event) => { if (event.detail && !pressed.current) { event.preventDefault(); event.stopPropagation(); } }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
       onTouchStart={(event) => {
         const touch = event.touches[0];
