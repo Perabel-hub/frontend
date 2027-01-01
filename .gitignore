@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Private non-commercial Petris demo audio (never commit)
+/public/audio/petris/local-preview/
