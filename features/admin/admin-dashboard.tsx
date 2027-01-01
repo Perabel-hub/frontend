@@ -31,7 +31,9 @@ type Overview = {
     spectators: number;
     disconnected: number;
   };
-  games: { gameType: GameType; rooms: number; players: number }[];
+  release?: { live: string; draining?: string[]; mirrors: Record<string, { ok: boolean; at: number }> };
+  games: { gameType: GameType; rooms: number; players: number;
+    worker?: { status: string; requests?: number; errors?: number; lastMs?: number } }[];
   rooms: {
     roomCode: string;
     name: string;
@@ -261,6 +263,10 @@ export function AdminDashboard() {
                           <strong>{detail.label}</strong>
                           <span>
                             방 {game.rooms}개 · 참가 {game.players}명
+                            {game.worker && <small style={{ display: "block", marginTop: 4 }}>
+                              {game.worker.status === "ready" ? "서버 응답" : game.worker.status === "unknown" ? "응답 미확인" : "연결 확인 필요"}
+                              {!!game.worker.requests && <> · 최근 {game.worker.lastMs}ms · 실패 {game.worker.errors}/{game.worker.requests}</>}
+                            </small>}
                           </span>
                         </div>
                       );
@@ -388,6 +394,18 @@ export function AdminDashboard() {
                   <section className="admin-panel">
                     <h2>서버 상태</h2>
                     <dl className="admin-system">
+                      {data.release && <>
+                        <div><dt>신규 방 서버</dt><dd>{data.release.live.toUpperCase()}</dd></div>
+                        <div><dt>기존 방 유지</dt><dd>{data.release.draining?.join(", ").toUpperCase() || "없음"}</dd></div>
+                        {["state-a", "state-b"].map(name => {
+                          const mirror = data.release?.mirrors[name];
+                          const recent = mirror && data.generatedAt - mirror.at < 60000;
+                          return <div key={name}><dt>Redis {name}</dt>
+                            <dd data-ok={recent ? mirror.ok : undefined}>
+                              {!recent ? "최근 저장 없음" : mirror.ok ? "저장 성공" : "저장 실패"}
+                            </dd></div>;
+                        })}
+                      </>}
                       <div>
                         <dt>중앙 서버</dt>
                         <dd>정상 응답</dd>

@@ -1,16 +1,56 @@
 // Keep the server's spelling and singular maxPlayer field at the boundary.
-const DUEL = [2] as const;
-/** Every game and the numbers of players it can start with. */
+// BEGIN GENERATED GAME CATALOG
 export const PLAYER_COUNTS = {
-  gomoku: DUEL, go: DUEL, janggi: DUEL, chess: DUEL, othello: DUEL,
-  yacht: [2, 3, 4, 5, 6],
-  skullking: [3, 4, 5, 6, 7, 8],
-  tichu: [4],
-  mahjong: [4],
-  yutnori: [2, 3, 4],
-  mighty: [5],
-  quoridor: [2, 4],
-} as const satisfies Record<string, readonly number[]>;
+  "gomoku": [
+    2
+  ],
+  "go": [
+    2
+  ],
+  "janggi": [
+    2
+  ],
+  "chess": [
+    2
+  ],
+  "othello": [
+    2
+  ],
+  "yacht": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "skullking": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "tichu": [
+    4
+  ],
+  "mahjong": [
+    4
+  ],
+  "yutnori": [
+    2,
+    3,
+    4
+  ],
+  "mighty": [
+    5
+  ],
+  "quoridor": [
+    2,
+    4
+  ]
+} as const;
+// END GENERATED GAME CATALOG
 export type GameType = keyof typeof PLAYER_COUNTS;
 export function isGameType(value: unknown): value is GameType {
   return typeof value === 'string' && Object.hasOwn(PLAYER_COUNTS, value);
