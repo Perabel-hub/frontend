@@ -1,37 +1,48 @@
 "use client";
-import { Coffee, Fish, Gamepad2, Joystick, Rocket, Settings, Snowflake, Swords, Waves } from "lucide-react";
+import { Coffee, Fish, Gamepad2, Joystick, Rocket, Keyboard, Box, Palette, Volume2, Snowflake, Swords, Waves } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
-import { View3DMenu } from "@/features/perabel/shared/view-3d-menu";
+import { BrightnessSetting, GraphicsSetting } from "@/features/perabel/shared/graphics-setting";
 import { themeNames, themes, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const themeIcons = { arcade: Gamepad2, sea: Waves, dojo: Swords, space: Rocket, retro: Joystick, cafe: Coffee, deep: Fish, lodge: Snowflake };
 
-/** The name of the game for screen readers, and in the corner the round buttons that every game has. The settings let the game rest, and the choice of modes waits behind them. */
-export function BlockNav({ view3d, theme, onTheme, onReset, onSettings }: {
+
+const panels = {
+  view: [Box, "3D 설정"], theme: [Palette, "테마"], keys: [Keyboard, "키 설정"], sound: [Volume2, "소리"],
+} as const;
+export type Panel = keyof typeof panels;
+
+export function BlockNav({ open, active }: { open: (panel: Panel) => void; active?: Panel }) {
+  const t = useTranslation();
+  return <nav className="block-tools" aria-label={t("게임 설정")}>
+    {(Object.keys(panels) as Panel[]).map(id => {
+      const [Icon, name] = panels[id];
+      return <button type="button" key={id} title={t(name)} aria-label={t(name)} aria-pressed={active === id} onClick={() => open(id)}>
+        <Icon size={18} /><span>{t(name)}</span>
+      </button>;
+    })}
+  </nav>;
+}
+
+export type Display = {
   view3d: View3D;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   onReset: () => void;
-  onSettings: () => void;
-}) {
+};
+
+export function DisplayPanel({ panel, view3d, theme, onTheme, onReset }: Display & { panel: Panel }) {
   const t = useTranslation();
-  return (
-    <div className="block-top">
-      <h1>{t("페트리스")}</h1>
-      {/* The round menus are drawn by the styles of the game rooms. */}
-      <div className="gm-room-page block-tools">
-        <View3DMenu view3d={view3d} onReset={onReset}>
-          <span className="view-3d-heading">{t("테마")}</span>
-          <div className="gm-places block-themes" role="group" aria-label={t("테마")}>
-            {themes.map(id => {
-              const Icon = themeIcons[id];
-              return <button key={id} type="button" aria-pressed={theme === id} onClick={() => onTheme(id)}><Icon size={18} aria-hidden="true" /><span>{t(themeNames[id])}</span></button>;
-            })}
-          </div>
-        </View3DMenu>
-        <button type="button" className="round-button" aria-label={t("게임 설정")} title={t("게임 설정")} onClick={onSettings}><Settings size={20} aria-hidden="true" /></button>
-      </div>
-    </div>
-  );
+  if (panel === "theme") return <div className="block-themes" role="group" aria-label={t("테마")}>
+    {themes.map(id => {
+      const Icon = themeIcons[id];
+      return <button key={id} type="button" aria-pressed={theme === id} onClick={() => onTheme(id)}><Icon size={21} />{t(themeNames[id])}</button>;
+    })}
+  </div>;
+  return <>
+    <BrightnessSetting view3d={view3d} />
+    <GraphicsSetting view3d={view3d} />
+    <button type="button" className="block-reset" disabled={view3d.unavailable} onClick={onReset}>{t("화면 원위치")}</button>
+  </>;
 }

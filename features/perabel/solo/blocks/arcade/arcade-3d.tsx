@@ -15,7 +15,7 @@ type Props = {
   slot: HTMLElement;
   quality: Quality;
   theme: Theme;
-  /** Keeps every place ready instead of one at a time. */
+  /** Keeps visited places ready instead of one at a time. */
   all: boolean;
   words: Words;
   label: string;
@@ -34,8 +34,8 @@ type Props = {
   turned: RefObject<Turned>;
   /** Hands over the cabinet while it stands, to press its buttons and to put the view back. */
   onCabinet: (cabinet: Pick<Arcades, "press" | "resetView"> | null) => void;
-  /** So many places are made. All of them are there when both numbers are the same. */
-  onProgress: (made: number, of: number) => void;
+  /** Reports readiness of the selected place. */
+  onReady: (active: boolean) => void;
   onLost: () => void;
 };
 
@@ -43,10 +43,10 @@ type Props = {
 const levels = { ...graphics, low: { ...graphics.low, textures: true } };
 
 /** The game on a machine in the place the player chose. It lies behind the page; load it with `next/dynamic`. */
-export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onCabinet, onProgress, onLost }: Props) {
+export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onCabinet, onReady, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLCanvasElement>(null), arcades = useRef<Arcades | null>(null);
-  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onProgress, onLost });
-  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onProgress, onLost }; });
+  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onReady, onLost });
+  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onReady, onLost }; });
   const { hold, next } = words;
   useEffect(() => {
     let made: Arcades;
@@ -55,7 +55,7 @@ export function Arcade3D({ slot, quality, theme, all, words, label, blocks, read
       made = createArcades(canvas.current!, veil.current!, {
         slot, theme, all, turned: turned.current, graphics: levels[quality], words: { hold, next },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, shown: { blocks, readings, count, menu },
-        onProgress: (made, of) => latest.current.onProgress(made, of),
+        onReady: active => latest.current.onReady(active),
         onLost: () => latest.current.onLost(),
         onPoint: at => latest.current.onPoint(at),
         onPick: at => latest.current.onPick(at),

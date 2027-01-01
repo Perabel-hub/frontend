@@ -10,6 +10,8 @@ export const sliders = {
   das: { label: "DAS", hint: "좌우 반복 시작까지", min: 0, max: 300, step: 5 },
   arr: { label: "ARR", hint: "반복 간격 · 0이면 끝까지", min: 0, max: 100, step: 1 },
   speed: { label: "소프트 드롭", hint: "맨 오른쪽(∞)은 바닥까지 바로 내려가요", min: 2, max: 61, step: 1 },
+  ambience: { label: "환경음", hint: "테마별 주변 소리", min: 0, max: 100, step: 5 },
+  music: { label: "배경음악", hint: "Prism Drift · Suno", min: 0, max: 100, step: 5 },
   volume: { label: "효과음", hint: "효과음 크기", min: 0, max: 100, step: 5 },
 };
 /** The right end of the soft drop: the block is at the ground at once, but still loose. */
@@ -18,7 +20,7 @@ const rowMs = (speed: number) => (speed >= INSTANT ? 0 : 1000 / speed);
 export type Controls = Record<keyof typeof sliders, number> & { keys: Record<Binding, string> };
 export const defaults: Controls = {
   keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC", restart: "KeyR" },
-  das: 140, arr: 30, speed: 25, volume: 60,
+  das: 140, arr: 30, speed: 25, volume: 60, ambience: 60, music: 30,
 };
 
 const names: Record<string, string> = {
@@ -40,6 +42,8 @@ export function readControls(): Controls {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (!saved) return defaults;
+    saved.ambience ??= saved.volume;
+    saved.music ??= saved.volume === 0 ? 0 : defaults.music;
     saved.keys.restart ??= Object.values(saved.keys).includes("KeyR") ? "KeyP" : "KeyR";
     const keys = actions.map(name => saved.keys[name]);
     if (!keys.every(code => typeof code === "string" && bindable(code)) || new Set(keys).size !== actions.length) return defaults;
