@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ClipboardList, Table2 } from "lucide-react";
 import { felt, rounded, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
@@ -32,8 +32,6 @@ const CLOCK = { x: -3.98, z: CONSOLE.z, size: 1.34, lift: RAISED, to: null, reac
 /** Between the kept dice and the clock: throwing, and beside it what is done with the score sheet. */
 const BUTTONS = { z: 3.12, d: 1.1, roll: { x: -2.3, w: 4.9 }, side: { x: 2.6, w: 4.3 } };
 const MEDALS = { x: 3, z: 5, w: 0.76 };
-/** How long a player sees what they have just written before the drawer of a phone closes. */
-const WRITTEN_MS = 1500;
 /** Where the dice lie before anybody has thrown them. */
 const LYING: [number, number, number][] = [[-2.9, -1.1, -14], [-0.2, -1.5, 11], [2.7, -0.9, 24], [-1.6, 1.3, 8], [1.5, 1.4, -19]];
 
@@ -111,18 +109,10 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
 
   const canThrow = active && !!v.rollsLeft && landed && !(rolled && held.length === 5);
 
-  // A wide picture shows the score sheet beside the dice. On a phone it lies in a drawer, which opens by itself when nothing
-  // is left to throw. What was done by hand holds until the next turn of the player or until they have to write.
-  const playing = g.phase === "playing", points = may && !v.rollsLeft, moment = `${Object.keys(v.cards[match.seat] ?? {}).length}/${g.phase}/${mine}/${points}`;
+  // A wide picture shows the score sheet beside the dice. On a phone it lies in a drawer, which only the player opens and closes.
+  const playing = g.phase === "playing", points = may && !v.rollsLeft, photos = usePhotos(seats.map(match.photo));
   const [desk] = useState(createDesk), wide = useSyncExternalStore(desk.subscribe, desk.wide, () => false), narrow = useNarrowScreen();
-  const [sheet, setSheet] = useState({ moment: "", open: false }), [writing, setWriting] = useState<"" | "sent" | "written" | "leaving">("");
-  const sheetUp = sheet.moment === moment ? sheet.open : points && !wide, photos = usePhotos(seats.map(match.photo));
-  const show = (open: boolean) => { setWriting(""); setSheet({ moment, open }); };
-  useEffect(() => {
-    if (writing !== "written") return;
-    const timer = setTimeout(() => setWriting(narrow ? "leaving" : ""), WRITTEN_MS);
-    return () => clearTimeout(timer);
-  }, [writing, narrow]);
+  const [sheetUp, show] = useState(false);
 
   // The kept dice stand in a row below the tray, the highest first.
   const row = [...held].sort((a, b) => v.dice[b] - v.dice[a] || a - b);
@@ -172,8 +162,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   }
   async function record() {
     if (!active || !line) return;
-    setWriting("sent");
-    setWriting(await match.send({ type: "score", category: line }) ? "written" : "");
+    await match.send({ type: "score", category: line });
   }
   function pick(value: string) {
     const at = Number(value);
@@ -193,8 +182,8 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
       menu={wide && <button type="button" onClick={() => show(true)}><Table2 size={21} aria-hidden="true" /><span>{t("점수표")}</span></button>} />
-    {(sheetUp || (playing && !!writing && !wide)) && (narrow
-      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" hint={false} leave={writing === "leaving"} onClose={() => show(false)}>{page}</RoomDrawer>
+    {sheetUp && (narrow
+      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" hint={false} onClose={() => show(false)}>{page}</RoomDrawer>
       : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page}</GameDialog>)}
   </>;
 }

@@ -7,7 +7,7 @@ import { seatColor } from "@/features/perabel/shared/game-catalog";
 import "@/features/perabel/games/yacht/yacht-sheet.css";
 
 function Die({ n }: { n: number }) {
-  return <svg className="yacht-die" viewBox="0 0 30 30" aria-hidden="true">
+  return <svg className="yacht-die" data-empty={!n} viewBox="0 0 30 30" aria-hidden="true">
     <rect x="1" y="1" width="28" height="28" rx="6" />
     {PIPS[n]?.map((at) => <circle key={at} cx={7.2 + at % 3 * 7.8} cy={7.2 + Math.floor(at / 3) * 7.8} r={n === 1 ? 4.6 : 3} data-one={n === 1} />)}
   </svg>;
@@ -32,7 +32,7 @@ export function YachtSheet({ rows, seats, active, dice, chosen, desk, t, onPick,
   const { time, urgent } = useSyncExternalStore(desk.subscribe, () => desk.get().turn, () => desk.get().turn);
   return <div className="yacht-sheet" data-many={seats.length > 4}>
     <div className="yacht-sheet-top">
-      <span role="img" aria-label={`${t("주사위")} ${dice.join(", ") || "–"}`}>{dice.map((n, i) => <Die key={i} n={n} />)}</span>
+      <span role="img" aria-label={`${t("주사위")} ${dice.join(", ") || "–"}`}>{Array.from({ length: 5 }, (_, i) => <Die key={i} n={dice[i] ?? 0} />)}</span>
       {time && <b data-urgent={urgent}><Timer size={16} aria-hidden="true" /><span className="sr-only">{t("남은 시간")}</span> {time}</b>}
     </div>
     <div className="yacht-sheet-lines"><table>

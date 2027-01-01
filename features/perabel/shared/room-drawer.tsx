@@ -12,7 +12,6 @@ export function RoomDrawer({
   children,
   heading,
   bodyClassName = "",
-  leave = false,
   hint = true,
 }: {
   title: string;
@@ -22,8 +21,6 @@ export function RoomDrawer({
   /** Stands beside the button that closes the drawer, instead of the title and how to close it. */
   heading?: string;
   bodyClassName?: string;
-  /** Glides out as if the player had closed it, and then calls `onClose`. */
-  leave?: boolean;
   /** False to leave out the words on how to close it. */
   hint?: boolean;
 }) {
@@ -32,10 +29,9 @@ export function RoomDrawer({
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   const pressed = useRef(false);
-  const [dismissed, setClosing] = useState(false), closing = dismissed || leave;
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => { close.current = onClose; }, [onClose]);
-  useEffect(() => { if (leave && window.matchMedia("(prefers-reduced-motion: reduce)").matches) close.current(); }, [leave]);
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
