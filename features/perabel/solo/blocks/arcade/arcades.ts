@@ -1,5 +1,6 @@
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { createArcade, createStage, type Arcade, type ArcadeOptions, type Shown } from "@/features/perabel/solo/blocks/arcade/arcade-scene";
+import { loadView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
@@ -45,6 +46,9 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
             made.clear();
           }
           await new Promise(resolve => setTimeout(resolve, 32));
+          if (gone) return;
+          if (theme !== wanted) continue;
+          await loadView(theme);
           if (gone) return;
           if (theme !== wanted) continue;
           await make(theme);
@@ -97,7 +101,6 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
       if (awake) front?.update(next, impact, call);
     },
     press(action: BlockAction, held: boolean) { if (awake) front?.press(action, held); },
-    resetView() { front?.resetView(); },
     dispose() {
       gone = true;
       canvas.removeEventListener("webglcontextlost", onContextLost);

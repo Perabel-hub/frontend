@@ -90,6 +90,16 @@ export function useBlockGame() {
     setRound(value => value + 1);
   }, [controls.volume, controls.music, controls.ambience, input, sound, music]);
 
+  /** Gives the game up and goes back to the beginning, as if nothing had been played yet. */
+  const leave = useCallback(() => {
+    input.reset();
+    setCountdown(0);
+    setPaused(false);
+    setImpact(null);
+    setState(game.current = deal());
+    setRound(0);
+  }, [input]);
+
   const syncClock = useCallback(() => {
     const before = game.current;
     const next = advanceClock(before, Math.floor((performance.now() - started.current) / 10) / 100);
@@ -229,5 +239,5 @@ export function useBlockGame() {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, round, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, press, release, sound, watch, setPlace };
+  return { state, round, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, leave, press, release, sound, watch, setPlace };
 }

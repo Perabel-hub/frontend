@@ -17,8 +17,18 @@ const plates: { [look in Skin["blocks"]]: { round: number; look: THREE.MeshPhysi
   pearl: { round: .3, look: { roughness: .16, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.5 } }, ice: { round: .16, look: { roughness: .1, clearcoat: 1 } },
 };
 
+/** Pictures on plates. Each is fetched once, and all who wait for it are told when it is there. */
+const pictures = new Map<string, HTMLImageElement>();
+function pictureOf(address: string, onLoad: () => void) {
+  let image = pictures.get(address);
+  if (!image) { image = new Image(); image.src = address; pictures.set(address, image); }
+  if (image.complete) return image.naturalWidth ? image : null;
+  image.addEventListener("load", onLoad, { once: true });
+  return null;
+}
+
 /** The menu on the screen of the machine: raised plates in front of the board that are pressed, and knobs that are pushed along them. Beside the board a key opens it during the game. */
-export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin: Skin, words: { menu: string }) {
+export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin: Skin, words: { menu: string }, /** A picture has arrived. */ onChange: () => void) {
   const root = group(face, [board.x, board.y, 0]), { round, look } = plates[skin.blocks], dots = skin.blocks === "pixel", ink = skin.pane.ink;
   root.visible = false;
   root.userData.moves = true;
@@ -30,9 +40,9 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
   type Plate = { body: THREE.Group; slab: THREE.MeshPhysicalMaterial; x: number; y: number; w: number; h: number; row: number; lift: number; drawn: string; paint: (item: Item) => void; knob?: (share: number) => void };
   let shown: Menu | null = null, built = "", laid: Plate[] = [], rows = 1, head: THREE.Mesh | null = null, open = 0, turned = 0, pressed = -1;
   /** On the little console letters are made of coarse dots, as on its screen. */
-  const page = (w: number, h: number) => {
-    const fine = dots ? 34 : 104, made = sheet(Math.round(w * fine), Math.round(h * fine));
-    if (dots) { made.texture.magFilter = THREE.NearestFilter; made.texture.generateMipmaps = false; made.texture.minFilter = THREE.LinearFilter; }
+  const page = (w: number, h: number, coarse = dots) => {
+    const fine = coarse ? 34 : 104, made = sheet(Math.round(w * fine), Math.round(h * fine));
+    if (coarse) { made.texture.magFilter = THREE.NearestFilter; made.texture.generateMipmaps = false; made.texture.minFilter = THREE.LinearFilter; }
     else made.texture.anisotropy = 8;
     made.context.scale(fine, fine);
     made.context.textBaseline = "middle";
@@ -53,7 +63,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     return { made, slab };
   };
   /** What stands on a plate. */
-  function paint(p: CanvasRenderingContext2D, { name, note, hint, sign, tone, on, slide, of = 1 }: Item, w: number, h: number) {
+  function paint(p: CanvasRenderingContext2D, { name, note, sign, picture, tone, on, slide, of = 1 }: Item, w: number, h: number) {
     const edge = on ? .24 : .17, write = (text: string, x: number, y: number, size: number, color: string, weight: number, most: number, align: CanvasTextAlign = "left") => {
       p.textAlign = align; p.fillStyle = color; p.font = `${weight} ${size}px ${FONT}`; p.fillText(text, x, y, most);
     };
@@ -73,12 +83,31 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     if (slide) {
       const big = Math.min(.66, h * .3);
       write(name, INSET - .3, h * .31, big, "#fff", 800, w * .5);
-      if (hint) {
-        const x = INSET - .1 + p.measureText(name).width, taken = p.measureText(note ?? "").width;
-        write(hint, x, h * .33, big * .6, "#ffffffa8", 600, w - INSET + .1 - taken - x);
-      }
       write(note ?? "", w - INSET + .3, h * .31, big, tone, 850, w * .36, "right");
       p.fillStyle = "#000b"; p.beginPath(); p.roundRect(INSET - .16, h * .69 - .15, w - INSET * 2 + .32, .3, dots ? 0 : .15); p.fill();
+      return;
+    }
+    const seen = picture ? pictureOf(picture, onChange) : null;
+    if (picture) {
+      // The picture fills the plate, with the name on a dark foot.
+      const inner = { x: edge, y: edge, w: w - edge * 2, h: h - edge * 2 };
+      p.save();
+      p.beginPath(); p.roundRect(inner.x, inner.y, inner.w, inner.h, dots ? 0 : Math.max(.08, round * .8)); p.clip();
+      if (seen) {
+        const scale = Math.max(inner.w / seen.naturalWidth, inner.h / seen.naturalHeight), [sw, sh] = [seen.naturalWidth * scale, seen.naturalHeight * scale];
+        p.drawImage(seen, inner.x + (inner.w - sw) / 2, inner.y + (inner.h - sh) / 2, sw, sh);
+      }
+      const foot = Math.min(1.5, h * .46), fade = p.createLinearGradient(0, h - edge - foot, 0, h - edge);
+      fade.addColorStop(0, "#05081400"); fade.addColorStop(.55, "#050814c0"); fade.addColorStop(1, "#050814f0");
+      p.fillStyle = fade; p.fillRect(inner.x, h - edge - foot, inner.w, foot);
+      p.restore();
+      const tall = Math.min(.62, h * .2);
+      if (on) {
+        p.lineWidth = .13; p.strokeStyle = tone; p.beginPath(); p.roundRect(edge + .05, edge + .05, inner.w - .1, inner.h - .1, dots ? 0 : Math.max(.08, round * .8)); p.stroke();
+        p.fillStyle = tone; p.beginPath(); p.arc(w - edge - .5, edge + .5, .3, 0, 7); p.fill();
+        p.lineWidth = .1; p.lineCap = p.lineJoin = "round"; p.strokeStyle = "#0a0d1c"; p.beginPath(); p.moveTo(w - edge - .63, edge + .5); p.lineTo(w - edge - .53, edge + .61); p.lineTo(w - edge - .36, edge + .39); p.stroke();
+      }
+      write(name, edge + .32, h - edge - tall * .78, tall, "#fff", 850, inner.w - .6);
       return;
     }
     if (of > 1) {
@@ -100,10 +129,10 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     write(name, x, note ? h * .37 : h * .52, Math.min(1.02, h * .42), "#fff", 850, left);
     if (note) write(note, x, h * .73, Math.min(.6, h * .25), "#ffffffc4", 650, left);
   }
-  const faceOf = ({ name, note, sign, tone, on }: Item) => JSON.stringify([name, note, sign, tone, on]);
+  const faceOf = ({ name, note, sign, picture, tone, on }: Item) => JSON.stringify([name, note, sign, tone, on, picture && pictures.get(picture)?.complete]);
   function plate(item: Item, place: ReturnType<typeof arrange>["plates"][number]): Plate {
     const { x, y, w, h } = place, body = group(root, [x, y, FRONT]), { slab } = block(body, w, h, THICK, item.tone);
-    const { context, texture } = page(w, h);
+    const { context, texture } = page(w, h, dots && !item.picture);
     label(body, texture, w, h, THICK / 2 + .012);
     let knob: Plate["knob"];
     if (item.slide) {
@@ -173,7 +202,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
       shown = menu;
       if (!menu) { pressed = -1; return; }
       const { page: name, title, label: over, praise, stats, items } = menu;
-      const next = JSON.stringify([name, title, over, praise, stats, items.map(({ tall, of, slide, tone }) => [tall, of, !!slide, tone])]);
+      const next = JSON.stringify([name, title, over, praise, stats, items.map(({ tall, of, slide, tone, picture }) => [tall, of, !!slide, tone, picture])]);
       if (next !== built) {
         // Other numbers over the same plates do not turn them again.
         if (!built.startsWith(JSON.stringify([name]).slice(0, -1) + ",")) turned = 0;
