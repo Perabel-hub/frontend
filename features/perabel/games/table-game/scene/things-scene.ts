@@ -416,7 +416,11 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           const ms = now - fall.start;
           poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);
           // It is picked up from where it lay.
-          if (ms < GRAB_MS) { holder.position.lerpVectors(fall.from, there.copy(holder.position), Math.max(0, ms / GRAB_MS)); holder.quaternion.slerpQuaternions(fall.turnFrom, spun.copy(holder.quaternion), Math.max(0, ms / GRAB_MS)); }
+          if (ms < GRAB_MS) {
+            const part = Math.max(0, ms / GRAB_MS), eased = part * part * (3 - 2 * part);
+            holder.position.lerpVectors(fall.from, there.copy(holder.position), eased);
+            holder.quaternion.slerpQuaternions(fall.turnFrom, spun.copy(holder.quaternion), eased);
+          }
           busy = true;
           if (ms < fall.tumble.length) continue;
           mover.fall = null;
