@@ -75,12 +75,19 @@ export type Thing = {
   dim?: boolean;
   /** The face it was laid with. Once it lies there, that one burns away and shows its own. */
   was?: { face: string; tone: string };
+  /** It does not just come flying when it is laid. */
+  entry?: Entry;
 };
 /** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
 export type Cloth = { name: string; from?: [x: number, z: number] };
 
+/** Slammed onto the table, hung over it and dropped, or leaping out of water. */
+export type Entry = "slam" | "doom" | "splash";
+/** How long it takes until such a card lies there. */
+export const ENTRY_MS: Record<Entry, number> = { slam: 620, doom: 1000, splash: 900 };
+
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
-export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke"; tone?: string; much?: number };
+export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke" | "splash"; tone?: string; much?: number };
 
 /** A clock in the middle of the table for whoever has to act, with an arrow to their seat. */
 export type Dial = {

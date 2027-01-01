@@ -4,6 +4,7 @@ import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-gam
 import { BOARD, createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
+import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
@@ -24,6 +25,7 @@ type Mover = {
   fall: Fall | null;
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
   melt: Melt | null;
+  entry: Arrival | null;
   /** How far a key is pushed down, from 0 to 1. */
   push: number;
   /** How far a die is lifted because the player points at it, from 0 to 1. */
@@ -274,7 +276,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (!mover) {
           const halo = new THREE.Mesh(undefined, gold);
           halo.visible = false;
-          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, push: 0, rise: 0, swap: null };
+          mover = { thing, look, holder: new THREE.Group(), halo, way: null, fall: null, fell: null, melt: null, entry: null, push: 0, rise: 0, swap: null };
           movers.set(thing.id, mover);
           dress(mover, thing);
           sideOf(thing).add(mover.holder);
@@ -299,11 +301,20 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           mover.melt = createMelt(art, thing, thing.was);
           mover.holder.add(mover.melt.mesh);
         }
+        const staged = thing.entry && (arrived || !mover.thing.entry) && !first && !reducedMotion ? thing.entry : null;
         mover.thing = thing;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
         if (mover.fall) continue;
         const { at, turn } = thing.loose ? looseAt(mover, rest) : rest;
+        if (staged) {
+          mover.entry?.dispose();
+          mover.way = null;
+          mover.entry = createEntry(staged, whole, mover.holder.position.clone(), at, turn, performance.now() + delay, bursts.burst);
+          continue;
+        }
+        // While its mark is still seen it may already be taken away again, but it is not stopped in the air.
+        if (mover.entry && !mover.entry.lies) continue;
         // What is still on its way to the same place just goes on.
         if (mover.way && !rolled && mover.way.to.distanceToSquared(at) < 1e-6 && mover.way.turnTo.angleTo(turn) < 1e-3) continue;
         send(mover, thing, at, turn, delay + (thing.wait ?? 0), rolled);
@@ -312,7 +323,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = restingPose(mover.thing);
         send(mover, mover.thing, at, turn, 0, true);
       }
-      for (const [id, mover] of movers) if (!seen.has(id)) { mover.melt?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
+      for (const [id, mover] of movers) if (!seen.has(id)) { mover.melt?.dispose(); mover.entry?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
@@ -347,9 +358,22 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         mover.holder.children[0].position.y = -PUSH * mover.push;
         busy = true;
       }
+      let jump = 0;
       for (const mover of movers.values()) {
-        const { way, holder, fall } = mover;
-        if (mover.melt) { busy = true; if (!mover.melt.step(now, !way)) { mover.melt.dispose(); mover.melt = null; } }
+        const { holder, fall } = mover;
+        if (mover.entry) {
+          busy = true;
+          const goes = mover.entry.step(now, holder);
+          jump += mover.entry.shake(now);
+          if (goes === "over") { mover.entry.dispose(); mover.entry = null; }
+          else if (goes === "land") {
+            onLand(false);
+            // It may have been sent on while it was in the air.
+            const { at, turn } = restingPose(mover.thing);
+            send(mover, mover.thing, at, turn, 0, false);
+          } else if (goes === "way") continue;
+        }
+        if (mover.melt) { busy = true; if (!mover.melt.step(now, !mover.way)) { mover.melt.dispose(); mover.melt = null; } }
         if (fall) {
           const ms = now - fall.start;
           poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);
@@ -362,6 +386,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           send(mover, mover.thing, at, turn, mover.thing.loose ? 0 : 250, false);
           continue;
         }
+        const { way } = mover;
         if (!way) continue;
         const t = Math.min(1, Math.max(0, (now - way.start) / way.length)), eased = t * t * (3 - 2 * t);
         holder.position.lerpVectors(way.from, way.to, eased);
@@ -374,6 +399,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         // A whole deal lands with a few taps, not with fifty.
         if (way.arc && now - landed > 70) { landed = now; onLand(mover.thing.kind === "card"); }
       }
+      whole.position.y = jump;
       state.things.forEach((thing, index) => {
         const mover = movers.get(thing.id);
         if (mover?.swap) {

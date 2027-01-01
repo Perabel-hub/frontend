@@ -83,7 +83,8 @@ function barePlaces(across: number, deep: number, aspect: number, { reach, stack
       const [whose, clock] = row(-5, back - 0.65, 1.3, [4.9, 4.9]);
       return { ...none, sign: { x: 0, z: back - 1.3 - ROOM - 0.6, w: 10, d: 1.2 }, clock, timer: null, whose };
     }
-    const [sign, clock, whose] = row(-5, back - 0.6, 1.2, [3.8, 2.9, 2.9]);
+    // The cards that the player opposite holds reach over the edge, so there is some room before these three.
+    const [sign, whose, clock] = row(-5, back - 0.55 - 0.85, 1.7, [3.7, 2.9, 3]);
     return { ...none, sign, clock, timer: null, whose };
   }
   if (named) {

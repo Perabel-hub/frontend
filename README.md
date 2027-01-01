@@ -69,6 +69,7 @@ docker compose --env-file .env.docker up --build -d
 실행 이미지는 Node.js 24와 Next.js standalone 출력물을 사용하며 일반 사용자 `node`로 실행합니다. `Dockerfile`은 의존성 설치·빌드·실행 단계를 나눴습니다. 관련 방식은 [Docker 멀티 스테이지 빌드 문서](https://docs.docker.com/build/building/multi-stage/)를 참고하세요.
 
 ## 구조
+- 카드를 내는 연출은 물건의 `entry`로 고른다. `slam`은 내려찍기, `doom`은 더 무겁게 내려찍기, `splash`는 물에서 솟아오르기이고 `table-game/scene/entry.ts`가 그린다. 카드 글자는 `skullArt(locale)`처럼 언어마다 따로 그린 `Art`를 넘겨 바꾼다.
 
 ```text
 app/

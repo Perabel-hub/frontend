@@ -62,6 +62,10 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "비어 있는 족보를 선택해 주세요.":["Choose an empty category.","空いている役を選んでください。"],
 // Skull King
 "스컬킹":["Skull King","スカルキング"],
+"빨강":["Red","赤"],
+"파랑":["Blue","青"],
+"노랑":["Yellow","黄"],
+"검정":["Black","黒"],
 "빨강 {n}":["Red {n}","赤 {n}"],
 "파랑 {n}":["Blue {n}","青 {n}"],
 "노랑 {n}":["Yellow {n}","黄 {n}"],

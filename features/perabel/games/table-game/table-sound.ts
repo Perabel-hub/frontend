@@ -45,6 +45,19 @@ export function createTableSound() {
     },
     /** Points change hands. */
     coins() { for (let i = 0; i < 14; i++) coin(i * 0.06, 0.85 + i * 17 % 7 * 0.05, Math.sin(i * 2) * 0.6); bell(1047, 0.1, 0.8, 0.09); bell(1319, 0.2, 0.9, 0.08); },
+    /** A card is slammed onto the table. */
+    slam() { drum(0, 0.7); strike(95, 34, 0.5, 0.5, {}, 0.5); strike(820, 240, 0.06, 0.26, { type: "triangle" }); rush(0.07, [4200, 2200, 600], 0.42, 0.7); rush(0.5, [420, 260, 120], 0.2, 0.6, { delay: 0.05 }, 0.5); },
+    /** The heaviest card of all comes down. */
+    doom() {
+      drum(0, 0.85, 0.7); drum(0.11, 0.5, 0.55); strike(62, 27, 1.1, 0.6, {}, 0.7); rush(0.09, [5200, 2400, 500], 0.46, 0.7); rush(0.9, [500, 240, 90], 0.3, 0.6, { delay: 0.04 }, 0.7);
+      for (const hz of [98, 117, 147]) strike(hz, hz * 0.985, 1.3, 0.09, { type: "sawtooth", delay: 0.05 }, 0.7);
+    },
+    /** Something breaks through water, and its drops fall back. */
+    splash() {
+      rush(0.55, [700, 3400, 900], 0.42, 0.6, {}, 0.4); rush(0.3, [300, 1100, 260], 0.34, 0.7);
+      for (let i = 0; i < 9; i++) { const hz = 620 + i * 431 % 900; strike(hz, hz * 1.7, 0.07, 0.07, { delay: 0.28 + i * 0.06, side: Math.sin(i * 3) * 0.6 }, 0.4); }
+      for (const [i, hz] of [784, 988, 1175, 1568].entries()) strike(hz, hz * 1.002, 0.7, 0.045, { type: "triangle", delay: 0.1 + i * 0.07 }, 0.7);
+    },
     slide() { rush(0.3, [600, 1900, 500], 0.1, 0.7); },
   };
   return {
