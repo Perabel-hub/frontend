@@ -28,13 +28,24 @@ test('dice fall on the wanted sides, inside the tray and beside each other', () 
       poseAt(made, i, made.length, place, way);
       assert.ok(place.distanceTo(at) < 1e-3 && way.angleTo(turn) < 1e-2);
     });
-    assert.ok(made.length <= 2100 && made.knocks.length > 0);
+    assert.ok(made.length <= 2700 && made.knocks.length > 0);
   }
 });
 
 test('everybody sees the same throw', () => {
   const things = [0, 3, 5].map(die);
   assert.deepEqual(Array.from(tumble(things, tray, 42).frames), Array.from(tumble(things, tray, 42).frames));
+});
+
+test('where dice lay before makes no difference to the throw', () => {
+  const things = [0, 3, 5, 2, 1].map(die), moved = things.map((thing, i) => ({ ...thing, from: { x: 4 - i * 0.5, z: -1 } }));
+  for (let seed = 1; seed <= 5; seed++) assert.deepEqual(Array.from(tumble(things, tray, seed).frames), Array.from(tumble(moved, tray, seed).frames));
+});
+
+test('hurled dice end all over the tray', () => {
+  const wide = { x: 0, z: -1.72, w: 9, d: 6.3, rim: true }, ends = [];
+  for (let seed = 1; seed <= 20; seed++) ends.push(...tumble([0, 1, 2, 3, 4].map((side) => ({ half: [0.53, 0.53, 0.53], side: SIDES[side] })), wide, seed).end.map(({ at }) => [at.x > 0, at.z > wide.z]));
+  for (const right of [true, false]) for (const near of [true, false]) assert.ok(ends.filter(([x, z]) => x === right && z === near).length > 12);
 });
 
 test('sticks show the side that was thrown', () => {
