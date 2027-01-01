@@ -15,8 +15,8 @@ const dieTurns = [turned(x, 0), turned(x, -PI / 2), turned(z, PI / 2), turned(z,
 const over = turned(z, PI);
 /** How thick a board is that lies on the table. */
 export const SLAB = 0.16;
-/** How high a dice cup is against its width, and how wide it is at its foot and its mouth. */
-const CUP = { high: 1.16, foot: 0.39, mouth: 0.5 };
+/** How thick a board is that lies beside the table, and a medal against its width. */
+export const BOARD = 0.36, MEDAL = 0.14;
 
 /** How far the middle of a thing is above what it lies on. */
 export function height({ kind, w, down }: Thing) {
@@ -26,8 +26,8 @@ export function height({ kind, w, down }: Thing) {
     case "stick": return down ? 0.01 : w / 2;
     case "wall": return 0.28;
     case "slab": return SLAB / 2;
-    // A cup stands on its foot, and lies on its side once it is used up.
-    case "cup": return down ? w * CUP.foot : 0;
+    case "board": return BOARD / 2;
+    case "medal": return w * MEDAL / 2;
     default: return 0.006;
   }
 }
@@ -36,7 +36,6 @@ export function facing({ kind, turn = 0, lean = 0, tip = 0, down, face }: Thing)
   if (lean) made.multiply(turned(x, lean * PI / 180));
   if (tip) made.multiply(turned(y, -tip * PI / 180));
   if (kind === "die") return made.multiply(dieTurns[Number(face) - 1] ?? dieTurns[0]);
-  if (kind === "cup") return down ? made.multiply(turned(x, PI / 2 - Math.asin((CUP.mouth - CUP.foot) / CUP.high))) : made;
   return down ? made.multiply(over) : made;
 }
 
@@ -72,8 +71,10 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       const color = thing.dim ? 0x85837c : clear ? 0xffffff : 0xdedbd4;
       // Writing on the table keeps its own colours whatever the light of the place is.
       if (clear) return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, toneMapped: false });
-      // Signs on tiles, dice and sticks are cut into them.
-      if (thing.kind === "tile" || thing.kind === "die") return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.35 }), "shell", { depth: 0.6, engraved: thing.kind === "die" ? 0.9 : 0.5, scatter: 0xffa070 });
+      // Signs on tiles and sticks are cut into them.
+      if (thing.kind === "tile") return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.35 }), "shell", { depth: 0.6, engraved: 0.5, scatter: 0xffa070 });
+      // No light may be thrown back from the eyes of a die, or they could not be read from some sides.
+      if (thing.kind === "die") return new THREE.MeshStandardMaterial({ map, color, roughness: 1, envMapIntensity: 0.4 });
       return madeOf(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95 }), thing.kind === "stick" || thing.kind === "disc" ? "wood" : "paper", { depth: 0.6 });
     });
   }
@@ -107,7 +108,7 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
           geometry: shape(`${size}/${n}`, () => leaf(w * 0.8, w * 0.8, w * 0.12).translate(0, w / 2 + 0.003, 0).applyQuaternion(dieTurns[n - 1].clone().invert())),
           material: picture({ ...thing, face: String(n) }),
         }));
-        return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, w, w, 4, w * 0.14)), material: solid("#fbf6e9", 0.3, "shell", { scatter: 0xffa070 }) }, ...sides];
+        return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, w, w, 4, w * 0.14)), material: material("die/body", () => new THREE.MeshStandardMaterial({ color: "#d9d3c4", roughness: 0.85, envMapIntensity: 0.4 })) }, ...sides];
       }
       case "stick": return [
         { geometry: shape(size, () => new THREE.CylinderGeometry(w / 2, w / 2, d, 20, 1, false, 0, PI).rotateZ(-PI / 2).rotateY(PI / 2)), material: picture({ ...thing, face: "round" }) },
@@ -123,16 +124,19 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
         material: solid(tone, 0.35, "wood", { upright: true, fine: 2 }),
       }];
       case "wall": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, 0.56, d, 3, Math.min(w, d) * 0.25)), material: solid(thing.dim ? "#d9b37a" : thing.tone ?? "#8a5425", 0.6, "wood", { fine: 1.5 }) }];
-      case "cup": {
-        const { high, foot, mouth } = CUP, at = (h: number, out = 0) => (foot + (mouth - foot) * h / high + out) * w;
-        const turn = (name: string, line: [r: number, h: number][]) => shape(`${size}/${name}`, () => new THREE.LatheGeometry(line.map(([r, h]) => new THREE.Vector2(r, h * w)), 44));
-        const ring = (h: number, thick: number): [number, number][] => [[at(h, -0.01), h - thick], [at(h, 0.025), h - thick], [at(h, 0.035), h], [at(h, 0.025), h + thick], [at(h, -0.01), h + thick]];
-        const brass = material("cup/brass", () => madeOf(new THREE.MeshStandardMaterial({ color: "#d9a84e", roughness: 0.3, metalness: 0.8 }), "metal"));
+      // Its two sides show whether it has been won yet.
+      case "medal": {
+        const side = (face: string, y: number, turn: number) => ({ geometry: shape(`${size}/${y}`, () => leaf(w * 0.86, w * 0.86, w * 0.429).translate(0, w * MEDAL / 2 + 0.004, 0).rotateZ(turn)), material: picture({ ...thing, face }) });
+        const rim = shape(size, () => new THREE.LatheGeometry(([[0, -0.5], [0.46, -0.5], [0.5, -0.3], [0.5, 0.3], [0.46, 0.5], [0, 0.5]]).map(([r, h]) => new THREE.Vector2(r * w, h * MEDAL * w)), 48));
+        return [{ geometry: rim, material: material("medal/brass", () => madeOf(new THREE.MeshStandardMaterial({ color: "#d9a84e", roughness: 0.35, metalness: 0.7 }), "metal")) }, side(`won-${thing.face}`, 1, 0), side(`open-${thing.face}`, -1, PI)];
+      }
+      // A dark frame with a thin line of brass, which stands out from every table.
+      case "board": {
+        const brass = material("board/brass", () => madeOf(new THREE.MeshStandardMaterial({ color: "#d3a04a", roughness: 0.4, metalness: 0.6 }), "metal"));
         return [
-          { geometry: turn("leather", [[0, 0], [at(0, -0.03), 0], [at(0.03), 0.03], [at(high), high]]), material: solid("#8a4424", 0.5, "plain") },
-          { geometry: turn("lining", [[at(high), high], [at(high, -0.06), high], [at(0.12, -0.06), 0.12], [0, 0.12]]), material: solid("#4a1512", 0.95, "cloth") },
-          { geometry: turn("rim", ring(high - 0.03, 0.035)), material: brass },
-          { geometry: turn("band", ring(0.16, 0.05)), material: brass },
+          { geometry: shape(size, () => new RoundedBoxGeometry(w, BOARD, d, 4, 0.1)), material: solid(tone, 0.55, "wood") },
+          { geometry: shape(`${size}/line`, () => leaf(w - 0.2, d - 0.2, 0.08).translate(0, BOARD / 2 + 0.004, 0)), material: brass },
+          { geometry: shape(`${size}/bed`, () => leaf(w - 0.28, d - 0.28, 0.06).translate(0, BOARD / 2 + 0.01, 0)), material: solid(tone, 0.55, "wood") },
         ];
       }
       case "slab": return [{ geometry: shape(size, () => new RoundedBoxGeometry(w, SLAB, d, 3, SLAB * 0.4)), material: solid(tone, 0.5, "wood") }];
@@ -142,8 +146,8 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
   /** Lights up what can be chosen, a little wider than the thing itself. */
   function halo({ kind, w, d }: Thing) {
     const flat = kind === "card" || kind === "plate" || kind === "spot";
-    const round = kind === "disc" || kind === "pawn" || kind === "spot" || kind === "cup", extra = kind === "plate" ? 0.06 : 0.14;
-    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" || kind === "cup" ? 0.004 : 0;
+    const round = kind === "disc" || kind === "pawn" || kind === "spot" || kind === "medal", extra = kind === "plate" ? 0.06 : 0.14;
+    const lift = flat ? -0.006 : kind === "tile" ? w * 0.32 - 0.004 : kind === "disc" || kind === "pawn" ? 0.004 : 0;
     return shape(`halo/${kind}/${w}/${d}`, () => leaf(w + extra, d + extra, round ? (w + extra) / 2 - 0.001 : w * 0.1).translate(0, lift, 0));
   }
   /** Scores change all the time; pictures of old ones are not kept. */

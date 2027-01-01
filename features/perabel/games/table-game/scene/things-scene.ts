@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
-import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
+import { BOARD, createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
@@ -13,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** The other side of the table is up. */ flipped?: boolean };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** A narrow picture shows the page in place of the table. */ paged?: boolean };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -23,8 +23,10 @@ type Mover = {
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
 };
 
-const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, FLIP_MS = 1150, THICK = 0.5, RIM = 0.42;
+const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, SLIDE_MS = 620, SLIDE = 17, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
+/** The room between the table and the page beside it. */
+const BETWEEN = 0.65;
 /** How thick a round piece is. */
 const DISC = 0.28;
 const spun = new THREE.Quaternion(), there = new THREE.Vector3();
@@ -50,37 +52,26 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
   return best;
 }
 
-export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, back }: TableShape = {}): TableScene<ThingsState> {
+export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, compact, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
-  // The table turns around the middle of its board. What lies on its other side hangs below it, and has the same places once that side is up.
-  const whole = new THREE.Group(), front = new THREE.Group(), rear = new THREE.Group();
-  whole.position.y = -THICK / 2;
-  front.position.y = THICK / 2;
-  rear.position.y = -THICK / 2;
-  rear.rotation.z = Math.PI;
-  rear.visible = false;
-  whole.add(front, rear);
-  scene.add(whole);
-  board.castShadow = board.receiveShadow = true;
-  board.position.y = THICK / 2;
-  whole.add(board);
-  own([wood]);
-  function cover(side: THREE.Group, name: string) {
-    const cloth = new THREE.CanvasTexture(paintGround(art, name, deep, compact ? 1 : 1.8));
-    cloth.colorSpace = THREE.SRGBColorSpace;
-    cloth.anisotropy = anisotropy;
-    const top = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
-    top.position.y = 0.002;
-    top.receiveShadow = true;
-    side.add(top);
-    own([top.material]);
-  }
-  cover(front, ground);
-  if (back !== undefined) cover(rear, back);
-  const sideOf = (thing: Thing) => thing.back ? rear : front;
-  const turnMark = createTurnMark(scene, ACROSS, deep);
+  // The table and the page beside it. What lies on the page has its places from the middle of the page.
+  const whole = new THREE.Group(), sheet = new THREE.Group(), top = new THREE.Group();
+  sheet.position.y = -THICK;
+  top.position.y = BOARD + 0.02;
+  sheet.add(top);
+  const cloth = new THREE.CanvasTexture(paintGround(art, ground, deep, compact ? 1 : 1.8));
+  cloth.colorSpace = THREE.SRGBColorSpace;
+  cloth.anisotropy = anisotropy;
+  const cover = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
+  cover.position.y = 0.002;
+  board.castShadow = board.receiveShadow = cover.receiveShadow = true;
+  whole.add(board, cover);
+  scene.add(whole, sheet);
+  own([wood, cover.material]);
+  const sideOf = (thing: Thing) => thing.page ? thing.kind === "board" ? sheet : top : whole;
+  const turnMark = createTurnMark(whole, ACROSS, deep);
   // The tray has its own floor and rim, because it moves when it is shaken.
   const shaken = tray?.rim ? new THREE.Group() : null;
   if (tray && shaken) {
@@ -95,7 +86,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       put(shaken, new RoundedBoxGeometry(w + 0.4, RIM, 0.2, 3, 0.07), edge, [0, RIM / 2, side * (d / 2 + 0.1)]);
     }
     shaken.position.set(tray.x, 0, tray.z);
-    front.add(shaken);
+    whole.add(shaken);
     own([felt, edge]);
   }
 
@@ -106,20 +97,21 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
-  /** How far the table is turned over, from 0 to 1, and the way it is on. */
-  let turned = 0, flip: { from: number; to: number; start: number; length: number } | null = null;
+  const besides = page ? ACROSS / 2 + 0.25 + BETWEEN + page.w / 2 : 0;
+  /** How far the page has taken the place of the table, from 0 to 1, and the way it is on. Side by side nothing moves. */
+  let wide = false, turned = 0, slide: { from: number; to: number; start: number } | null = null;
   function pose(at: number) {
     turned = at;
-    whole.rotation.z = at * Math.PI;
-    // It is lifted just as far as its edge needs to pass.
-    whole.position.y = -THICK / 2 + Math.sin(at * Math.PI) * (ACROSS / 2 + 0.5);
-    front.visible = at < 1;
-    rear.visible = at > 0;
+    whole.position.x = wide ? 0 : -SLIDE * at;
+    sheet.position.x = wide ? besides : SLIDE * (1 - at);
+    whole.visible = wide || at < 1;
+    sheet.visible = !!page && (wide || at > 0);
   }
-  function turnOver(to: number, now: boolean) {
-    if ((flip?.to ?? turned) === to) return;
-    if (now) { flip = null; pose(to); return; }
-    flip = { from: turned, to, start: performance.now(), length: FLIP_MS * Math.sqrt(Math.abs(to - turned)) };
+  pose(0);
+  function turnTo(to: number, now: boolean) {
+    if ((slide?.to ?? turned) === to) return;
+    if (now) { slide = null; pose(to); return; }
+    slide = { from: turned, to, start: performance.now() };
   }
 
   function dress(mover: Mover, thing: Thing) {
@@ -140,7 +132,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     const far = holder.position.distanceTo(at);
     mover.way = {
       from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: performance.now() + delay,
-      length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : far > 1 ? Math.min(1.1, far * 0.2) : 0,
+      length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : thing.kind === "medal" ? thing.w : far > 1 ? Math.min(1.1, far * 0.2) : 0,
       // Neighbours tumble differently, but always end on the face that was thrown.
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
     };
@@ -186,7 +178,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
-    turnMark.visible = state.active && !state.quiet && !flip;
+    turnMark.visible = state.active && !state.quiet;
     invalidate();
   }
 
@@ -194,12 +186,19 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     frame: { across: ACROSS, deep, tall: over ? 1.3 : 0.8, thick: THICK, tilt },
     aside: { reach: over },
     low: true,
+    spread(next) {
+      wide = next;
+      slide = null;
+      pose(Number(!!page && !!state.paged));
+      return page && wide ? [{ x: besides, z: 0, ...page }] : [];
+    },
     update(next) {
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
-      turnOver(Number(back !== undefined && !!next.flipped), first || reducedMotion);
+      turnTo(Number(!!page && !!next.paged), first || reducedMotion || wide);
       if (next.dial && !dial) dial = createDial(stage, next.dial);
+      if (dial && next.dial) whole.add(dial.root);
       dial?.update(next.dial);
       const seen = new Set<string>();
       let fresh = 0;
@@ -250,7 +249,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
 
       const kinds = new Map<string, Thing[]>();
       for (const thing of next.things) if (thing.still) {
-        const key = `${faceKey(thing, thing.down)}/${thing.w}${thing.back ? "/rear" : ""}`;
+        const key = `${faceKey(thing, thing.down)}/${thing.w}${thing.page ? "/page" : ""}`;
         kinds.set(key, [...kinds.get(key) ?? [], thing]);
       }
       for (const [key, things] of kinds) {
@@ -267,11 +266,11 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     },
     step(now) {
       let busy = bursts.step(now);
-      if (flip) {
-        const t = Math.min(1, Math.max(0, (now - flip.start) / flip.length)), eased = t * t * t * (t * (t * 6 - 15) + 10);
-        pose(t < 1 ? flip.from + (flip.to - flip.from) * eased : flip.to);
+      if (slide) {
+        const t = Math.min(1, Math.max(0, (now - slide.start) / SLIDE_MS)), eased = t * t * (3 - 2 * t);
+        pose(t < 1 ? slide.from + (slide.to - slide.from) * eased : slide.to);
         busy = true;
-        if (t === 1) { flip = null; onLand(false); lights(); }
+        if (t === 1) { slide = null; lights(); }
       }
       if (dial?.step(now)) busy = true;
       for (const mover of movers.values()) {
@@ -312,8 +311,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     refocus: lights,
     active: () => state.active,
     pick({ ray }) {
-      // Nothing can be reached while the table is turning.
-      if (flip) return null;
+      // Nothing can be reached while the boards change places.
+      if (slide) return null;
       const open = state.things.flatMap((thing, index) => {
         const mover = thing.pick ? movers.get(thing.id) : undefined;
         return mover ? [{ index, holder: mover.holder }] : [];

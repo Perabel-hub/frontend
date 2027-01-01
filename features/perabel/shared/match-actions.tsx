@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { Calculator, Check, Flag, Handshake, RefreshCw, SkipForward, Undo2 } from "lucide-react";
+import { ArrowLeftRight, Calculator, Check, Flag, Handshake, SkipForward, Undo2 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useNarrowScreen } from "@/features/perabel/shared/use-narrow-screen";
 import type { ActionKind, Desk } from "@/features/perabel/games/table/desk";
@@ -11,7 +11,7 @@ const looks = {
   pass: { icon: SkipForward, className: "gm-pass", short: "패스" },
   draw: { icon: Handshake, className: "gm-draw", short: "무승부" },
   score: { icon: Calculator, className: "gm-score", short: "계가" },
-  flip: { icon: RefreshCw, className: "gm-flip", short: "뒤집기" },
+  flip: { icon: ArrowLeftRight, className: "gm-flip", short: "전환" },
   resign: { icon: Flag, className: "gm-surrender", short: "기권" },
 };
 /** Something a player can do besides choosing a place on the board. */

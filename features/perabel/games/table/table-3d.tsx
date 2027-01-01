@@ -53,6 +53,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         place: around.current,
         graphics: graphics[quality],
         onReady: () => handlers.current.onReady(),
+        onSpread: desk.spread,
         onPick: (at) => handlers.current.onPick(at),
         onPress: (button) => desk.press(button),
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },

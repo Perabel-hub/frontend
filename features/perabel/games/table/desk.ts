@@ -71,6 +71,7 @@ export function createDesk() {
     title: "", players: [], turn: { text: "", time: "", left: 1, mine: false, urgent: false }, clock: { label: "", text: "" }, counter: null, note: { label: "", text: "", board: null, lines: [] }, whose: null, timed: true, buttons: [],
   };
   const listeners = new Set<() => void>();
+  let wide = false;
   let looks: (() => void) | null = null, act: ((kind: ActionKind) => void) | null = null;
   function change(next: DeskState) {
     if (JSON.stringify(state) === JSON.stringify(next)) return;
@@ -84,6 +85,13 @@ export function createDesk() {
     arm(buttons: DeskButton[], press: (kind: ActionKind) => void) {
       act = press;
       change({ ...state, buttons });
+    },
+    /** Whether the table shows what lies beside the game together with it. */
+    wide: () => wide,
+    spread(next: boolean) {
+      if (wide === next) return;
+      wide = next;
+      for (const listener of listeners) listener();
     },
     press(kind: ActionKind) { act?.(kind); },
     subscribe(listener: () => void) {

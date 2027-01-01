@@ -123,11 +123,10 @@ test('a die shows the number it was given', () => {
   assert.equal(seen.size, 6);
 });
 
-test('a cup that is used up lies on the table on its side', () => {
-  const cup = { id: 'a', kind: 'cup', x: 0, z: 0, w: 1, d: 1 }, lying = restingPose({ ...cup, down: true, turn: 30 });
-  assert.deepEqual(restingPose(cup).at.toArray(), [0, 0, 0]);
-  const points = [[0.39, 0], [0.5, 1.16]].flatMap(([r, h]) => Array.from({ length: 72 }, (_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 36) * r, h, Math.sin(i * Math.PI / 36) * r).applyQuaternion(lying.turn).add(lying.at)));
-  assert.ok(Math.min(...points.map(({ y }) => y)) > -0.02 && Math.max(...points.map(({ y }) => y)) < 1.1);
+test('a medal is turned over in its place', () => {
+  const medal = { id: 'a', kind: 'medal', x: 1, z: 2, w: 1, d: 1 }, won = restingPose(medal), open = restingPose({ ...medal, down: true });
+  assert.deepEqual(won.at.toArray(), open.at.toArray());
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(open.turn).y < -0.99 && won.at.y > 0);
 });
 
 test('chosen and stacked things lie higher, face-down ones are turned over', () => {
