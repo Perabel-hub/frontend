@@ -89,6 +89,17 @@ test('the clock of Skull King stays clear of cards and plates, and its arrow poi
   assert.ok(Math.abs(shortest(3, -3)) < 0.3);
 });
 
+test('the table of Skull King takes the colour that has to be followed', () => {
+  const { leadSuit } = load('@/features/perabel/games/skullking/skull-places'), led = (...cards) => leadSuit(cards.map((card) => typeof card === 'number' ? { card } : card));
+  const flag = 56, pirate = 61, tigress = 66, mermaid = 67, loot = 70, kraken = 72;
+  assert.equal(led(), null);
+  for (const [card, suit] of [[0, 0], [13, 0], [14, 1], [41, 2], [42, 3], [55, 3]]) assert.equal(led(card, 3), suit);
+  // Flags and loot pass the choice on, and a character that leads frees everyone.
+  assert.equal(led(flag, { card: tigress, as: 'escape' }, loot, 20), 1);
+  for (const free of [pirate, mermaid, 69, kraken, 73, { card: tigress, as: 'pirate' }]) assert.equal(led(free, 20), null);
+  assert.equal(led(20, pirate), 1);
+});
+
 test('opened hands lie on the table with their faces to the spectator', () => {
   for (let count = 2; count <= 8; count++) for (let rel = 0; rel < count; rel++) {
     const cards = Array.from({ length: 14 }, (_, i) => ({ id: `card-${i}`, face: String(i), label: `a: ${i}` })), open = openCards(cards, seatPlace(count, rel));

@@ -13,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** A narrow picture shows the page in place of the table. */ paged?: boolean };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** A narrow picture shows the page in place of the table. */ paged?: boolean; /** Another cloth that covers the table for now. */ cloth?: string };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -61,15 +61,27 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   sheet.position.y = -THICK;
   top.position.y = BOARD + 0.02;
   sheet.add(top);
-  const cloth = new THREE.CanvasTexture(paintGround(art, ground, deep, compact ? 1 : 1.8));
-  cloth.colorSpace = THREE.SRGBColorSpace;
-  cloth.anisotropy = anisotropy;
-  const cover = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
-  cover.position.y = 0.002;
-  board.castShadow = board.receiveShadow = cover.receiveShadow = true;
-  whole.add(board, cover);
+  board.castShadow = board.receiveShadow = true;
+  whole.add(board);
   scene.add(whole, sheet);
-  own([wood, cover.material]);
+  own([wood]);
+  function cover(name: string) {
+    const cloth = new THREE.CanvasTexture(paintGround(art, name, deep, compact ? 1 : 1.8));
+    cloth.colorSpace = THREE.SRGBColorSpace;
+    cloth.anisotropy = anisotropy;
+    const laid = new THREE.Mesh(leaf(ACROSS, deep, 0.12), madeOf(new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.9 }), "cloth", { depth: 0.8 }));
+    laid.position.y = 0.002;
+    laid.receiveShadow = true;
+    whole.add(laid);
+    own([laid.material]);
+    return laid;
+  }
+  // Each cloth is laid the first time it is needed and kept, and only one of them is seen.
+  const cloths = new Map([[ground, cover(ground)]]);
+  function change(name: string) {
+    if (!cloths.has(name)) cloths.set(name, cover(name));
+    for (const [other, laid] of cloths) laid.visible = other === name;
+  }
   const sideOf = (thing: Thing) => thing.page ? thing.kind === "board" ? sheet : top : whole;
   const turnMark = createTurnMark(whole, ACROSS, deep);
   // The tray has its own floor and rim, because it moves when it is shaken.
@@ -196,6 +208,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
+      change(next.cloth ?? ground);
       turnTo(Number(!!page && !!next.paged), first || reducedMotion || wide);
       if (next.dial && !dial) dial = createDial(stage, next.dial);
       if (dial && next.dial) whole.add(dial.root);

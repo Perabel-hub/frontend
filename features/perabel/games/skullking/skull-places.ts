@@ -24,3 +24,12 @@ export function skullTrick(count: number, rel: number): { at: [x: number, z: num
 export const pilePlace = ({ name: [x, z], step, below, ...seat }: SkullSeat, index: number) => takenPlace({ ...seat, name: [x, z + below] }, index, step);
 /** Around a full table the hands are smaller, so that nobody's hand hides the plate behind it. */
 export const skullHold = (count: number) => count > 6 ? { w: 0.48, d: 0.67, hold: 1 } : count > 4 ? { w: 0.62, d: 0.87, hold: 1.35 } : {};
+
+/** The suit that has to be followed, as the server decides it: white flags and loot pass the choice on, any other character frees everyone. */
+export function leadSuit(trick: { card: number; as?: string }[]): number | null {
+  for (const { card, as } of trick) {
+    if (card < 56) return Math.floor(card / 14);
+    if (!(card < 61 || as === "escape" || card === 70 || card === 71)) return null;
+  }
+  return null;
+}

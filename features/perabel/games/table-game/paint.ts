@@ -14,7 +14,7 @@ export type Art = {
 export const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 export const SERIF = '"Noto Serif KR", "Batang", Georgia, "Times New Roman", serif';
 
-export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number) {
+export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number | number[]) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
 }

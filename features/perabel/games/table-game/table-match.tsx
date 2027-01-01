@@ -27,6 +27,8 @@ type Props = {
   match: TableMatchState;
   art: Art;
   ground: string;
+  /** Another cloth of the same art that covers the table for now, such as one in the colour that was led. */
+  cloth?: string;
   things: Thing[];
   /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
   dial?: Dial;
@@ -71,7 +73,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(() => own ?? createDesk());
@@ -94,7 +96,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, things, bursts, dial, deep, tilt, over, tray, page, paged, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, paged, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
         {(g.phase === "playing" || finale) && <BottomBar className="table-actions" mine={active && !plain}>
