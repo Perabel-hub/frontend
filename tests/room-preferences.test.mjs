@@ -159,11 +159,21 @@ test("choosing a language applies it and closes the profile menu", () => {
     querySelector: name => ({ focus: () => events.push(`focus ${name}`) }),
   };
   const { onSelected } = profile.find(node => typeof node.props?.onSelected === "function").props;
-  const language = harness("features/perabel/room/room-profile.tsx", "LanguageMenu", { onSelected });
-  language.find(node => node.type === "button").props.onClick(); language.render();
+  const props = { open: false, setOpen: value => { props.open = value; }, onSelected };
+  const language = harness("features/perabel/room/room-profile.tsx", "LanguageMenu", props);
+  const trigger = () => language.find(node => node.type === "button");
+  const english = () => language.find(node => node.props?.lang === "en");
+  trigger().props.onClick(); language.render();
+  assert.ok(english());
+  trigger().props.onClick(); language.render();
+  assert.equal(english(), undefined);
+  // Hovering opens the list, and the click that follows must not close it again.
+  language.find(node => node.props?.className === "profile-language").props.onPointerEnter({ pointerType: "mouse" }); language.render();
+  trigger().props.onClick(); language.render();
+  assert.ok(english());
   assert.deepEqual(events, []);
-  language.find(node => node.props?.lang === "en").props.onClick(); language.render();
+  english().props.onClick(); language.render();
   assert.deepEqual(language.calls, ["en"]);
   assert.deepEqual(events, ["remove open", "focus summary"]);
-  assert.equal(language.find(node => node.props?.lang === "en"), undefined);
+  assert.equal(english(), undefined);
 });
