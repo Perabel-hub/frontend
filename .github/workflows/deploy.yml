@@ -29,6 +29,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - run: docker compose -f docker-compose.yaml -f rolling.yaml config -q
 
   deploy:
     name: Deploy to GCP
@@ -83,7 +84,10 @@ jobs:
             fi
             git reset --hard "$commit"
 
-            docker compose up -d --build --remove-orphans --wait --wait-timeout 120
+            stage=master
+            service=frontend
+            compose=(docker compose -f docker-compose.yaml -f rolling.yaml)
+            source "$HOME/backend/scripts/roll.sh"
 
             docker compose ps
 
