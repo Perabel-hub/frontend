@@ -54,7 +54,9 @@
 }
 @media (max-height: 480px) {
   .janggi-setup .game-dialog-body { padding-top: 4px; }
+  .janggi-setup .game-dialog-heading[data-photo] { min-height: 40px; }
   .janggi-setup .dialog-actions { padding-block: 6px 8px; }
+  body .game-dialog.game-dialog.janggi-setup .formation-confirm { min-height: 38px; padding-block: 4px; }
   .game-dialog.janggi-setup .formation-countdown { font-size: 16px; }
   .formation-choices { gap: 6px; margin: 4px 0 0; }
   .formation-choice { gap: 1px; padding: 4px 4px 3px; font-size: 12px; line-height: 1.3; }

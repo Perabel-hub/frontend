@@ -227,7 +227,7 @@ dialog.warning-dialog { width: min(372px, calc(100vw - 32px)); }
 @keyframes game-dialog-up { from { transform: translateY(100%); } }
 /* A phone on its side has hardly any height. */
 @media (max-height: 500px) {
-  dialog.game-dialog { max-height: calc(100dvh - 12px); }
+  dialog.game-dialog, dialog.game-dialog:not([data-scenic]) { max-height: calc(100dvh - 12px); }
   .game-dialog-heading, .game-dialog-heading[data-photo] { min-height: 52px; padding-block: 4px; align-items: center; }
   .game-dialog[data-ask] .game-dialog-heading { flex-direction: row; padding-block: 10px; }
   .game-dialog[data-ask] .game-dialog-icon svg { width: 24px; height: 24px; }
