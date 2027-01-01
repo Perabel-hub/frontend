@@ -13,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** The other side of the table is up. */ flipped?: boolean };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** The other side of the table is up. */ flipped?: boolean; /** Another cloth that covers the front for now. */ cloth?: string };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -76,8 +76,14 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     top.receiveShadow = true;
     side.add(top);
     own([top.material]);
+    return top;
   }
-  cover(front, ground);
+  // Each cloth is laid the first time it is needed and kept, and only one of them is seen.
+  const cloths = new Map([[ground, cover(front, ground)]]);
+  function spread(name: string) {
+    if (!cloths.has(name)) cloths.set(name, cover(front, name));
+    for (const [other, top] of cloths) top.visible = other === name;
+  }
   if (back !== undefined) cover(rear, back);
   const sideOf = (thing: Thing) => thing.back ? rear : front;
   const turnMark = createTurnMark(scene, ACROSS, deep);
@@ -198,6 +204,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
+      spread(next.cloth ?? ground);
       turnOver(Number(back !== undefined && !!next.flipped), first || reducedMotion);
       if (next.dial && !dial) dial = createDial(stage, next.dial);
       dial?.update(next.dial);
