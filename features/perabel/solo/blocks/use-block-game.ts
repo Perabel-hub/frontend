@@ -3,7 +3,8 @@ import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-co
 import { useControls } from "@/features/perabel/solo/blocks/use-controls";
 import { beginRanked, finishRanked, type Placed } from "@/features/perabel/solo/blocks/block-ranks";
 import { createRecord } from "@/features/perabel/solo/blocks/block-record";
-import { createMusic, createSound } from "@/features/perabel/solo/blocks/block-sound";
+import { createSound } from "@/features/perabel/solo/blocks/block-sound";
+import { createMusic } from "@/features/perabel/solo/blocks/block-music";
 import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, isWon, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type BlockState, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
@@ -70,10 +71,11 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   }, [running, around, sound, controls.ambience]);
   useEffect(() => {
     if (!round || paused || state.over) { music.pause(); return; }
-    const change = () => { if (document.hidden) music.pause(); else music.play(controls.music); };
+    const change = () => { if (document.hidden) music.pause(); else music.play(around, controls.music); };
+    change();
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
-  }, [music, controls.music, paused, round, state.over]);
+  }, [music, controls.music, paused, round, state.over, around]);
   useEffect(() => () => music.dispose(), [music]);
   const level = levelOf(state), grounded = isGrounded(state);
 
@@ -86,7 +88,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
 
   const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume || controls.ambience);
-    music.play(controls.music, true);
+    music.play(place.current, controls.music, true);
     input.reset();
     setPaused(false);
     setCountdown(3);
@@ -145,7 +147,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   }, [round, paused, running, syncClock]);
   const resume = useCallback(() => {
     sound.unlock(controls.volume || controls.ambience);
-    music.play(controls.music);
+    music.play(place.current, controls.music);
     setPaused(false);
     setCountdown(3);
   }, [sound, controls.volume, controls.music, controls.ambience, music]);
