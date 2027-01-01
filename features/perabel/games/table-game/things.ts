@@ -29,7 +29,7 @@ export type PlateText = {
 export type Thing = {
   /** Stays the same while something moves, so that it is seen moving. */
   id: string;
-  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "medal" | "board" | "plate" | "slab" | "spot";
+  kind: "card" | "tile" | "die" | "stick" | "disc" | "pawn" | "wall" | "medal" | "board" | "plate" | "slab" | "spot" | "key";
   /** What the art of the game paints on it. */
   face?: string;
   x: number;
@@ -46,6 +46,7 @@ export type Thing = {
   tip?: number;
   /** How far above the table it is held. */
   lift?: number;
+  /** Turned over. A key that is down has sunk into its frame and cannot be pressed. */
   down?: boolean;
   tone?: string;
   text?: PlateText;
@@ -62,6 +63,8 @@ export type Thing = {
   still?: boolean;
   /** Handed to the game when the player chooses it. */
   pick?: string;
+  /** May be chosen at any time and by anyone who watches, such as a button that only shows something. */
+  free?: boolean;
   label?: string;
   /** Lies on the page beside the table. */
   page?: boolean;
@@ -102,10 +105,12 @@ export type TableShape = {
   /** Where dice or sticks tumble. It has to be the same object all the time. */
   tray?: Tray;
   /**
-   * A board beside the table, this large on a wide picture. A narrow one has no room for it and shows either the table
-   * or the page, which may then be as large as the table. It has to be the same object all the time.
+   * A board beside the table, this large on a wide picture. A narrow one has no room for it and leaves it out.
+   * It has to be the same object all the time.
    */
   page?: { w: number; d: number };
+  /** On a narrow picture the name of the room has a row of its own, with the round and the play time below it. */
+  stacked?: boolean;
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

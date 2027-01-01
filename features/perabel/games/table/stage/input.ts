@@ -22,6 +22,7 @@ type Options = {
   pick: (pointer: Pointer) => number | null;
   /** The place reached from `from` by one arrow key, or the first one when there is none yet. */
   walk: (from: number | null, x: number, z: number) => number | null;
+  press?: (at: number | null) => void;
   onFocus: () => void;
   onCursor: (at: number) => void;
   onPick: (at: number) => void;
@@ -32,7 +33,7 @@ type Options = {
 };
 
 /** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. The space bar belongs to the page. */
-export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, onFocus, onCursor, onPick, onTurn, onPress, desk }: Options) {
+export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, press, onFocus, onCursor, onPick, onTurn, onPress, desk }: Options) {
   const ray = new THREE.Raycaster(), position = new THREE.Vector2(), hit = new THREE.Vector3();
   const level = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const pointer: Pointer = { ray, at(y) { level.constant = -y; return ray.ray.intersectPlane(level, hit); } };
@@ -68,8 +69,10 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       const { azimuth, polar, zoom } = view.angle;
       if (pointers.size === 1) {
         drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar };
-        hold(find(event, false).button);
-      } else { hold(null); drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
+        const { button, at } = find(event);
+        hold(button);
+        press?.(at);
+      } else { hold(null); press?.(null); drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
     },
     pointermove(event: PointerEvent) {
       if (!pointers.has(event.pointerId)) {
@@ -87,6 +90,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         if (!drag.moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
         drag.moved = true;
         hold(null);
+        press?.(null);
         canvas.dataset.dragging = "true";
         if (focus.hover !== null) setHover(null);
         view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
@@ -129,6 +133,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
     // Lifting one finger of a pinch must never play a piece or jerk the view.
     drag = null;
     hold(null);
+    press?.(null);
     if (!pointers.size) delete canvas.dataset.dragging;
   }
   for (const [name, listener] of Object.entries(events)) canvas.addEventListener(name, listener as EventListener, { passive: false });

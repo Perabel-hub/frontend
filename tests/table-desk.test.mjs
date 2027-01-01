@@ -111,6 +111,15 @@ test("a game with its own clock has only the round below the play time", () => {
   assert.deepEqual(["paintWhose", "paintCard", "paintNote", "paintTimer"].map(one => painted.some(([name]) => name === one)), [true, false, false, false]);
 });
 
+test("a stacked table has the round and the play time below the name of the room on a phone", () => {
+  const places = deskPlaces(10, 11.6, 0.5, { reach: 0, stacked: true }, false, false, true, false), { sign, clock, whose } = places, spots = things(places).map(edges);
+  assert.ok(edges(sign).near <= edges(whose).far && whose.z === clock.z && whose.x < clock.x && whose.w === clock.w);
+  spots.push({ left: -5, right: 5, far: -5.8, near: 5.8 });
+  spots.forEach((spot, i) => { for (const other of spots.slice(i + 1)) assert.ok(apart(spot, other)); });
+  const plain = JSON.stringify(deskPlaces(10, 11.6, 1.6, { reach: 0 }, false, false, true, false));
+  assert.equal(JSON.stringify(deskPlaces(10, 11.6, 1.6, { reach: 0, stacked: true }, false, false, true, false)), plain);
+});
+
 test("the table is told only about changes that can be seen", () => {
   const desk = createDesk();
   let told = 0;

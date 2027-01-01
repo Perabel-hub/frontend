@@ -64,8 +64,8 @@ type Props = {
   roster?: boolean;
   /** Buttons that lie on the table beside the game. */
   tools?: MatchAction[];
-  /** On a narrow picture the page is shown in place of the table, for a shape that has one. */
-  paged?: boolean;
+  /** False for a game whose buttons all lie on the table: nothing stands at the bottom of the window. */
+  bar?: boolean;
   /** The desk, for a game that wants to know how wide the picture is. */
   desk?: Desk;
   /** Nothing is written or pressed below the table: the cards and the table say it all. What is happening is only read aloud. */
@@ -75,7 +75,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls, rules and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, paged, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, menu, rules, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   const [desk] = useState(() => own ?? createDesk());
@@ -84,7 +84,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
   const watching = match.hands && g.phase === "playing";
   const choosing = active || (!!open && ready);
-  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && choosing) onPick?.(chosen); };
+  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && (choosing || things[index].free)) onPick?.(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
@@ -98,10 +98,11 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page } = {}
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, paged, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, stacked, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
-        {(g.phase === "playing" || finale) && <BottomBar className={silent ? "table-actions table-silent" : "table-actions"} mine={active && !plain}>
+        {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}
+        {bar && (g.phase === "playing" || finale) && <BottomBar className={silent ? "table-actions table-silent" : "table-actions"} mine={active && !plain}>
           {silent ? <p role="status" aria-live="polite" className={holdup(match) ? "table-held" : "pb-sr-only"}>{holdup(match) || status}</p> : <div className="table-say">
             <p role="status" aria-live="polite">{status}</p>
             <div className="table-buttons">{between

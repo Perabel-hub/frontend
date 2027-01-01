@@ -22,7 +22,7 @@ export type DeskTurn = {
   urgent: boolean;
 };
 /** What a player can ask for or do besides choosing a place on the table. */
-export type ActionKind = "place" | "undo" | "pass" | "draw" | "score" | "flip" | "resign";
+export type ActionKind = "place" | "undo" | "pass" | "draw" | "score" | "resign";
 /** A button that lies on the 3D table. */
 export type DeskButton = {
   kind: ActionKind;
