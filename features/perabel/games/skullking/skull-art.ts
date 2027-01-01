@@ -1,5 +1,8 @@
+import type { Locale } from "@/features/i18n/locale";
+import { translate } from "@/features/i18n/messages";
 import { EMBLEMS, type Emblem } from "@/features/perabel/games/skullking/skull-emblems";
 import { picture, type Picture } from "@/features/perabel/games/skullking/skull-pictures";
+import { skullPlate } from "@/features/perabel/games/skullking/skull-plates";
 import { across, corners, disc, glowing, gold, inside, type Paint } from "@/features/perabel/games/table-game/card-art/ornament";
 import { felt, rounded, SANS, write, type Art, type Ctx } from "@/features/perabel/games/table-game/paint";
 
@@ -98,19 +101,25 @@ function engraved(c: Ctx, h: number, text: string, size = 9.6) {
   c.restore();
 }
 
-function numbered(c: Ctx, h: number, card: number) {
+/** The words of the cards, in the language of the page. */
+type Words = (text: string) => string;
+const EASTERN = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+/** How tall the corner of a card can be. */
+const CORNER = 74;
+
+function numbered(c: Ctx, h: number, card: number, t: Words) {
   const suit = Math.floor(card / 14), { name, sign, stock, ink, edge } = SUITS[suit], rank = card % 14 + 1, best = rank === 14, trump = suit === 3, middle = h * 0.49;
   painting(c, h, `suit${suit}` as Picture, stock, sign);
   if (best) disc(c, 50, middle, 44, glowing(c, 50, middle, 44, trump ? "#c79a3ccc" : "#fff6c8cc", "#fff6c800"));
   emblem(c, sign, 50, middle, 72, trump ? "#ffffff1f" : suit === 2 ? "#8a560040" : "#ffffff36");
   digits(c, String(rank), 50, middle, 62, 60, best ? across(c, 0, middle - 24, 0, middle + 24, "#fffbe0", "#ffd75e", "#e8a021") : ink, best ? "#3a1c02" : edge, 7);
   corners(c, h, () => digits(c, String(rank), 17.5, 20, 29, 24, ink, edge, 4.4));
-  engraved(c, h, best ? `${name} +${trump ? 20 : 10}` : name);
+  engraved(c, h, best ? `${t(name)} +${trump ? 20 : 10}` : t(name));
 }
 
 /** One large picture, and its name down the edge that is seen in a fan. The Tigress shows what she was played as. */
-function character(c: Ctx, h: number, card: number, as?: string) {
-  const [own, nth] = special(card), role = as ? ROLES[as] : undefined, { name, sign, tone, ink } = role ?? own, letters = [...name].filter((letter) => letter !== " ");
+function character(c: Ctx, h: number, card: number, t: Words, as?: string) {
+  const [own, nth] = special(card), role = as ? ROLES[as] : undefined, { sign, tone, ink } = role ?? own, name = t((role ?? own).name);
   painting(c, h, (as === "escape" ? "flag" : undefined) ?? own.pictures[nth] ?? own.pictures[0], NAVY, sign);
   if (role) {
     const pirate = as === "pirate", x = pirate ? 74 : 70, y = pirate ? 30 : 92, r = pirate ? 15 : 21, face = picture("tigress");
@@ -124,13 +133,20 @@ function character(c: Ctx, h: number, card: number, as?: string) {
       if (face) inside(c, () => { c.beginPath(); c.arc(x, y, r - 1, 0, 7); }, () => c.drawImage(face, 55, 190, 640, 640, x - r, y - r, r * 2, r * 2));
     }
   }
-  const deep = 27 + letters.length * 15;
+  // Letters of the east stand below each other; a word of the west is turned to run down the edge.
+  const upright = EASTERN.test(name), letters = [...name].filter((letter) => letter !== " ");
+  c.font = `900 15px ${SANS}`;
+  const step = Math.min(15, CORNER / letters.length), wide = c.measureText(name).width, size = upright ? step + 0.5 : Math.min(15, 15 * CORNER / wide);
+  const deep = 27 + (upright ? letters.length * step : wide * size / 15 + 5);
   rounded(c, 1, 1, 25, deep, [5, 0, 8, 0]);
   c.fillStyle = across(c, 0, 0, 0, deep, ...tone); c.fill();
   c.strokeStyle = gold(c, 0, 0, 26, deep); c.lineWidth = 1.2; c.stroke();
   emblem(c, sign, 13.5, 13.5, 18, ink);
-  letters.forEach((letter, i) => write(c, letter, 13.5, 33 + i * 15, 15.5, { color: ink, weight: 900 }));
-  engraved(c, h, role ? `${own.name} · ${name}` : name, role ? 7.6 : 9.6);
+  // The long sound of Japanese is a line that follows the writing.
+  const down = (text: string, x: number, y: number) => { c.save(); c.translate(x, y); c.rotate(Math.PI / 2); write(c, text, 0, 0, size, { color: ink, weight: 900 }); c.restore(); };
+  if (upright) letters.forEach((letter, i) => { const y = 25.5 + (i + 0.5) * step; if (letter === "ー") down(letter, 13.5, y); else write(c, letter, 13.5, y, size, { color: ink, weight: 900 }); });
+  else down(name, 13.2, 25.5 + wide * size / 30);
+  engraved(c, h, role ? `${t(own.name)} · ${name}` : name, role ? 7.6 : 9.6);
 }
 /** The same from both sides, as the back of a deck has to be. */
 function back(c: Ctx, h: number) {
@@ -151,7 +167,21 @@ function back(c: Ctx, h: number) {
   emblem(c, "skull", 50, middle, 24, line);
 }
 
-export const skullArt: Art = {
+/** The cut edge of the card: a dark line, a wide band of ivory and a thread of gold, which stand out from a cloth of any colour and from other cards. */
+function framed(c: Ctx, h: number, draw: () => void) {
+  const band = 4.2;
+  rounded(c, 0, 0, 100, h, 7); c.fillStyle = "#04080f"; c.fill();
+  rounded(c, 0.9, 0.9, 98.2, h - 1.8, 6.3); c.fillStyle = across(c, 0, 0, 100, h, "#ffffff", "#fff6df", "#f2e3bd", "#fffaf0", "#e6d3a4"); c.fill();
+  rounded(c, band - 0.9, band - 0.9, 101.8 - band * 2, h + 1.8 - band * 2, 4.9); c.fillStyle = gold(c, 0, 0, 100, h); c.fill();
+  rounded(c, band - 0.2, band - 0.2, 100.4 - band * 2, h + 0.4 - band * 2, 4.5); c.fillStyle = "#04080f"; c.fill();
+  c.save();
+  c.translate(band + 0.3, band + 0.3);
+  c.scale((99.4 - band * 2) / 100, (h - 0.6 - band * 2) / h);
+  draw();
+  c.restore();
+}
+
+const paint = (t: Words): Art => ({
   washes: true,
   glow: 0xffd257,
   /** The table takes the colour of the suit that has to be followed. */
@@ -164,9 +194,16 @@ export const skullArt: Art = {
     felt(c, ...suit.table, "#ffffff66", height);
     emblem(c, suit.sign, 500, height / 2 + 37, 560, suit === SUITS[3] ? "#ffe9a818" : "#ffffff1c");
   },
+  plate: skullPlate,
   face(c, face, height) {
-    if (face === "back") return back(c, height);
     const [id, as] = face.split("/"), card = Number(id);
-    if (card < 56) numbered(c, height, card); else character(c, height, card, as);
+    framed(c, height, () => { if (face === "back") back(c, height); else if (card < 56) numbered(c, height, card, t); else character(c, height, card, t, as); });
   },
-};
+});
+const arts = new Map<Locale, Art>();
+/** The pictures in one language. They stay the same object, because painted cards are kept by it. */
+export function skullArt(locale: Locale): Art {
+  let made = arts.get(locale);
+  if (!made) arts.set(locale, made = paint((text) => translate(locale, text)));
+  return made;
+}

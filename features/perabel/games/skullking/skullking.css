@@ -15,10 +15,10 @@
   animation: skull-in .32s cubic-bezier(.2, .9, .3, 1.15) backwards;
 }
 .gm-room-page .skull-bid strong { display: block; margin: 0; color: #ffe6ae; font-size: 16px; font-weight: 800; line-height: 1.4; text-align: center; word-break: keep-all; }
-.gm-room-page .skull-bid p { margin: 2px 0 10px; color: #c9d8ea; font-size: 13px; text-align: center; }
-.skull-bid > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.skull-bid > div, .skull-bid > div > div { display: flex; justify-content: center; gap: 8px; }
+.skull-bid > div { margin-top: 10px; }
 .gm-room-page .skull-bid button {
-  width: 48px; min-height: 48px; margin: 0; padding: 0;
+  flex: 0 1 48px; min-width: 0; min-height: 0; aspect-ratio: 1; margin: 0; padding: 0;
   border: 1.5px solid #e2c07a; border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, #ffe9a8, #d79f34 62%, #96641a);
   color: #2a1803; font-size: 20px; font-weight: 900; box-shadow: 0 3px 8px #0008; transition: scale .15s, filter .15s;
@@ -32,5 +32,9 @@
 .skull-role-card { width: min(100%, 170px); aspect-ratio: 1 / 1.4; border-radius: 6%; background: center / 100% 100% no-repeat; filter: drop-shadow(0 6px 10px #0007); }
 .skull-roles strong { margin-top: 5px; font-size: 16px; }
 .skull-roles small { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; word-break: keep-all; }
+@media (max-width: 720px) {
+  .skull-bid { width: calc(100% - 24px); max-width: 380px; padding-inline: 14px; }
+  .skull-bid > div { flex-direction: column; }
+}
 @keyframes skull-in { from { opacity: 0; scale: .9; } }
 @media (prefers-reduced-motion: reduce) { .skull-bid { animation: none; } }

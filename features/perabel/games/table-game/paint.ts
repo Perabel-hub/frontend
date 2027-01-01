@@ -10,6 +10,8 @@ export type Art = {
   ground: (c: Ctx, name: string, height: number) => void;
   /** Paints one face that is 100 wide. The height follows from the shape of the thing. */
   face: (c: Ctx, face: string, height: number) => void;
+  /** Plates with two rows that look like the rest of the game, for a plate `w` by `h` in hundredths of the table. */
+  plate?: (c: Ctx, text: PlateText & { foot: NonNullable<PlateText["foot"]> }, w: number, h: number) => void;
   /** The cloth changes its colour during the game. */
   washes?: boolean;
   /** The light around a thing that is pointed out, when it is not the usual one. */
@@ -181,7 +183,7 @@ export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasEleme
   const sharp = thing.text?.foot ? 2.4 : 1;
   const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" || thing.kind === "key" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
-  if (thing.text) { c.scale(sharp, sharp); plate(c, thing.text, wide / sharp, high / sharp); }
+  if (thing.text) { c.scale(sharp, sharp); const { text } = thing, [w, h] = [wide / sharp, high / sharp]; if (text.foot && art.plate) art.plate(c, { ...text, foot: text.foot }, w, h); else plate(c, text, w, h); }
   else {
     c.scale(wide / 100, wide / 100);
     const height = 100 * thing.d / thing.w;

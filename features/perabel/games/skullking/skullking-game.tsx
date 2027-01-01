@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/features/i18n/language-provider";
 import { loadPictures } from "@/features/perabel/games/skullking/skull-pictures";
 import { START, TURN, dialAt, leadSuit, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
 import { skullArt, skullName } from "@/features/perabel/games/skullking/skull-art";
-import { signed, useSkullShow, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
+import { signed, useSkullShow, entryOf, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import "@/features/perabel/games/skullking/skullking.css";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
@@ -42,6 +43,7 @@ const RULES = [
 /** Every card is painted once, so the figures on them have to be there before the game. */
 export const prepareSkullKing = loadPictures;
 export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
+  const art = skullArt(useLanguage().locale);
   const [asking, setAsking] = useState<string | null>(null);
   const match = useTableGame<SkullView, SkullHand>(props as TableGameProps<SkullView, SkullHand>);
   const { game: g, view: v, hand, t, active, mine, stage, picks, count, rel, seats, name } = match;
@@ -68,7 +70,7 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
   }
   v.trick.forEach(({ seat, card, as }, i) => {
     const { at: [x, z], w } = skullTrick(count, rel(seat));
-    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? skullSeat(count, rel(seat)).at : ownHand(), label: `${name(seat)}: ${t(skullName(card))}`, was: as && { face: String(card), tone: BURNS[as] }, ...show.carried({ seat, card, as }, i) });
+    things.push({ id: `card-${card}`, kind: "card", face: as ? `${card}/${as}` : String(card), x, z, w, d: w * 1.4, layer: 2 + i, from: rel(seat) || !hand ? skullSeat(count, rel(seat)).at : ownHand(), label: `${name(seat)}: ${t(skullName(card))}`, was: as && { face: String(card), tone: BURNS[as] }, entry: entryOf({ seat, card, as }), ...show.carried({ seat, card, as }, i) });
   });
   const cards = match.front?.cards.map((card) => {
     const may = !!hand?.playable.includes(card), playing = stage === "play" && mine;
@@ -100,19 +102,20 @@ export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
     : stage === "taken" ? v.taken === null || v.taken === undefined ? t("이번 판은 아무도 가져가지 않아요.") : `${name(v.taken)} · ${t("이번 판을 가져가요.")}${show.bonus ? ` ${t("보너스")} +${show.bonus}` : ""}`
     : stage === "play" && mine ? followed + t(turning ? "티그리스를 무엇으로 낼까요?" : "낼 카드를 선택해 주세요.")
     : stage === "play" && g.turnIds.length ? followed + waiting(match) : waiting(match);
+  // Where they do not fit into one row, both rows are as long as each other.
+  const choices = Array.from({ length: v.cards + 1 }, (_, bid) => bid), half = Math.ceil(choices.length / 2), bidRows = choices.length > 5 ? [choices.slice(0, half), choices.slice(half)] : [choices];
   const roles = [["pirate", "해적으로 내기", "숫자 카드를 모두 이겨요."], ["escape", "백기로 내기", "이 카드로는 이기지 않아요."]] as const;
-  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => put(Number(value)) }} art={skullArt} ground="none" cloth={cloth} things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} silent status={status} onPick={pick} rules={RULES}
+  return <TableMatch match={match} shape={CARD_TABLE} hand={{ cards, onPick: pick, onThrow: (value) => put(Number(value)) }} art={art} ground="none" cloth={cloth} things={things} bursts={show.bursts} finale={show.finale} dial={dial} resign={false} silent status={status} onPick={pick} rules={RULES}
     info={[["라운드", `${v.round} / ${v.rounds}`]]}
     note={(seat) => v.bids[seat] === null || v.bids[seat] === undefined ? "" : `${t("예상")} ${v.bids[seat]} · ${t("승")} ${v.won[seat]}`}
     show={<>
       {bidding && mine && <section className="skull-bid" aria-label={t("이번 라운드에 몇 번 이길지 예상해 주세요.")}>
         <strong>{t("이번 라운드에 몇 번 이길지 예상해 주세요.")}</strong>
-        <p>{starter}</p>
-        <div>{Array.from({ length: v.cards + 1 }, (_, bid) => <button key={bid} type="button" disabled={!active} onClick={() => void match.send({ type: "bid", bid })}>{bid}</button>)}</div>
+        <div>{bidRows.map((row) => <div key={row[0]}>{row.map((bid) => <button key={bid} type="button" disabled={!active} onClick={() => void match.send({ type: "bid", bid })}>{bid}</button>)}</div>)}</div>
       </section>}
       {turning && <GameDialog title={t("티그리스를 무엇으로 낼까요?")} className="skull-roles" onClose={() => setAsking(null)}>
         <div className="skull-choices">{roles.map(([as, label, effect]) => <button key={as} type="button" data-as={as} onClick={() => { setAsking(null); play(as, TIGRESS); }}>
-          <span className="skull-role-card" style={{ backgroundImage: pictureUrl(skullArt, `role/${as}`, () => paintFace(skullArt, { id: as, kind: "card", face: `${TIGRESS}/${as}`, x: 0, z: 0, w: 2.2, d: 3.08 })) }} />
+          <span className="skull-role-card" style={{ backgroundImage: pictureUrl(art, `role/${as}`, () => paintFace(art, { id: as, kind: "card", face: `${TIGRESS}/${as}`, x: 0, z: 0, w: 2.2, d: 3.08 })) }} />
           <strong>{t(label)}</strong><small>{t(effect)}</small>
         </button>)}</div>
       </GameDialog>}
