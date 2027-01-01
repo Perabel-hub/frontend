@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { faceKey, paintFace, paintGround, type Art } from "@/features/perabel/games/table-game/paint";
 import { createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
+import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
 import { ACROSS, DEEP, type Burst, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
@@ -12,7 +13,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -84,6 +85,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   const gold = shapes.material("halo/gold", () => glow(0xffc33d)), green = shapes.material("halo/green", () => glow(0x7fe0a8, 0.8));
   const bursts = createBursts(scene, stage);
   const movers = new Map<string, Mover>();
+  let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
   let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
 
@@ -163,6 +165,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       const cursor = focus.cursor === null ? null : state.things[focus.cursor]?.id, first = !movers.size;
       state = next;
       bursts.update(next.bursts, first);
+      if (next.dial && !dial) dial = createDial(stage, next.dial);
+      dial?.update(next.dial);
       const seen = new Set<string>();
       let fresh = 0;
       const thrown: Mover[] = [];
@@ -229,6 +233,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     },
     step(now) {
       let busy = bursts.step(now);
+      if (dial?.step(now)) busy = true;
       for (const mover of movers.values()) {
         const { way, holder, fall } = mover;
         if (fall) {

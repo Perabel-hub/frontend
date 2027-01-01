@@ -221,11 +221,16 @@ export function paintTurn(c: CanvasRenderingContext2D, { text, time, mine, urgen
   if (time) write(time, middle, h * 0.68, h * 0.5, count, 800, "center", free);
 }
 
-/** The name plate below the clock: the word for a turn, and who has it. */
+/** The name plate below the clock: the word for a turn and who has it, or a word and its value. */
 export function paintWhose(c: CanvasRenderingContext2D, { label, name, tone, mine }: NonNullable<DeskState["whose"]>) {
   const { width: w, height: h } = c.canvas, write = writer(c), size = h * 0.44, pad = h * 0.2;
   c.fillStyle = mine ? "#b8661f" : "#fbf3e1";
   c.fillRect(0, 0, w, h);
+  if (!tone) {
+    write(name, w - pad, h * 0.52, size * 0.86, INK, 800, "right", w * 0.56);
+    write(label, pad * 0.8, h * 0.52, size * 0.62, WARM, 800, "left", w - pad * 2.2 - Math.min(w * 0.56, c.measureText(name).width));
+    return;
+  }
   write(label, pad, h * 0.52, size * 0.86, mine ? "#ffe3b8" : WARM, 800, "left", w * 0.3);
   const from = pad * 2 + Math.min(w * 0.3, c.measureText(label).width), r = h * 0.13;
   pebble(c, tone, from + r, h * 0.5, r);

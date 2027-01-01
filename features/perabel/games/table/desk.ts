@@ -42,7 +42,7 @@ export type DeskState = {
   counter: { label: string; text: string } | null;
   /** The notebook: the last move on a small board, or a few lines about the round. A game that shows its players on the board has neither it nor the card. */
   note: { label: string; text: string; board: DeskBoard | null; lines: [label: string, value: string][] } | null;
-  /** A small sign below the clock that only says whose turn it is. A game has either this or the notebook. */
+  /** A small sign below the clock that says whose turn it is, or without a `tone` anything else, such as the round. A game has either this or the notebook. */
   whose: { label: string; name: string; tone: string; mine: boolean } | null;
   buttons: DeskButton[];
 };

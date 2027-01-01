@@ -66,6 +66,29 @@ test('names and played cards stay on the table, and nobody sees the cards of the
   }
 });
 
+test('the clock of Skull King stays clear of cards and plates, and its arrow points to the seat', () => {
+  const { dialAt, skullSeat, skullTrick } = load('@/features/perabel/games/skullking/skull-places'), { bearing, shortest } = load(`${shared}scene/dial`);
+  const apart = (a, b, slack = 0) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 - slack || Math.abs(a.z - b.z) >= (a.d + b.d) / 2 - slack;
+  for (let count = 3; count <= 8; count++) {
+    const plates = [], cards = [];
+    for (let rel = 0; rel < count; rel++) {
+      const { at: seat, name: [x, z] } = skullSeat(count, rel), { at: [cx, cz], w } = skullTrick(count, rel);
+      plates.push({ x, z, w: 2.45, d: 1.06 });
+      cards.push({ x: cx, z: cz, w, d: w * 1.4 });
+      assert.ok(z + 0.53 <= CARD_TABLE.deep / 2);
+      const angle = bearing({ ...dialAt, to: seat }), dx = seat[0] - dialAt.x, dz = seat[1] - dialAt.z, far = Math.hypot(dx, dz);
+      assert.ok(Math.abs(-Math.sin(angle) - dx / far) < 1e-6 && Math.abs(-Math.cos(angle) - dz / far) < 1e-6);
+    }
+    for (const card of cards) {
+      const gap = Math.hypot(Math.max(0, Math.abs(card.x - dialAt.x) - card.w / 2), Math.max(0, Math.abs(card.z - dialAt.z) - card.d / 2));
+      assert.ok(gap > dialAt.size / 2 - 0.05, `clock and card of ${count}`);
+      for (const plate of plates) assert.ok(apart(card, plate, 0.05), `card and plate of ${count}`);
+    }
+    plates.forEach((plate, i) => { for (const other of plates.slice(i + 1)) assert.ok(apart(plate, other), `plates of ${count}`); });
+  }
+  assert.ok(Math.abs(shortest(3, -3)) < 0.3);
+});
+
 test('opened hands lie on the table with their faces to the spectator', () => {
   for (let count = 2; count <= 8; count++) for (let rel = 0; rel < count; rel++) {
     const cards = Array.from({ length: 14 }, (_, i) => ({ id: `card-${i}`, face: String(i), label: `a: ${i}` })), open = openCards(cards, seatPlace(count, rel));

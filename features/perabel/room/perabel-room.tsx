@@ -49,7 +49,7 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
     { loading: GameLoading },
   ),
   skullking: dynamic(
-    () => import("@/features/perabel/games/skullking/skullking-game").then((module) => module.SkullKingGame as TableGameScreen),
+    () => import("@/features/perabel/games/skullking/skullking-game").then(async (module) => { await module.prepareSkullKing(); return module.SkullKingGame as TableGameScreen; }),
     { loading: GameLoading },
   ),
   tichu: dynamic(
