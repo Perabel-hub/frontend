@@ -45,6 +45,8 @@ type Options = {
   onLeave: () => void;
   /** Leaves for the front page of the site, or to sign in. */
   onExit: () => void;
+  /** Opens the explanation of the game. */
+  onGuide: () => void;
   onLogin: () => void;
   member: boolean;
   /** Where the last game stands among all others. */
@@ -55,7 +57,7 @@ type Options = {
 };
 
 /** Modes and settings as plates on the screen of the machine: before a game, after it, and while it rests. */
-export function useBlockMenu({ kind, round, state, bests, settings: { controls, save }, view3d, theme, onTheme, onStart, onResume, onLeave, onExit, onLogin, member, placed, onSelect, onTry }: Options): Menu | null {
+export function useBlockMenu({ kind, round, state, bests, settings: { controls, save }, view3d, theme, onTheme, onStart, onResume, onLeave, onExit, onGuide, onLogin, member, placed, onSelect, onTry }: Options): Menu | null {
   const t = useTranslation(), id = `${kind} ${round}`, [place, setPlace] = useState<{ id: string; page: Page }>({ id: "", page: "main" });
   const page = place.id === id ? place.page : "main", opened = useRef(0);
   const [ranked, setRanked] = useState<Mode>("marathon"), ranks = useRanks(page === "ranking" || page === "places");
@@ -66,7 +68,7 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
   useEffect(() => {
     if (!kind) return;
     const hear = (event: globalThis.KeyboardEvent) => {
-      if (document.querySelector(".round-panel")) return;
+      if (document.querySelector("dialog[open]")) return;
       if (capture) {
         if (event.code === "Tab") return;
         event.preventDefault();
@@ -112,8 +114,9 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
         { sign: "play", name: t("게임 시작"), tone: GOLD, tall: 3.1, press: open("modes") },
         { sign: "ranking", name: t("랭킹"), tone: GREEN, tall: 3.1, press: open("ranking") },
         { sign: "theme", name: t("테마"), note: t(themeNames[theme]), tone: "#ff86c0", tall: 3.1, press: open("theme") },
-        { sign: "settings", name: t("설정"), tone: BLOCK_COLORS[0], tall: 2.9, of: 2, press: open("settings") },
-        { sign: "leave", name: t("나가기"), tone: QUIET, tall: 2.9, of: 2, press: onExit },
+        { sign: "guide", name: t("게임 방법"), tone: BLOCK_COLORS[4], tall: 2.6, of: 2, press() { onSelect(); onGuide(); } },
+        { sign: "settings", name: t("설정"), tone: BLOCK_COLORS[0], tall: 2.6, of: 2, press: open("settings") },
+        { sign: "leave", name: t("나가기"), tone: QUIET, tall: 2.2, press: onExit },
       ] : [
         ...(kind === "paused" ? [{ sign: "play" as const, name: t("계속하기"), tone: GOLD, tall: 3, press: onResume }] : []),
         { sign: "again", name: t("다시 하기"), tone: kind === "paused" ? BLOCK_COLORS[0] : GOLD, tall: 3, press: play(mode) },

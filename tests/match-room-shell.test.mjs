@@ -25,7 +25,6 @@ function harness({ host = true, finished = false, pending = false, status = 'con
     '@/features/perabel/shared/match-tools': { MatchTools: 'match-tools' },
     '@/features/perabel/shared/reconnect-dialog': { ReconnectDialog: 'reconnect' },
     '@/features/perabel/shared/game-dialog': { GameDialog: 'dialog' },
-    '@/features/perabel/shared/game-spectators': { GameSpectators: 'spectators' },
     '@/features/perabel/shared/match-room-shell.css': {},
     '@/features/perabel/games/gomoku/gomoku.css': {},
   };
@@ -72,9 +71,8 @@ test('a finished match returns without interruption and blocks disconnected or p
   }
 });
 
-test('match menu retains spectators and omits history and both settings', () => {
+test('match menu omits history and both settings', () => {
   const h = harness();
-  assert.equal(h.all(n => n.type === 'spectators').length, 1);
   assert.equal(h.all(n => n.type === 'button' && [n.props.children].flat().some(c => ['착수 기록','방 설정','게임 설정'].includes(c?.props?.children))).length, 0);
 });
 

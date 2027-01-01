@@ -1,11 +1,13 @@
 "use client";
 import { GameCategories } from "@/features/perabel/shared/game-categories";
 import { useTranslation } from "@/features/i18n/language-provider";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  BookOpenText,
   Check,
   Dices,
   Eye,
@@ -30,6 +32,8 @@ import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
 import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
+
+const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then((module) => module.GameGuide), { ssr: false });
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
@@ -82,7 +86,8 @@ export function RoomLounge({
   const { profile } = useRoomProfile();
   const [selecting, setSelecting] = useState(false),
     [roomSettings, setRoomSettings] = useState(false),
-    [settings, setSettings] = useState(false);
+    [settings, setSettings] = useState(false),
+    [reading, setReading] = useState(false);
   const reduced = useReducedMotion();
   const gameType = room.gameType ?? "gomoku";
   const host = room.hostId === viewerId;
@@ -165,6 +170,9 @@ export function RoomLounge({
                       <Gamepad2 size={17} aria-hidden="true" />{t("게임 선택")}
                     </button>
                     </>}
+                    <button className="lounge-guide" aria-haspopup="dialog" onClick={() => setReading(true)}>
+                      <BookOpenText size={17} aria-hidden="true" />{t("게임 방법")}
+                    </button>
                     <button className="lounge-game-settings" onClick={() => setSettings(true)}>
                       <Settings size={17} aria-hidden="true" />{t("게임 설정")}
                     </button>
@@ -211,6 +219,7 @@ export function RoomLounge({
         {status !== "connected" && <ConnectionDialog status={status} />}
         {host && roomSettings && <RoomOptions room={room} mode="room" open hideTrigger onOpenChange={setRoomSettings} />}
         {settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
+        {reading && <GameGuide type={gameType} onClose={() => setReading(false)} />}
         {host && selecting && (
           <GameDialog
             icon={<Dices />}

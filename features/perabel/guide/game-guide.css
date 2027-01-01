@@ -1,0 +1,30 @@
+.game-dialog.game-guide { width: min(620px, calc(100vw - 24px)); }
+.game-guide-page { display: grid; gap: 10px; text-align: left; touch-action: pan-y; animation: game-guide-in .22s ease-out; }
+@keyframes game-guide-in { from { opacity: 0; transform: translateX(10px); } }
+.game-guide-page figure { margin: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 16px; line-height: 0; }
+.game-guide-page figure > svg { display: block; width: 100%; height: auto; aspect-ratio: 640 / 340; font-family: inherit; }
+.game-guide-page h3 { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--text); font-size: 18px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.game-guide-page h3 b { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--action); color: var(--on-action); font-size: 15px; }
+/* As tall as the longest text, so that the buttons stay where they are. */
+.game-dialog .game-guide-page p { min-height: 6.6em; margin: 0; font-size: 15px; line-height: 1.65; }
+.game-guide-page small { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.game-guide-steps { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.game-guide-steps button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.game-guide-steps i { width: 9px; height: 9px; border-radius: 9px; background: var(--line-strong); transition: width .18s, background .18s; }
+.game-guide-steps button:hover i { background: var(--text-muted); }
+.game-guide-steps [aria-current] i { width: 22px; background: var(--action); }
+.game-guide-steps button:focus-visible { outline: 2px solid var(--action); }
+.game-guide-wait { display: grid; align-content: center; justify-items: center; gap: 12px; min-height: 300px; }
+.game-guide .dialog-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+@media (max-width: 600px) {
+  .game-guide-page h3 { font-size: 17px; }
+  .game-dialog .game-guide-page p { min-height: 8.2em; font-size: 14.5px; }
+}
+/* A phone lying on its side has the picture beside the words. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .game-dialog.game-guide { width: min(820px, calc(100vw - 24px)); }
+  .game-guide-page { grid-template: "picture title" auto "picture text" 1fr "picture note" auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+  .game-guide-page figure { grid-area: picture; align-self: start; }
+  .game-dialog .game-guide-page p { min-height: 0; font-size: 13.5px; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) { .game-guide-page { animation: none; } .game-guide-steps i { transition: none; } }
