@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowDownToLine, Repeat2, RotateCcw, RotateCw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAuthSession } from "@/features/auth/use-auth-session";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
@@ -15,6 +17,7 @@ import { INSTANT, labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockLoading, BlockMissing } from "@/features/perabel/solo/blocks/block-loading";
 import { BlockMenu, formatTime, useBlockMenu } from "@/features/perabel/solo/blocks/block-menu";
 import { isWon, modes, SAMPLE, levelOf, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { useBlockGame } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/solo/blocks/block-game.css";
@@ -30,8 +33,8 @@ const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "le
 const scarce = () => typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2;
 
 export function BlockGame() {
-  const t = useTranslation();
-  const { state, round, ready, countdown, running, paused, impact, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame();
+  const t = useTranslation(), router = useRouter(), { authenticated } = useAuthSession();
+  const { state, round, ready, dealing, placed, countdown, running, paused, impact, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(authenticated);
   const bests = useBlockBests(), { mode } = state, best = bests[mode] ?? 0;
   const { target, limit } = modes[mode], won = state.over && isWon(state);
   /** What this game is worth: points, or seconds once the goal of a race is reached. */
@@ -64,10 +67,13 @@ export function BlockGame() {
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
   const volume = preferences.controls.volume;
-  const menu = useBlockMenu({ kind, round, state, bests, record: result > 0 && result === bests[mode], settings: preferences, view3d, theme, onResume: resume, onLeave: leave, onStart: start,
+  const menu = useBlockMenu({ kind, round, state, bests, settings: preferences, view3d, theme, onResume: resume, onLeave: leave, onStart: start, placed, member: authenticated,
+    onExit: () => router.push("/"), onLogin: () => router.push("/login?next=%2Fsolo%2Fpetris"),
     onTheme: next => { saveBlockTheme(next); sound.play("select", volume, { theme: next }); },
     onSelect: useCallback(() => { sound.unlock(volume); sound.play("select", volume, { theme }); }, [sound, volume, theme]),
     onTry: value => { sound.unlock(value); sound.play("drop", value, { theme }); } });
+  /** What happens in the place by itself is as loud as the place; the whale that a great clear calls is an effect of the game. */
+  const onHeard: Tell = (what, side) => { const called = what === "breach" || what === "crash"; if (called || running) sound.happen(what, side, called ? volume : preferences.controls.ambience); };
   const box = useRef<HTMLDivElement>(null), [active, setActive] = useState(-1);
   function openMenu() {
     if (!round || loading) return;
@@ -85,8 +91,8 @@ export function BlockGame() {
     return [points, rows, { label: t("단계"), value: String(level), color: "#a6ffca" }, most];
   }, [t, target, limit, lines, score, level, time, best]);
   const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state, instant = preferences.controls.speed >= INSTANT;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over ? null : piece, held, canHold, queue, landed, risen, combo, over, won, instant }),
-    [won, instant, ready, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over || dealing ? null : piece, held, canHold, queue: dealing ? [] : queue, landed, risen, combo, over, won, instant }),
+    [won, instant, ready, dealing, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음"), menu: t("메뉴") }), [t]);
 
   return (
@@ -101,6 +107,7 @@ export function BlockGame() {
               onPoint={at => box.current?.querySelectorAll<HTMLElement>("button, input")[at]?.focus({ preventScroll: true })}
               onPick={at => { if (at === KEY) openMenu(); else menu?.items[at]?.press?.(); }}
               onSlide={(at, share, done) => { const slide = menu?.items[at]?.slide; slide?.to(valueAt(slide, share), done); }}
+              onHeard={onHeard}
               onProgress={share => setMade({ id, share })}
               onLost={() => { if (spared) view3d.markUnavailable(); else setSpared(true); }} />
           </div>

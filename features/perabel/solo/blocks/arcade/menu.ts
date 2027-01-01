@@ -4,6 +4,7 @@ import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import { group } from "@/features/perabel/games/table/stage/shapes";
 import { sheet } from "@/features/perabel/games/table/stage/textures";
 import type { Layout } from "@/features/perabel/solo/blocks/arcade/layout";
+import { createLogo } from "@/features/perabel/solo/blocks/arcade/logo";
 import { arrange, GAP, INSET, KEY, shareOf, signs, type Item, type Menu } from "@/features/perabel/solo/blocks/arcade/menu-page";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 
@@ -38,7 +39,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
   dim.renderOrder = 2;
   root.add(dim);
   type Plate = { body: THREE.Group; slab: THREE.MeshPhysicalMaterial; x: number; y: number; w: number; h: number; row: number; lift: number; drawn: string; paint: (item: Item) => void; knob?: (share: number) => void };
-  let shown: Menu | null = null, built = "", laid: Plate[] = [], rows = 1, head: THREE.Mesh | null = null, open = 0, turned = 0, pressed = -1;
+  let shown: Menu | null = null, built = "", laid: Plate[] = [], rows = 1, head: THREE.Mesh | null = null, logo: ReturnType<typeof createLogo> | null = null, open = 0, turned = 0, pressed = -1;
   /** On the little console letters are made of coarse dots, as on its screen. */
   const page = (w: number, h: number, coarse = dots) => {
     const fine = coarse ? 34 : 104, made = sheet(Math.round(w * fine), Math.round(h * fine));
@@ -63,7 +64,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     return { made, slab };
   };
   /** What stands on a plate. */
-  function paint(p: CanvasRenderingContext2D, { name, note, sign, picture, tone, on, slide, of = 1 }: Item, w: number, h: number) {
+  function paint(p: CanvasRenderingContext2D, { name, note, sign, picture, place, tone, on, slide, of = 1 }: Item, w: number, h: number) {
     const edge = on ? .24 : .17, write = (text: string, x: number, y: number, size: number, color: string, weight: number, most: number, align: CanvasTextAlign = "left") => {
       p.textAlign = align; p.fillStyle = color; p.font = `${weight} ${size}px ${FONT}`; p.fillText(text, x, y, most);
     };
@@ -85,6 +86,15 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
       write(name, INSET - .3, h * .31, big, "#fff", 800, w * .5);
       write(note ?? "", w - INSET + .3, h * .31, big, tone, 850, w * .36, "right");
       p.fillStyle = "#000b"; p.beginPath(); p.roundRect(INSET - .16, h * .69 - .15, w - INSET * 2 + .32, .3, dots ? 0 : .15); p.fill();
+      return;
+    }
+    if (place) {
+      const size = Math.min(.86, h * .56), first = place === 1;
+      // The best three wear gold, silver and bronze.
+      if (place < 4) { p.fillStyle = tone; p.beginPath(); p.arc(1, h / 2, Math.min(.56, h * .38), 0, 7); p.fill(); }
+      write(String(place), 1, h * .53, size * .82, place < 4 ? "#0a0d1c" : "#ffffffc0", 900, 1, "center");
+      write(name, 1.9, h * .53, size, first ? tone : "#fff", first ? 900 : 750, w - 5.9);
+      write(note ?? "", w - .55, h * .53, size, first ? tone : "#ffffffe0", 850, 3.2, "right");
       return;
     }
     const seen = picture ? pictureOf(picture, onChange) : null;
@@ -129,7 +139,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     write(name, x, note ? h * .37 : h * .52, Math.min(1.02, h * .42), "#fff", 850, left);
     if (note) write(note, x, h * .73, Math.min(.6, h * .25), "#ffffffc4", 650, left);
   }
-  const faceOf = ({ name, note, sign, picture, tone, on }: Item) => JSON.stringify([name, note, sign, tone, on, picture && pictures.get(picture)?.complete]);
+  const faceOf = ({ name, note, sign, picture, tone, on, place }: Item) => JSON.stringify([name, note, sign, tone, on, place, picture && pictures.get(picture)?.complete]);
   function plate(item: Item, place: ReturnType<typeof arrange>["plates"][number]): Plate {
     const { x, y, w, h } = place, body = group(root, [x, y, FRONT]), { slab } = block(body, w, h, THICK, item.tone);
     const { context, texture } = page(w, h, dots && !item.picture);
@@ -152,16 +162,28 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
   function build(menu: Menu) {
     for (const { body } of laid) { root.remove(body); clear(body); }
     if (head) { root.remove(head); clear(head); }
+    if (logo) { root.remove(logo.root); clear(logo.root); logo = null; }
     const { head: top, plates: places } = arrange(menu);
     // The name of the screen, and how the last game went
     const { context: c, texture } = page(board.w, top.h);
     const write = (text: string, x: number, y: number, size: number, color: string, weight = 800, most = 9.2) => { c.font = `${weight} ${size}px ${FONT}`; c.textAlign = "center"; c.fillStyle = color; c.fillText(text, x, y, most); };
     let y = 0;
     if (menu.label) { write(menu.label, 5, y + .5, .62, ink); y += .95; }
-    if (!dots) { c.shadowColor = ink; c.shadowBlur = 40; }
-    write(menu.title, 5, y + .85, 1.3, dots ? ink : "#fff", 900);
-    c.shadowBlur = 0;
-    y += 1.75;
+    if (menu.logo) {
+      logo = createLogo(root, 8.9, look, round);
+      logo.root.position.set(0, top.y + .15, FRONT + .3);
+      y += 3.5;
+    } else {
+      if (!dots) { c.shadowColor = ink; c.shadowBlur = 40; }
+      write(menu.title, 5, y + .85, 1.3, dots ? ink : "#fff", 900);
+      c.shadowBlur = 0;
+      y += 1.75;
+    }
+    if (menu.result) {
+      c.fillStyle = "#0008"; c.beginPath(); c.roundRect(.5, y, 9, 2.9, dots ? 0 : .35); c.fill();
+      write(menu.result[0], 5, y + .62, .62, ink, 700, 8); write(menu.result[1], 5, y + 1.85, 1.7, "#ffd666", 900, 8.4);
+      y += 3.3;
+    }
     if (menu.praise) { write(`★ ${menu.praise}`, 5, y + .35, .6, "#ffd666"); y += .85; }
     menu.stats.forEach(([name, value], i) => {
       const x = 5 + (i - (menu.stats.length - 1) / 2) * 4.5;
@@ -201,8 +223,8 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
     draw(menu: Menu | null) {
       shown = menu;
       if (!menu) { pressed = -1; return; }
-      const { page: name, title, label: over, praise, stats, items } = menu;
-      const next = JSON.stringify([name, title, over, praise, stats, items.map(({ tall, of, slide, tone, picture }) => [tall, of, !!slide, tone, picture])]);
+      const { page: name, title, label: over, praise, stats, items, logo: named, result } = menu;
+      const next = JSON.stringify([name, title, over, praise, stats, named, result, items.map(({ tall, of, slide, tone, picture }) => [tall, of, !!slide, tone, picture])]);
       if (next !== built) {
         // Other numbers over the same plates do not turn them again.
         if (!built.startsWith(JSON.stringify([name]).slice(0, -1) + ",")) turned = 0;
@@ -245,6 +267,7 @@ export function createMenu(face: THREE.Object3D, { board, spare }: Layout, skin:
       root.visible = open > 0;
       dim.material.opacity = open * .88;
       if (head) (head.material as THREE.MeshBasicMaterial).opacity = turned;
+      logo?.turn(still ? 1 : turned);
       const late = Math.min(.22, .9 / rows);
       laid.forEach((plate, i) => {
         // One after another they turn to the player, and go the same way.

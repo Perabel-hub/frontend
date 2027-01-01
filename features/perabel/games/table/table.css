@@ -25,8 +25,7 @@
 .table-scene canvas[data-can-place="true"][data-over="true"] { cursor: pointer; }
 .table-scene canvas[data-press] { cursor: pointer; }
 .table-scene canvas[data-dragging="true"] { cursor: grabbing; }
-.table-scene canvas:focus { outline: none; }
-.table-scene canvas:focus-visible { outline: 3px solid #e6a94e; outline-offset: -3px; }
+.table-scene canvas:is(:focus, :focus-visible) { outline: none; }
 
 .gm-room-page[data-shaded]::after { content: ""; position: fixed; z-index: 100; inset: 0; background: #000; opacity: var(--shade); pointer-events: none; }
 /* A dialog lies over everything else, so it is darkened by itself. */

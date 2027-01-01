@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/use-controls";
+import { beginRanked, finishRanked, type Placed } from "@/features/perabel/solo/blocks/block-ranks";
+import { createRecord } from "@/features/perabel/solo/blocks/block-record";
 import { createMusic, createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, isWon, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type BlockState, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
@@ -23,7 +25,7 @@ export type Impact = {
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
 
-export function useBlockGame() {
+export function useBlockGame(/** Whoever is signed in plays for a rank. */ member: boolean) {
   const settings = useControls();
   const { controls } = settings;
   const [state, setState] = useState(() => newGame(1));
@@ -44,6 +46,9 @@ export function useBlockGame() {
   const [input] = useState(createRepeater);
   const [countdown, setCountdown] = useState(0);
   const [paused, setPaused] = useState(false);
+  /** The server is asked for the blocks of this game, and what the last one was worth there. */
+  const [dealing, setDealing] = useState(false), [placed, setPlaced] = useState<Placed | null>(null);
+  const [record] = useState(createRecord), ranked = useRef<{ game: string | null }>({ game: null });
   const running = round > 0 && !countdown && !paused && !state.over;
 
   useEffect(() => {
@@ -88,7 +93,25 @@ export function useBlockGame() {
     setState(game.current = deal(mode));
     setImpact(null);
     setRound(value => value + 1);
-  }, [controls.volume, controls.music, controls.ambience, input, sound, music]);
+    setPlaced(null);
+    setDealing(member);
+    record.clear();
+    const own = ranked.current = { game: null as string | null };
+    if (member) void beginRanked(mode).then(given => {
+      if (ranked.current !== own) return;
+      setDealing(false);
+      if (!given || !record.empty || game.current.elapsed) return;
+      own.game = given.game;
+      setState(game.current = newGame(given.seed, mode));
+    });
+  }, [controls.volume, controls.music, controls.ambience, input, sound, music, member, record]);
+  // What counts is what the server makes of the moves.
+  useEffect(() => {
+    const own = ranked.current, { game: id } = own;
+    if (!state.over || !id) return;
+    own.game = null;
+    void finishRanked(id, record.end(state.elapsed)).then(result => { if (ranked.current === own && result?.rank) setPlaced(result); });
+  }, [state.over, state.elapsed, record]);
 
   /** Gives the game up and goes back to the beginning, as if nothing had been played yet. */
   const leave = useCallback(() => {
@@ -96,6 +119,9 @@ export function useBlockGame() {
     setCountdown(0);
     setPaused(false);
     setImpact(null);
+    setPlaced(null);
+    setDealing(false);
+    ranked.current = { game: null };
     setState(game.current = deal());
     setRound(0);
   }, [input]);
@@ -140,13 +166,14 @@ export function useBlockGame() {
 
   const move = useCallback((action: BlockAction | "gravity", count = 1) => {
     const before = syncClock();
-    let next = before;
-    for (let i = 0; i < count; i++) {
+    let next = before, done = 0;
+    for (; done < count; done++) {
       const moved = action === "gravity" ? fall(next) : play(next, action);
       if (moved === next) break;
       next = moved;
     }
     if (next === before) return;
+    record.add(action, done, before.elapsed);
     game.current = next;
     setState(next);
     if (next.landed !== before.landed) {
@@ -166,7 +193,7 @@ export function useBlockGame() {
     } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume, { theme: place.current, column: next.piece.x + 1 });
     else if (action !== "gravity") sound.play(action, controls.volume, { theme: place.current, column: next.piece.x + 1 });
     if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });
-  }, [controls, sound, syncClock]);
+  }, [controls, sound, syncClock, record]);
 
   // A turn gives a block on the ground more time, so that it can be spun into a gap. Moves to the side do not.
   const turns = Math.min(state.turns, MOST_TURNS);
@@ -239,5 +266,5 @@ export function useBlockGame() {
     };
   }, [round, countdown, start, running, move, input, controls, press, release]);
 
-  return { state, round, ready: !round, countdown, running, paused, impact, settings, start, pause, resume, leave, press, release, sound, watch, setPlace };
+  return { state, round, ready: !round, dealing, placed, countdown, running, paused, impact, settings, start, pause, resume, leave, press, release, sound, watch, setPlace };
 }

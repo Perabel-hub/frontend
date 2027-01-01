@@ -17,6 +17,7 @@ export const signs = {
   keys: "M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01M2 4h20v16h-20z",
   sound: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728",
   back: "M12 19l-7-7 7-7M19 12H5",
+  ranking: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3",
   leave: "M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4",
   again: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
   dig: "M14 13l-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z",
@@ -38,6 +39,8 @@ export type Item = {
   of?: number;
   /** The choice that holds now. */
   on?: boolean;
+  /** A line of the ranks: the place, whose it is and what was made. */
+  place?: number;
   slide?: { value: number; min: number; max: number; step: number; /** Hears where the knob is, and whether it was let go. */ to: (value: number, done: boolean) => void };
   press?: () => void;
 };
@@ -49,6 +52,10 @@ export type Menu = {
   /** The mode that was played, and a line of praise. */
   label: string;
   praise: string;
+  /** The name of the game itself stands over the first page instead of a title. */
+  logo?: boolean;
+  /** What a game was worth, in large numbers. */
+  result?: [name: string, value: string];
   stats: [name: string, value: string][];
   items: Item[];
   /** The item that is chosen now, or -1. */
@@ -60,7 +67,7 @@ export const KEY = -2;
 export const WIDE = 9.1, GAP = .32;
 const EDGE = .55;
 /** Height of the writing over the plates. */
-export const headOf = ({ label, praise, stats }: Pick<Menu, "label" | "praise" | "stats">) => (label ? .95 : 0) + 1.75 + (praise ? .85 : 0) + (stats.length ? 1.9 : 0);
+export const headOf = ({ label, praise, stats, logo, result }: Pick<Menu, "label" | "praise" | "stats" | "logo" | "result">) => (label ? .95 : 0) + (logo ? 3.5 : 1.75) + (result ? 3.3 : 0) + (praise ? .85 : 0) + (stats.length ? 1.9 : 0);
 /** Numbers of the items that stand side by side, from the top. */
 export function rowsOf(items: readonly Pick<Item, "of">[]) {
   const rows: number[][] = [];
@@ -71,7 +78,7 @@ export function rowsOf(items: readonly Pick<Item, "of">[]) {
   return rows;
 }
 /** The place of the writing and of every plate on the board, whose middle is 0. Everything shrinks until it fits. */
-export function arrange(menu: Pick<Menu, "label" | "praise" | "stats" | "items">) {
+export function arrange(menu: Pick<Menu, "label" | "praise" | "stats" | "items" | "logo" | "result">) {
   const head = headOf(menu), rows = rowsOf(menu.items), wanted = rows.reduce((sum, row) => sum + menu.items[row[0]].tall, 0);
   const shrink = Math.min(1, (ROWS - EDGE * 2 - head - rows.length * GAP) / wanted);
   const all = head + wanted * shrink + rows.length * GAP, top = Math.min(ROWS / 2 - EDGE, all / 2 + .2);
