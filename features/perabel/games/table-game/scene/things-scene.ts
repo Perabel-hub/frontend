@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-game/paint";
 import { BOARD, createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
-import { poseAt, shakenBy, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
+import { poseAt, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
 import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
@@ -35,7 +35,7 @@ type Mover = {
 /** An old face that leaves and the new one that comes. Both have see-through finishes of their own for that time. */
 type Swap = { old: THREE.Object3D; start: number; out: THREE.Material[]; in: THREE.Material[] };
 
-const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 160, THICK = 0.5, RIM = 0.42;
+const MOVE_MS = 380, TUMBLE_MS = 900, GRAB_MS = 240, THICK = 0.5, RIM = 0.42;
 const LAYER = 0.014;
 /** How deep a key is pushed, how long that takes, and how long even the shortest tap is seen. */
 const PUSH = 0.3, PUSH_MS = 70, TAP_MS = 130;
@@ -87,21 +87,20 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   whole.add(cloth.mesh);
   const sideOf = (thing: Thing) => thing.page ? thing.kind === "board" ? sheet : top : whole;
   const turnMark = createTurnMark(whole, ACROSS, deep, art.glow);
-  // The tray has its own floor and rim, because it moves when it is shaken.
-  const shaken = tray?.rim ? new THREE.Group() : null;
-  if (tray && shaken) {
-    const { w, d } = tray, floor = new THREE.CanvasTexture(paintFace(art, { id: "tray", kind: "plate", face: "tray", x: 0, z: 0, w, d }));
+  // The tray has its own floor and rim.
+  if (tray?.rim) {
+    const bowl = new THREE.Group(), { w, d } = tray, floor = new THREE.CanvasTexture(paintFace(art, { id: "tray", kind: "plate", face: "tray", x: 0, z: 0, w, d }));
     floor.colorSpace = THREE.SRGBColorSpace;
     floor.anisotropy = anisotropy;
     const felt = madeOf(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.95 }), "cloth", { depth: 0.8 });
     const edge = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#7a4524", "#33180a", 23, 40), roughness: 0.45 }), "wood");
-    put(shaken, leaf(w + 0.1, d + 0.1, 0.2), felt, [0, 0.012, 0]).castShadow = false;
+    put(bowl, leaf(w + 0.1, d + 0.1, 0.2), felt, [0, 0.012, 0]).castShadow = false;
     for (const side of [-1, 1]) {
-      put(shaken, new RoundedBoxGeometry(0.2, RIM, d + 0.4, 3, 0.07), edge, [side * (w / 2 + 0.1), RIM / 2, 0]);
-      put(shaken, new RoundedBoxGeometry(w + 0.4, RIM, 0.2, 3, 0.07), edge, [0, RIM / 2, side * (d / 2 + 0.1)]);
+      put(bowl, new RoundedBoxGeometry(0.2, RIM, d + 0.4, 3, 0.07), edge, [side * (w / 2 + 0.1), RIM / 2, 0]);
+      put(bowl, new RoundedBoxGeometry(w + 0.4, RIM, 0.2, 3, 0.07), edge, [0, RIM / 2, side * (d / 2 + 0.1)]);
     }
-    shaken.position.set(tray.x, 0, tray.z);
-    whole.add(shaken);
+    bowl.position.set(tray.x, 0, tray.z);
+    whole.add(bowl);
     own([felt, edge]);
   }
 
@@ -120,7 +119,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   const movers = new Map<string, Mover>();
   let dial: ReturnType<typeof createDial> | null = null;
   const piles = new Map<string, ReturnType<typeof createPile>>();
-  let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [], shakeFrom = 0;
+  let state: ThingsState = { things: [], active: false }, landed = 0, knocks: number[] = [];
   let pushed: { id: string; held: boolean; until: number } | null = null, before = 0;
   const besides = page ? ACROSS / 2 + 0.25 + BETWEEN + page.w / 2 : 0;
   sheet.position.x = besides;
@@ -197,7 +196,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
     };
   }
-  /** Throws these together: they are thrown out of the tray, knock against each other and come to lie on the wanted side. */
+  /** Throws these together: they are hurled into the tray, knock against each other and come to lie on the wanted side. */
   function toss(thrown: Mover[]) {
     // Pieces on the board are in the way, and those on top of others make a higher pile.
     const bumps = state.things.filter(({ kind }) => kind === "disc").map((thing) => ({ x: thing.x, z: thing.z, r: thing.w / 2, high: restingPose(thing).at.y + DISC }));
@@ -208,7 +207,6 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     if (!made) return false;
     const start = performance.now();
     knocks = made.knocks.map((at) => start + at);
-    shakeFrom = tray.rim ? start : 0;
     thrown.forEach((mover, one) => {
       mover.way = null;
       mover.fall = { tumble: made, one, start, from: mover.holder.position.clone(), turnFrom: mover.holder.quaternion.clone() };
@@ -417,11 +415,6 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (mover.rise !== to || mover.way || mover.fall) busy = true;
       });
       while (knocks.length && knocks[0] <= now) { knocks.shift(); onLand(false); }
-      if (shaken && shakeFrom) {
-        const by = shakenBy((now - shakeFrom) / 1000);
-        shaken.position.x = tray!.x + by;
-        if (now - shakeFrom > 700) shakeFrom = 0; else busy = true;
-      }
       return busy;
     },
     settle() {},

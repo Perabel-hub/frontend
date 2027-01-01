@@ -121,7 +121,7 @@ export type TableShape = {
   /** On a narrow picture the name of the room has a row of its own, with the round and the play time below it. */
   stacked?: boolean;
 };
-export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood that is shaken, instead of a part of the table. */ rim?: boolean };
+export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood into which dice are hurled from the hand, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */
 export const CARD_TABLE = { deep: 8.4, tilt: 0.66, over: 1.4 } satisfies TableShape;
 

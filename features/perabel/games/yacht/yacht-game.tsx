@@ -6,7 +6,7 @@ import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-m
 import type { Dial, TableShape, Thing } from "@/features/perabel/games/table-game/things";
 import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { createDesk } from "@/features/perabel/games/table/desk";
-import { useLanded } from "@/features/perabel/games/table-game/use-landed";
+import { HURL_MS, useLanded } from "@/features/perabel/games/table-game/use-landed";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { LABELS, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
 import { YachtSheet } from "@/features/perabel/games/yacht/yacht-sheet";
@@ -105,7 +105,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<YachtView, null>(props as TableGameProps<YachtView, null>);
   const { game: g, view: v, t, active, mine, picks, name, seats } = match;
   const acting = Math.max(0, g.players.indexOf(g.turnIds[0])), rolled = v.rolled > 0, roll = v.round * 100 + acting * 10 + v.rolled;
-  const fallen = useLanded(roll), landed = !rolled || fallen, held = mine ? picks.filter((pick) => pick < 5) : v.held, may = mine && rolled && landed;
+  const fallen = useLanded(roll, HURL_MS), landed = !rolled || fallen, held = mine ? picks.filter((pick) => pick < 5) : v.held, may = mine && rolled && landed;
   const line = v.categories[(picks.find((pick) => pick >= LINE) ?? 0) - LINE];
   const said = (category: string) => t(LABELS[category] ?? category);
 
@@ -135,7 +135,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
       pick: may && v.rollsLeft ? String(i) : undefined, label: `${t("주사위")} ${v.dice[i] ?? ""}${kept ? `, ${t("남김")}` : ""}`,
     };
   });
-  const column = playing ? acting : -1, shown = rolled && landed ? v.dice : [];
+  const column = playing ? acting : -1, shown = rolled && landed ? [...v.dice].sort((a, b) => a - b) : [];
   const rows = sheetRows({
     view: v, scores: g.scores, seats, names: seats.map(name), active: column, chosen: line, bonus: !!g.options.bonus, t, offers: rolled && landed ? v.preview : {}, dice: shown,
     pick: (category) => may && v.preview[category] !== undefined ? String(LINE + v.categories.indexOf(category)) : undefined,
