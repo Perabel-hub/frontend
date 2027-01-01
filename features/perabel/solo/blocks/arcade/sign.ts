@@ -108,5 +108,9 @@ export function createSign(theme: Theme, { body, face }: Cabinet, layout: Layout
   if (!aside) { put(parent, word, made); back?.({ parent, stuff, wide, top }); weld(parent); }
   if (!layout.row && !aside) return;
   const { x, y: middle, h, w } = layout.spare[layout.row ? 0 : 1], small = spell("PERABEL", 1, .16);
-  put(face, small.made.scale(...Array(3).fill((w - (layout.row ? .25 : 1)) / small.wide) as Place3), made, [x, middle - h / 2 + (layout.row ? .55 : 1.3), theme === "retro" ? -1.58 : .3]);
+  const spot: Place3 = layout.row ? [x, middle, .3] : [x, middle - h / 2 + 1.3, -1.58], share = (w - (layout.row && !aside ? .5 : 1)) / small.wide;
+  if (layout.row && aside) spot[2] = -1.58;
+  put(face, small.made.scale(share, share, share), made, spot);
+  // On a small screen a dark plate keeps the letters clear of the plants and the sand behind them.
+  if (layout.row && !aside && !whole) put(face, slab(w, 1.15, .2, .2, .06).rotateX(Math.PI / 2), stuff("glaze", 0x14161c, .4), [x, middle, .02]);
 }

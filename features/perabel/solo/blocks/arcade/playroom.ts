@@ -34,7 +34,7 @@ export function playroom({ room, stuff, random, desk, back, tones, chrome, black
   put(tin, new THREE.PlaneGeometry(3.3, 3.3), stuff("paper", 0xffffff, .5, { map: face }), [0, 5.05, 1.44]);
   for (const s of [-1, 1]) {
     put(tin, rod(.42, .3, .42, 22).rotateX(Math.PI / 2), lit, [s * .72, 9.5, 1.3]); put(tin, new THREE.TorusGeometry(.46, .08, 8, 26), chrome, [s * .72, 9.5, 1.4]);
-    put(tin, stem([[s * 2.1, 6.5, 0], [s * 3.1, 5.6, .5], [s * 3.1, 4.2, 1.6]], (t, _) => .38 * (1 + .18 * Math.abs(Math.sin(t * 24))), 50, 16), chrome); put(tin, new THREE.TorusGeometry(.5, .17, 10, 22, 4.4), red, [s * 3.1, 3.9, 2], { x: .8, z: 2 });
+    put(tin, stem([[s * 2.1, 6.5, 0], [s * 3.1, 5.6, .5], [s * 3.1, 4.2, 1.6]], t => .38 * (1 + .18 * Math.abs(Math.sin(t * 24))), 50, 16), chrome); put(tin, new THREE.TorusGeometry(.5, .17, 10, 22, 4.4), red, [s * 3.1, 3.9, 2], { x: .8, z: 2 });
     put(tin, rod(.62, 2.3, .62, 18), teal, [s * 1.05, 1.6, 0]); put(tin, slab(1.7, 2.9, .8, .3, .1), red, [s * 1.05, .8, .4]); put(tin, rod(.3, .5, .3, 14).rotateZ(Math.PI / 2), chrome, [s * 1.7, 9.4, 0]);
   }
   put(tin, rod(.07, 1.5, .07, 8), chrome, [0, 11.1, 0]); put(tin, new THREE.SphereGeometry(.3, 16, 12), lit, [0, 11.9, 0]); for (let i = 0; i < 5; i++) put(tin, box(.16, .5, .08), black, [-.6 + i * .3, 8.5, 1.28]);

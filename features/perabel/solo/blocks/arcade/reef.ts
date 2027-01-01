@@ -98,7 +98,7 @@ export function furnish({ deep, stuff, random, high, sway, detailed, rock, coral
   const wing = new THREE.PlaneGeometry(2, 2, 40, 26).rotateX(-Math.PI / 2), spots = wing.getAttribute("position");
   for (let i = 0; i < spots.count; i++) { const z = spots.getZ(i), x = spots.getX(i), w = Math.abs(z), front = 1.5 * (1 - w ** 1.5) + .1 * (1 - w), rear = -1.2 * (1 - w ** .75); spots.setXYZ(i, THREE.MathUtils.lerp(rear, front, (x + 1) / 2), .34 * (1 - w) ** 2 * (1 - x * x), z * 3.1); }
   wing.computeVertexNormals();
-  const ray = group(deep, [0, 0, 0]), wings = put(ray, dye(wing, (_, __, out) => out.set(0x3d5a78)), stuff("leather", 0xffffff, .5, { vertexColors: true, side: THREE.DoubleSide }, { depth: .8 })), flat = Float32Array.from(spots.array);
+  const ray = group(deep, [0, 0, 0]); put(ray, dye(wing, (_, __, out) => out.set(0x3d5a78)), stuff("leather", 0xffffff, .5, { vertexColors: true, side: THREE.DoubleSide }, { depth: .8 })); const flat = Float32Array.from(spots.array);
   put(ray, tube([[-1.1, .05, 0], [-3, .1, .1], [-5.4, 0, -.2]], .05), stuff("leather", 0x2a3f55, .6));
   ray.scale.setScalar(1.7);
   turtle.userData.moves = ray.userData.moves = true;
