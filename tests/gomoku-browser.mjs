@@ -295,10 +295,21 @@ try {
       for (const locale of ["en","ja"]) {
         await click(".lounge-profile summary");
         await waitFor("document.querySelector('.lounge-profile details').open");
-        await evaluate("document.querySelector('.profile-language > button').click()");
+        // On PC, walk the mouse like a player: hover, click, then cross the other rows to the option.
+        const walk = async (from, to) => {
+          const points = await evaluate(`[${JSON.stringify(from)},${JSON.stringify(to)}].map(selector => { const r=document.querySelector(selector).getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })`);
+          for (let step=0;step<=10;step++) await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:points[0].x+(points[1].x-points[0].x)*step/10,y:points[0].y+(points[1].y-points[0].y)*step/10});
+        };
+        const trigger = ".profile-language > button", option = `.profile-language-options button[lang=${locale}]`;
+        if (width > 600) {
+          await walk(".lounge-profile summary", trigger);
+          await waitFor("!!document.querySelector('.profile-language-options')");
+        }
+        await click(trigger);
         await waitFor("!!document.querySelector('.profile-language-options')");
         await screenshot(`profile-language-${locale}-${width}`);
-        await evaluate(`document.querySelector('.profile-language-options button[lang=${locale}]').click()`);
+        if (width > 600) await walk(trigger, option);
+        await click(option);
         await waitFor(`document.documentElement.lang === '${locale}'`);
         assert.equal(await evaluate("document.querySelector('.lounge-profile details').open"),false);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true);

@@ -20,6 +20,8 @@ type Props = {
   plain?: boolean;
   /** Says whose turn it is on a sign below the clock instead of in the notebook. */
   sign?: boolean;
+  /** The table has its own clock and shows the players. */
+  dial?: boolean;
   desk: Desk;
 };
 
@@ -28,7 +30,7 @@ export function TablePlayers(props: Props) {
   const { game } = props.match;
   return <Players key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} {...props} />;
 }
-function Players({ match, note, info = [], points = true, plain, sign, desk }: Props) {
+function Players({ match, note, info = [], points = true, plain, sign, dial, desk }: Props) {
   const t = useTranslation(), { profile } = useRoomProfile();
   const { game: g, room, viewerId, paused, connected, seats, name, mine, player } = match;
   const playing = g.phase === "playing";
@@ -57,7 +59,7 @@ function Players({ match, note, info = [], points = true, plain, sign, desk }: P
   useEffect(() => {
     desk.put({
       title: room.name,
-      players: plain ? [] : seated.map(({ id, seat, active, state, note, tone }) => ({
+      players: plain || dial ? [] : seated.map(({ id, seat, active, state, note, tone }) => ({
         name: name(seat), tone, active,
         photo: (id === viewerId ? profile.photo : room.memberProfiles?.[id]?.photo) ?? "",
         // Only what sets one player apart stands here; whose turn it is stands on the timer.
@@ -71,9 +73,9 @@ function Players({ match, note, info = [], points = true, plain, sign, desk }: P
       },
       clock: { label: t("플레이 시간"), text: formatGomokuElapsed(elapsed) },
       counter: null,
-      note: plain || sign ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
+      note: plain || sign || dial ? null : { label: t(gameDetails(g.type).label), text: "", board: null, lines: info.length ? info.map(([label, value]) => [t(label), value])
         : [[t("차례"), waited.map(({ seat }) => name(seat)).join(", ") || "–"]] },
-      whose: sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running } : null,
+      whose: dial ? info[0] ? { label: t(info[0][0]), name: info[0][1], tone: "", mine: false } : null : sign ? { label: t("턴"), name: waited.map(({ seat }) => name(seat)).join(", ") || "–", tone: waited[0]?.tone ?? "#a08c74", mine: mine && running } : null,
     });
   });
   return <>

@@ -97,7 +97,29 @@ function metal(c: Ctx, mood: "good" | "bad", h: number) {
   tones.forEach((color, i) => made.addColorStop([0, 0.45, 0.55, 1][i], color));
   return made;
 }
-function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill, mood }: PlateText, w: number, h: number) {
+/** Two rows: the name with what the game says about the player, and below a line their picture with their points. */
+function footed(c: Ctx, { title, value, flag, foot, mood, active }: Pick<PlateText, "title" | "value" | "flag" | "mood" | "active"> & { foot: NonNullable<PlateText["foot"]> }, ink: string, w: number, h: number) {
+  const first = h * 0.25, second = h * 0.71, size = h * 0.27, r = h * 0.23, end = w - 14;
+  c.font = `800 ${size}px ${SANS}`;
+  const room = value === undefined ? 0 : c.measureText(value).width + 10;
+  write(c, title, 24, first, size, { color: ink, align: "left", max: end - 24 - room });
+  if (value !== undefined) write(c, value, end, first, size, { color: active && !mood ? "#a35400" : ink, align: "right", weight: 800 });
+  c.strokeStyle = mood === "bad" ? "#ffffff40" : "#5a483040"; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(22, h * 0.445); c.lineTo(end, h * 0.445); c.stroke();
+  portrait(c, { photo: foot.photo, active: !!active }, foot.seat, 24 + r, second, r, photoOf);
+  c.font = `900 ${size * 1.2}px ${SANS}`;
+  const points = c.measureText(foot.value).width;
+  const from = 24 + r * 2 + 10, space = end - points - from - 8;
+  if (flag) {
+    c.font = `800 ${size * 0.74}px ${SANS}`;
+    const full = c.measureText(flag).width + 12, wide = Math.min(space, full);
+    rounded(c, from, second - size * 0.58, wide, size * 1.16, 6);
+    c.fillStyle = "#c8281e"; c.fill();
+    write(c, flag, from + wide / 2, second + 1, size * 0.74 * wide / full, { color: "#fff6dc", weight: 800 });
+  } else write(c, foot.label, from, second, size * 0.78, { color: ink, align: "left", weight: 600, max: space });
+  write(c, foot.value, end, second, size * 1.2, { color: ink, align: "right", weight: 900 });
+}
+function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, faint, face, big, fill, mood, foot, flag }: PlateText, w: number, h: number) {
   const line = sub ? h * 0.33 : h / 2, size = Math.min(sub ? h * 0.36 : h * 0.5, big ? 70 : 40);
   if (!bare) {
     rounded(c, 2, 2, w - 4, h - 4, Math.min(16, h / 3));
@@ -111,6 +133,7 @@ function plate(c: Ctx, { title, value, sub, tone = "#c9a45c", active, bare, fain
     c.fill();
   }
   const ink = bare || mood === "bad" ? "#fff5dc" : mood ? "#4a2c06" : faint ? "#5d5a50" : "#25302a", r = h * 0.36, pad = face ? 30 + r * 2 : bare ? 6 : 24;
+  if (foot) return footed(c, { title, value, flag, foot, mood, active }, ink, w, h);
   if (face) portrait(c, { photo: face.photo, active: false }, face.seat, 20 + r, h / 2, r, photoOf);
   if (value === undefined && !sub && !bare && !face) return write(c, title, w / 2 + (mood ? 3 : 6), line, mood ? h * 0.62 : size, { color: ink, max: w - (mood ? 20 : 36), weight: mood ? 900 : 700 });
   c.font = `800 ${size}px ${SANS}`;
@@ -151,9 +174,10 @@ export const faceKey = (thing: Thing, down = false) => {
 export function paintFace(art: Art, thing: Thing, down = false): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   // Small things are painted a little larger than they are, for sharp screens.
-  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 : thing.kind === "plate" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
+  const sharp = thing.text?.foot ? 2.4 : 1;
+  const wide = canvas.width = Math.round(thing.text ? thing.w * 100 * sharp : thing.kind === "plate" ? thing.w * 160 : thing.kind === "card" ? 420 : Math.min(420, Math.max(128, thing.w * DOTS * 1.4)));
   const high = canvas.height = Math.round(wide * thing.d / thing.w), c = canvas.getContext("2d")!;
-  if (thing.text) plate(c, thing.text, wide, high);
+  if (thing.text) { c.scale(sharp, sharp); plate(c, thing.text, wide / sharp, high / sharp); }
   else {
     c.scale(wide / 100, wide / 100);
     const height = 100 * thing.d / thing.w;
