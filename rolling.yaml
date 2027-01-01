@@ -1,3 +1,4 @@
+# Slots run an image built by GitHub Actions. The VM never builds: a Next build exhausts its memory.
 services:
   frontend: !override
     image: node:24-bookworm-slim
@@ -17,24 +18,24 @@ services:
       file: docker-compose.yaml
       service: frontend
     ports: !reset []
-    build:
-      args:
-        DEPLOYMENT_VERSION: ${DEPLOYMENT_VERSION:-}
+    build: !reset null
+    image: perabel-frontend:master
+    pull_policy: never
   frontend-b:
     extends:
       file: docker-compose.yaml
       service: frontend
     ports: !reset []
-    build:
-      args:
-        DEPLOYMENT_VERSION: ${DEPLOYMENT_VERSION:-}
+    build: !reset null
+    image: perabel-frontend:master
+    pull_policy: never
   frontend-c:
     extends:
       file: docker-compose.yaml
       service: frontend
     ports: !reset []
-    build:
-      args:
-        DEPLOYMENT_VERSION: ${DEPLOYMENT_VERSION:-}
+    build: !reset null
+    image: perabel-frontend:master
+    pull_policy: never
 volumes:
   frontend-routing:
