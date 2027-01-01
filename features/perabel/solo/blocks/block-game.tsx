@@ -12,9 +12,9 @@ import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/blo
 import { callOf } from "@/features/perabel/solo/blocks/block-calls";
 import { saveBlockTheme, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
 import { labels } from "@/features/perabel/solo/blocks/block-controls";
-import { BlockLoading, BlockMissing } from "@/features/perabel/solo/blocks/block-loading";
+import { QuickBoard } from "@/features/perabel/solo/blocks/block-loading";
 import { BlockMenu, formatTime } from "@/features/perabel/solo/blocks/block-menu";
-import { BlockNav } from "@/features/perabel/solo/blocks/block-nav";
+import { BlockNav, type Panel } from "@/features/perabel/solo/blocks/block-nav";
 import { BlockSettings } from "@/features/perabel/solo/blocks/block-settings";
 import { modes, SAMPLE, levelOf, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { useBlockGame } from "@/features/perabel/solo/blocks/use-block-game";
@@ -23,7 +23,7 @@ import "@/features/perabel/solo/blocks/block-game.css";
 import "@/features/perabel/solo/blocks/block-themes.css";
 
 /** The 3D engine is only needed in the browser. */
-const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false });
+const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
 
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
   counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
@@ -34,7 +34,7 @@ const scarce = () => typeof navigator !== "undefined" && ((navigator as { device
 export function BlockGame() {
   const t = useTranslation();
   const { state, ready, countdown, running, paused, impact, start, pause, resume, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame();
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState<Panel | null>(null);
   const bests = useBlockBests(), { mode } = state, best = bests.classic ?? 0;
   const { target } = modes[mode];
   const seconds = state.elapsed;
@@ -49,24 +49,16 @@ export function BlockGame() {
   const view3d = useView3D(), { bright } = view3d;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const theme = useBlockTheme(), { quality, unavailable } = view3d;
-  /** All places are made at the start. A device that cannot hold them gets one at a time. */
   const [spared, setSpared] = useState(scarce), [hydrated, setHydrated] = useState(false);
   // The level of the graphics is only known in the browser.
   useEffect(() => { const frame = requestAnimationFrame(() => setHydrated(true)); return () => cancelAnimationFrame(frame); }, []);
-  const id = `${quality} ${spared}`, [progress, setProgress] = useState({ id: "", share: 0 }), share = progress.id === id ? progress.share : 0;
+  const id = `${quality} ${spared}`, [readyScene, setReadyScene] = useState("");
   const turned = useRef({ azimuth: 0, polar: 0, zoom: 1 }), home = useRef<(() => void) | null>(null);
   const onCabinet = useCallback((cabinet: Parameters<ComponentProps<typeof Arcade3D>["onCabinet"]>[0]) => {
     home.current = cabinet?.resetView ?? null;
     watch(cabinet?.press ?? null);
   }, [watch]);
-  /** The loading screen stays a moment longer to fade away. */
-  const loading = share < 1, [shut, setShut] = useState(true);
-  if (loading && !shut) setShut(true);
-  useEffect(() => {
-    if (loading) return;
-    const timer = setTimeout(() => setShut(false), 520);
-    return () => clearTimeout(timer);
-  }, [loading]);
+  const quick = unavailable || readyScene !== id;
   useEffect(() => { setPlace(theme); }, [setPlace, theme]);
   const call = useMemo(() => impact && callOf(impact, t), [impact, t]);
 
@@ -92,23 +84,30 @@ export function BlockGame() {
           <div className="block-arcade">
             <Arcade3D key={id} slot={slot} quality={quality} theme={theme} all={!spared} words={words} label={`${t("아케이드 게임기")}: ${t("페트리스 게임판")}`} turned={turned}
               blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={choice} onPoint={at => buttons()?.[at]?.focus({ preventScroll: true })} onPick={at => buttons()?.[at]?.click()} onCabinet={onCabinet}
-              onProgress={(made, of) => { setProgress({ id, share: of ? made / of : 1 }); if (made < of) pause(); }}
+              onReady={active => setReadyScene(active ? id : "")}
               onLost={() => { if (spared) view3d.markUnavailable(); else setSpared(true); }} />
           </div>
         )}
-        <BlockNav view3d={view3d} theme={theme} onTheme={saveBlockTheme} onReset={() => home.current?.()} onSettings={() => { pause(); setSettings(true); }} />
         {/* The machine fills this part of the page. What it shows is said here once more for the keyboard and for screen readers. */}
-        <div className="block-stage" ref={setSlot} inert={loading}>
+        <div className="block-stage" ref={setSlot} data-quick={quick || undefined}>
+          <h1 className="sr-only">{t("페트리스")}</h1>
+          <BlockNav open={panel => {
+            pause();
+            sound.unlock(preferences.controls.volume);
+            sound.play("open", preferences.controls.volume, { theme });
+            setSettings(panel);
+          }} />
+          {quick && !menu && <QuickBoard blocks={blocks} {...words} />}
           <div className="block-words">
             {countdown > 0 && <p role="status">{countdown}</p>}
             <dl>{readings.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            {menu && <BlockMenu key={menu} kind={menu} ready={!loading} state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
+            {menu && <BlockMenu key={menu} kind={menu} ready state={state} bests={bests} record={result > 0 && result === bests[mode]} box={box} onShow={setChoice} onStart={start} onResume={resume} />}
           </div>
         </div>
         <div className="block-pads">
           {padOrder.map(action => {
             const Icon = icons[action];
-            return <button type="button" key={action} aria-label={t(labels[action])} disabled={!running || loading} data-action={action}
+            return <button type="button" key={action} aria-label={t(labels[action])} disabled={!running} data-action={action}
               onPointerDown={event => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -123,8 +122,10 @@ export function BlockGame() {
             </button>;
           })}
         </div>
-        {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} leaving={!loading} />}
-        {settings && <BlockSettings settings={preferences} close={() => setSettings(false)} preview={volume => { sound.unlock(volume); sound.play("drop", volume, { theme }); }} />}
+        {settings && <BlockSettings panel={settings} switchPanel={setSettings} view3d={view3d} theme={theme}
+          onTheme={next => { saveBlockTheme(next); sound.play("select", preferences.controls.volume, { theme: next }); }}
+          onReset={() => home.current?.()} settings={preferences} close={() => setSettings(null)}
+          preview={volume => { sound.unlock(volume); sound.play("drop", volume, { theme }); }} />}
       </main>
     </div>
   );

@@ -583,3 +583,17 @@ test('effects: particles that wrap around the pool all reach the device', async 
   const [range] = meshes[0].geometry.getAttribute('born').updateRanges;
   assert.deepEqual([range.start, range.count], [0, places * 4]);
 });
+
+test('Petris migrates old controls without enabling audio for muted players', t => {
+  const { music, ambience, ...legacy } = controls.defaults;
+  const saved = { ...legacy, volume: 0, keys: { ...legacy.keys, left: 'KeyJ' } };
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify(saved) } });
+  t.after(() => {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before);
+    else delete globalThis.localStorage;
+  });
+  assert.deepEqual(controls.readControls(), { ...saved, ambience: 0, music: 0 });
+  saved.volume = ambience;
+  assert.deepEqual(controls.readControls(), { ...saved, ambience, music });
+});

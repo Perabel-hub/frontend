@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, createRepeater } from "@/features/perabel/solo/blocks/block-controls";
 import { useControls } from "@/features/perabel/solo/blocks/block-settings";
-import { createSound } from "@/features/perabel/solo/blocks/block-sound";
+import { createMusic, createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
@@ -37,6 +37,7 @@ export function useBlockGame() {
   const [around, setAround] = useState<Theme>("arcade");
   const setPlace = useCallback((next: Theme) => { place.current = next; setAround(next); }, []);
   const watched = useRef(new Map<string, BlockAction>());
+  const [music] = useState(createMusic);
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
   const [countdown, setCountdown] = useState(0);
@@ -55,11 +56,18 @@ export function useBlockGame() {
   useEffect(() => { if (round && !paused && !game.current.over) sound.play(countdown ? "count" : "go", controls.volume, { theme: place.current }); }, [countdown, round, paused, sound, controls.volume]);
   // The place itself is only heard while the game runs and the page is seen.
   useEffect(() => {
-    const hear = () => sound.surround(running && !document.hidden ? around : null, controls.volume);
+    const hear = () => sound.surround(running && !document.hidden ? around : null, controls.ambience);
     hear();
     document.addEventListener("visibilitychange", hear);
     return () => { document.removeEventListener("visibilitychange", hear); sound.surround(null, 0); };
-  }, [running, around, sound, controls.volume]);
+  }, [running, around, sound, controls.ambience]);
+  useEffect(() => {
+    if (!round || paused || state.over) { music.pause(); return; }
+    const change = () => { if (document.hidden) music.pause(); else music.play(controls.music); };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, [music, controls.music, paused, round, state.over]);
+  useEffect(() => () => music.dispose(), [music]);
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
@@ -70,14 +78,15 @@ export function useBlockGame() {
   useEffect(() => () => sound.dispose(), [sound]);
 
   const start = useCallback((mode: Mode) => {
-    sound.unlock(controls.volume);
+    sound.unlock(controls.volume || controls.ambience);
+    music.play(controls.music, true);
     input.reset();
     setPaused(false);
     setCountdown(3);
     setState(game.current = deal(mode));
     setImpact(null);
     setRound(value => value + 1);
-  }, [controls.volume, input, sound]);
+  }, [controls.volume, controls.music, controls.ambience, input, sound, music]);
 
   const syncClock = useCallback(() => {
     const before = game.current;
@@ -96,10 +105,11 @@ export function useBlockGame() {
     setPaused(true);
   }, [round, paused, running, syncClock]);
   const resume = useCallback(() => {
-    sound.unlock(controls.volume);
+    sound.unlock(controls.volume || controls.ambience);
+    music.play(controls.music);
     setPaused(false);
     setCountdown(3);
-  }, [sound, controls.volume]);
+  }, [sound, controls.volume, controls.music, controls.ambience, music]);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.repeat || event.defaultPrevented || busyElsewhere(event.target) || document.querySelector(".round-panel")) return;

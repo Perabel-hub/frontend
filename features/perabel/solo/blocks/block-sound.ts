@@ -4,7 +4,7 @@ import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { waitOf } from "@/features/perabel/solo/blocks/block-shows";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
-type Event = BlockAction | "land" | "over" | "won" | "twist" | "spin" | "combo" | "perfect" | "count" | "go" | "level" | "rise" | "danger";
+type Event = "open" | "select" | BlockAction | "land" | "over" | "won" | "twist" | "spin" | "combo" | "perfect" | "count" | "go" | "level" | "rise" | "danger";
 /** What the sound has to know: the place, how many rows, which clear of a series, and where on the board. */
 type Moment = { cleared?: number; combo?: number; theme?: Theme; column?: number; distance?: number };
 /** Steps of a scale without sour notes, so that a series of clears climbs like a tune. */
@@ -138,6 +138,8 @@ export function createSound() {
         }
       }
       switch (event) {
+        case "open": knock(.84, .12); knock(1.24, .1, { delay: .045 }); break;
+        case "select": bell(voice.chord[1], 0, .6, .6, -.18); bell(voice.chord[3], .065, .45, .5, .18); break;
         case "twist": knock(1.7, .2, { side }, 1.4); bell(voice.chord[1] * 1.5, .02, .5, .7, side); bell(voice.chord[2] * 1.5, .07, .6, .7, side); break;
         case "spin": [0, 1, 2, 3, 4].slice(0, 3 + Math.min(2, cleared)).forEach(at => bell(voice.chord[at % 4] * (at > 3 ? 2 : 1) * 1.5, .03 + at * .055, .8, .8, at % 2 ? .3 : -.3)); rush(.24, [700, 3800, 1500], .1, 1.4, { side }, .2); break;
         case "combo": {
@@ -207,5 +209,27 @@ export function createSound() {
       }
     },
     dispose() { hush(); synth.dispose(); },
+  };
+}
+
+/** Start the download only in the start/resume gesture. Never hold up play for audio. */
+export function createMusic() {
+  let player: HTMLAudioElement | undefined;
+  return {
+    play(volume: number, restart = false) {
+      if (!volume || document.hidden) { player?.pause(); return; }
+      player ??= new Audio("/audio/petris/prism-drift.mp3");
+      player.loop = true;
+      player.volume = volume / 100;
+      if (restart) player.currentTime = 0;
+      void player.play().catch(() => { /* Autoplay restrictions must not interrupt a round. */ });
+    },
+    pause() { player?.pause(); },
+    dispose() {
+      player?.pause();
+      player?.removeAttribute("src");
+      player?.load();
+      player = undefined;
+    },
   };
 }
