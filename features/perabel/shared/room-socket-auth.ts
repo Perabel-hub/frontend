@@ -53,7 +53,7 @@ export function createAuthenticatedSocket(isAuthenticated: () => boolean) {
   // Keep reconnecting: a match resumes as soon as the server is reachable again.
   const socket = io(gameServerUrl, {
     autoConnect: false,
-    query: { delta: '1' },
+    query: { delta: '1', frame: '1' },
     reconnectionDelayMax: 10_000,
     timeout: 20_000,
     auth: (done) => {

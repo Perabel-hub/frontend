@@ -110,7 +110,7 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
   // Only a rejected join/create can be redirected. Never replay a timed-out mutation.
   let handoff: (() => void) | undefined;
   function route(owner: string) {
-    socket.io.opts.query = { delta: "1", owner };
+    socket.io.opts.query = { delta: "1", frame: "1", owner };
   }
   async function transfer(owner: string) {
     if (handoff || snapshot.room || !active) throw new Error("진행 중인 방을 먼저 확인해 주세요.");
@@ -495,11 +495,43 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     isActive: () => active,
   });
 
-  socket.on("room:update", (room: unknown) => {
+  let frameNumber = 0;
+  let resyncing = false;
+  async function resyncRoom() {
+    if (resyncing || !snapshot.room) return;
+    resyncing = true;
+    const id = snapshot.room.id;
+    try {
+      const room = readRoom(await request("room:recover"));
+      if (snapshot.room?.id === id && room.id === id) update({ room });
+    } catch {
+      if (snapshot.room?.id === id) update({ error: "방 정보를 다시 확인하고 있어요." });
+    } finally { resyncing = false; }
+  }
+
+  socket.on("room:patch", (patch: { id: string; number: number; changed: Partial<GameRoom>; remove: string[] }) => {
+    const current = snapshot.room;
+    if (!current || current.id !== patch?.id) return;
+    if (patch.number !== frameNumber + 1 || !Array.isArray(patch.remove)) {
+      void resyncRoom();
+      return;
+    }
+    const next = { ...current, ...patch.changed };
+    for (const key of patch.remove) Reflect.deleteProperty(next, key);
+    if (next.id !== current.id || !isGameRoom(next) || !roomMembers(next).includes(socket.id ?? "")) {
+      void resyncRoom();
+      return;
+    }
+    frameNumber = patch.number;
+    update({ room: next, viewerId: socket.id ?? "" });
+  });
+
+  socket.on("room:update", (room: unknown, number = 0) => {
     if (!isGameRoom(room)) {
       update({ error: "게임방 응답 형식을 확인해 주세요." });
       return;
     }
+    frameNumber = number;
     if (
       room.roomCode === snapshot.room?.roomCode &&
       roomMembers(room).includes(socket.id ?? "")

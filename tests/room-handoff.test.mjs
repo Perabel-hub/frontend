@@ -36,5 +36,11 @@ test('lobby receives deltas and only retries on explicit slot redirects', async 
   events.get('release:lobby')();
   assert.equal(opens,2);
   assert.equal(client.getSnapshot().room.roomCode,'ABCDEF');
+  events.get('room:update')(room,1);
+  events.get('room:patch')({id:'room',number:2,changed:{name:'two'},remove:[]});
+  assert.equal(client.getSnapshot().room.name,'two');
+  events.get('room:patch')({id:'room',number:4,changed:{name:'invalid'},remove:[]});
+  await tick();
+  assert.equal(client.getSnapshot().room.name,'two');
   client.stop();
 });
