@@ -65,7 +65,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   );
   return <RoomIdentity value={{ viewerId, profile, profiles: room.memberProfiles }}>
     <section className="gm-game" data-game={room.gameType}>
-      <MatchTools room={room} players={plain ? [] : game.players} name={name} view3d={view3d} desk={desk} menu={menu} />
+      <MatchTools room={room} players={plain ? [] : game.players} name={name} view3d={view3d} menu={menu} />
       <aside className="gm-controls" aria-label={t("대국 정보")}>
         <div className="gm-match-overview" role="group" aria-label={t("대국 현황")}><h2>{room.name}</h2>{overview}</div>
       </aside>

@@ -19,7 +19,7 @@
 @property --danger { syntax: "<color>"; inherits: true; initial-value: #b74534; }
 @property --danger-soft { syntax: "<color>"; inherits: true; initial-value: #fcf1ec; }
 
-.gm-room-page { transition: --surface .9s, --surface-subtle .9s, --surface-muted .9s, --line .9s, --line-strong .9s, --text .9s, --text-secondary .9s, --text-muted .9s, --action .9s, --action-hover .9s, --action-soft .9s, --on-action .9s, --action-line .9s, --accent-line .9s, --track .9s, --track-fill .9s, --danger .9s, --danger-soft .9s, --chat .5s cubic-bezier(.3, .7, .2, 1); }
+.gm-room-page { transition: --surface .9s, --surface-subtle .9s, --surface-muted .9s, --line .9s, --line-strong .9s, --text .9s, --text-secondary .9s, --text-muted .9s, --action .9s, --action-hover .9s, --action-soft .9s, --on-action .9s, --action-line .9s, --accent-line .9s, --track .9s, --track-fill .9s, --danger .9s, --danger-soft .9s; }
 @media (prefers-reduced-motion: reduce) { .gm-room-page { transition: none; } }
 
 .pb-page.pb-room-page.pb-game-page.gm-room-page[data-place="cafe"] {
@@ -142,8 +142,8 @@ body.perabel-wood .pb-page.gm-room-page[data-place] :is(.primary-button, .gm-pla
 /* The colours already fade; a second fade on each button would trail behind. */
 .pb-page.gm-room-page :is(.gm-sidebar, .room-drawer, .perabel-header) :is(button, summary) { transition: none; }
 
-/* The panels are glass over the room. */
-.gm-room-page[data-place] :is(.gm-sidebar > .room-chat, .perabel-header),
+/* The header is glass over the room. */
+.gm-room-page[data-place] .perabel-header,
 body.perabel-wood .gm-room-page[data-place] > .perabel-header { background: color-mix(in srgb, var(--surface) 88%, transparent); }
 .gm-room-page:is([data-place="tavern"], [data-place="study"]) .perabel-brand-mark img { filter: brightness(0) invert(.9) sepia(.35); }
 .gm-room-page .gm-places {
