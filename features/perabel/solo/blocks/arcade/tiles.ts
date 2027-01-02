@@ -39,6 +39,8 @@ export type Blocks = {
   won: boolean;
   /** A soft drop goes to the ground at once. */
   instant: boolean;
+  /** The best result of the player is beaten. */
+  record?: boolean;
 };
 const MOST = COLUMNS * ROWS * 2 + 40, SPARKS = 420;
 /** How fast a block follows its place, and rows close up, in milliseconds. */
@@ -79,7 +81,7 @@ type Options = {
 };
 
 /** Every block on the board: those that lie, the falling one, its shadow and the ones that wait. */
-export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut, ground }: Options) {
+export function createTiles(scene: THREE.Scene, { face, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut, ground }: Options) {
   const fall = SPRAY[blocks]?.fall ?? 34;
   const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", foamy = blocks === "pearl", stony = blocks === "crystal", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
   const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : cloudy ? createMallow(face, MOST) : createHard(face, MOST, blocks as Exclude<typeof blocks, "jelly" | "mallow">);
@@ -153,7 +155,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   /** When the ripple of the end reaches each cell, and how many drops a block becomes. */
   const melts = new Float32Array(COLUMNS * ROWS), melted = new Uint8Array(COLUMNS * ROWS);
   let parts = 8;
-  const kick = createSpring(900, 26), squash = createSpring(1100, 17), kept = createSpring(700, 20);
+  const squash = createSpring(1100, 17), kept = createSpring(700, 20);
   /** The cells that landed last, which give way under the blow. */
   let pressed: readonly (readonly [number, number])[] = [], slide = 0;
   /** Full rows on their way out, for how many milliseconds they have been leaving, and when they are gone. */
@@ -301,7 +303,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     for (const [x, y] of cells) if (y >= 0) old[y * COLUMNS + x] = end.kind;
     if (hard) {
       const color = BLOCK_COLORS[end.kind - 1];
-      kick.hit(-(2.6 + Math.min(12, distance) * .28) * (soft ? .5 : 1));
       screen.impulse(.5 + Math.min(12, distance) * .06);
       runs.drop(cells.map(([x, y]) => { const [a, b] = cellAt(area, x, y); return { x: a, y: b, top: !cells.some(([c, d]) => c === x && d < y) }; }), Math.min(distance, ROWS), color);
       show({ kind: "drop", cells, color, distance });
@@ -340,7 +341,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     fx.clear(full.map(({ row, cells }) => ({ y: ROWS - row - 1, cells })), perfect);
     if (many < 4 && !perfect) for (let i = 0; i < many - 1; i++) screen.wave(project(area.x, middle), .35 + many * .12, first + i * .1);
     screen.impulse(many > 3 ? 3.4 : many > 2 ? 2 : .7, many > 2 ? (cells[0][0] < COLUMNS / 2 ? 1 : -1) * many * .5 : 0);
-    kick.hit(-(many > 3 || perfect ? 9 : 2 + many + Math.min(3, combo * .4)));
     if (many > 3) { screen.split(1); stop = .075; blaze(); } else if (perfect) screen.split(.7);
     if (!dotted && !stony) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : icy ? .5 / Math.sqrt(many) : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
     if (water || halves || fade) {
@@ -373,7 +373,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         say(impact.points, call, impact.cleared[0], impact.end.kind);
       } else if (!before || next.landed < before.landed) {
         shout.clear(); fx.clearAll(); runs.clear(); screen.clear();
-        for (const spring of [kick, squash, kept]) spring.set(0);
+        for (const spring of [squash, kept]) spring.set(0);
         pressed = []; ended = -1; doused = 0; slide = stop = 0;
         heat = 0;
         edge.visible = false;
@@ -453,7 +453,7 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       drift.turn = settle(drift.turn, FOLLOW * .8);
       slide = settle(slide, 62);
       const seconds = passed / 1000;
-      for (const spring of [kick, squash, kept]) if (spring.step(seconds)) moving = true;
+      for (const spring of [squash, kept]) if (spring.step(seconds)) moving = true;
       if (ended >= 0 && ended < ROWS * 42) { ended += passed; moving = true; }
       if (water && ended >= 0) now?.board.forEach((kind, at) => {
         if (melted[at] || ended < melts[at]) return;
@@ -524,7 +524,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
           ring.visible = whirl > 0;
         });
       }
-      body.position.y = kick.at * .55;
       const t = seconds * slow;
       flying = flying.filter(one => {
         if (one.wait) { one.wait = Math.max(0, one.wait - t); return true; }

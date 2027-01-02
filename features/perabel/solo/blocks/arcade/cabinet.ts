@@ -3,11 +3,14 @@ import { box, finish, group, matte, put, rod, shine } from "@/features/perabel/g
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { BLOCK_COLORS, COLUMNS, OPEN, ROWS, type BlockAction } from "@/features/perabel/solo/blocks/block-engine";
-import { FLOOR, profile } from "@/features/perabel/solo/blocks/arcade/hall";
+import { FLOOR } from "@/features/perabel/solo/blocks/arcade/hall";
+import { createLeds } from "@/features/perabel/solo/blocks/arcade/hall/leds";
+import { profile } from "@/features/perabel/solo/blocks/arcade/hall/profile";
 import { DEPTH, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { caption, display, marquee, panelArt, well } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
 /** The screen leans back like on a real cabinet. */
@@ -26,6 +29,8 @@ export type Cabinet = {
   /** Water has run down to the ground. */
   soak(much: number): void;
   press(action: BlockAction, down: boolean): void;
+  /** Something happened in the game. */
+  feel?(moment: Moment): void;
   /** Moves the parts that follow the hands of the player. Returns whether they still move. */
   step(passed: number): boolean;
 };
@@ -36,7 +41,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   const body = group(scene, [0, 0, 0]), face = group(body, [0, 0, 0]);
   face.rotation.x = -LEAN;
   const shell = finish(0x15142e, .42, { clearcoat: .6, clearcoatRoughness: .3 }), dark = matte(0x070817), chrome = finish(0xaab3c8, .42, { metalness: .95 });
-  const cyan = shine(0x22c8ff, 1.35), pink = shine(0xff3fa8, 1.9);
+  const leds = createLeds(face, layout, chrome), cyan = leds.side(new THREE.MeshBasicMaterial({ color: new THREE.Color(0x22c8ff).multiplyScalar(1.35) }), .85), pink = leds.side(new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3fa8).multiplyScalar(1.9) }), 1);
 
   // The front, with a hole for every window
   const front = new THREE.Shape([[-half, -top], [half, -top], [half, top], [-half, top]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -90,7 +95,7 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
   const printed = panelArt(512, 512, 91);
   printed.wrapS = printed.wrapT = THREE.RepeatWrapping;
   printed.repeat.set(.028, .028);
-  const sides = profile(outline, .9), art = finish(0xffffff, .4, { map: printed, clearcoat: .5 });
+  const sides = profile(outline, .9), art = finish(0xffffff, .55, { map: printed, clearcoat: .3, clearcoatRoughness: .6 });
   for (const side of [-1, 1]) {
     put(body, sides, art, [side * (half + .45), 0, 0]);
     for (let i = 1; i < outline.length - 1; i++) {
@@ -149,11 +154,12 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
     body, face, score, cover,
     blaze() { flash = 1; },
     soak() {},
+    feel: leds.feel,
     press(action: BlockAction, down: boolean) { if (down) held.add(action); else held.delete(action); },
     step(passed: number) {
       const side = Number(held.has("right")) - Number(held.has("left")), pull = Number(held.has("down"));
       const follow = 1 - Math.exp(-passed / 38);
-      let moving = false;
+      let moving = leds.step(passed / 1000);
       for (const [axis, goal] of [["z", -side * .34], ["x", pull * .34]] as const) {
         lean[axis] += (goal - lean[axis]) * follow;
         if (Math.abs(goal - lean[axis]) > .004) moving = true;
@@ -162,8 +168,10 @@ export function createCabinet(scene: THREE.Scene, layout: Layout, words: Words, 
       for (const [action, made] of buttons) {
         const goal = held.has(action) ? .16 : .42;
         made.position.y += (goal - made.position.y) * follow;
-        made.material.emissiveIntensity = held.has(action) ? 1.6 : .35;
-        if (Math.abs(goal - made.position.y) > .004) moving = true;
+        // Its light goes out a little later than the finger leaves it.
+        const light = held.has(action) ? 1.8 : .35;
+        made.material.emissiveIntensity = light > 1 ? light : light + (made.material.emissiveIntensity - light) * Math.exp(-passed / 170);
+        if (Math.abs(goal - made.position.y) > .004 || Math.abs(made.material.emissiveIntensity - light) > .02) moving = true;
       }
       if (flash) {
         flash = flash < .02 ? 0 : flash * Math.exp(-passed / 260);

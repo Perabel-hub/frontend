@@ -1,3 +1,4 @@
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
@@ -133,7 +134,7 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THR
   scene.add(day, back);
   scene.background = new THREE.Color(0x02040c);
   return {
-    cleared(rows: number, perfect: boolean) { ruin.call(rows, perfect); if (rows > 3 || perfect) traffic.call(); },
+    feel({ kind, rows }: Moment) { const perfect = kind === "perfect"; if (!rows) return; ruin.call(rows, perfect); if (rows > 3 || perfect) traffic.call(); },
     move(passed: number) { return ruin.step(passed / 1000); },
     step(seconds: number) {
       time.value = seconds;

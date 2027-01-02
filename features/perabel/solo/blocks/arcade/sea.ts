@@ -1,3 +1,4 @@
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
@@ -269,7 +270,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
   step(4.2);
   return {
     step, flows: true,
-    cleared(rows: number, perfect: boolean) { if (rows > 3 || perfect) whale.call(); },
+    feel({ kind, rows }: Moment) { if (rows > 3 || kind === "perfect") whale.call(); },
     move(passed: number) { return whale.step(passed / 1000); },
     dispose() { land.dispose(); dispose(); },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },

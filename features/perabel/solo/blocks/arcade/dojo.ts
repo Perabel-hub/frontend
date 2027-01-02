@@ -166,7 +166,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   let clock = 0;
   return {
     step(seconds: number) { clock = seconds; garden.step(seconds); banners.step(seconds); },
-    cleared: garden.cleared,
+    feel: garden.feel,
     reflect: garden.reflect,
     /** Returns whether the samurai is moving. */
     move: (passed: number) => samurai.step(passed, clock),

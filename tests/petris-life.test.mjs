@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import ts from "typescript";
+
+const root = new URL("../", import.meta.url), cache = new Map(), native = createRequire(import.meta.url);
+function load(name) {
+  if (!name.startsWith("@/")) return native(name);
+  if (cache.has(name)) return cache.get(name);
+  const exports = {}, file = new URL(`${name.slice(2)}.ts`, root);
+  cache.set(name, exports);
+  if (!existsSync(file)) return exports;
+  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports, load);
+  return exports;
+}
+const blocks = "@/features/perabel/solo/blocks/";
+const { levelOfClear, momentsOf } = load(`${blocks}block-moments`), { createHeat } = load(`${blocks}arcade/life/heat`), { createRares } = load(`${blocks}arcade/life/rare`), { createSwings } = load(`${blocks}arcade/life/swings`), { createWaves } = load(`${blocks}arcade/life/waves`);
+const run = (thing, seconds, step = 1 / 60) => { let last; for (let t = 0; t < seconds; t += step) last = thing.step(step); return last; };
+const game = (more = {}) => ({ board: [], piece: { kind: 1, turn: 0, x: 3, y: 4 }, held: null, landed: 5, over: false, won: false, ...more }), calm = { before: false, next: false };
+const hit = (more = {}) => ({ cleared: [], hard: true, distance: 8, end: { x: 3, y: 18 }, combo: 0, chained: false, spin: false, perfect: false, ...more });
+
+test("the place hears what the hands do, and nothing when nothing happens", () => {
+  const kinds = (next, impact = null, tight = calm) => momentsOf(game(), next, impact, tight).map(({ kind, level, side }) => [kind, level, side]);
+  assert.deepEqual(kinds(game()), []);
+  assert.deepEqual(kinds(game({ piece: { kind: 1, turn: 0, x: 2, y: 4 } })), [["move", 1, -1]]);
+  assert.deepEqual(kinds(game({ piece: { kind: 1, turn: 3, x: 3, y: 4 } })), [["turn", 1, -1]]);
+  assert.deepEqual(kinds(game({ held: 1 })), [["hold", 1, 0]]);
+  assert.deepEqual(kinds(game({ landed: 0 })), [], "a new game is no move");
+  assert.equal(kinds(game({ record: true }))[0][1], 5);
+});
+
+test("the answer grows with the rows, and the greatest is kept for a cleared board", () => {
+  const level = (rows, more) => levelOfClear(hit({ cleared: Array(rows).fill(0), ...more }));
+  assert.deepEqual([1, 2, 3, 4].map((rows) => level(rows)), [2, 2, 3, 4]);
+  assert.equal(level(1, { combo: 3 }), 3);
+  assert.equal(level(1, { combo: 7 }), 4);
+  const [drop, clear] = momentsOf(game(), game({ landed: 6 }), hit({ cleared: [19], perfect: true }), calm);
+  assert.equal(drop.kind, "drop");
+  assert.deepEqual([clear.kind, clear.level], ["perfect", 5]);
+  const force = (distance) => momentsOf(game(), game({ landed: 6 }), hit({ distance }), calm)[0].force;
+  assert.ok(force(2) < force(12) && force(40) <= 1);
+});
+
+test("a place wakes up bit by bit, stays awake after one bad move and falls asleep slowly", () => {
+  const heat = createHeat();
+  for (let i = 0; i < 40; i++) { heat.feel({ kind: "clear", rows: 2, combo: i }); run(heat, .5); assert.ok(heat.at <= 1); }
+  const most = heat.at;
+  assert.ok(most > .9);
+  heat.feel({ kind: "drop", rows: 0, combo: 0 }); run(heat, 4);
+  assert.ok(heat.at > .9, "nothing is lost at once");
+  run(heat, 20);
+  assert.ok(heat.at > .15 && heat.at < most);
+  run(heat, 200);
+  assert.equal(heat.at, 0);
+});
+
+test("rare things stay rare", () => {
+  const rares = createRares([{ name: "a", level: 2, chance: 1, rest: 100 }, { name: "b", level: 4, heat: .5, chance: 1, rest: 100 }], () => 0), seen = [];
+  assert.equal(rares.pick(5, 1), null, "not at the very beginning");
+  for (let t = 0; t < 600; t++) { rares.step(1); const name = rares.pick(4, 1); if (name) seen.push([t, name]); }
+  assert.ok(seen.every(([t], i) => !i || t - seen[i - 1][0] >= 45));
+  for (const name of ["a", "b"]) { const times = seen.filter((one) => one[1] === name).map(([t]) => t); assert.ok(times.length > 2 && times.every((t, i) => !i || t - times[i - 1] >= 100)); }
+  const quiet = createRares([{ name: "b", level: 4, heat: .5, chance: 1, rest: 1 }], () => 0);
+  quiet.step(60);
+  assert.equal(quiet.pick(3, 1) ?? quiet.pick(4, .2), null);
+});
+
+test("things swing within their limits, come to rest at home and hear a blow later when they are far", () => {
+  const thing = () => ({ rotation: { x: .2, y: 0, z: 0 }, position: { x: 0, y: 1, z: 0 } }), near = thing(), far = thing(), box = thing();
+  const swings = createSwings([{ object: near, axis: "x", often: 2, rub: 3, give: .1 }, { object: far, axis: "x", often: 2, rub: 3, give: .1, late: .4 }, { object: box, axis: "y", jumps: true, often: 3, rub: 4, give: .3 }]);
+  assert.equal(swings.step(.1), false);
+  swings.hit(1); run(swings, .2);
+  assert.notEqual(near.rotation.x, .2);
+  assert.equal(far.rotation.x, .2);
+  for (let i = 0; i < 300; i++) { swings.hit(1, 1); swings.step(1 / 30); assert.ok(Math.abs(near.rotation.x - .2) <= .1601 && box.position.y >= 1 && box.position.y <= 1.481); }
+  assert.equal(run(swings, 20), false);
+  assert.ok(Math.abs(near.rotation.x - .2) < 1e-9 && Math.abs(box.position.y - 1) < 1e-9);
+});
+
+test("a front of light comes, runs and is gone", () => {
+  const waves = createWaves(), { waveTone, waveFrom } = waves.uniforms, much = () => Math.max(...waveTone.value.map(({ w }) => w));
+  waves.send({ from: [0, 0, 0], pace: 10, wide: 2, much: 1, life: 1, wait: .5 });
+  run(waves, .4);
+  assert.equal(much(), 0);
+  run(waves, .4);
+  assert.ok(much() > .2 && Math.max(...waveFrom.value.map(({ w }) => w)) > 2);
+  for (let i = 0; i < 20; i++) waves.send({ from: [0, 0, 0], pace: 10, wide: 2, much: 1, life: 1 });
+  assert.equal(run(waves, 1.2), false);
+  assert.equal(much(), 0);
+});

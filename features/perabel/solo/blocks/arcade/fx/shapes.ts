@@ -3,7 +3,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { createLuck } from "@/features/perabel/solo/blocks/arcade/fx/flight";
 
 /** Solid pieces of things. Each fits a ball of the radius 1; `fresh` is 1 where it was broken off a moment ago. */
-export type Shape = "rock0" | "rock1" | "rock2" | "rock3" | "splinter" | "cube" | "bean" | "coal" | "prism" | "voxel" | "log";
+export type Shape = "rock0" | "rock1" | "rock2" | "rock3" | "splinter" | "cube" | "bean" | "coal" | "prism" | "voxel" | "log" | "coin";
 
 const mark = (geometry: THREE.BufferGeometry, fresh: (at: THREE.Vector3, i: number) => number = () => 0) => {
   const place = geometry.getAttribute("position"), at = new THREE.Vector3(), all = new Float32Array(place.count);
@@ -50,6 +50,8 @@ export function shapeOf(shape: Shape): THREE.BufferGeometry {
       bean, coal: () => rock(71, 2, 5, [1, .6, .6]),
       prism: () => { const g = new THREE.CylinderGeometry(.6, .6, 1.5, 3, 1).toNonIndexed(); g.computeVertexNormals(); return mark(g, ({ y }) => (Math.abs(y) > .74 ? 1 : 0)); },
       voxel: () => mark(new THREE.BoxGeometry(1.2, 1.2, 1.2)),
+      // A token with a raised rim and a star in the middle
+      coin: () => { const g = new THREE.LatheGeometry([[0, .07], [.28, .07], [.34, .12], [.4, .07], [.76, .07], [.82, .14], [.97, .14], [1, .1], [1, -.1], [.97, -.14], [.82, -.14], [.76, -.07], [0, -.07]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 30).toNonIndexed(); g.computeVertexNormals(); return mark(g); },
       log: () => { const g = new THREE.CylinderGeometry(.3, .34, 2, 9, 3), p = g.getAttribute("position"); for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i)) > .9) p.setY(i, p.getY(i) * (1 + Math.sin(p.getX(i) * 21 + p.getZ(i) * 17) * .16)); g.computeVertexNormals(); return mark(g, ({ y }) => (Math.abs(y) > .8 ? 1 : 0)); },
     };
     geometry = make[shape]();

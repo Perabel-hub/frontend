@@ -1,5 +1,6 @@
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import { createArcade, createStage, type Arcade, type ArcadeOptions, type Shown } from "@/features/perabel/solo/blocks/arcade/arcade-scene";
+import type { Liveliness } from "@/features/perabel/solo/blocks/arcade/life/life";
 import { loadView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
@@ -100,6 +101,7 @@ export function createArcades(canvas: HTMLCanvasElement, veil: HTMLCanvasElement
       shown = next;
       if (awake) front?.update(next, impact, call);
     },
+    tune(next: Liveliness) { options.lively = next; for (const each of made.values()) each.tune(next); },
     press(action: BlockAction, held: boolean) { if (awake) front?.press(action, held); },
     dispose() {
       gone = true;
