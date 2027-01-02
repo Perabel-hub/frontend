@@ -1,6 +1,6 @@
-/** How a stone is put down. The match uses `premium`; the others are only made to compare them by ear (see scripts/gomoku-stone-wav.mjs). */
+/** How a stone is put down. The match uses `soft`; the others are only made to compare them by ear (see scripts/gomoku-stone-wav.mjs). */
 export type StoneStyle = "soft" | "premium" | "crisp";
-export const STONE_STYLE: StoneStyle = "premium";
+export const STONE_STYLE: StoneStyle = "soft";
 /** So many contacts are made of each colour and heard in turn. */
 export const STONE_VARIANTS = 7;
 type Part = [hz: number, strength: number, /** Until it has sunk by 40 dB. */ seconds: number];

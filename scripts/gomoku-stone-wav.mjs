@@ -1,6 +1,6 @@
 // Writes the sound of a Gomoku stone as WAV files, all just as loud, to compare them by ear:
 //   node scripts/gomoku-stone-wav.mjs [folder]
-// The old table tap and the styles soft (A), premium (B, the one of the match) and crisp (C). Each plays black and white in turn.
+// The old table tap and the styles soft (A, the one of the match), premium (B) and crisp (C). Each plays black and white in turn.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";

@@ -180,7 +180,7 @@ docker compose up --build -d backend
 | `gomoku-fx.ts` | 나무 가루, 금빛 가루, 진주 가루 같은 파티클. 그래픽 설정이 낮으면 수가 줄어듦 |
 | `gomoku-shows.ts` | 착수, 승리, 무르기, 무승부, 판 정리의 시간 순서 |
 
-연출 시간은 `gomoku-timing.ts`에, 기기에서 합성하는 소리는 `gomoku-sound.ts`에 있습니다. 착수음은 `gomoku-stone.ts`에서 합성하며, `node scripts/gomoku-stone-wav.mjs`를 실행하면 예전 소리와 세 가지 음색(Soft Click, Premium Stone, Crisp Click)을 비교할 WAV 파일을 만듭니다. 대국에는 Premium Stone을 씁니다. 승리 연출은 서버가 승리를 알린 뒤에만 나옵니다. 열린 3, 열린 4, 방어 강조는 관리자 `연출 보기`에서만 나오고 실제 대국에는 나오지 않습니다. 메뉴의 `움직이는 연출`을 끄거나 기기에서 동작 줄이기를 켜면 마지막 수, 연결된 다섯 돌, 결과만 움직임 없이 표시합니다.
+연출 시간은 `gomoku-timing.ts`에, 기기에서 합성하는 소리는 `gomoku-sound.ts`에 있습니다. 착수음은 `gomoku-stone.ts`에서 합성하며, `node scripts/gomoku-stone-wav.mjs`를 실행하면 예전 소리와 세 가지 음색(Soft Click, Premium Stone, Crisp Click)을 비교할 WAV 파일을 만듭니다. 대국에는 Soft Click을 씁니다. 승리 연출은 서버가 승리를 알린 뒤에만 나옵니다. 열린 3, 열린 4, 방어 강조는 관리자 `연출 보기`에서만 나오고 실제 대국에는 나오지 않습니다. 메뉴의 `움직이는 연출`을 끄거나 기기에서 동작 줄이기를 켜면 마지막 수, 연결된 다섯 돌, 결과만 움직임 없이 표시합니다.
 
 대기방 또는 게임 도중 새로고침·연결 끊김은 같은 로그인 계정으로 60초 이내에 복귀할 수 있습니다. 방 찾기 화면으로 접속해도 서버에서 현재 방을 먼저 복구한 뒤 대기방 또는 게임 화면으로 자동 이동합니다. 종료 후 이미 대기실로 돌아온 사람은 대기방으로 이동하며, 직접 방을 나갔거나 복구 시간이 지난 경우에는 방 찾기 화면에 머뭅니다. 기다리는 동안 대국은 일시 정지됩니다. `방 나가기` 확인 후 직접 퇴장하면 기권패입니다. 이 기능은 frontend와 중앙 backend를 함께 반영해야 하며, 로컬 테스트 시 frontend의 `NEXT_PUBLIC_PERABEL_SERVER_URL=http://localhost:3001`와 중앙 backend 및 독립 오목 서버를 사용하세요.
 

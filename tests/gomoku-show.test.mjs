@@ -99,7 +99,7 @@ test("a placed stone is a short clear tap without a drum under it", () => {
   const rate = 48_000, abs = (wave) => wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
   /** How much of the sound lies between two pitches. */
   const share = (wave, from, to) => { let sum = 0; for (let hz = from; hz < to; hz += 25) { let a = 0, b = 0; wave.forEach((value, i) => { const w = Math.PI * 2 * hz / rate * i; a += value * Math.cos(w); b += value * Math.sin(w); }); sum += a * a + b * b; } return sum; };
-  assert.equal(STONE_STYLE, "premium");
+  assert.equal(STONE_STYLE, "soft");
   assert.ok(STONE_VARIANTS >= 5 && STONE_VARIANTS <= 8);
   const loud = [];
   for (const code of ["b", "w"]) {
