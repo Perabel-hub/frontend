@@ -27,18 +27,20 @@ const struck = (parts, hit = 0) => (hz, long, r) => {
   const noise = filter(), last = Math.max(...parts.map(p => p[1])), phases = parts.map(() => r() * .4);
   return make(last * 3.2, t => { let v = 0; parts.forEach(([times, fade, loud], i) => { if (hz * times < 17000) v += Math.sin(TAU * (hz * times * t + phases[i])) * loud * Math.exp(-t / fade); }); if (hit && t < .05) v += noise(r() * 2 - 1, Math.min(7000, hz * 5), .8)[2] * hit * Math.exp(-t / .006); return v * Math.min(1, t / .0015); });
 };
-/** A string: how dull it is, how long it rings, where it is plucked */
-const string = (dull, ring, pick = .17, tone = 5200) => (hz, long, r) => {
-  const size = RATE / hz, n = Math.floor(size - dull * .5 - .5), part = size - dull * .5 - n, line = new Float32Array(n + 2), soften = filter(); let last = 0, at = 0;
-  const raw = Float32Array.from({ length: n }, () => soften(r() * 2 - 1, tone, 1.4)[0]), gap = Math.max(1, Math.floor(n * pick));
-  for (let i = 0; i < n; i++) line[i] = raw[i] - raw[(i + n - gap) % n] * .85;
-  const keep = 10 ** (-3 / (hz * ring)), damp = 10 ** (-3 / (hz * .09)); let before = 0;
-  return make(Math.min(ring, long + .35), t => { const now = line[at], mixed = now + (last - now) * dull * .5; last = now; const a = (1 - part) / (1 + part), y = a * mixed + before; before = mixed - a * y; line[at] = y * (t > long ? damp : keep); at = (at + 1) % n; return now * 1.6; });
+/** A string: how dull it is, how long it rings, where it is plucked, up to which pitch it speaks, and how loud its loudest sample is. It starts from the even shape of a plucked string, not from noise: noise made one note rasp and the next one three times as loud. */
+const string = (dull, ring, pick = .17, tone = 5200, peak = 1) => (hz, long, r) => {
+  const size = RATE / hz, n = Math.floor(size - dull * .5 - .5), part = size - dull * .5 - n, line = new Float32Array(n + 2), where = pick * (.92 + r() * .16); let last = 0, at = 0, most = 1e-6;
+  for (let k = 1; k * hz < Math.min(tone * 3, RATE * .4); k++) { const loud = Math.sin(Math.PI * k * where) / k / (1 + (k * hz / tone) ** 2), turn = Math.PI * 2 * k / n; for (let i = 0; i < n; i++) line[i] += loud * Math.sin(turn * i); }
+  for (let i = 0; i < n; i++) most = Math.max(most, Math.abs(line[i]));
+  const keep = 10 ** (-3 / (hz * ring)), damp = 10 ** (-3 / (hz * .09)), loud = peak / most; let before = 0;
+  // The finger itself is heard for a moment.
+  const finger = filter();
+  return make(Math.min(ring, long + .35), t => { const now = line[at], mixed = now + (last - now) * dull * .5; last = now; const a = (1 - part) / (1 + part), y = a * mixed + before; before = mixed - a * y; line[at] = y * (t > long ? damp : keep); at = (at + 1) % n; return (now * loud + (t < .03 ? finger(r() * 2 - 1, Math.min(tone, 1800), 1)[2] * .1 * peak * Math.exp(-t / .005) : 0)) * Math.min(1, t / .0015); });
 };
 export const instruments = {
   // Plucked
-  guitar: string(.55, 3.4, .2, 4200), uke: string(.5, 1.3, .24, 4600), koto: string(.22, 2.6, .09, 7800), harp: string(.6, 3.2, .4, 3600), upright: string(.86, 2, .3, 1100),
-  nylon: string(.72, 2.8, .26, 2600), gayageum: string(.5, 2.4, .12, 4200), jazz: string(.8, 2.2, .3, 1700), contra: string(.9, 2.4, .34, 800),
+  guitar: string(.55, 3.4, .2, 4200, 1.39), uke: string(.5, 1.3, .24, 4600, 1.3), koto: string(.22, 2.6, .09, 7800, 1.4), harp: string(.6, 3.2, .4, 3600, 1.3), upright: string(.86, 2, .3, 1100, 0.9),
+  nylon: string(.72, 2.8, .26, 2600, 1.04), gayageum: string(.5, 2.4, .12, 4200, 1.38), jazz: string(.8, 2.2, .3, 1700, 0.8), contra: string(.9, 2.4, .34, 800, 0.63),
   // Struck
   marimba: struck([[1, .34, 1], [3.93, .08, .3], [9.2, .025, .1]], .5), kalimba: struck([[1, .7, 1], [2.01, .2, .12], [5.9, .07, .2]], .35), vibes: struck([[1, 1.3, 1], [4, .4, .18], [10.1, .05, .05]], .16),
   celesta: struck([[1, .8, 1], [2, .5, .14], [4.01, .25, .22], [8.1, .07, .06]], .18), bell: struck([[1, 1.5, 1], [2.76, .7, .28], [5.4, .3, .12]], .1), steel: struck([[1, .36, 1], [2, .42, .62], [3.01, .2, .26], [4.05, .1, .14], [5.1, .06, .08]], .32),

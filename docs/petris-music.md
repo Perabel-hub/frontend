@@ -6,16 +6,16 @@ Each of the eight places has its own looping song of three and a half to four mi
 |---|---|---|---|
 | Arcade | 115 | Fmaj9 (C major) | electric piano, talking bass, brushed guitar, warm synthesizer |
 | Sea | 104 | Dmaj9 | nylon guitar, marimba, a little steel drum, shakers |
-| Dojo | 96 | Dm9 | gayageum, low bamboo flute, wood, slow beat |
+| Dojo | 102 | Dm9 | gayageum, low bamboo flute, wood, slow beat |
 | Space | 110 | Em9 | wide pads, a turning line, FM keys, steady bass |
 | Retro | 116 | F | a chip behind a warm amplifier, triangle bass, drums of today |
-| Café | 92 | Fmaj9 | electric piano, jazz guitar, double bass, brushes, vibraphone |
+| Café | 98 | Fmaj9 | electric piano, jazz guitar, double bass, brushes, vibraphone |
 | Deep | 97 | Dmaj9 | drops, tongue drum, round bass, soft beat |
-| Lodge | 90 | Gmaj9 | felt piano, guitar, strings, double bass, brushes; no bells |
+| Lodge | 96 | Gmaj9 | felt piano, guitar, strings, double bass, brushes; no bells |
 
 ## Files
 
-- `studio.mjs`: instruments, drums, hall, and the mix. Every song ends at -18 LUFS with its peaks below -1.5 dBTP.
+- `studio.mjs`: instruments, drums, hall, and the mix. Plucked strings start from the even shape of a string, never from noise, or single notes rasp and come out several times as loud as others. Every song ends at -18 LUFS with its peaks below -1.5 dBTP.
 - `compose.mjs`: chords, tunes, bass lines and hands as short texts, and sections of a song.
 - `songs/<place>.mjs`: one song each, with the `kit` that the game adds to it.
 - `render.mjs`, `encode.ps1`: from the songs to the files of the site.

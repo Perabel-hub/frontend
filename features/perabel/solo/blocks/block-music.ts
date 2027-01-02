@@ -3,14 +3,14 @@ import { createBand, EVERY, type Band } from "@/features/perabel/solo/blocks/sou
 import { barOf, scores, type Mood } from "@/features/perabel/solo/blocks/sound/score";
 
 /** Another number makes sure that no browser plays an older file to the bars of a newer one. */
-const MADE = "?v=2";
+const MADE = "?v=3";
 const fallback = "/audio/petris/prism-drift.mp3";
 /** The file has this much of the end of the song before it, and as much of its beginning after it, so that it goes round without a gap. */
 const LEAD = .25;
 /** Nothing in the songs is higher than this can carry, and an unpacked song takes a third less memory. */
 const RATE = 32000;
 /** Songs are made quiet, with room for loud moments; this makes up for it. */
-const LOUD = 1.5;
+const LOUD = 1.25;
 /** How long one song gives way to the next, and how long one that begins takes to be there */
 const CROSS = 1.6, IN = .9;
 const previewTrack: Record<Theme, string> = {
@@ -107,7 +107,8 @@ export function createMusic(preview = localPreviewEnabled()) {
       rest = undefined;
       try {
         if (!context) {
-          context = new AudioContext({ sampleRate: RATE }); gain = context.createGain(); dip = context.createGain(); gain.gain.value = 0;
+          // A song may come a little later, but it must never break off while a place is drawn: it asks for a large reserve.
+          context = new AudioContext({ sampleRate: RATE, latencyHint: .15 }); gain = context.createGain(); dip = context.createGain(); gain.gain.value = 0;
           // Whatever joins in, the sum never cracks.
           const edge = context.createDynamicsCompressor();
           edge.threshold.value = -4; edge.knee.value = 3; edge.ratio.value = 12; edge.attack.value = .003; edge.release.value = .18;
