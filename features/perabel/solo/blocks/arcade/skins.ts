@@ -41,8 +41,8 @@ export const skins: Record<Theme, Skin> = {
   },
   dojo: {
     well: ["#33202a", "#1d1119", "#120a10"], pane: { clear: .38, ground: "#1c0f12e6", ink: "#ffd98c" }, lamp: { color: 0xffe6c4, intensity: 1250, size: 1.8 },
-    mirror: .5, exposure: 1.05, bloom: .16, polar: -.06, far: 700, blocks: "lacquer", over: 3, under: 3.9,
-    grade: { shadows: 0xfff0ea, lights: 0xfff8ec, contrast: .2, saturation: 1.06, vignette: .36 }, beams: { strength: .0018, rays: 0 },
+    mirror: .5, exposure: 1.05, bloom: .16, polar: -.06, far: 1500, blocks: "lacquer", over: 3, under: 3.9,
+    grade: { shadows: 0xfff0ea, lights: 0xfff8ec, contrast: .2, saturation: 1.06, vignette: .36 }, beams: { strength: .0012, rays: 0 },
     drift: { look: "petal", count: 46, color: 0xe2572e, size: .42, strength: .95 },
   },
   space: {
@@ -59,8 +59,8 @@ export const skins: Record<Theme, Skin> = {
   },
   cafe: {
     well: ["#6b4630", "#4a2e1f", "#362016"], pane: { clear: .2, ground: "#3b2417e6", ink: "#ffe6bd" }, lamp: { color: 0xffeccd, intensity: 1150, size: 1.6 },
-    mirror: .5, exposure: 1.02, bloom: .16, polar: -.07, far: 700, blocks: "mallow", over: 5.2, under: 3,
-    grade: { shadows: 0xfff4ea, lights: 0xfffaf0, contrast: .16, saturation: 1.06, vignette: .2 }, beams: { strength: .0024, rays: 0 },
+    mirror: .5, exposure: 1.02, bloom: .16, polar: -.07, far: 1500, blocks: "mallow", over: 5.2, under: 3,
+    grade: { shadows: 0xf4f6ff, lights: 0xfffcf6, contrast: .14, saturation: 1, vignette: .2 }, beams: { strength: .0045, rays: 0 },
     drift: { look: "dust", count: 80, color: 0xffe9bd, size: .14, strength: .5 },
   },
   deep: {
