@@ -2,6 +2,7 @@
 import { useTranslation } from "@/features/i18n/language-provider";
 import "@/features/perabel/lobby/lobby.css";
 import { RoomLounge } from "@/features/perabel/room/room-lounge";
+import { screens } from "@/features/perabel/room/warm-game";
 import { useEntrance } from "@/features/perabel/room/room-entrance";
 import dynamic from "next/dynamic";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -21,24 +22,24 @@ function GameLoading() {
 }
 
 const GomokuGame = dynamic(
-  () => import("@/features/perabel/games/gomoku/gomoku-game").then((module) => module.GomokuGame),
+  () => screens.gomoku().then((module) => module.GomokuGame),
   { loading: GameLoading },
 );
 const boardGames = {
   chess: dynamic(
-    () => import("@/features/perabel/games/chess/chess-game").then((module) => module.ChessGame),
+    () => screens.chess().then((module) => module.ChessGame),
     { loading: GameLoading },
   ),
   janggi: dynamic(
-    () => import("@/features/perabel/games/janggi/janggi-game").then((module) => module.JanggiGame),
+    () => screens.janggi().then((module) => module.JanggiGame),
     { loading: GameLoading },
   ),
   go: dynamic(
-    () => import("@/features/perabel/games/go/go-game").then((module) => module.GoGame),
+    () => screens.go().then((module) => module.GoGame),
     { loading: GameLoading },
   ),
   othello: dynamic(
-    () => import("@/features/perabel/games/othello/othello-game").then((module) => module.OthelloGame),
+    () => screens.othello().then((module) => module.OthelloGame),
     { loading: GameLoading },
   ),
 };
@@ -47,31 +48,31 @@ const boardGames = {
 type TableGameScreen = ComponentType<TableGameProps>;
 const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
   yacht: dynamic(
-    () => import("@/features/perabel/games/yacht/yacht-game").then((module) => module.YachtGame as TableGameScreen),
+    () => screens.yacht().then((module) => module.YachtGame as TableGameScreen),
     { loading: GameLoading },
   ),
   skullking: dynamic(
-    () => import("@/features/perabel/games/skullking/skullking-game").then(async (module) => { await module.prepareSkullKing(); return module.SkullKingGame as TableGameScreen; }),
+    () => screens.skullking().then((module) => module.SkullKingGame as TableGameScreen),
     { loading: GameLoading },
   ),
   tichu: dynamic(
-    () => import("@/features/perabel/games/tichu/tichu-game").then((module) => module.TichuGame as TableGameScreen),
+    () => screens.tichu().then((module) => module.TichuGame as TableGameScreen),
     { loading: GameLoading },
   ),
   mahjong: dynamic(
-    () => import("@/features/perabel/games/mahjong/mahjong-game").then((module) => module.MahjongGame as TableGameScreen),
+    () => screens.mahjong().then((module) => module.MahjongGame as TableGameScreen),
     { loading: GameLoading },
   ),
   yutnori: dynamic(
-    () => import("@/features/perabel/games/yutnori/yutnori-game").then((module) => module.YutnoriGame as TableGameScreen),
+    () => screens.yutnori().then((module) => module.YutnoriGame as TableGameScreen),
     { loading: GameLoading },
   ),
   mighty: dynamic(
-    () => import("@/features/perabel/games/mighty/mighty-game").then((module) => module.MightyGame as TableGameScreen),
+    () => screens.mighty().then((module) => module.MightyGame as TableGameScreen),
     { loading: GameLoading },
   ),
   quoridor: dynamic(
-    () => import("@/features/perabel/games/quoridor/quoridor-game").then((module) => module.QuoridorGame as TableGameScreen),
+    () => screens.quoridor().then((module) => module.QuoridorGame as TableGameScreen),
     { loading: GameLoading },
   ),
 };

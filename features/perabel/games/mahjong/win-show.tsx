@@ -7,7 +7,7 @@ import { playYakuman } from "@/features/perabel/games/mahjong/mahjong-sound";
 import type { Result, Win } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Tiles } from "@/features/perabel/games/mahjong/tiles";
 import { greatHands, limitName, winSteps, type Moment } from "@/features/perabel/games/mahjong/win-steps";
-import { drawYakuman, SHOW } from "@/features/perabel/games/mahjong/yakuman-scenes";
+import { drawYakuman, holdSprites, SHOW } from "@/features/perabel/games/mahjong/yakuman-scenes";
 import { YAKU } from "@/features/perabel/games/mahjong/yaku";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
@@ -21,6 +21,7 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
   const steps = over ? winSteps(result) : none, sound = useTableSound();
   // Whoever comes in late, or wants less motion, begins with the points. A game that had ended before shows its result at once.
   const step = useSteps(over ? key : null, steps.map(({ ms }) => ms), finished ? steps.length : Math.max(0, steps.findIndex(({ at }) => at === "total" || at === "gains")));
+  useEffect(holdSprites, []);
   const now = steps[step], done = over && step >= steps.length;
   useEffect(() => {
     if (!now || !result) return;

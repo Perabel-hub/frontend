@@ -1,4 +1,5 @@
 import { ICONS, type Icon } from "@/features/perabel/games/table-game/icons";
+import { keeper } from "@/features/perabel/shared/keeper";
 import { photoOf } from "@/features/perabel/games/table/photos";
 import { portrait } from "@/features/perabel/games/table/stage/desk-paint";
 import type { PlateText, Thing } from "@/features/perabel/games/table-game/things";
@@ -202,7 +203,9 @@ export function paintGround(art: Art, name: string, deep: number, scale = 1.4) {
   return canvas;
 }
 
-const urls = new WeakMap<Art, Map<string, string>>();
+let urls = new WeakMap<Art, Map<string, string>>();
+/** Whoever shows painted pictures holds them. They are painted again when a later game needs them. */
+export const holdPainted = keeper(() => { urls = new WeakMap(); });
 /** A picture for the page. It is kept, because a table shows the same faces again and again. */
 export function pictureUrl(art: Art, key: string, paint: () => HTMLCanvasElement) {
   let known = urls.get(art);

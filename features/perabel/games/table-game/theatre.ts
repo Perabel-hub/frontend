@@ -1,0 +1,28 @@
+import type * as THREE from "three";
+import type { Stage } from "@/features/perabel/games/table/stage/stage";
+
+/** What a show of one game may do with the table. Places are those on the table, also while it is shaken. */
+export type Theatre = {
+  stage: Stage;
+  /** The table itself. Whatever a show puts here moves along with it. */
+  whole: THREE.Group;
+  /** Where a thing is now and how it is turned, and whether it is still on its way. */
+  lies(id: string): { at: THREE.Vector3; turn: THREE.Quaternion; moving: boolean } | null;
+  /** Moves a thing away from where it lies, for the eye only. Without a pose it lies there again. */
+  hold(id: string, pose: { off: THREE.Vector3; turn: THREE.Quaternion; size: number } | null): void;
+  /** Where a place on the page beside the table is, or null while the picture has no room for the page. */
+  page(x: number, z: number, to: THREE.Vector3): THREE.Vector3 | null;
+  /** The thing that the player points at. */
+  pointed(): string | null;
+};
+export type Play = {
+  /** Plain data from the game. What the first one tells of is over already. */
+  update(cue: unknown, first: boolean): void;
+  /** Returns whether anything still moves. */
+  step(now: number): boolean;
+  /** How the whole table is moved and how large it is seen. */
+  view: { x: number; y: number; z: number; scale: number };
+  dispose(): void;
+};
+/** Loads the shows of a game together with its table. It has to be the same function all the time. */
+export type LoadTheatre = () => Promise<{ openTheatre: (theatre: Theatre) => Play }>;

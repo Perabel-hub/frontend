@@ -171,9 +171,9 @@ test('the shared table game knows nothing about any one game', () => {
 test('every game has a screen, a picture, a category and options with a valid default', () => {
   const listed = catalog.GAME_CATEGORIES.flatMap(category => Array.from(category.games));
   assert.deepEqual([...listed].sort(), Object.keys(types.PLAYER_COUNTS).sort());
-  const room = readFileSync(new URL('features/perabel/room/perabel-room.tsx', root), 'utf8'), pictures = readdirSync(new URL('public/textures/game-previews/', root)), banners = readdirSync(new URL('public/textures/game-banners/', root));
+  const room = readFileSync(new URL('features/perabel/room/perabel-room.tsx', root), 'utf8'), screens = readFileSync(new URL('features/perabel/room/warm-game.ts', root), 'utf8'), pictures = readdirSync(new URL('public/textures/game-previews/', root)), banners = readdirSync(new URL('public/textures/game-banners/', root));
   for (const type of listed) assert.ok(pictures.includes(`${type}.webp`) && banners.includes(`${type}.webp`), type);
-  for (const type of games) assert.ok(room.includes(`games/${type}/${type}-game"`), type);
+  for (const type of games) assert.ok(room.includes(`screens.${type}()`) && screens.includes(`games/${type}/${type}-game"`), type);
   for (const type of listed) for (const option of gameOptions.GAME_OPTIONS[type])
     assert.ok(gameOptions.isSwitch(option) || option.choices.some(([value]) => value === gameOptions.optionValue(option, undefined)), `${type} ${option.key}`);
 });

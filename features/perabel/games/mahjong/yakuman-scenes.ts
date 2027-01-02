@@ -1,6 +1,7 @@
 import { kindOf, mahjongArt } from "@/features/perabel/games/mahjong/mahjong-art";
 import { dragon, phoenix, sparrow } from "@/features/perabel/games/table-game/card-art/legends";
 import { across, glowing, shape } from "@/features/perabel/games/table-game/card-art/ornament";
+import { keeper } from "@/features/perabel/shared/keeper";
 import { paintFace, SANS, SERIF, type Ctx } from "@/features/perabel/games/table-game/paint";
 
 /** How long one show takes, and when the first sign of its name is stamped. Seconds. */
@@ -16,6 +17,8 @@ const out = (x: number) => 1 - (1 - x) ** 3, into = (x: number) => x ** 3, over 
 const luck = (i: number, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7 + 1.3) * 43758.5453; return x - Math.floor(x); };
 
 const sprites = new Map<string, HTMLCanvasElement>();
+/** A great hand is rare, so its pictures do not stay after the game. */
+export const holdSprites = keeper(() => sprites.clear());
 function sprite(key: string, wide: number, high: number, paint: (c: Ctx) => void) {
   let canvas = sprites.get(key);
   if (!canvas) {

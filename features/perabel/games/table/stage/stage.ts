@@ -28,6 +28,14 @@ export type Stage = {
   anisotropy: number;
   /** Asks for a new picture. Nothing is drawn while the table is still, so a long game does not drain a phone. */
   invalidate: () => void;
+  graphics: Graphics;
+  canvas: HTMLCanvasElement;
+  /** From where the table is seen. It only exists once the game has been built. */
+  camera: () => THREE.PerspectiveCamera;
+  /** How far the lights of the room are turned down, from 0 to 1. */
+  mood: { dim: number };
+  /** Bends the finished picture: `vec2 bendAt(vec2 at, out float part)` tells where the light of a pixel comes from and how far its colours part. Nothing happens on a device without a last pass. */
+  bend: (shader: string, uniforms: Record<string, THREE.IUniform>) => void;
   /** Hands over finishes of the game: they are thrown away with the scene. */
   own: (materials: Iterable<THREE.Material>) => void;
   /** Holds back the opening until `ready` is called, for a picture that is still loading. */
@@ -55,6 +63,7 @@ export type TableScene<State> = {
   walk: (from: number | null, x: number, z: number) => number | null;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
+  dispose?: () => void;
 };
 export type StageOptions = {
   slot: HTMLElement;
@@ -106,8 +115,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     if (!frame && !disposed) frame = requestAnimationFrame(render);
   }
 
+  const mood = { dim: 0 }, usual = { lamp: 0, fill: 0, rim: 0, mirror: 1 };
   const game = build({
-    scene, motion, focus, compact, reducedMotion, invalidate, onLand,
+    scene, motion, focus, compact, reducedMotion, invalidate, onLand, graphics, canvas, mood,
+    camera: () => view.camera,
+    bend: (shader, uniforms) => post?.bend(shader, uniforms),
     anisotropy: renderer.capabilities.getMaxAnisotropy(),
     own(added) { for (const material of added) materials.add(material); },
     wait() {
@@ -174,6 +186,16 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     surfaces.light(lamp, light.size);
     rim.color.set(light.rim);
     rim.intensity = light.rimStrength * (game.low ? 0.6 : 1);
+    remember();
+  }
+  function remember() { Object.assign(usual, { lamp: lamp.intensity, fill: fill.intensity, rim: rim.intensity, mirror: scene.environmentIntensity }); }
+  /** A show may turn down the lights of the room, but never to nothing. */
+  function darken() {
+    const left = 1 - 0.8 * mood.dim;
+    lamp.intensity = usual.lamp * left;
+    fill.intensity = usual.fill * left;
+    rim.intensity = usual.rim * left;
+    scene.environmentIntensity = usual.mirror * left;
   }
   enter(options.place);
   /** Takes the light of the room and of the lamp as it is thrown back, in place of the even light from above. */
@@ -198,7 +220,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     stale = false;
     view.look();
     surfaces.prepare(scene);
-    if (uncollected && !waiting) { uncollected = false; collect(); }
+    if (uncollected && !waiting) { uncollected = false; collect(); remember(); }
+    darken();
     surroundings.draw(view.camera);
     renderer.shadowMap.needsUpdate = true;
     if (!post) {
@@ -315,6 +338,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       observer.disconnect();
       removeEventListener("scroll", fit);
       quiet();
+      game.dispose?.();
       desk.dispose();
       surroundings.dispose();
       particles?.dispose();
@@ -326,7 +350,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       clear(scene);
       canvas.parentElement?.querySelectorAll(".table-scene-old").forEach(old => old.remove());
       for (const material of materials) material.dispose();
+      // The picture itself takes the most room, and a page may only keep a few of them.
+      renderer.setSize(1, 1, false);
       renderer.dispose();
+      // The same canvas may get another table in the same breath.
+      setTimeout(() => { if (!canvas.isConnected) renderer.forceContextLoss(); });
     },
   };
 }

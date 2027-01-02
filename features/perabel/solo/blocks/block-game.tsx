@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
+import { GuideWindow } from "@/features/perabel/guide/guide-window";
+import { guideOf } from "@/features/perabel/room/warm-game";
+import { useWarm } from "@/features/perabel/shared/warm";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import { KEY, valueAt } from "@/features/perabel/solo/blocks/arcade/menu-page";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import { saveBlockBest, useBlockBests } from "@/features/perabel/solo/blocks/block-best";
 import { callOf } from "@/features/perabel/solo/blocks/block-calls";
-import { saveBlockTheme, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
+import { saveBlockTheme, themes, useBlockTheme } from "@/features/perabel/solo/blocks/block-theme";
 import { INSTANT, labels } from "@/features/perabel/solo/blocks/block-controls";
 import { BlockLoading, BlockMissing } from "@/features/perabel/solo/blocks/block-loading";
 import { BlockMenu, formatTime, useBlockMenu } from "@/features/perabel/solo/blocks/block-menu";
@@ -29,8 +32,8 @@ import "@/features/perabel/solo/blocks/block-themes.css";
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
 /** Only an administrator ever loads the list of shows. */
 const EffectsPanel = dynamic(() => import("@/features/perabel/effects/effects-panel").then(module => module.EffectsPanel<BlockEffect>), { ssr: false });
-const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then(module => module.GameGuide), { ssr: false });
-
+/** What the menu of the machine opens. */
+const ahead = [guideOf("petris"), ...themes.map(each => `/petris/themes/${each}.webp`)];
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
   counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
 const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "left", "down", "right", "drop"];
@@ -39,6 +42,7 @@ const scarce = () => typeof navigator !== "undefined" && ((navigator as { device
 
 export function BlockGame() {
   const t = useTranslation(), router = useRouter(), { authenticated, isAdmin } = useAuthSession(), [reading, setReading] = useState(false);
+  useWarm(ahead);
   const { state: played, round, ready: resting, dealing, placed, countdown, running, paused, impact: hit, start, pause, resume, leave, press, release, sound, watch, setPlace, settings: preferences } = useBlockGame(authenticated);
   const theme = useBlockTheme(), { run: staged, open: openEffects, close: closeEffects, show } = useBlockEffects(sound, preferences.controls.volume, theme);
   /** A show takes the place of the board, but never counts as a game. */
@@ -152,7 +156,7 @@ export function BlockGame() {
         {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} theme={theme} />}
       </main>
       {/* The page lets every press through to the machine, and a popup in it would do the same. */}
-      {reading && <GameGuide type="petris" onClose={() => setReading(false)} />}
+      {reading && <GuideWindow type="petris" onClose={() => setReading(false)} />}
     </div>
   );
 }

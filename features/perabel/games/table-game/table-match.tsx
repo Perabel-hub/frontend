@@ -1,9 +1,9 @@
 "use client";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Award } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
-import type { Art } from "@/features/perabel/games/table-game/paint";
+import { holdPainted, type Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers, type InfoLine } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
 import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
@@ -36,6 +36,8 @@ type Props = {
   resign?: boolean;
   /** What flies up from the table at this moment. */
   bursts?: Burst[];
+  /** What the shows of the game have to know, as plain data. */
+  cue?: unknown;
   /** Lies over the table while something is celebrated. */
   show?: ReactNode;
   /** What is happening, or what the viewer should do now. */
@@ -75,9 +77,10 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
+  useEffect(holdPainted, []);
   const [desk] = useState(() => own ?? createDesk());
   const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
@@ -95,7 +98,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, dial, deep, tilt, over, tray, page, stacked, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, active: choosing, quiet: plain, label, onPick: pick, desk }} />
         </div>
         {show}
         {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}

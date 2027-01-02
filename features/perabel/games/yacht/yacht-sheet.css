@@ -52,3 +52,24 @@
   #yacht-sheet::backdrop { animation-duration: 480ms; }
   #yacht-sheet:has([data-closing="true"])::backdrop { transition-duration: .34s; }
 }
+
+/* What stays on a cell: a border of gold for five alike, champagne for the bonus, and a shade on a line that was given up. */
+.yacht-sheet tr td[data-mark="gold"] { background: linear-gradient(110deg, #fff3c9, #ffdf8c 40%, #fff8e0 65%, #f7cd6a); box-shadow: inset 0 0 0 1.5px #d08a12, inset 0 0 7px 2px #ffb52e99; color: #4a2a00; }
+.yacht-sheet tr:not([data-kind="row"]) td[data-mark="bonus"] { background: linear-gradient(110deg, #fbeecb, #f0d79b 45%, #fff6df 65%, #e5c481); color: #4a2a00; }
+.yacht-sheet tr td[data-mark="zero"] { background: #dcdad4; color: #5d5a54; }
+.yacht-sheet tr td[data-hit] { position: relative; box-shadow: inset 0 0 0 2px var(--glow), inset 0 0 12px var(--glow); }
+.yacht-comet { position: fixed; z-index: 5; top: calc(var(--size) / -2); left: calc(var(--size) / -2); width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle, #fff 12%, var(--color) 42%, transparent 72%); filter: drop-shadow(0 0 7px var(--color)); pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* While the viewer's own line is celebrated the sheet makes room for the dice. It stays open and comes back with the points. */
+  #yacht-sheet .room-drawer-surface { transition: translate 260ms cubic-bezier(.4, 0, .2, 1); }
+  #yacht-sheet:has(.yacht-sheet[data-aside]) .room-drawer-surface { translate: 104%; transition-duration: 190ms; }
+  #yacht-sheet::backdrop { transition: opacity 200ms; }
+  #yacht-sheet:has(.yacht-sheet[data-aside])::backdrop { opacity: 0; animation: none; }
+  .yacht-sheet td[data-hit] { animation: yacht-hit .55s ease-out; }
+  .yacht-sheet td button { transition: scale 90ms; }
+  .yacht-sheet tr[data-open="true"]:active td button { scale: .96; }
+  .yacht-places li { animation: yacht-place .4s calc(1s + var(--at) * 120ms) ease-out backwards; }
+}
+@keyframes yacht-hit { from { filter: brightness(1.5) saturate(1.3); } }
+@keyframes yacht-place { from { opacity: 0; transform: translateY(12px); } }
