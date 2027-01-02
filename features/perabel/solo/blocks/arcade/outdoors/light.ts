@@ -24,7 +24,7 @@ export type Look = {
 
 /** The light outside, for shaders: what reaches a spot of the sun, and the sky in any direction. */
 const lightHead = (soft: number) => /* glsl */ `
-uniform vec3 sunWay, sunTone, skyAbove, skyBelow, hazeTone; uniform vec4 hazeOf; uniform sampler2D sunMap; uniform vec4 sunU, sunV; uniform float sunOn, flare;
+uniform vec3 sunWay, sunTone, skyAbove, skyBelow, hazeTone; uniform vec4 hazeOf; uniform sampler2D sunMap; uniform vec4 sunU, sunV; uniform float sunOn, flare, night;
 /** The sun as it comes past everything that stood in its way when its picture was made. Shadows are sharp where they begin and soften with the way. */
 float sunAt(vec3 p, int taps) {
   if (sunOn < 0.5) return 1.0;
@@ -49,7 +49,7 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
   const { sun, above, below, fill } = weather, lightCode = lightHead(weather.soft ?? .011), across = new THREE.Vector3(0, 1, 0).cross(sun).normalize(), upright = sun.clone().cross(across).normalize();
   const uniforms: Record<string, THREE.IUniform> = {
     ...wind.uniforms, sunWay: { value: sun }, sunTone: { value: new THREE.Color(weather.sunTone).multiplyScalar(weather.sunPower) }, skyAbove: { value: new THREE.Color(above).multiplyScalar(fill) }, skyBelow: { value: new THREE.Color(below).multiplyScalar(fill) },
-    hazeTone: { value: new THREE.Color(weather.haze) }, hazeOf: { value: new THREE.Vector4(weather.from, weather.rate, weather.floor, weather.mist) }, flare: { value: 0 },
+    hazeTone: { value: new THREE.Color(weather.haze) }, hazeOf: { value: new THREE.Vector4(weather.from, weather.rate, weather.floor, weather.mist) }, flare: { value: 0 }, /** How late it is for a while: 0 by day, 1 in the evening. The place dims its sun and sky with it. */ night: { value: 0 },
     sunMap: { value: null }, sunU: { value: new THREE.Vector4(across.x, across.y, across.z, 1) }, sunV: { value: new THREE.Vector4(upright.x, upright.y, upright.z, 1) }, sunOn: { value: 0 },
   };
   const finishes = new Map<string, THREE.Material>();

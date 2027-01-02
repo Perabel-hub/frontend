@@ -167,3 +167,25 @@ test("the room of games follows the hands on its screens, turns into dots only f
   assert.equal(pass(12), false); assert.equal(dots.value.w, 0);
   life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(.5); assert.equal(dots.value.w, 0, "nothing of it for those who want no movement");
 });
+
+test("the café pours a figure leaf by leaf, and evening falls only for a cleared board and is gone afterwards", () => {
+  const { createCafeShow, EVENING } = load(`${blocks}arcade/cafe/show`), { ARTS } = load(`${blocks}arcade/cafe/latte`), heard = [], call = (name) => (...all) => { heard.push([name, ...all]); return false; };
+  const queue = []; let clock = 0, night = 0, dance = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add() {} } }, idle = () => false;
+  const cup = { ring: { value: 9 }, strong: { value: 0 }, pour: { value: new THREE.Vector2(ARTS.fern, 1) } }, steam = { stir: { value: 0 }, lean: { value: 0 } }, grind = { value: 0 }, warm = { value: 0 }, run = { value: new THREE.Vector2() };
+  const show = createCafeShow({ life, cup, steam, grind, warm, run, puff: call("puff"), gold: call("gold"), slosh: { hit: call("slosh"), step: idle }, clatter: { hit: call("clatter"), step: idle }, lamps: { push: call("lamps") }, brew: { press: call("press"), brew: call("brew"), step: idle }, late: (much) => { night = much; }, bulbs: { burn: call("bulbs") }, fountains: { dance: (much) => { dance = much; } }, cat: { call: call("cat"), step: idle }, wind: { blow: call("wind") } });
+  const pass = (seconds, look) => { let busy; for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } busy = show.step(1 / 60); look?.(t); } return busy; };
+  const feel = (kind, more) => { heard.length = 0; show.feel({ kind, level: 1, rows: 0, side: 0, force: 0, combo: 0, ...more }); return heard.map(([name]) => name); };
+  feel("move", { side: 1 }); const small = cup.strong.value; assert.equal(cup.ring.value, 0);
+  feel("turn", { side: -1 }); assert.ok(steam.lean.value < 0, "the steam bends to the side of the turn");
+  assert.ok(feel("drop", { force: 1 }).includes("clatter") && cup.strong.value > small * 2);
+  assert.ok(!feel("clear", { level: 2, rows: 1, combo: 1 }).includes("press"));
+  const poured = []; for (const combo of [2, 3, 4, 5]) { feel("clear", { level: 2, rows: 1, combo }); pass(3); poured.push(cup.pour.value.y); }
+  assert.ok(poured.every((much, i) => !i || much > poured[i - 1]) && poured.at(-1) === 1, String(poured));
+  assert.ok(feel("clear", { level: 2, rows: 2, combo: 1 }).includes("press"));
+  assert.ok(feel("clear", { level: 3, rows: 3, combo: 1 }).includes("brew"));
+  const art = cup.pour.value.x; feel("clear", { level: 4, rows: 4, combo: 1 }); assert.ok(grind.value > 0); pass(6); assert.notEqual(cup.pour.value.x, art); assert.equal(cup.pour.value.y, 1); assert.equal(night, 0);
+  feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(4); assert.ok(night === 1 && dance === 1); assert.equal(cup.pour.value.x, ARTS.flower);
+  pass(EVENING.until + EVENING.goes); assert.deepEqual([night, dance, run.value.y], [0, 0, 0]); assert.equal(pass(8), false);
+  life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(4, () => assert.equal(dance, 0, "no dancing water for those who want no movement")); assert.equal(night, 1);
+});
