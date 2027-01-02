@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
-import { weld } from "@/features/perabel/games/table/stage/weld";
+import { weldApart } from "@/features/perabel/games/table/stage/weld";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { createFrontier } from "@/features/perabel/solo/blocks/arcade/frontier";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { createOutpost } from "@/features/perabel/solo/blocks/arcade/outpost";
 import { globeMap } from "@/features/perabel/solo/blocks/arcade/panorama";
@@ -56,6 +57,10 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
       // Gas that glows red where stars are born, and dust that throws back blue light
       float gas = smoothstep(0.6, 0.86, fbm3(w * 3.4 + 12.0)) * band;
       color += gas * mix(vec3(0.07, 0.012, 0.024), vec3(0.012, 0.028, 0.075), smoothstep(0.4, 0.6, fbm3(w * 2.6 + 30.0)));
+      // Clouds of gas to the right and to the left, each with colours of its own
+      float right = exp(-pow(length(w - normalize(vec3(0.95, 0.12, -0.42))) * 1.7, 2.0)), left = exp(-pow(length(w - normalize(vec3(-0.95, 0.16, -0.4))) * 1.7, 2.0));
+      float veil = smoothstep(0.4, 0.8, fbm3(w * 3.1 + fbm3(w * 6.0) * 0.8 + 40.0));
+      color += veil * (right * mix(vec3(0.01, 0.09, 0.12), vec3(0.09, 0.03, 0.15), rough) + left * mix(vec3(0.16, 0.05, 0.02), vec3(0.11, 0.015, 0.09), rough)) * 1.3;
       color += stars(w, 190.0, 0.975, 1.3) + stars(w, 110.0, 0.992, 2.4) + stars(w, 60.0, 0.997, 3.6) + stars(w, 300.0, 0.9, 0.9) * band * (1.0 - lanes * 0.8);
       gl_FragColor = vec4(color, 1.0); ${include}
     }`, { side: THREE.BackSide, depthWrite: false }));
@@ -175,7 +180,8 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
   put(station, rod(2.4, 18, 2.4, 24), hull, [0, 0, 0], { x: Math.PI / 2 });
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });
   for (const s of [-1, 1]) { put(station, box(17, 7, .3), panel, [s * 23, 5, 0]); put(station, box(17, 7, .3), panel, [s * 23, -5, 0]); put(station, lathe([[0, 0], [3, 0], [2, 3], [0, 3]], 20), hull, [s * 13, 0, 0], { z: -s * Math.PI / 2 }); }
-  weld(space);
+  const frontier = createFrontier(space, stuff, stone, sun);
+  weldApart(space);
   const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, stone, detailed), traffic = createTraffic(space, stuff, tell);
   space.traverse(object => { object.castShadow = false; });
 
@@ -193,6 +199,7 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
       time.value = seconds;
       ruin.drift(seconds);
       outpost.step(seconds);
+      frontier.step(seconds);
       traffic.step(seconds);
       earth.rotation.y = EAST + seconds * .0012;
       rocks.forEach((rock, i) => rock.rotation.set(seconds * (.05 + i % 5 * .02) + i, seconds * (.04 + i % 3 * .03) + i * 2, 0));

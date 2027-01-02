@@ -8,11 +8,12 @@ import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import { hasView, openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import { createCoast } from "@/features/perabel/solo/blocks/arcade/coast";
 import { createShore } from "@/features/perabel/solo/blocks/arcade/shore";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { body, dent, dye, fin, frond, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createWhale } from "@/features/perabel/solo/blocks/arcade/whale";
-import { weld } from "@/features/perabel/games/table/stage/weld";
+import { weldApart } from "@/features/perabel/games/table/stage/weld";
 
 const HAZE = 0xbfe6f2;
 
@@ -244,11 +245,11 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }
-  const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock });
+  const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock }), coast = createCoast(sea, detailed, stuff, { sand, post, white, coral, iron, rock, bush, palm: (at, high, lean, seed, far) => palm(sea, at, high, lean, bark, leaves, nut, seed, far) });
   // A flag tells how the wind blows.
   put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
   const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
-  weld(sea);
+  weldApart(sea);
   sea.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0xe6f7ff, 0x7fc0bf, 1.05));
@@ -272,7 +273,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
       wings[1].rotation.z = flap;
     });
     dolphins.step(seconds);
-    shore.step(seconds);
+    shore.step(seconds); coast.step(seconds);
   }
   step(4.2);
   return {

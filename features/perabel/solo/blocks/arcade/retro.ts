@@ -3,12 +3,13 @@ import { pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { books, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, seeded } from "@/features/perabel/games/table/stage/textures";
-import { weld } from "@/features/perabel/games/table/stage/weld";
+import { weldApart } from "@/features/perabel/games/table/stage/weld";
 import { attract } from "@/features/perabel/solo/blocks/arcade/pictures";
 import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { fuzz, potted } from "@/features/perabel/solo/blocks/arcade/props";
 import { playroom } from "@/features/perabel/solo/blocks/arcade/playroom";
 import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import { bedroom } from "@/features/perabel/solo/blocks/arcade/bedroom";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const DESK = -14.4;
@@ -33,7 +34,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   paper.wrapS = paper.wrapT = THREE.RepeatWrapping;
   paper.repeat.set(5, 4);
   put(room, new THREE.PlaneGeometry(SIDE * 2, 90), stuff("paper", 0xffffff, .95, { map: paper }), [0, 12, BACK]);
-  for (const side of [-1, 1]) put(room, new THREE.PlaneGeometry(130, 90), stuff("paper", 0x46597f, .95), [side * SIDE, 12, 14], { y: -side * Math.PI / 2 });
+  for (const side of [-1, 1]) put(room, new THREE.PlaneGeometry(130, 90), stuff("paper", 0xffffff, .95, { map: paper }), [side * SIDE, 12, 14], { y: -side * Math.PI / 2 });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("cloth", 0x5a4a4a, 1, {}, { fine: .4 }), [0, -34, 14], { x: -Math.PI / 2 });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 90), stuff("paper", 0x3b4560, .95), [0, 12, 76], { y: Math.PI });
   put(room, new THREE.PlaneGeometry(SIDE * 2, 130), stuff("paper", 0xb9ae9d, 1), [0, 50, 14], { x: Math.PI / 2 });
@@ -180,7 +181,8 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const moon = new THREE.Shape(); moon.absarc(0, 0, 1.7, .9, 5.38, false); moon.absarc(1.1, 0, 1.36, 4.9, 1.38, true);
   for (const [x, z, long, shape, tone] of [[-6.3, 0, 7, star, 2], [6.3, 0, 6, moon, 2], [0, -6.3, 5, star, 1], [0, 6.3, 5.4, star, 0]] as const) { put(mobile, rod(.03, long, .03, 5), white, [x, -long / 2, z]); put(mobile, new THREE.ExtrudeGeometry(shape, { depth: .5, bevelSize: .2, bevelThickness: .2, bevelSegments: 3 }), stuff("cloth", TONES[tone], .85, {}, { depth: 1.4 }), [x, -long - 1.2, z]); }
   const { wake } = playroom({ room, stuff, random, desk: DESK, back: BACK, tones: TONES, chrome, black, cream, grey });
-  weld(room);
+  bedroom(room, stuff, SIDE, BACK, TONES);
+  weldApart(room);
   room.traverse(object => { object.castShadow = false; });
   scene.add(new THREE.HemisphereLight(0xffe2c4, 0x5a4a6a, .95));
   const desk = new THREE.PointLight(0xffc88a, 2100, 190, 1.7);
