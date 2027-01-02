@@ -194,8 +194,8 @@ test('the result waits for the show at the end, but not after a reload or withou
     vm.runInNewContext(ts.transpileModule(readFileSync(new URL('features/perabel/games/table-game/use-finale.ts', root), 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText, {
-      exports, clearTimeout() {}, setTimeout: (run, wait) => { timer = { run, wait }; },
-      require: name => name === 'react' ? { useState: first => [state ??= first, next => { state = next; }], useEffect: effect => effect() } : { useReducedMotion: () => still },
+      exports,
+      require: name => name === 'react' ? { useState: first => [state ??= first, next => { state = next; }], useEffect: effect => effect() } : name === 'motion/react' ? { useReducedMotion: () => still } : { clock: { after: (wait, run) => { timer = { run, wait }; return () => {}; } } },
     });
     return { show(next = game) { timer = undefined; return [exports.useFinale(next, [450, 80, 2000]), timer?.wait]; }, pass: () => timer.run() };
   };
