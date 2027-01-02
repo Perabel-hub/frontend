@@ -54,7 +54,12 @@ export function buildYut(stage: Stage, { count, pieces: each, start }: { count: 
     if (next.phase === "finished" && !ended) { ended = true; if (next.winner !== null && !next.look.calm) queue.add(shows.won(next.winner, next.winner === next.own)); }
   }
   const front = new THREE.Quaternion();
-  const still = (text: string, t: number) => brush.draw(text, "ivory", { at: new THREE.Vector3(0, 1.1, MIDDLE - 1), high: 1, turn: stage.camera().getWorldQuaternion(front), alpha: part(t, 0, 120) * (1 - part(t, 700, 1100)), glow: 0.2 });
+  /** The word alone on a stroke of ink, for whoever wants no motion: it only comes and goes. */
+  function still(text: string, t: number) {
+    const at = new THREE.Vector3(0, 1.1, MIDDLE - 1), turn = stage.camera().getWorldQuaternion(front).clone(), alpha = part(t, 0, 120) * (1 - part(t, 700, 1100));
+    signs.draw("swipe", at, { size: 0.45 + brush.write(text, "ivory").wide * 0.53, color: 0x0d0705, alpha: 0.92 * alpha, turn, shown: 1, line: 0.3, over: true });
+    brush.draw(text, "ivory", { at, high: 1.05, turn, alpha, glow: 0.2 });
+  }
 
   /** Things that come and go softly, each with how much of it is seen now and how much it should be. */
   const fades = new Map<string, { now: number; goal: number; ms: number }>();
