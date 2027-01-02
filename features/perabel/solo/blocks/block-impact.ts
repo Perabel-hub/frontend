@@ -18,6 +18,13 @@ export function impactOf(before: BlockState, next: BlockState, hard: boolean): I
   const rows = next.cleared.map(row => ({ row, cells: before.board.slice(row * COLUMNS, (row + 1) * COLUMNS).map((cell, column) => (cells.some(([x, y]) => x === column && y === row) ? end.kind : cell)) }));
   return { end, rows, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard, spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect };
 }
+/** So many of the highest rows have to be empty, or it gets tight; only when more of them are empty again is the danger over. */
+export const isTight = ({ board }: BlockState, before = false) => board.slice(0, (before ? 8 : 5) * COLUMNS).some(Boolean);
+/** The last tenth of a race, and the last seconds against the clock */
+export function isNear({ mode, lines, elapsed, over }: BlockState) {
+  const { target, limit } = modes[mode];
+  return !over && (target > 0 && target - lines <= Math.max(4, target / 10) || limit > 0 && limit - elapsed <= 10);
+}
 /** Plays what a move sounds like in this place. */
 export function hearMove(sound: ReturnType<typeof createSound>, before: BlockState, next: BlockState, action: BlockAction | "gravity", volume: number, theme: Theme) {
   if (next.landed !== before.landed) {
@@ -29,7 +36,7 @@ export function hearMove(sound: ReturnType<typeof createSound>, before: BlockSta
     if (!next.over) {
       if (levelOf(next) > levelOf(before)) sound.play("level", volume, at);
       if (next.risen) sound.play("rise", volume, at);
-      else if (!next.cleared.length && next.board.slice(0, 5 * COLUMNS).some(Boolean)) sound.play("danger", volume, at);
+      else if (!next.cleared.length && isTight(next)) sound.play("danger", volume, at);
     }
   } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", volume, { theme, column: next.piece.x + 1 });
   else if (action !== "gravity") sound.play(action, volume, { theme, column: next.piece.x + 1 });

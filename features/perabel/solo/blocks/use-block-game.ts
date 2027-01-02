@@ -5,8 +5,9 @@ import { beginRanked, finishRanked, type Placed } from "@/features/perabel/solo/
 import { createRecord } from "@/features/perabel/solo/blocks/block-record";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { createMusic } from "@/features/perabel/solo/blocks/block-music";
-import { advanceClock, fall, fallDelay, isGrounded, levelOf, modes, MOST_TURNS, newGame, play, type BlockAction, type BlockState, type Mode } from "@/features/perabel/solo/blocks/block-engine";
-import { ending, hearMove, impactOf, type Impact } from "@/features/perabel/solo/blocks/block-impact";
+import { beatsBest } from "@/features/perabel/solo/blocks/block-best";
+import { advanceClock, fall, fallDelay, isGrounded, isWon, levelOf, modes, MOST_TURNS, newGame, play, type BlockAction, type BlockState, type Mode } from "@/features/perabel/solo/blocks/block-engine";
+import { ending, hearMove, impactOf, isNear, isTight, type Impact } from "@/features/perabel/solo/blocks/block-impact";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const deal = (mode: Mode = "marathon") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
@@ -64,13 +65,23 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
     return () => { document.removeEventListener("visibilitychange", hear); sound.surround(null, 0); };
   }, [running, around, sound, controls.ambience]);
   useEffect(() => {
-    if (!round || paused || state.over) { music.pause(); return; }
+    // At its end a game has a few last notes of its own.
+    if (round && state.over) return;
+    if (!round || paused) { music.pause(); return; }
     const change = () => { if (document.hidden) music.pause(); else music.play(around, controls.music); };
     change();
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
   }, [music, controls.music, paused, round, state.over, around]);
   useEffect(() => () => music.dispose(), [music]);
+  const tight = useRef(false), { over } = state;
+  useEffect(() => { music.enliven(controls.lively); }, [music, controls.lively]);
+  useEffect(() => {
+    tight.current = !state.over && isTight(state, tight.current);
+    music.feel({ combo: state.over ? 0 : state.combo, danger: tight.current, near: isNear(state) });
+  }, [music, state]);
+  useEffect(() => { if (!round || !over) return; const { mode, score } = game.current; music.finish(isWon(game.current) || !modes[mode].target && beatsBest(mode, score)); }, [music, over, round]);
+  useEffect(() => { if (!impact) return; const many = impact.cleared.length; if (impact.perfect || many > 3) { music.yield(impact.perfect ? 2.4 : 1.2); music.cheer(impact.perfect); } }, [music, impact]);
   const level = levelOf(state), grounded = isGrounded(state);
 
   useEffect(() => {
@@ -82,7 +93,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
 
   const start = useCallback((mode: Mode) => {
     sound.unlock(controls.volume || controls.ambience);
-    music.play(place.current, controls.music, true);
+    music.play(place.current, controls.music);
     input.reset();
     setPaused(false);
     setCountdown(3);

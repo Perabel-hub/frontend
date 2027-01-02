@@ -17,10 +17,10 @@ export const sliders = {
 /** The right end of the soft drop: the block is at the ground at once, but still loose. */
 export const INSTANT = sliders.speed.max;
 const rowMs = (speed: number) => (speed >= INSTANT ? 0 : 1000 / speed);
-export type Controls = Record<keyof typeof sliders, number> & { keys: Record<Binding, string> };
+export type Controls = Record<keyof typeof sliders, number> & { /** Whether the music answers to the game */ lively: boolean; keys: Record<Binding, string> };
 export const defaults: Controls = {
   keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC", restart: "KeyR" },
-  das: 140, arr: 30, speed: 25, volume: 60, ambience: 60, music: 30,
+  das: 140, arr: 30, speed: 25, volume: 60, ambience: 60, music: 30, lively: true,
 };
 
 const names: Record<string, string> = {
@@ -44,6 +44,7 @@ export function readControls(): Controls {
     if (!saved) return defaults;
     saved.ambience ??= saved.volume;
     saved.music ??= saved.volume === 0 ? 0 : defaults.music;
+    saved.lively = saved.lively !== false;
     saved.keys.restart ??= Object.values(saved.keys).includes("KeyR") ? "KeyP" : "KeyR";
     const keys = actions.map(name => saved.keys[name]);
     if (!keys.every(code => typeof code === "string" && bindable(code)) || new Set(keys).size !== actions.length) return defaults;

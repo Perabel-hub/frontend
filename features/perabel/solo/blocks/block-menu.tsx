@@ -107,6 +107,7 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
     return { name: t(called), tone, tall: 2.3, note: name === "speed" && value >= INSTANT ? "∞" : `${value} ${sounds ? "%" : name === "speed" ? t("칸/초") : "ms"}`,
       slide: { value, min, max, step, to(next, done) { if (next !== value) save({ ...controls, [name]: next }); if (done && name === "volume") onTry(next); } } };
   };
+  const toggle = (name: "lively", called: string, tone: string): Item => ({ name: t(called), note: t(controls[name] ? "켜짐" : "꺼짐"), tone, tall: 2.1, on: controls[name], press() { onSelect(); save({ ...controls, [name]: !controls[name] }); } });
   const back = (): Item => ({ sign: "back", name: t("뒤로"), tone: QUIET, tall: 1.7, press: open(page === "main" ? "main" : pages[page].back) });
   const item = (name: keyof typeof settingTones, note: string): Item => ({ sign: name, name: t(pages[name].title), note, tone: settingTones[name], tall: 2.6, press: open(name) });
 
@@ -157,7 +158,7 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
         slider("das", BLOCK_COLORS[0]), slider("arr", BLOCK_COLORS[0]), slider("speed", BLOCK_COLORS[0]),
         back(),
       ];
-      case "sound": return [slider("music", BLOCK_COLORS[2]), slider("volume", BLOCK_COLORS[1]), slider("ambience", GREEN), back()];
+      case "sound": return [slider("music", BLOCK_COLORS[2]), slider("volume", BLOCK_COLORS[1]), slider("ambience", GREEN), toggle("lively", "플레이에 반응하는 음악", BLOCK_COLORS[2]), back()];
     }
   };
   const main = page === "main", over = main && kind === "over", rested = main && kind === "paused";

@@ -26,6 +26,8 @@ function subscribe(listener: () => void) {
 }
 /** The best results are kept on this device only. */
 export const useBlockBests = () => useSyncExternalStore(subscribe, read, () => none);
+/** Whether this would be a record over an earlier one. The first game of a mode is none. */
+export const beatsBest = (mode: Mode, made: number) => { const best = read()[mode]; return best !== undefined && isBetter(mode, made, best); };
 export function saveBlockBest(mode: Mode, made: number) {
   if (!isBetter(mode, made, read()[mode])) return;
   bests = { ...read(), [mode]: made };
