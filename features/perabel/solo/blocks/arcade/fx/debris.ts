@@ -3,8 +3,8 @@ import { legsOf, type Flight, type Leg } from "@/features/perabel/solo/blocks/ar
 import { shapeOf, type Shape } from "@/features/perabel/solo/blocks/arcade/fx/shapes";
 
 /** What solid pieces are made of. */
-export type Stuff = "stone" | "crystal" | "plastic" | "roast" | "coal" | "glass" | "wood";
-const stuffs: readonly Stuff[] = ["stone", "crystal", "plastic", "roast", "coal", "glass", "wood"];
+export type Stuff = "stone" | "crystal" | "plastic" | "roast" | "coal" | "glass" | "wood" | "gold";
+const stuffs: readonly Stuff[] = ["stone", "crystal", "plastic", "roast", "coal", "glass", "wood", "gold"];
 export type Piece = Flight & {
   shape: Shape; stuff: Stuff; size: number; color: string;
   /** How fast it turns, in turns a second, and how large it is at its end. */
@@ -66,6 +66,7 @@ export function createDebris(parent: THREE.Object3D, shapes: Partial<Record<Shap
         else if (stuff == 2) { rough = 0.28; }
         else if (stuff == 3) { float vein = noise(own * vec3(9.0, 3.0, 9.0)); albedo = tint * (0.7 + 0.5 * vein) * (1.0 - 0.72 * broken); rough = 0.34 + 0.2 * vein; }
         else if (stuff == 5) { n = normalize(mix(n, flatly, 0.9)); rough = 0.05; float rim = pow(1.0 - abs(dot(n, v)), 2.0); vec3 rainbow = 0.5 + 0.5 * cos(6.283 * (dot(n, v) * 1.4 + luck) + vec3(0.0, 2.1, 4.2)); albedo = tint * 0.2; glow = rainbow * (0.25 + 1.3 * rim); a = 0.35 + 0.6 * rim; }
+        else if (stuff == 7) { rough = 0.62; metal = 0.2; albedo = tint * vec3(0.9, 0.95, 0.35); glow = tint * vec3(0.3, 0.33, 0.02); }
         else { float ring = noise(own * vec3(14.0, 2.0, 14.0)); albedo = mix(tint * (0.55 + 0.6 * ring), vec3(0.85, 0.6, 0.36) * (0.7 + 0.3 * ring), broken); rough = 0.8; glow = vec3(2.6, 0.7, 0.1) * heat * smoothstep(0.55, 0.75, noise(own * 6.0)) * heat; }
         float lit = max(0.0, dot(n, from)), wrap = 0.5 + 0.5 * dot(n, from); vec3 h = normalize(from + v); float k = rough * rough, d = dot(n, h); d = max(d, 0.0); d = d * d * (k * k - 1.0) + 1.0; float shine = min(k * k / (3.1416 * d * d), 12.0);
         float fresnel = 0.04 + 0.96 * pow(1.0 - max(0.0, dot(n, v)), 5.0); vec3 bounce = reflect(-v, n), around = mix(ground, sky, smoothstep(-0.5, 0.7, bounce.y));
