@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { createLastMark } from "@/features/perabel/games/board/scene/last-mark";
 import type { BoardLayout } from "@/features/perabel/games/board/scene/board-layout";
 import type { SceneState } from "@/features/perabel/games/board/scene/scene-state";
-import { createTerritoryShow } from "@/features/perabel/games/board/scene/territory-show";
 import { createThreatShow } from "@/features/perabel/games/board/scene/threat-show";
 import { createMark, createMarks, createTurnMark, flat, glow, plate, ring } from "@/features/perabel/games/table/stage/marks";
 import { faded, finishes, model } from "@/features/perabel/games/table/stage/models";
@@ -25,7 +24,6 @@ export function createBoardMarks({ scene, focus, own }: Stage, layout: BoardLayo
   const dotRims = marks(band(0.13, 0.155), glow(0xfff8e0, 0.85));
   const prey = marks(band(0.45, 0.52), glow(0xe2452f, 0.95));
   const threat = game === "chess" || game === "janggi" ? createThreatShow(scene, layout) : null;
-  const territory = game === "go" ? createTerritoryShow(scene, own, layout) : null;
   const turnMark = createTurnMark(scene, across, deep);
   const ghosts = placing ? pieces.codes.map(code => {
     const parts = faded(pieces.parts(code), 0.62), ghost = model(parts, false);
@@ -63,13 +61,9 @@ export function createBoardMarks({ scene, focus, own }: Stage, layout: BoardLayo
     /** `live` lets it move; a match that is opened again shows the end at once. */
     call(state: SceneState, live: boolean) {
       threat?.show(state.threat, live);
-      territory?.show(state, live);
     },
-    /** How far a stone or king has jumped off the board. */
-    lift: (i: number) => (threat?.lift(i) ?? 0) + (territory?.lift(i) ?? 0),
-    step(now: number) {
-      const going = [threat, territory].map(show => show?.step(now) ?? false);
-      return going.includes(true);
-    },
+    /** How far a king has jumped off the board. */
+    lift: (i: number) => threat?.lift(i) ?? 0,
+    step: (now: number) => threat?.step(now) ?? false,
   };
 }
