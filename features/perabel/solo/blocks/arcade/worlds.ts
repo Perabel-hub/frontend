@@ -21,7 +21,7 @@ type World = {
 };
 
 /** Planets and moons of space. Each turns on its own axis, has a day and a night, air that reddens where the two meet, clouds on a shell of their own, and rings and a planet that throw their shade on each other. */
-export function createWorlds(space: THREE.Object3D, sun: { value: THREE.Vector3 }, time: { value: number }, detailed: boolean, craters: string) {
+export function createWorlds(space: THREE.Object3D, sun: { value: THREE.Vector3 }, time: { value: number }, detailed: boolean, craters: string, echo: { value: THREE.Vector4 }) {
   const turning: { it: THREE.Object3D; pace: number }[] = [];
   const vertexShader = "varying vec3 way, up, there; void main() { way = position; up = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.0); there = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }";
   const ringOf = ({ from, to, seed, gap }: Ring) => /* glsl */ `float ringAt(float r) {
@@ -33,7 +33,7 @@ export function createWorlds(space: THREE.Object3D, sun: { value: THREE.Vector3 
     const it = group(space, at), axis = new THREE.Vector3(0, 1, 0);
     it.rotation.set(tilt[0], 0, tilt[1]);
     axis.applyEuler(it.rotation);
-    const uniforms = { sun, time, axis: { value: axis }, middle: { value: new THREE.Vector3(...at) } }, head = `uniform vec3 sun, axis, middle; uniform float time; varying vec3 way, up, there; ${noise} ${calm} ${craters} ${ring ? ringOf(ring) : ""}
+    const uniforms = { sun, time, echo, axis: { value: axis }, middle: { value: new THREE.Vector3(...at) } }, head = `uniform vec3 sun, axis, middle; uniform vec4 echo; uniform float time; varying vec3 way, up, there; ${noise} ${calm} ${craters} ${ring ? ringOf(ring) : ""}
       /** How much of the sun comes through the rings. */
       float shaded(vec3 p) { ${ring ? `float along = dot(sun, axis), on = dot(middle - p, axis) / (abs(along) < 0.02 ? 0.02 : along); return on > 0.0 ? 1.0 - 0.72 * ringAt(length(p + sun * on - middle) / ${r.toFixed(1)}) : 1.0;` : "return 1.0;"} }
       vec3 dusk(float day) { return mix(vec3(1.0, 0.36, 0.14), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.34, day)); }`;
@@ -43,6 +43,8 @@ export function createWorlds(space: THREE.Object3D, sun: { value: THREE.Vector3 
       color *= day * 1.5 * mix(vec3(1.0), dusk(turn), ${Math.min(1, thick).toFixed(2)}) * shaded(there);
       // The night is not black: stars and the other planets leave a trace of light on it.
       color += vec3(0.0022, 0.0034, 0.0075) * (0.5 + 0.5 * n.y); color = mix(color, ${air} * dusk(turn) * smoothstep(-0.14, 0.4, turn), ${(.62 * thick).toFixed(2)} * pow(rim, 3.2)); color += glow * vec3(1.9, 0.5, 0.1);
+      // Something bright happens far away: its light touches the side that looks at it, most of all the edge.
+      color += vec3(0.55, 0.78, 1.0) * echo.w * max(0.0, dot(smooth_, echo.xyz) + 0.15) * (0.07 + 1.5 * pow(rim, 2.6));
       gl_FragColor = vec4(color, 1.0); ${finish} }` }));
     put(it, new THREE.SphereGeometry(r * 1.05, 64, 44), new THREE.ShaderMaterial({ ...added, uniforms, vertexShader, side: THREE.BackSide, fragmentShader: `${head} void main() {
       vec3 n = normalize(up), eye = normalize(cameraPosition - there); float turn = dot(n, sun), edge = clamp(-dot(n, eye) * 3.25, 0.0, 1.0); gl_FragColor = vec4(${air} * dusk(turn + 0.05) * pow(edge, 3.0) * smoothstep(-0.28, 0.3, turn) * ${(.95 * thick).toFixed(2)}, 0.0); ${finish} }` }));

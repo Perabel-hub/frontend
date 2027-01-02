@@ -48,6 +48,25 @@ test("the shows of chess and janggi really hold the check or the mate that they 
   assert.ok(findThreat(last("janggi", "장군")));
 });
 
+test("a choice before the match never shuts the viewer in: it is not what the list opens on, and it always ends", () => {
+  const { opening } = load("@/features/perabel/effects/effects-stage");
+  for (const type of games) {
+    const { effects } = load(`@/features/perabel/games/${type}/${type}-effects`);
+    assert.notEqual(opening(effects, "me")[0].game.phase, "setup", type);
+    for (const effect of effects) assert.notEqual(play(effect).at(-1).game.phase, "setup", `${type}: ${effect.name}`);
+  }
+  // Confirming goes on with what was chosen, and only once.
+  const effect = load("@/features/perabel/games/janggi/janggi-effects").effects.find(({ name }) => name === "마·상 선택"), shown = play(effect)[0].game;
+  const back = [[0, "RENA.ANER"], [1, "RNEA.ANER"], [2, "RENA.AENR"], [3, "RNEA.AENR"]];
+  for (const [formation, rank] of back) {
+    const shots = effect.answer(shown, { action: "setup", formation });
+    assert.equal(shots.at(-1).game.phase, "playing");
+    assert.equal(shots.at(-1).game.board.slice(81).map((piece) => piece || ".").join(""), rank);
+    assert.equal(effect.answer(shots[0].game, { action: "setup", formation }), null);
+  }
+  assert.equal(effect.answer(shown, { action: "undoRequest" }), null);
+});
+
 test("the stage sends nothing to the server and leaving it only ends the show", async () => {
   const { stageClient, stageRoom } = load("@/features/perabel/effects/effects-stage");
   let rested = 0;

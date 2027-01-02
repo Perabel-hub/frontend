@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -105,4 +106,42 @@ test("waves that the game sends run up the beach and leave the sea as it was", (
   show.feel({ kind: "perfect", level: 5, rows: 2, side: 0, force: 0, combo: 1 }); pass(80);
   assert.ok(heard.some(([name, , many]) => name === "dolphins" && many > 3) && heard.some(([name]) => name === "flock"));
   assert.deepEqual([swell.flood.value.x, swell.flood.value.y, swell.breaker.value.y, swell.bow.value], [0, 0, 0, 0]);
+});
+
+test("a cut runs through the garden and bends each spot only when it gets there, and a cleared board begins with silence", () => {
+  const { createDojoShow } = load(`${blocks}arcade/garden/show`), { createWind } = load(`${blocks}arcade/outdoors/wind`), wind = createWind(), heard = [], call = (name) => (...all) => { heard.push([name, ...all]); return false; };
+  const queue = []; let clock = 0, petals = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add: ({ look, z }) => { petals += look === "petal"; assert.ok(z < 8); } } };
+  const show = createDojoShow({ life, wind, floor: 0, pond: { ruffle: call("ruffle"), leap: call("leap") }, leaves: { gust: call("gust") }, swings: { hit: call("swing"), step: () => false }, gusts: { blow: call("curve"), step: () => false }, blade: { mesh: {}, far: { value: 0 }, much: { value: 0 } }, cranes: { call() {} }, shafts: { shine: call("shine") }, flare: { value: 0 }, knock: call("chime"), tell: call("tell") });
+  const glade = { visible: false }, pass = (seconds, look) => { for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } wind.time.value = clock; wind.step(1 / 60); show.step(1 / 60, glade); look?.(t); } };
+  show.feel({ kind: "turn", level: 1, side: 1, force: 0, rows: 0, combo: 0 }); assert.ok(heard.some(([name]) => name === "curve"));
+  show.feel({ kind: "clear", level: 4, rows: 4, side: 0, force: 0, combo: 1 });
+  const near = [0, 0], far = [0, 0];
+  pass(1.6, (t) => { for (const [best, z] of [[near, -75], [far, -170]]) { const ring = wind.uniforms.slash.value, now = ring.x * Math.exp(-(((Math.abs(z + 50) - ring.y) * .045) ** 2)); if (now > best[0]) { best[0] = now; best[1] = t; } } });
+  assert.ok(near[0] > 1 && far[0] > .5 && far[1] > near[1] + .4);
+  pass(8); assert.equal(glade.visible, false); assert.equal(wind.uniforms.slash.value.x, 0);
+  petals = 0; show.feel({ kind: "perfect", level: 5, rows: 2, side: 0, force: 0, combo: 1 });
+  let calm = 9; pass(.8, () => { calm = Math.min(calm, wind.at(0, -100)); }); assert.ok(calm < .1, "it grows still first");
+  pass(4); assert.ok(petals > 250 && heard.filter(([name]) => name === "leap").length >= 3 && heard.filter(([name, what]) => name === "tell" && what === "bell").length === 1);
+});
+
+test("a star draws its light together before it bursts, lights the planets for a while, and space is as before afterwards", () => {
+  const { createSpaceShow } = load(`${blocks}arcade/orbit/show`), { createNova, GATHER } = load(`${blocks}arcade/orbit/nova`), place = new THREE.Group(), heard = [], call = (name) => (...all) => { heard.push([name, ...all]); return false; };
+  const queue = []; let clock = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add() {} } };
+  const star = (resting) => createNova(place, { way: new THREE.Vector3(-.3, .2, -1), wide: 400, cold: 0x3f9dff, hot: 0xc04dff, detailed: false, resting }), nova = star(true), distant = star(false);
+  const echo = { value: new THREE.Vector4() }, lamp = new THREE.DirectionalLight(0xffffff, 0), day = new THREE.DirectionalLight(0xffffff, 3), dust = { clock: { value: 0 }, push: { value: 0 } };
+  const show = createSpaceShow({ life, narrow: false, nova, distant, echo, lamp, day, dust, swings: { hit: call("swing"), step: () => false }, crash: { begin: call("crash"), shatter: call("shatter"), step: () => false }, ruin: { call: call("ruin") }, traffic: { rush: call("rush"), call() {} }, comet: { call() {} } });
+  const pass = (seconds) => { let most = 0; for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } show.step(1 / 60); most = Math.max(most, echo.value.w); } return most; };
+  const clear = (rows) => show.feel({ kind: "clear", level: rows === 4 ? 4 : rows === 3 ? 3 : 2, rows, side: 0, force: 0, combo: 1 }), names = () => heard.splice(0).map(([name]) => name);
+  clear(1); assert.deepEqual(names(), ["ruin"]);
+  clear(2); assert.ok(names().includes("shatter"));
+  clear(3); assert.ok(names().includes("rush"));
+  clear(4); assert.ok(names().includes("crash"));
+  show.hit(new THREE.Vector3(20, 4, -70)); assert.ok(pass(.1) > .5 && lamp.intensity > 0); pass(6); assert.equal(echo.value.w, 0);
+  show.feel({ kind: "perfect", level: 5, rows: 2, side: 0, force: 0, combo: 1 });
+  assert.equal(pass(GATHER - .05), 0, "it grows dark first");
+  assert.ok(pass(1) > .5);
+  pass(20); assert.deepEqual([echo.value.w, lamp.intensity, dust.push.value, day.intensity], [0, 0, 0, 3]);
+  nova.eclipse(); pass(5); assert.ok(day.intensity < 2); pass(7); assert.equal(day.intensity, 3);
 });

@@ -1,4 +1,3 @@
-import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
@@ -10,6 +9,11 @@ import { plates, solar } from "@/features/perabel/solo/blocks/arcade/hulls";
 import { createMeteors } from "@/features/perabel/solo/blocks/arcade/meteors";
 import { createWorlds } from "@/features/perabel/solo/blocks/arcade/worlds";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import { createSwings } from "@/features/perabel/solo/blocks/arcade/life/swings";
+import { createCrash } from "@/features/perabel/solo/blocks/arcade/orbit/crash";
+import { createNova } from "@/features/perabel/solo/blocks/arcade/orbit/nova";
+import { createSpaceShow, type Echo } from "@/features/perabel/solo/blocks/arcade/orbit/show";
 import { createOutpost } from "@/features/perabel/solo/blocks/arcade/outpost";
 import { globeMap } from "@/features/perabel/solo/blocks/arcade/panorama";
 import { createRuin } from "@/features/perabel/solo/blocks/arcade/ruin";
@@ -39,15 +43,16 @@ vec3 bumped(vec3 n, vec3 at, float high) {
 }`;
 
 /** High over the earth: a sky of stars and gas, other worlds, rocks that tumble, ships that pass, and an astronaut who drifts by on a line. */
-export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell) {
+export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, _rich: boolean, life: Life) {
+  const dust = { clock: { value: 0 }, push: { value: 0 } }, echo: Echo = { value: new THREE.Vector4(0, 0, 1, 0) };
   const stuff = createStuff(detailed), space = group(scene, [0, 0, 0]), time = { value: 0 }, sun = { value: SUN };
   const shader = (fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ uniforms: { time, sun }, vertexShader: vertex, fragmentShader: `uniform float time; uniform vec3 sun; varying vec3 way, there, up; varying vec2 on; ${noise} ${fragmentShader}`, ...more });
   const include = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
   const earthAt: Place3 = [46, -232, -210], R = 205, maps = { day: { value: globeMap("earth", [30, 60, 110]) }, night: { value: globeMap("earth-night", [0, 0, 0]) }, height: { value: globeMap("earth-height", [0, 0, 0]) }, clouds: { value: globeMap("earth-clouds", [40, 40, 40]) } };
-  const heavens = createHeavens(space, renderer, detailed, time), worlds = createWorlds(space, sun, time, detailed, craters);
+  const heavens = createHeavens(space, renderer, detailed, time, dust), worlds = createWorlds(space, sun, time, detailed, craters, echo);
   // The earth from real pictures: land and sea by day, towns by night, mountains that throw shade, and clouds over them.
   const earth = put(space, new THREE.SphereGeometry(R, 128, 96), shader(`
-    uniform sampler2D day, night, height, clouds;
+    uniform sampler2D day, night, height, clouds; uniform vec4 echo;
     void main() {
       vec3 n = normalize(up), eye = normalize(cameraPosition - there), east = normalize(cross(vec3(0.0, 1.0, 0.0), n)), north = cross(n, east);
       vec2 e = vec2(1.0 / 2048.0, 1.0 / 1024.0), cloudy = on + vec2(time * 0.00012, 0.0);
@@ -69,9 +74,10 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THR
       color += vec3(1.0, 0.68, 0.34) * pow(texture2D(night, on).r, 1.6) * smoothstep(0.06, -0.14, turn) * (1.0 - thick * 0.8) * 2.2;
       float rim = pow(1.0 - max(dot(n, eye), 0.0), 3.4);
       color = mix(color, vec3(0.16, 0.38, 0.85) * smoothstep(-0.16, 0.3, turn), rim * 0.72);
+      color += vec3(0.5, 0.74, 1.0) * echo.w * max(0.0, dot(n, echo.xyz) + 0.15) * (0.05 + 1.2 * rim);
       gl_FragColor = vec4(color, 1.0); ${include}
     }`), earthAt);
-  Object.assign((earth.material as THREE.ShaderMaterial).uniforms, maps);
+  Object.assign((earth.material as THREE.ShaderMaterial).uniforms, maps, { echo });
   // East Asia lies under the board, where the evening comes.
   earth.rotation.set(-.3, EAST, 0);
   const air = put(space, new THREE.SphereGeometry(R * 1.022, 128, 64), shader(`void main() {
@@ -121,9 +127,10 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(station, rod(2.4, 18, 2.4, 24), hull, [0, 0, 0], { x: Math.PI / 2 });
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });
   for (const s of [-1, 1]) { put(station, box(17, 7, .3), panel, [s * 23, 5, 0]); put(station, box(17, 7, .3), panel, [s * 23, -5, 0]); put(station, lathe([[0, 0], [3, 0], [2, 3], [0, 3]], 20), hull, [s * 13, 0, 0], { z: -s * Math.PI / 2 }); }
+  station.userData.moves = true;
   const frontier = createFrontier(space, stuff, plain);
   weldApart(space);
-  const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, plain, detailed), traffic = createTraffic(space, stuff, tell);
+  const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, plain, detailed), traffic = createTraffic(space, stuff, tell, life);
   space.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0x8fa0c6, 0x3f6fb4, .5));
@@ -133,9 +140,16 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THR
   back.position.set(10, -30, -30);
   scene.add(day, back);
   scene.background = new THREE.Color(0x02040c);
+  // The light of a burst or of a blow reaches everything for a moment.
+  const lamp = new THREE.DirectionalLight(0x9fcbff, 0); scene.add(lamp);
+  const narrow = innerWidth < innerHeight, nova = createNova(space, { way: new THREE.Vector3(...narrow ? [-.05, .3, -1] as const : [-.33, .17, -1] as const), wide: 400, cold: 0x3f9dff, hot: 0xc04dff, detailed }), distant = createNova(space, { way: new THREE.Vector3(.4, -.02, -1), wide: 130, cold: 0xff7a4d, hot: 0xff4d9a, detailed: false, resting: false });
+  const shaken = createSwings([{ object: station, axis: "x", often: .5, rub: 1.1, give: .1, late: .12 }, { object: station, axis: "z", often: .42, rub: 1, give: .08, late: .12 }]);
+  let show: ReturnType<typeof createSpaceShow> | null = null;
+  const crash = createCrash(space, stone, life, SUN, detailed, where => show?.hit(where));
+  show = createSpaceShow({ life, narrow, nova, distant, swings: shaken, crash, ruin, traffic, comet: frontier, dust, echo, lamp, day });
   return {
-    feel({ kind, rows }: Moment) { const perfect = kind === "perfect"; if (!rows) return; ruin.call(rows, perfect); if (rows > 3 || perfect) traffic.call(); },
-    move(passed: number) { return ruin.step(passed / 1000); },
+    feel: show.feel,
+    move(passed: number) { const going = show.step(passed / 1000); return ruin.step(passed / 1000) || going; },
     step(seconds: number) {
       time.value = seconds;
       ruin.drift(seconds);

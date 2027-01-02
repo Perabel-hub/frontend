@@ -7,10 +7,12 @@ import { weld } from "@/features/perabel/games/table/stage/weld";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { createCover } from "@/features/perabel/solo/blocks/arcade/cover";
 import type { Layout, Pane } from "@/features/perabel/solo/blocks/arcade/layout";
+import { createEngine } from "@/features/perabel/solo/blocks/arcade/orbit/engine";
 import { createPanes } from "@/features/perabel/solo/blocks/arcade/panes";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createStuff, type Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 
 type Bench = { face: THREE.Group; body: THREE.Group; layout: Layout; stuff: Stuff; ground: number; top: number; half: number };
 export type FrameStyle = {
@@ -26,6 +28,8 @@ export type FrameStyle = {
   thick?: number;
   /** Adds whatever makes it belong to its place. It may answer to the keys of the player. */
   more?: (bench: Bench) => { [action in BlockAction]?: THREE.Object3D } | void;
+  /** Parts of the frame that answer to what happens in the game. */
+  lively?: (bench: Bench) => { feel(moment: Moment): void; step(seconds: number): boolean };
 };
 
 /** A frame around the board for a place: bars around every opening, posts that carry them, and what the place adds. */
@@ -61,15 +65,16 @@ export const createFrame = (style: FrameStyle) => (scene: THREE.Scene, layout: L
   const keys = style.more?.({ face, body, layout, stuff, ground, top, half }) ?? {}, held = new Set<BlockAction>(), rest = new Map<THREE.Object3D, number>();
   for (const key of Object.values(keys)) { key.userData.moves = true; rest.set(key, key.position.z); }
   weld(body);
-  const cover = createCover(face, layout);
+  const lively = style.lively?.({ face, body, layout, stuff, ground, top, half }), cover = createCover(face, layout);
   let shine = 0;
   return {
     body, face, score, cover,
     blaze() { shine = 1; },
+    feel: lively?.feel,
     soak() {},
     press(action, down) { if (down) held.add(action); else held.delete(action); },
     step(passed) {
-      let moving = false;
+      let moving = lively?.step(passed / 1000) ?? false;
       for (const [key, z] of rest) {
         const down = Object.entries(keys).some(([action, each]) => each === key && held.has(action as BlockAction)), goal = down ? z - .22 : z, left = goal - key.position.z;
         if (Math.abs(left) < .003) { key.position.z = goal; continue; }
@@ -90,6 +95,7 @@ const BRONZE = { color: 0xd9a55a, metal: .8 };
 /** What stands around the board in the places that share this frame. Heights are those of their ground. */
 export const styles = {
   space: {
+    lively: ({ face, layout, stuff }) => createEngine(face, layout, stuff("metal", 0x263041, .5, { metalness: .6 })),
     main: stuff => stuff("brushed", 0xc9d2de, .42, { metalness: .55 }, { fine: .5, depth: .3 }), side: stuff => stuff("metal", 0x56657d, .45, { metalness: .6 }, { depth: .3 }), trim: { color: 0x49e3ff, glow: 1.5 }, thick: .6,
     more({ face, stuff, top, half }) {
       const white = stuff("brushed", 0xe4e9f0, .4, { metalness: .3 }, { depth: .3 }), dark = stuff("metal", 0x263041, .5, { metalness: .6 }), cell = stuff("glaze", 0xffffff, .16, { map: solar(7, 2), metalness: .3, emissive: 0x04102c }), gold = stuff("metal", 0xe0a53f, .3, { metalness: .9 });
