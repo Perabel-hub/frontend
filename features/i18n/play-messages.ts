@@ -105,6 +105,9 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "이동":["Move","移動"],
 "돌리기":["Turn","回転"],
 "한 번에 내리기":["Drop","一気に落とす"],
+// Reversi
+"둘 곳이 없어 패스":["No move, passed","置けずパス"],
+"{name} 차례":["{name}'s turn","{name}の手番"],
 // Shows for administrators
 "연출 보기":["Animations","演出を見る"],
 "연출 보기 (관리자)":["Animations (admin)","演出を見る（管理者）"],

@@ -26,11 +26,15 @@ function harness(g=state(),viewerId='a') {
   const base='../features/perabel/games/';
   if(g.type==='chess')deps['@/features/perabel/games/chess/chess.css']={};
   // The show itself is covered by board-show.test.mjs; here nothing is called out.
-  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice'};
+  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice',Layer:'layer'};
   const go='@/features/perabel/games/go/';
   deps[go+'go-ambience-setting']={GoAmbienceSetting:stub};deps[go+'go-count-show']={GoCountShow:stub,useEndSound(){}};deps[go+'go-table']={GoTable:'board-view'};
   deps[go+'sound/use-go-sound']={useGoSound:()=>({refuse:()=>connection.refused++,press(){}})};deps[go+'use-go-clock']={useGoClock(){}};
   deps[go+'go-events']=load('../features/perabel/games/go/go-events.ts');deps[go+'go-timing']=load('../features/perabel/games/go/go-timing.ts');
+  const othello='@/features/perabel/games/othello/';
+  deps['motion/react']={useReducedMotion:()=>false};deps['@/features/perabel/shared/match-players']={matchStatus:()=>'내 차례'};deps[othello+'othello.css']={};
+  deps[othello+'othello-table']={OthelloTable:'board-view'};deps[othello+'sound/use-othello-sound']={useOthelloSound:()=>({})};
+  deps[othello+'use-othello-shows']={othelloEnding:g=>g.phase==='finished'?'count':undefined,useOthelloShows:g=>connection.shows??{passed:null,waiting:false,overview:g,settled:true}};
   deps['@/features/perabel/shared/effects/clock']={clock:{now:()=>connection.now}};
   deps['@/features/perabel/games/board/use-board-call']={useBoardCall:()=>connection.called??{threat:null,call:null,step:0,skip(){}}};
   deps['@/features/perabel/games/go/use-go-count']={runOf:g=>String(g.startedAt),useGoCount:()=>connection.count??{tally:null,step:-1,showing:false,ending:null,skip(){},scene:{step:-1,winner:null}}};
@@ -62,6 +66,15 @@ test('othello sends only a legal destination with the current match and move num
   const h=harness();h.pick(0);assert.equal(h.calls.length,0);
   h.pick(19);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
+});
+test('a player who was passed over is told of for a moment, and the last move may still be played when a match of othello is over',()=>{
+  const h=harness();h.connection.shows={passed:{side:1,moves:1},waiting:false,overview:h.g,settled:true};h.render();
+  assert.equal(h.all(n=>n.type==='match-room-shell')[0].props.overview.props.turnNote,'둘 곳이 없어 패스');
+  assert.equal(h.table().state.canPlace,true,'the turn does not wait for the word');
+  const end=harness(Object.assign(state(),{phase:'finished',turnId:'',winnerId:'a',score:[40,24],legalMoves:[]})),shown=()=>end.all(n=>n.type==='result-dialog')[0].props.finished;
+  assert.equal(end.table().state.winner,0);assert.equal(shown(),true);
+  end.connection.shows={passed:null,waiting:true,overview:end.g,settled:false};end.render();
+  assert.equal(end.table().state.winner,null);assert.equal(shown(),false);
 });
 test('spectators, the opponent turn and reconnect pauses block placement',()=>{
   for(const mode of ['spectator','opponent','paused','pending']) {

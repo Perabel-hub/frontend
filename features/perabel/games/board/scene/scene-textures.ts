@@ -40,7 +40,7 @@ export function boardTop({ game, width, height, flipped, columns }: BoardFace, c
       }
     }
     if (game === "othello") {
-      c.fillStyle = "#2f6b50";
+      c.fillStyle = "#1f5a41";
       c.fillRect(at(-0.5), at(-0.5), cell * width, cell * height);
     }
     c.strokeStyle = c.fillStyle = squares ? "#1c1008" : INK;

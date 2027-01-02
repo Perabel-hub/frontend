@@ -1,0 +1,10 @@
+/* A short word over the table that a player was passed over, and whose turn it is instead. */
+.othello-pass {
+  grid-area: 1/1; align-self: end; display: flex; align-items: center; gap: 9px; max-width: calc(100% - 24px); margin: 0 12px 26px; padding: 9px 9px 9px 15px;
+  border: 1px solid #d9b98447; border-radius: 24px; background: #14231cf0; color: #f6ead3; box-shadow: 0 8px 24px #0008; font-size: 15px; font-weight: 700; white-space: nowrap; animation: othello-pass 2s ease both;
+}
+.othello-pass i { flex: none; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #5d6460, #15181a 72%); box-shadow: 0 0 0 1px #ffffff38; }
+.othello-pass i[data-side="1"] { background: radial-gradient(circle at 34% 28%, #fffdf6, #ddd5c3 78%); }
+.othello-pass strong { display: flex; align-items: center; gap: 7px; margin-left: 4px; padding: 6px 13px; border-radius: 16px; background: #b8661f; color: #fff8ea; font-weight: 800; }
+@keyframes othello-pass { from { opacity: 0; transform: translateY(8px); } 9%, 86% { opacity: 1; transform: none; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .othello-pass { animation: none; } }
