@@ -25,6 +25,9 @@ const SkullSoundSettings = dynamic(() => import("@/features/perabel/games/skullk
 /** Only loaded in a match of chess. */
 const ChessSettingsPanel = dynamic(() => import("@/features/perabel/games/chess/chess-settings-panel").then((made) => made.ChessSettingsPanel));
 
+/** Only loaded in a match of Quoridor. */
+const QuoridorSettings = dynamic(() => import("@/features/perabel/games/quoridor/quoridor-settings-panel").then((made) => made.QuoridorSettingsPanel));
+
 /** Only loaded in a match of Janggi. */
 const JanggiSettings = dynamic(() => import("@/features/perabel/games/janggi/janggi-settings-panel").then((made) => made.JanggiSettingsPanel));
 
@@ -77,7 +80,7 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
       </div>
     </RoomDrawer>}
     {window === "guide" && <GuideWindow type={type} onClose={() => setWindow(null)} />}
-    {window === "settings" && <GameSettings view3d={view3d} own={type === "skullking" ? <SkullSoundSettings /> : type === "chess" ? <ChessSettingsPanel /> : type === "janggi" && <JanggiSettings />} onClose={() => setWindow(null)} />}
+    {window === "settings" && <GameSettings view3d={view3d} own={type === "skullking" ? <SkullSoundSettings /> : type === "chess" ? <ChessSettingsPanel /> : type === "quoridor" ? <QuoridorSettings /> : type === "janggi" && <JanggiSettings />} onClose={() => setWindow(null)} />}
     {window === "leave" && <LeaveRoomDialog room={room} onClose={() => setWindow(null)} />}
   </>;
 }
