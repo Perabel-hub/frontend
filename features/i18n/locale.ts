@@ -3,6 +3,12 @@ export type Locale = typeof locales[number];
 export const isLocale = (value: unknown): value is Locale => typeof value === "string" && locales.some(l => l === value);
 export const localeCookie = "perabel_locale";
 
+/** The lobby has one address for each language, so that search engines can list all of them. */
+export const homeAddress: Record<Locale, string> = { ko: "/", en: "/en", ja: "/ja" };
+/** The language an address is written in. Every other page, and "/", follows the visitor instead. */
+export const addressLocale = (pathname: string): Locale | undefined =>
+  locales.find(locale => locale !== "ko" && homeAddress[locale] === pathname);
+
 export function resolveBrowserLocale(cookie: string, languages: readonly string[]): Locale {
   const saved = cookie.split(";").map(part => part.trim())
     .find(part => part.startsWith(`${localeCookie}=`))?.slice(localeCookie.length + 1);

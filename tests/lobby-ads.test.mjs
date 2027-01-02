@@ -6,7 +6,7 @@ const code = ts.transpileModule(readFileSync(new URL('../features/ads/ad-pages.t
 const { isAdPage, isAdHost } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 test('ads: only the lobby and the menus have them', () => {
-  for (const page of ['/', '/solo', '/solo/', '/simulation']) assert.equal(isAdPage(page), true, page);
+  for (const page of ['/', '/en', '/ja', '/solo', '/solo/', '/simulation']) assert.equal(isAdPage(page), true, page);
   for (const page of ['/solo/petris', '/simulation/rps', '/rooms/ABC123', '/rooms/ABC123/game', '/perabel/ABC123', '/login', '/admin', '/privacy', '/terms'])
     assert.equal(isAdPage(page), false, page);
 });
