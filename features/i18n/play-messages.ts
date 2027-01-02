@@ -174,8 +174,6 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "내 차례 알림":["Turn alert","手番のお知らせ"],
 "편안한 사운드":["Calm sound","落ち着いたサウンド"],
 "강한 충격음과 높은 소리를 줄여요.":["Softens heavy impacts and high sounds.","強い衝撃音と高い音を抑えます。"],
-"켜짐":["On","オン"],
-"꺼짐":["Off","オフ"],
 "이 기기에 저장돼요. 그래픽과 효과음은 모든 게임에 똑같이 적용돼요.":["Saved on this device. Graphics and sound effects apply to every game.","この端末に保存されます。グラフィックと効果音はすべてのゲームに適用されます。"],
 "사운드 비교":["Compare sounds","サウンド比較"],
 "새 소리":["New","新しい音"],
