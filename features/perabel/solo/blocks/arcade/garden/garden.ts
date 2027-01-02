@@ -78,7 +78,7 @@ export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   undergrowth(shaded, outdoors, foliage, batch, f, leafShape(), look, [[-92, -84, 38], [92, -82, 34], [-16, -80, 20], [22, -140, 24], [-120, -140, 26], [120, -150, 26], [-60, -53, 20], [56, -53, 18], [36, -74, 14], [84, -108, 16]], detailed);
   trees.close(); others.close(); foliage.close(); behind.close(); batch.close(); far.close();
   const leaves = createLeaves(garden, look, wind, heights, pond, [[-94, 38, -84, 24], [92, 32, -86, 20], [-16, 22, -86, 12], [22, 26, -144, 18], [-116, 34, -146, 20], [118, 30, -156, 18]], detailed);
-  outdoors.bakeSun(renderer, shaded, new THREE.Box3(new THREE.Vector3(-230, base - 10, -215), new THREE.Vector3(230, base + 62, -44)));
+  outdoors.bakeSun(renderer, [shaded], new THREE.Box3(new THREE.Vector3(-230, base - 10, -215), new THREE.Vector3(230, base + 62, -44)));
   garden.traverse(object => { object.castShadow = object.receiveShadow = false; });
 
   let last = -1, tipped = 0, filled = 0;

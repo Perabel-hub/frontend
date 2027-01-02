@@ -8,6 +8,7 @@ export type Weather = {
   /** Light of the sky from above, and light thrown back by the ground. */
   above: number; below: number; fill: number;
   /** The colour of the air far away, from where on it is seen, how thick it is, and how high mist reaches over `floor`. */
+  /** How far a shadow softens on its way, for each unit */ soft?: number;
   haze: number; from: number; rate: number; floor: number; mist: number;
 };
 export type Look = {
@@ -22,7 +23,7 @@ export type Look = {
 };
 
 /** The light outside, for shaders: what reaches a spot of the sun, and the sky in any direction. */
-const lightHead = /* glsl */ `
+const lightHead = (soft: number) => /* glsl */ `
 uniform vec3 sunWay, sunTone, skyAbove, skyBelow, hazeTone; uniform vec4 hazeOf; uniform sampler2D sunMap; uniform vec4 sunU, sunV; uniform float sunOn, flare;
 /** The sun as it comes past everything that stood in its way when its picture was made. Shadows are sharp where they begin and soften with the way. */
 float sunAt(vec3 p, int taps) {
@@ -32,7 +33,7 @@ float sunAt(vec3 p, int taps) {
   float s = dot(p, sunWay) + 0.6, gap = max(0.0, texture2D(sunMap, at).r - s), turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832, lit = 0.0;
   // What is far away moves the light more when it bends.
   at += vec2(sin(time * 1.1 + p.x * 0.06) * 0.35 * windAt(p.xz), 0.0) * min(1.0, gap * 0.012) / edge;
-  float wide = 0.12 + min(gap, 160.0) * 0.011;
+  float wide = 0.12 + min(gap, 160.0) * ${soft.toFixed(4)};
   for (int i = 0; i < 12; i++) { if (i >= taps) break; float a = float(i) * 2.39996 + turn, r = sqrt((float(i) + 0.5) / float(taps)) * wide; lit += step(texture2D(sunMap, at + vec2(cos(a), sin(a)) * r / (2.0 * edge)).r, s); }
   return lit / float(taps);
 }
@@ -45,7 +46,7 @@ vec3 hazed(vec3 color, vec3 p) {
 
 /** Finishes for what lies outside. They do without the lamps of the room: the sun, the sky and the ground are worked out once for each point, and so a whole garden costs less than the furniture. */
 export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) {
-  const { sun, above, below, fill } = weather, across = new THREE.Vector3(0, 1, 0).cross(sun).normalize(), upright = sun.clone().cross(across).normalize();
+  const { sun, above, below, fill } = weather, lightCode = lightHead(weather.soft ?? .011), across = new THREE.Vector3(0, 1, 0).cross(sun).normalize(), upright = sun.clone().cross(across).normalize();
   const uniforms: Record<string, THREE.IUniform> = {
     ...wind.uniforms, sunWay: { value: sun }, sunTone: { value: new THREE.Color(weather.sunTone).multiplyScalar(weather.sunPower) }, skyAbove: { value: new THREE.Color(above).multiplyScalar(fill) }, skyBelow: { value: new THREE.Color(below).multiplyScalar(fill) },
     hazeTone: { value: new THREE.Color(weather.haze) }, hazeOf: { value: new THREE.Vector4(weather.from, weather.rate, weather.floor, weather.mist) }, flare: { value: 0 },
@@ -54,7 +55,7 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
   const finishes = new Map<string, THREE.Material>();
   let target: THREE.WebGLRenderTarget | null = null;
   return {
-    uniforms, head: `${noise} ${windShader} ${lightHead}`, /** The same for a shader that has its noise already */ light: `${windShader} ${lightHead}`,
+    uniforms, head: `${noise} ${windShader} ${lightCode}`, /** The same for a shader that has its noise already */ light: `${windShader} ${lightCode}`,
     paint(key: string, { color = 0xffffff, side = THREE.FrontSide, map, alphaTest = 0, tinted = false, vertexHead = "", move = "", head = "", look = "", uniforms: more = {}, clear = false, grained = false }: Look = {}) {
       const found = finishes.get(key);
       if (found) return found;
@@ -67,7 +68,7 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
           #else
           vWorldUp = mat3(modelMatrix) * upFrom;
           #endif`,
-        head: `varying vec3 vWorldUp; ${grained ? "varying vec4 vGrain;" : ""} ${noise} ${windShader} ${lightHead} ${head}`,
+        head: `varying vec3 vWorldUp; ${grained ? "varying vec4 vGrain;" : ""} ${noise} ${windShader} ${lightCode} ${head}`,
         color: /* glsl */ `{
           vec3 p = vPlace, n = normalize(vWorldUp), tone = diffuseColor.rgb, glow = vec3(0.0), toEye = normalize(cameraPosition - p); float bumps = 0.0, rough = 0.9, wet = 0.0, through = 0.0, ao = 1.0, dotSize = length(fwidth(p));
           ${side === THREE.DoubleSide ? "if (!gl_FrontFacing) n = -n;" : ""}
@@ -84,8 +85,8 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
       return made;
     },
     /** Looks at the place once from the sun and keeps how near to it everything is. Nothing of that is worked out again while the game runs. */
-    bakeSun(renderer: THREE.WebGLRenderer, root: THREE.Object3D, box: THREE.Box3) {
-      const size = detailed ? 2048 : 1024, corner = new THREE.Vector3(), middle = new THREE.Vector3(), u = new THREE.Vector2(Infinity, -Infinity), v = u.clone(), s = u.clone();
+    bakeSun(renderer: THREE.WebGLRenderer, roots: readonly THREE.Object3D[], box: THREE.Box3, size = detailed ? 2048 : 1024) {
+      const corner = new THREE.Vector3(), middle = new THREE.Vector3(), u = new THREE.Vector2(Infinity, -Infinity), v = u.clone(), s = u.clone();
       for (let i = 0; i < 8; i++) { corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z); for (const [to, axis] of [[u, across], [v, upright], [s, sun]] as const) { const d = corner.dot(axis); to.set(Math.min(to.x, d), Math.max(to.y, d)); } }
       // The picture is centred on the origin of both axes so that a shader needs only its half size.
       const wide = Math.max(-u.x, u.y), high = Math.max(-v.x, v.y), camera = new THREE.OrthographicCamera(-wide, wide, high, -high, 1, s.y - s.x + 20);
@@ -93,25 +94,24 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
       uniforms.sunU.value.w = wide; uniforms.sunV.value.w = high;
       target = new THREE.WebGLRenderTarget(size, size / 2, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       const swapped: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [], hidden: THREE.Object3D[] = [], plain = new Map<string, THREE.ShaderMaterial>();
-      root.updateMatrixWorld(true);
-      root.traverse(object => {
+      for (const root of roots) { root.updateMatrixWorld(true); root.traverse(object => {
         if (!(object instanceof THREE.Mesh)) { if (object instanceof THREE.Points) { hidden.push(object); } return; }
         const own = [object.material].flat()[0] as THREE.MeshBasicMaterial;
-        if (own.transparent || own.userData.clear || own.side === THREE.BackSide) { hidden.push(object); return; }
+        if (own.transparent || own.userData.clear || object.userData.clear || own.side === THREE.BackSide) { hidden.push(object); return; }
         const kind = own.alphaTest ? own.uuid : "solid", leafy = own.userData.leafy as boolean | undefined;
         if (!plain.has(kind)) plain.set(kind, new THREE.ShaderMaterial({ uniforms: { sunWay: { value: sun }, map: { value: own.alphaTest ? own.map : null } }, side: THREE.DoubleSide, toneMapped: false,
           vertexShader: `uniform vec3 sunWay; varying float way; varying vec2 at; ${leafy ? "attribute float cell; attribute vec4 root;" : ""} void main() { at = uv; ${leafy ? "at = (uv + vec2(mod(cell, 4.0), 1.0 - floor(cell / 4.0))) * vec2(0.25, 0.5);" : ""} vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\np = modelMatrix * p; way = dot(p.xyz, sunWay); gl_Position = projectionMatrix * viewMatrix * p; }`,
           fragmentShader: `uniform sampler2D map; varying float way; varying vec2 at; void main() { ${own.alphaTest ? "if (texture2D(map, at).a < 0.4) discard;" : ""} gl_FragColor = vec4(way, 0.0, 0.0, 1.0); }` }));
         swapped.push([object, object.material]); object.material = plain.get(kind)!;
-      });
+      }); }
       const shown = hidden.filter(object => object.visible); for (const object of shown) object.visible = false;
-      const scene = new THREE.Scene(), parent = root.parent, tone = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), before = renderer.getRenderTarget(), shadow = renderer.shadowMap.enabled;
-      scene.add(root); renderer.shadowMap.enabled = false; renderer.setRenderTarget(target);
+      const scene = new THREE.Scene(), parents = roots.map(root => root.parent), tone = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), before = renderer.getRenderTarget(), shadow = renderer.shadowMap.enabled;
+      scene.add(...roots); renderer.shadowMap.enabled = false; renderer.setRenderTarget(target);
       // A clear colour is held to the range from 0 to 1, so the empty picture is drawn by hand.
       const gl = renderer.getContext() as WebGL2RenderingContext; renderer.clear(); gl.clearBufferfv(gl.COLOR, 0, [-9999, 0, 0, 1]);
       const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = auto;
       renderer.setRenderTarget(before); renderer.setClearColor(tone, alpha); renderer.shadowMap.enabled = shadow;
-      scene.remove(root); parent?.add(root);
+      roots.forEach((root, i) => { scene.remove(root); parents[i]?.add(root); });
       for (const [mesh, material] of swapped) mesh.material = material;
       for (const object of shown) object.visible = true;
       for (const each of plain.values()) each.dispose();
