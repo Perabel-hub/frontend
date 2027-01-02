@@ -31,8 +31,8 @@ const FLY = ENTRY_MS.number, HIT = ENTRY_MS.slam - 30, CAUGHT = Math.round(STRIK
 
 /** One thick card that glides over the wood and comes to rest: air and paper first, then its face, an edge, and the board below it. */
 function card(d: Desk, { db = 0, heavy = 1 } = {}) {
-  d.lay(d.of(SHOVES), db - 8, { ms: 165, attack: 80, release: 70, lp: 5200 });
-  d.lay(d.of(SLIDES), db, { at: 110, attack: 2.5, lp: 6000 });
+  d.lay(d.of(SHOVES), db - 8, { ms: 165, attack: 80, release: 70, lp: 4300 });
+  d.lay(d.of(SLIDES), db, { at: 110, attack: 3.5, lp: 4600 });
   d.lay(d.of(TAPS, 1), db - 6, { at: 116, attack: 4, ms: 110, lp: 3800, wet: -20 });
   d.lay(d.of(BOARDS), db - 11, { at: 114, attack: 4, ms: 130, rate: heavy, lp: 900, wet: -18 });
 }

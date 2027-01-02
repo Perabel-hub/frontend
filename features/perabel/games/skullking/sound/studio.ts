@@ -27,7 +27,7 @@ export function createDesk(take: number, { calm = false, step = 0 } = {}) {
   return {
     layers, take, step, some,
     /** One of these recordings, another one in each take. */
-    of: <Name>(names: readonly Name[], further = 0) => names[(take + further) % names.length],
+    of: <Name,>(names: readonly Name[], further = 0) => names[(take + further) % names.length],
     lay(name: Piece, db: number, { rate = 1, from = 0, ms, ...more }: More & { rate?: number; from?: number; ms?: number } = {}) {
       const pace = rate * some(0.97, 1.03), whole = (FOLEY[name][1] * 1000 - from) / pace;
       add({ kind: "piece", name, rate: pace, from, ms: Math.min(ms ?? whole, whole), db }, more);

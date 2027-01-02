@@ -69,9 +69,80 @@
   .mj-yaku[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mj-show[data-at="gains"] :is(.mj-yaku, .mj-dora) { display: none; }
 }
+/* The word over the table is written by the table itself. */
+.mj-show[data-large][data-at="call"] { pointer-events: none; }
+.mj-show[data-large] .mj-call { opacity: 0; animation: none; }
+/* A new hand flies up to the player with its backs to the front, is turned over, and then put in order. */
+.table-match:has(.mj-dealing) .card-hand .card-hand-card { --slot: 0; animation: mj-deal .95s calc(1.25s + var(--order) * 42ms) cubic-bezier(.3, .8, .3, 1) backwards; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(3n + 1) { --slot: 4; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(3n + 2) { --slot: -3; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(4n) { --slot: 2; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(5n) { --slot: -5; }
+@keyframes mj-deal {
+  0% { translate: calc(-50% + var(--x) * .3) calc(var(--card-h) * -2.6); rotate: -24deg; scale: .55; opacity: 0; filter: brightness(.25) sepia(1) hue-rotate(95deg); }
+  14% { opacity: 1; }
+  30% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) var(--y); rotate: 0deg; scale: 1; filter: brightness(.25) sepia(1) hue-rotate(95deg); }
+  36% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) calc(var(--y) - 5px); scale: .1 1; }
+  46%, 58% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) var(--y); scale: 1; filter: none; }
+}
+/* With the large picture behind it the sheet is only its writing: the ground, the tiles and every light are drawn there. */
+.mj-show[data-large]::before { display: none; }
+.mj-show[data-large] > .mj-scene { z-index: 0; }
+.mj-show .mj-scene canvas { display: block; width: 100%; height: 100%; }
+.mj-show[data-large] .mj-sheet { z-index: 1; gap: clamp(10px, 2.2dvh, 24px); width: min(920px, 100%); padding: 10px; overflow: visible; border: 0; background: none; box-shadow: none; animation: mj-fade .35s ease backwards; }
+.mj-show[data-large] :is(.mj-hand, .mj-ura) i { visibility: hidden; animation: none; }
+.mj-show[data-large] .mj-hand { --tile: clamp(19px, min(5.1vw, 7.4dvh), 54px); gap: 8px 14px; }
+.mj-show[data-large] .mj-tiles i { margin-right: 2px; }
+.mj-show[data-large] .mj-last { box-shadow: none; }
+.mj-show[data-large] .mj-dora > span { --tile: clamp(19px, 3.6dvh, 27px); font-size: 13px; text-shadow: 0 1px 4px #000; }
+.mj-show[data-large] header strong { font-size: clamp(28px, 5dvh, 44px); background: linear-gradient(#fff3c8, #e0a848 55%, #fbe2a0); background-clip: text; color: transparent; filter: drop-shadow(0 2px 3px #000a); }
+.mj-show[data-large] .mj-yaku { gap: 2px 34px; justify-self: center; width: min(540px, 100%); }
+.mj-show[data-large] .mj-yaku[data-many] { width: min(640px, 100%); }
+.mj-show[data-large] .mj-gains { justify-self: center; width: min(640px, 100%); }
+.mj-show[data-large] .mj-yaku li { padding: 5px 14px; border: 0; background: linear-gradient(90deg, #0000, #0009 18% 82%, #0000), linear-gradient(90deg, #0000, #d9a24a88 30% 70%, #0000) bottom / 100% 1px no-repeat; font: 700 clamp(17px, 2.9dvh, 23px)/1.35 "Noto Serif KR", "Batang", Georgia, serif; text-shadow: 0 1px 5px #000; }
+.mj-show[data-large] .mj-yaku li[data-seen] { animation: mj-ink .36s cubic-bezier(.2, .9, .3, 1) backwards; }
+.mj-show[data-large] .mj-total { padding: 6px 0; text-shadow: 0 2px 8px #000; }
+.mj-show[data-large] .mj-total em { font-size: clamp(24px, 4.4dvh, 38px); color: #ffb98a; }
+.mj-show[data-large] .mj-total strong { font-size: clamp(32px, 6.4dvh, 56px); background: linear-gradient(#fffbe6, #f0b84e 60%, #ffe6a6); background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 4px #000c); }
+.mj-show[data-large] .mj-gains li { border: 1px solid #d9a24a44; border-left: 4px solid var(--seat); background: linear-gradient(90deg, #0a1513e0, #0a1513a0); box-shadow: 0 4px 16px #0007; }
+.mj-show[data-large] .mj-tenpai li { padding: 8px 14px; background: linear-gradient(90deg, #0000, #000a 18% 82%, #0000); }
+.mj-show[data-large] .mj-tenpai li { justify-content: center; }
+.mj-gains em { margin-right: 7px; color: #e8c47a; font-style: normal; font-weight: 800; }
+.mj-gains small { margin-left: 7px; color: #c9bd9d; font-size: 12px; }
+.mj-gains [data-move] em::after { content: "▲"; margin-left: 2px; color: #8df0a4; font-size: .7em; animation: mj-climb .6s 1.1s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.mj-gains [data-move="-1"] em::after { content: "▼"; color: #ff9a8a; }
+/* The hand itself: a tile that is taken up springs, tilts a little and settles, and its shadow grows wide below it. */
+.table-match .card-hand[data-kind="tile"][data-lively="true"] .card-hand-card { transition: translate .15s cubic-bezier(.25, 1.5, .45, 1), rotate .15s ease-out, scale .15s cubic-bezier(.25, 1.35, .45, 1), filter .15s, transform .12s ease-out; }
+.table-match .card-hand[data-kind="tile"][data-lively="true"] .card-hand-card[data-selected="true"] { box-shadow: 0 0 0 2px #f4c766, 0 0 16px #ffc45a8c; filter: drop-shadow(0 4px 0 #2f7a57) drop-shadow(0 15px 11px #000a); animation: mj-lift .2s ease-out; }
+@keyframes mj-lift { 45% { rotate: 2.2deg; } 75% { rotate: -.8deg; } }
+/* What the player's own hand waits for. It lies softly over the near edge of the table. */
+.mj-waits { position: fixed; z-index: 4; bottom: calc(var(--foot, 150px) + 8px); left: 50%; display: flex; align-items: center; gap: 9px; margin: 0; padding: 6px 12px 8px; border-radius: 12px; translate: -50% 0; color: #ffe7b4; background: linear-gradient(90deg, #0d2322d9, #14302cd9); box-shadow: 0 0 0 1px #e0b05a80, 0 0 22px #ffb84a4d; font-size: 13px; pointer-events: none; animation: mj-rise .4s ease-out backwards; }
+.mj-waits .mj-tiles { margin: 0; }
+.mj-waits .mj-tiles i { position: relative; width: 23px; height: 31px; margin-right: 2px; border-radius: 12%; box-shadow: 0 2px 0 #d2c7a6, 0 3px 0 #17543c; overflow: hidden; }
+.mj-waits .mj-tiles i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, #fff0 38%, #fff3c8d9 50%, #fff0 62%) 130% 0 / 280% 100% no-repeat; animation: mj-gleam .7s .3s ease-out; }
+.mj-waits .mj-tiles i:nth-child(2)::after { animation-delay: .42s; }
+.mj-waits .mj-tiles i:nth-child(3)::after { animation-delay: .54s; }
+.mj-waits[data-furiten] { color: #ffb9a6; background: #3a1513d9; box-shadow: 0 0 0 1px #c9574a99; }
+.mj-waits[data-furiten] b { animation: mj-shake .34s .25s ease-out; }
+@keyframes mj-gleam { from { background-position-x: 130%; } to { background-position-x: -40%; } }
+@keyframes mj-shake { 20%, 60% { translate: -3px 0; } 40%, 80% { translate: 3px 0; } }
+@keyframes mj-climb { from { opacity: 0; translate: 0 9px; } }
+@keyframes mj-ink { from { opacity: 0; translate: -18px 0; filter: blur(5px); } }
 @keyframes mj-fade { from { opacity: 0; } }
 @keyframes mj-slam { from { opacity: 0; scale: 2.6; } }
 @keyframes mj-rise { from { opacity: 0; translate: 0 26px; } }
 @keyframes mj-stamp { from { opacity: 0; scale: 1.5; } }
 @keyframes mj-tile { from { opacity: 0; translate: 0 -22px; } }
-@media (prefers-reduced-motion: reduce) { .mj-show, .mj-show *, .mj-show::before { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mj-show, .mj-show *, .mj-show::before, .mj-waits, .mj-waits * { animation: none !important; } }
+/* On a phone that is held upright everything has to find its place above the hand. */
+@media (max-width: 600px) and (min-height: 521px) {
+  .mj-show[data-large] .mj-sheet > header { transition: opacity .25s; }
+  .mj-show[data-large][data-at="total"] .mj-sheet > header { opacity: 0; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku { grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku li { padding: 2px 8px; font-size: 14px; }
+  .mj-show[data-large][data-at="gains"] .mj-total strong { font-size: 30px; }
+}
+@media (max-height: 820px) and (min-height: 521px) and (min-width: 601px) {
+  .mj-show[data-large][data-at="gains"] .mj-yaku { grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku li { font-size: 17px; }
+}

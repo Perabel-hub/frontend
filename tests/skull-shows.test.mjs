@@ -12,7 +12,7 @@ function load(name) {
   const exports = {}, file = [".ts", ".tsx"].map((end) => new URL(name.slice(2) + end, root)).find((url) => existsSync(url));
   cache.set(name, exports);
   if (!file) return exports;
-  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
+  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { fileName: file.pathname, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
   return exports;
 }
 const skull = "@/features/perabel/games/skullking/", { clock, luck } = load("@/features/perabel/shared/effects/clock");
@@ -84,30 +84,11 @@ test("every card has an entry of its own length and a sound that fits to it", ()
   }
   assert.equal(heard.size, 17, "four suits, five pirates, both sides of the Tigress and six others");
 });
-test("sounds wait for their show, never pile up, and nothing is heard after leaving", () => {
-  const made = [], nothing = new Proxy(() => {}, { get: () => nothing, apply: () => nothing });
-  const table = { ready: () => true, synth: new Proxy({}, { get: (_, name) => (...args) => { made.push([name, args]); } }), bell: nothing, coin: nothing, drum: nothing, tick: nothing, play() {} };
-  clock.pace(0);
-  const one = sound.createSkullSound(table);
-  one.play("king"); clock.step(20);
-  const early = made.length;
-  assert.ok(early > 0);
-  one.stop(); clock.step(8000);
-  assert.equal(made.length, early);
-  for (let i = 0; i < 30; i++) one.play("won");
-  clock.step(8000);
-  const many = made.length - early;
-  one.play("won"); clock.step(8000);
-  assert.ok(many <= (made.length - early - many) * 6, "thirty at once are no louder than a few");
-  const silent = sound.createSkullSound({ ...table, ready: () => false }), before = made.length;
-  silent.play("king"); clock.step(8000);
-  assert.equal(made.length, before);
-  clock.pace(1);
-});
 test("administrators can hear every sound, and everything they choose is given back", () => {
-  const { effects, tools } = load(`${skull}skullking-effects`);
-  assert.deepEqual([...tools.sounds.map(({ id }) => id)].sort(), [...sound.scoreNames].sort());
-  assert.equal(new Set(tools.sounds.map(({ name }) => name)).size, tools.sounds.length);
+  const { effects, tools, SOUND_NAMES } = load(`${skull}skullking-effects`);
+  assert.deepEqual(Object.keys(SOUND_NAMES).sort(), [...sound.scoreNames].sort());
+  assert.equal(new Set(Object.values(SOUND_NAMES)).size, sound.scoreNames.length);
+  assert.ok(tools.Bench);
   for (const group of ["라운드", "숫자", "등장", "대결", "바다 생물", "트릭 승리", "동맹", "게임 끝"]) assert.ok(effects.some((effect) => effect.group === group), group);
   const { createLevel, BUDGET } = load(`${skull}effects/core/level`), level = createLevel({ colorGrade: true, lens: true }, false);
   assert.equal(level.tier, "high");

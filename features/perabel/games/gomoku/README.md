@@ -12,6 +12,7 @@
 | `gomoku-dialogs.tsx` / `gomoku-reconnect-dialog.tsx` | 확인·기록·결과·재접속 팝업 |
 | `gomoku-permissions.ts` | 참가 역할과 연결 상태에 따른 버튼 활성화 조건 |
 | `gomoku-clock.ts` / `use-gomoku-clock.ts` | 순수 시간 계산 / 표시 갱신과 턴 만료 타이머 |
+| `use-gomoku-practice.ts` | 봇 대국에서만 쓰는 3·4 연결 표시 설정 (기본 꺼짐) |
 | `gomoku-format.ts` | 좌표와 착수 제한 시간 형식 |
 
 ## 상태와 시간

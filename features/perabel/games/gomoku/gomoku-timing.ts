@@ -63,6 +63,25 @@ export function wakeOrder(line: readonly number[], last: number): number[] {
   return line.map((_, i) => 1 - Math.abs(i - at) / far);
 }
 
+export type GomokuRow = { kind: "three" | "four"; cells: number[] };
+/** Every three with two free ends and every four with a free end, of both colours. Only a match against a bot may show them. */
+export function gomokuRows(board: readonly number[], size: number): GomokuRow[] {
+  const rows: GomokuRow[] = [];
+  board.forEach((stone, at) => {
+    if (!stone) return;
+    for (const way of WAYS) {
+      const [dx, dy] = way, x = at % size, y = Math.floor(at / size);
+      const look = (k: number) => { const a = x + dx * k, b = y + dy * k; return a < 0 || b < 0 || a >= size || b >= size ? null : board[b * size + a]; };
+      // Each row is counted once, from its first stone.
+      if (look(-1) === stone) continue;
+      const cells = run(board, size, at, way), free = Number(look(-1) === 0) + Number(look(cells.length) === 0);
+      if (cells.length === 3 && free === 2) rows.push({ kind: "three", cells });
+      else if (cells.length === 4 && free) rows.push({ kind: "four", cells });
+    }
+  });
+  return rows;
+}
+
 export type Tactic = { kind: "three" | "four" | "block"; cells: number[] };
 /** What the last stone made or stopped. Only practice shows it: a real match never gives hints. */
 export function gomokuTactic(board: readonly number[], size: number, last: number): Tactic | null {

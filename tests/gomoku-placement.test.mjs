@@ -27,7 +27,7 @@ function harness(touch = true) {
   const stub = () => null;
   const view3d = { unavailable: false };
   const dependencies = {
-    "@/features/perabel/shared/types": { matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
+    "@/features/perabel/shared/types": { isBot: (id) => id.startsWith("bot:"), matchPaused: room => !!room.loading || Object.keys(room.disconnected ?? {}).length > 0, memberName: (room, id, viewerId, ownName) => id === viewerId ? ownName : room.memberProfiles?.[id]?.name ?? "플레이어 2" },
     react: {
       useState: (initial) => {
         const i = cursor++, bucket = activeStates;
@@ -78,6 +78,7 @@ function harness(touch = true) {
     "@/features/perabel/games/gomoku/gomoku-table": { GomokuTable: "gomoku-table" },
     "@/features/perabel/games/gomoku/use-gomoku-sound": { useGomokuSound: () => ({ tick() {} }) },
     "@/features/perabel/games/gomoku/use-gomoku-shows": { useGomokuMotion: () => false, useGomokuShows: () => true, setGomokuShows() {} },
+    "@/features/perabel/games/gomoku/use-gomoku-practice": { useGomokuPractice: () => practiceOn, setGomokuPractice: (on) => { practiceOn = on; } },
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
     "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
@@ -181,6 +182,21 @@ function harness(touch = true) {
     place() { return this.actions().find((action) => action.kind === "place"); },
   };
 }
+let practiceOn = false;
+test("rows are marked only against a bot, and only after the player has turned it on", () => {
+  const board = Array(225).fill(0);
+  for (const at of [96, 97, 98]) board[at] = 1;
+  const against = (opponent, on) => {
+    practiceOn = on;
+    const h = harness(false);
+    h.render({ board, players: ["a", opponent] });
+    return { rows: h.table().state.rows.length, toggle: !!h.gameNode((node) => node.type === "span" && node.props.children === "3·4 연결 표시 (연습용)") };
+  };
+  assert.deepEqual(against("bot:1", false), { rows: 0, toggle: true });
+  assert.deepEqual(against("bot:1", true), { rows: 1, toggle: true });
+  assert.deepEqual(against("b", true), { rows: 0, toggle: false }, "people who play each other get no hints");
+  practiceOn = false;
+});
 test("choosing a mobile intersection previews it and sends only after confirmation", async () => {
   const h = harness();
   h.pick(0);
