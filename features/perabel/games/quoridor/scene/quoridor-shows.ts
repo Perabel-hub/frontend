@@ -111,7 +111,7 @@ export function createShows({ sound, fx, signs, board, plates, lights, layout, h
         const pawn = picture.pawns[winner], u = part(t, rise, down);
         // Raised once, slowly, and set down again. The others stay where they are.
         if (u > 0 && u < 1 && !lost) pawn.y += 0.34 * Math.sin(Math.PI * smooth(u)) ** 1.5;
-        pawn.glow = Math.max(pawn.glow, (0.35 + 0.35 * held(t, hit, hit + 300, 2000, 2900)) * part(t, hit - 40, hit + 260)); pawn.gold = Math.max(pawn.gold, 0.75 * part(t, hit, hit + 400));
+        pawn.glow = Math.max(pawn.glow, (0.14 + 0.16 * held(t, hit, hit + 300, 2000, 2900)) * part(t, hit - 40, hit + 260)); pawn.gold = Math.max(pawn.gold, 0.75 * part(t, hit, hit + 400));
         picture.dim = Math.max(picture.dim, (lost ? 0.2 : 0.3) * held(t, 900, 1500, 2700, end));
       },
       paint(t, { pawns }) {

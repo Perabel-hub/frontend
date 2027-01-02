@@ -34,18 +34,21 @@ function paintName(c: Ctx, w: number, h: number, { seat, name, photo, left, befo
   c.restore();
   // A fine line all round, which is brighter for whoever has to move
   const edge = h * 0.07; rounded(c, edge, edge, w - edge * 2, h - edge * 2, h * 0.11); c.strokeStyle = turn ? "#7a4714" : next ? "#f1c565" : "#b08a4c"; c.lineWidth = h * (next ? 0.035 : 0.02); c.stroke();
-  const r = h * 0.31, x = h * 0.53, y = h / 2, ink = turn ? INK : GILT;
+  const tight = w < h * 4, r = h * (tight ? 0.28 : 0.31), x = h * (tight ? 0.45 : 0.53), y = h / 2, ink = turn ? INK : GILT;
   portrait(c, { photo, active: false }, seat, x, y, r, photoOf);
   c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = turn ? "#fff0c4" : "#e9c987"; c.lineWidth = h * 0.085; c.stroke(); c.strokeStyle = seatTone(seat); c.lineWidth = h * 0.055; c.stroke();
   // The walls that are left, in a well of their own
-  const well = h * 0.92, from = w - well - h * 0.14; rounded(c, from, h * 0.16, well, h * 0.68, h * 0.11); c.fillStyle = turn ? "#532a0d" : "#1d0c06"; c.fill(); c.strokeStyle = "#c79a4b"; c.lineWidth = h * 0.018; c.stroke();
+  const well = h * (tight ? 0.7 : 0.92), from = w - well - h * 0.14; rounded(c, from, h * 0.16, well, h * 0.68, h * 0.11); c.fillStyle = turn ? "#532a0d" : "#1d0c06"; c.fill(); c.strokeStyle = "#c79a4b"; c.lineWidth = h * 0.018; c.stroke();
   c.save(); rounded(c, from, h * 0.18, well, h * 0.64, h * 0.09); c.clip();
   const number = (value: number, off: number) => write(c, String(value), from + well * 0.5, y + h * 0.02 + off * h * 0.62, h * 0.46, { color: value ? "#ffe2a4" : "#a58558", weight: 800, max: well * 0.8 });
   if (roll < 1) { number(before, -roll); number(left, 1 - roll); } else number(left, 0);
   c.restore();
-  const text = x + r + h * 0.2, mark = h * 0.13; emblem(c, seat, text + mark, y, mark, turn ? "#6d3f12" : "#d3a85b");
+  const mark = h * (tight ? 0.085 : 0.13), text = x + r + h * (tight ? 0.13 : 0.2 + 0.13 * 2.7), badge = tight ? x + r * 0.8 : x + r + h * 0.2 + mark, low = tight ? y + r * 0.8 : y;
+  // Where there is little room the sign sits on the edge of the picture, so that the name keeps its letters.
+  if (tight) { c.beginPath(); c.arc(badge, low, mark * 1.75, 0, 7); c.fillStyle = turn ? "#f0cd83" : "#3a1d0f"; c.fill(); }
+  emblem(c, seat, badge, low, mark, turn ? "#6d3f12" : "#d3a85b");
   c.shadowColor = turn ? "#fff3cf88" : "#0009"; c.shadowOffsetY = turn ? 1.5 : -1.5;
-  write(c, name, text + mark * 2.7, y + h * 0.02, h * 0.37, { color: ink, weight: 800, align: "left", max: from - text - mark * 2.7 - h * 0.14 });
+  write(c, name, text, y + h * 0.02, h * (tight ? 0.34 : 0.37), { color: ink, weight: 800, align: "left", max: from - text - h * 0.1 });
   c.shadowColor = "transparent"; c.shadowOffsetY = 0;
 }
 export type Winner = { seat: number; name: string; photo: string; won: string; reason: string };
@@ -54,9 +57,9 @@ function paintWinner(c: Ctx, w: number, h: number, { seat, name, photo, won, rea
   const edge = h * 0.06; rounded(c, edge, edge, w - edge * 2, h - edge * 2, h * 0.08); c.strokeStyle = "#e2b45c"; c.lineWidth = h * 0.016; c.stroke();
   const r = h * 0.29, x = h * 0.53, y = h / 2; portrait(c, { photo, active: false }, seat, x, y, r, photoOf);
   c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = "#f6dc97"; c.lineWidth = h * 0.06; c.stroke(); c.strokeStyle = seatTone(seat); c.lineWidth = h * 0.034; c.stroke();
-  const from = x + r + h * 0.2, max = w - from - h * 0.22; c.globalAlpha = shown;
-  write(c, name, from, h * (reason ? 0.34 : 0.4), h * 0.27, { color: "#ffe9bd", weight: 800, align: "left", max }); write(c, won, from, h * (reason ? 0.6 : 0.68), h * 0.19, { color: "#e9bd68", weight: 750, align: "left", max });
-  if (reason) write(c, reason, from, h * 0.79, h * 0.115, { color: "#d8c3a0", weight: 600, align: "left", max });
+  const from = x + r + h * 0.2, max = w - from - h * 0.28, mid = from + max / 2; c.globalAlpha = shown;
+  write(c, name, mid, h * (reason ? 0.32 : 0.39), h * 0.33, { color: "#ffe9bd", weight: 800, align: "center", max }); write(c, won, mid, h * (reason ? 0.59 : 0.69), h * 0.2, { color: "#e9bd68", weight: 750, align: "center", max });
+  if (reason) write(c, reason, mid, h * 0.79, h * 0.13, { color: "#d8c3a0", weight: 600, align: "center", max });
   c.globalAlpha = 1;
 }
 

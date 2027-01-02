@@ -15,12 +15,12 @@ import { clock as showClock } from "@/features/perabel/shared/effects/clock";
 
 export type QuoridorPlan = { size: number; goals: readonly Goal[]; starts: readonly number[]; home: number };
 /** What the last step of an animation must not be missed by. */
-const HINT = 0xffe0a0, WRONG = 0x9a3a1e;
+const HINT = 0xffcb78, WRONG = 0x9a3a1e;
 
 /** Quoridor on the shared 3D table. Where everything stands is always what the server said last; the rest is only shown. */
 export function buildQuoridor(stage: Stage, { size, goals, starts, home }: QuoridorPlan, sound: QuoridorSound, onEvent: (name: EventName) => void = () => {}): TableScene<QuoridorState> {
   const { scene, focus, invalidate, compact, graphics, mood } = stage, layout = quoridorLayout(size, goals, starts, home), { cell, step, at, cross, yaw, wall: plank, rails, total } = layout;
-  const lights = createLights(), board = createBoard(stage, scene, layout, lights), signs = createSigns(scene), pieces = createPieces(stage, scene, layout, board), plates = createPlates(stage, scene, rails), fx = createFx(scene, graphics, compact);
+  const lights = createLights(), board = createBoard(stage, scene, layout, lights), signs = createSigns(scene), tips = createSigns(scene, 2, 6), pieces = createPieces(stage, scene, layout, board), plates = createPlates(stage, scene, rails), fx = createFx(scene, graphics, compact);
   const shows = createShows({ sound, fx, signs, board, plates, lights, layout, high: pieces.high, onEvent });
   /** How often a picture is drawn while only the ring of the viewer breathes. */
   const BREATHS = graphics.lens && !compact ? 40 : graphics.colorGrade ? 62 : 90;
@@ -95,7 +95,7 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
     if (!state) return;
     const { pawns, walls, last, own, turn, ending, look } = state, seconds = now / 1000 % 600, quiet = look.calm;
     picture.from = picture.to = picture.thought = 1; picture.dim = 0; lights.sweepPower.value = lights.roundPower.value = lights.brassGlow.value = 0;
-    signs.begin(); fx.sheets.begin(seconds);
+    signs.begin(); tips.begin(); fx.sheets.begin(seconds);
     // First how everything stands, then what the shows make of it
     pawns.forEach((pawn, seat) => { const spot = at(pawn.cell); Object.assign(picture.pawns[seat], rest(spot.x, 0, spot.z), { glow: 0, gold: 0, there: opening ? 0 : 1 }); });
     const newest = last?.wall ? layout.built(walls)[walls.length - 1] : -1, raise = much("raise");
@@ -113,8 +113,8 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
 
     // The last move, as part of the wood: a frame on the block where the pawn stands now, and its corners on the one it left
     if (last?.from !== undefined && !opening) {
-      const a = at(last.from), b = at(pawns[last.seat].cell), tone = tones.bright[last.seat % 4];
-      signs.draw("from", a.x, 0.003, a.z, { size: cell / 2, color: tone, alpha: 0.85 * picture.from, u: Math.atan2(b.z - a.z, b.x - a.x) }); signs.draw("mark", b.x, 0.003, b.z, { size: cell / 2, color: tone, alpha: picture.to });
+      const a = at(last.from), b = at(pawns[last.seat].cell), tone = tones.seats[last.seat % 4];
+      signs.draw("from", a.x, 0.003, a.z, { size: cell / 2, color: tone, alpha: picture.from, u: Math.atan2(b.z - a.z, b.x - a.x) }); signs.draw("mark", b.x, 0.003, b.z, { size: cell / 2, color: tone, alpha: picture.to });
     }
     // Every thing lays its shade on the wood: sharp and dark where it stands, wide and thin once it is in the air.
     for (const { x, y, z, there } of seen) {
@@ -130,15 +130,15 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
     // Whose turn it is for the viewer
     const ring = much("turn");
     if (ring && own !== null) {
-      const since = now - turnSince, wave = quiet || since > turnTiming.tires ? 0.5 : 0.5 - 0.5 * Math.cos(since / turnTiming.breath * Math.PI * 2), pawn = seen[own], ground = Math.max(0, pawn.y), tone = tones.bright[own % 4], picked = Math.exp(-Math.max(0, now - nod) / 160) * Number(now >= nod);
-      signs.draw("ring", pawn.x, 0.008, pawn.z, { size: cell * (0.475 + 0.012 * wave), color: tone, alpha: ring * (0.62 + 0.38 * wave + 0.3 * picked) * (1 - clamp(ground * 4)), u: quiet ? 0.8 : since / 1000 * 0.9, shine: 0.3 });
+      const since = now - turnSince, wave = quiet || since > turnTiming.tires ? 0.5 : 0.5 - 0.5 * Math.cos(since / turnTiming.breath * Math.PI * 2), pawn = seen[own], ground = Math.max(0, pawn.y), tone = tones.seats[own % 4], picked = Math.exp(-Math.max(0, now - nod) / 160) * Number(now >= nod);
+      signs.draw("ring", pawn.x, 0.008, pawn.z, { size: cell * (0.575 + 0.01 * wave), color: tone, alpha: ring * (0.62 + 0.38 * wave + 0.3 * picked) * (1 - clamp(ground * 4)), u: quiet ? 0.8 : since / 1000 * 0.9 });
       pawn.glow = Math.max(pawn.glow, ring * (0.05 + 0.07 * wave) + 0.3 * picked); if (now - nod < 260 && now >= nod) pawn.y += 0.05 * Math.sin(Math.PI * part(now - nod, 0, 240));
     }
     const hoverOf = (at_: number) => much(`hover ${at_}`);
     for (const [key, fade] of fades) {
       const [kind, number] = key.split(" "), at_ = Number(number), shown = smooth(fade.now); if (!shown) continue;
-      if (kind === "move") { const spot = at(at_), over = hoverOf(at_), pop = 0.86 + 0.14 * shown; signs.draw("hint", spot.x, 0.006, spot.z, { size: cell * 0.43 * pop * (1 + 0.1 * over), color: tones.bright[(own ?? 0) % 4].clone().lerp(tones.lamp, 0.35 + 0.35 * over), alpha: shown * (0.86 + 0.14 * over), shine: 0.25 }); }
-      else if (kind === "spot") { const { cross: c } = readPick(at_); if (!c) continue; const spot = cross(c.x, c.y), over = hoverOf(at_); signs.draw("slot", spot.x, 0.009, spot.z, { size: step * 0.2 * (1 + 0.35 * over), color: HINT, alpha: shown * (0.72 + 0.28 * over), u: over, shine: 0.2 }); }
+      if (kind === "move") { const spot = at(at_), over = hoverOf(at_), pop = 0.86 + 0.14 * shown; signs.draw("hint", spot.x, 0.006, spot.z, { size: cell * 0.43 * pop * (1 + 0.1 * over), color: tones.seats[(own ?? 0) % 4], alpha: shown * (0.82 + 0.18 * over) }); }
+      else if (kind === "spot") { const { cross: c } = readPick(at_); if (!c) continue; const spot = cross(c.x, c.y), over = hoverOf(at_); signs.draw("slot", spot.x, 0.009, spot.z, { size: step * 0.2 * (1 + 0.35 * over), color: HINT, alpha: shown * (0.74 + 0.26 * over), u: over, shine: 0 }); }
       else if (kind === "hover" && at_ >= CROSS && at_ < RACK && state.placing) {
         const { cross: c } = readPick(at_), fit = c && fitting(state.spots, c.x, c.y, state.wanted); if (!c || !fit || (state.cross?.x === c.x && state.cross.y === c.y)) continue;
         const spot = cross(c.x, c.y); signs.draw("outline", spot.x, 0.01, spot.z, { size: plank.long / 2 + 0.07, deep: plank.thin / 2 + 0.07, yaw: yaw(fit.dir), color: HINT, alpha: 0.5 * shown, shine: 0.2 });
@@ -152,6 +152,8 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
       shadowed = thinking(now); alpha = part(now - thought.since, 0, previewTiming.come) * picture.thought; const spot = cross(thought.x, thought.y);
       signs.draw("slab", spot.x + 0.03, 0.006, spot.z + 0.03, { size: plank.long / 2 + 0.06, deep: plank.thin / 2 + 0.08, yaw: yaw(thought.dir), alpha: 0.34 * alpha, u: 0.09 });
       signs.draw("outline", spot.x, 0.01, spot.z, { size: plank.long / 2 + 0.07, deep: plank.thin / 2 + 0.07, yaw: yaw(thought.dir), color: HINT, alpha: 0.95 * alpha * part(now - thought.turned, previewTiming.turn * 0.5, previewTiming.turn), shine: 0.25 });
+      // Another press turns it: two small arrows over its middle say so.
+      if (state.cross?.turns) tips.draw("turn", spot.x, shadowed.y + plank.high + 0.05, spot.z, { size: cell * 0.3, alpha });
     } else if (heldFor) { thought = null; heldFor = false; }
     if (!shadowed && leaving) { const u = part(now - leaving.since, 0, 140); if (u >= 1) leaving = null; else { shadowed = { ...leaving.pose, y: leaving.pose.y + 0.16 * u }; alpha = 1 - u; } }
     if (refusal) {
@@ -162,7 +164,7 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
 
     // The names. A number rolls on when a wall has left its slot.
     pawns.forEach((_, seat) => { const roll = rolls[seat], mine = turn === seat && seat === own && !ending; plates.name({ seat, name: mine ? state!.words.turn : state!.names[seat], photo: state!.photos[seat], left: roll.now, before: roll.before, roll: quiet ? 1 : Math.round(smooth(part(now - roll.since, 80, 300)) * 10) / 10, turn: mine, next: turn === seat && !ending && !mine } satisfies Name); });
-    mood.dim = clamp(picture.dim); signs.end(); fx.sheets.end(); board.draw(); pieces.lay(seen, planks);
+    mood.dim = clamp(picture.dim); signs.end(); tips.end(); fx.sheets.end(); board.draw(); pieces.lay(seen, planks);
     dirty = false;
   }
 
@@ -173,7 +175,7 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
       state = next;
       if (!next.active) focus.cursor = null;
       fx.wish(showShare[next.look.shows satisfies Shows]); sound.scene(next);
-      if (fresh) { fades.clear(); thought = refusal = leaving = null; opening = next.fresh && !next.look.calm && !next.ending && opened !== next.run ? { run: next.run, since: now } : null; rolls = next.left.map((many) => ({ before: many, now: many, since: -1e9 })); }
+      if (fresh) { fades.clear(); thought = refusal = leaving = null; opening = next.fresh && !next.look.calm && !next.ending && opened !== next.run ? { run: next.run, since: before ? -1e9 : now } : null; rolls = next.left.map((many) => ({ before: many, now: many, since: -1e9 })); }
       else if (opening && (next.last || next.ending)) opening = null;
       settle(next);
       const touched = shows.change(next, now);
@@ -235,6 +237,6 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
       return state.placing ? crossing(next.x, next.y) : next.y * size + next.x;
     },
     arrive() { if (opening) { begin(showClock.now()); aims(); } },
-    dispose() { gone = true; clearTimeout(breath); mood.dim = 0; sound.hush(); board.dispose(); signs.dispose(); pieces.dispose(); plates.dispose(); fx.dispose(); },
+    dispose() { gone = true; clearTimeout(breath); mood.dim = 0; sound.hush(); board.dispose(); signs.dispose(); tips.dispose(); pieces.dispose(); plates.dispose(); fx.dispose(); },
   };
 }

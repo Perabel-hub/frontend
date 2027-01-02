@@ -42,7 +42,8 @@ ${walnut ? /* glsl */ `
 export const grain = /* glsl */ `
 /** p lies along, up and across the grain; n tells which face this is. */
 vec2 grainUv(vec3 p, vec3 n, vec2 shift) { vec3 a = abs(n); return (a.y > max(a.x, a.z) ? p.xz : a.z > a.x ? vec2(p.x, p.y + 1.7) : vec2(p.y * 0.35, p.z + p.y * 0.2)) * 0.1 + shift; }
-vec4 wood(sampler2D map, vec2 uv) { return texture2D(map, uv); }
+/** Oil sinks into what lies deep in the grain and darkens it. */
+vec4 wood(sampler2D map, vec2 uv) { vec4 c = texture2D(map, uv); return vec4(c.rgb * (0.1 + 1.25 * c.a), c.a); }
 /** How the height of the grain bends the light, in the two directions of the picture. */
 vec2 slope(sampler2D map, vec2 uv, float here) { const float e = 1.0 / 1400.0; return vec2(here - texture2D(map, uv + vec2(e, 0.0)).a, here - texture2D(map, uv + vec2(0.0, e)).a); }`;
 
@@ -102,7 +103,7 @@ function frame(compact: boolean) {
   }
   const place: number[] = [], normal: number[] = [], index: number[] = [], n = path.length, m = rows.length;
   for (const [cx, cz, nx, nz] of path) for (const [out, high, no, ny] of rows) { place.push(cx + nx * out, high, cz + nz * out); normal.push(nx * no, ny, nz * no); }
-  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = (i + 1) % n * m + j; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = (i + 1) % n * m + j; index.push(a, b, a + 1, b, b + 1, a + 1); }
   const made = new THREE.BufferGeometry();
   made.setAttribute("position", new THREE.Float32BufferAttribute(place, 3)); made.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3)); made.setIndex(index);
   return made;
@@ -175,7 +176,7 @@ export function createBoard({ bake, compact, graphics, own }: Stage, parent: THR
     colour: /* glsl */ `
       cross_ = vLuck.w > 0.5; vec3 p = cross_ ? vec3(vAt.z, vAt.y, vAt.x) : vAt, n = cross_ ? vUp.zyx : vUp;
       uv_ = grainUv(p, n, vLuck.xy * 3.0); vec4 timber = wood(maple, uv_); high_ = timber.a;
-      vec3 c = timber.rgb * (1.0 + 0.075 * vLuck.z) * mix(vec3(1.0), vec3(0.965, 0.945, 0.915), vLuck.w);
+      vec3 c = timber.rgb * vec3(0.74, 0.66, 0.56) * (1.0 + 0.075 * vLuck.z) * mix(vec3(1.0), vec3(0.965, 0.945, 0.915), vLuck.w);
       // A goal takes on a breath of its player's colour.
       c = mix(c, c * (0.45 + 1.15 * vGoal.rgb), vGoal.a * 0.5);
       vec2 q = half_ - abs(vAt.xz); float edge = min(q.x, q.y), bevel = smoothstep(0.995, 0.8, vUp.y) * smoothstep(0.1, 0.5, vUp.y);

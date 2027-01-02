@@ -25,7 +25,7 @@ export function quoridorLayout(size: number, goals: readonly Goal[], starts: rea
   starts.reduce((sum, n) => { first.push(sum); return sum + n; }, 0);
   const rails = starts.map((many, seat): Rail => {
     const rel = (seat - home + count) % count, near = rel === 0 || rel === 3, w = four ? OUTER - 0.05 : OUTER * 2, x = four ? (rel < 2 ? -1 : 1) * (w / 2 + 0.05) : 0, z = (near ? 1 : -1) * (OUTER + RAIL.gap + RAIL.d / 2);
-    const plateWide = four ? 2.52 : 4.5, room = w - plateWide - 0.34, deep = RAIL.d - 0.16;
+    const plateWide = four ? 2.85 : 4.5, room = w - plateWide - 0.34, deep = RAIL.d - 0.16;
     // As many columns as leave the walls largest. They never grow beyond their real size.
     let best = { columns: 1, rows: Math.max(1, many), scale: 0 };
     for (let columns = 1; columns <= 4; columns++) { const rows = Math.max(1, Math.ceil(many / columns)), scale = Math.min(1, room / (columns * (wall.long + 0.12)), deep / (rows * wall.thin * 1.34)); if (scale > best.scale + 0.01) best = { columns, rows, scale }; }

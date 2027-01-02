@@ -42,10 +42,10 @@ export function createPieces(stage: Stage, parent: THREE.Object3D, layout: Quori
   const lacquer = finishOf(madeOf(new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: fine ? 0.75 : 0.3, clearcoatRoughness: 0.16 }), "plain", { depth: 0 }), "pawn", {
     uniforms: board.shared, given: "attribute vec4 aCoat; attribute vec3 aState; varying vec4 vCoat; varying vec3 vState;", corner: "vCoat = aCoat; vState = aState;", pars: "uniform sampler2D walnut; float brass_, high_;",
     colour: /* glsl */ `
-      if (vState.z < 0.999 && hash12(gl_FragCoord.xy) > vState.z) discard;
+      
       float seat = floor(vCoat.a + 0.5), r = length(vAt.xz), y = vAt.y; vec4 timber = texture2D(walnut, vec2(y * 0.09 + seat * 0.23, atan(vAt.z, vAt.x) * 0.045 + 0.4)); high_ = timber.a;
       // A thin coat of colour over wood: the grain still shows through it.
-      float shade = dot(timber.rgb, vec3(0.4, 0.5, 0.1)) * 7.0; vec3 c = vCoat.rgb * mix(0.72, 1.16, clamp(shade, 0.0, 1.0)); c = mix(c, timber.rgb, 0.1);
+      float shade = dot(timber.rgb, vec3(0.4, 0.5, 0.1)) * 7.0; vec3 c = vCoat.rgb * mix(0.72, 1.16, clamp(shade, 0.0, 1.0)); c = mix(c, timber.rgb * 1.3, 0.2);
       float w = fwidth(y) + 1e-4; brass_ = smoothstep(0.113 - w, 0.113 + w, y) * (1.0 - smoothstep(0.163 - w, 0.163 + w, y));
       // Whoever cannot tell the colours apart counts the fine rings on the foot, or looks at the sign on the head.
       for (int i = 0; i < 4; i++) if (float(i) <= seat) brass_ = max(brass_, 1.0 - smoothstep(0.005, 0.005 + w, abs(y - 0.196 - float(i) * 0.027)));
@@ -73,7 +73,7 @@ export function createPieces(stage: Stage, parent: THREE.Object3D, layout: Quori
   const timber = finishOf(madeOf(new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: fine ? 0.3 : 0, clearcoatRoughness: 0.3 }), "plain", { depth: 0 }), "wall", {
     uniforms: shared, given: "attribute vec4 aKind, aLight; varying vec4 vKind, vLight;", corner: "vKind = aKind; vLight = aLight;", pars,
     colour: /* glsl */ `
-      if (vKind.w < 0.999 && hash12(gl_FragCoord.xy) > vKind.w) discard;
+      
       uv_ = grainUv(vAt, vUp, vec2(vKind.x * 3.7, vKind.x * 1.9)); vec4 timber = wood(walnut, uv_); high_ = timber.a;
       // Top, sides and sawn ends each show another grain of the same plank.
       vec3 c = timber.rgb * (1.28 + 0.16 * (vKind.x - 0.5)); if (abs(vUp.x) > 0.7) c *= 0.72; else if (vUp.y < 0.5) c *= 0.84;
@@ -96,22 +96,24 @@ export function createPieces(stage: Stage, parent: THREE.Object3D, layout: Quori
     uniforms: { ...shared, ...thought }, pars: `${pars} uniform float alpha, wrong;`,
     colour: /* glsl */ `
       uv_ = grainUv(vAt, vUp, vec2(0.3)); vec4 timber = wood(walnut, uv_); high_ = timber.a; ${inlay}
-      float grey = dot(timber.rgb, vec3(0.3, 0.6, 0.1)); vec3 c = mix(vec3(0.72, 0.52, 0.28) * (0.72 + 2.2 * grey), vec3(0.42, 0.12, 0.05) * (0.7 + 2.2 * grey), wrong);
+      float grey = dot(timber.rgb, vec3(0.3, 0.6, 0.1)); vec3 c = mix(vec3(0.56, 0.36, 0.16) * (0.6 + 2.2 * grey), vec3(0.42, 0.12, 0.05) * (0.7 + 2.2 * grey), wrong);
       float edge = smoothstep(0.985, 0.75, max(abs(vUp.x), max(abs(vUp.y), abs(vUp.z))));
       diffuseColor.rgb = c; diffuseColor.a = alpha * mix(0.56, 0.92, max(edge, brass_ * 0.8));`,
-    light: "float edge = smoothstep(0.985, 0.75, max(abs(vUp.x), max(abs(vUp.y), abs(vUp.z)))); totalEmissiveRadiance += mix(vec3(1.0, 0.82, 0.5), vec3(0.75, 0.2, 0.08), wrong) * (edge * 0.62 + brass_ * 0.5 + 0.07);",
+    light: "float edge = smoothstep(0.985, 0.75, max(abs(vUp.x), max(abs(vUp.y), abs(vUp.z)))); totalEmissiveRadiance += mix(vec3(1.0, 0.82, 0.5), vec3(0.75, 0.2, 0.08), wrong) * (edge * 0.34 + brass_ * 0.4 + 0.03);",
   });
   const ghost = new THREE.Mesh(plankShape, clear); ghost.visible = false; ghost.frustumCulled = false; ghost.renderOrder = 4; ghost.userData.moves = true; parent.add(ghost);
   stage.own([lacquer, timber, clear]);
 
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), lean = new THREE.Euler(0, 0, 0, "XZY"), where = new THREE.Vector3(), large = new THREE.Vector3();
   const set = ({ x, y, z, leanX, leanZ, yaw, scale }: Pose, unit = 1) => matrix.compose(where.set(x, y, z), turn.setFromEuler(lean.set(leanX, yaw, leanZ)), large.setScalar(scale * unit));
+  /** What is not there yet has no size, so that it throws no shadow either. It grows a little as it comes. */
+  const arriving = (there: number) => (there < 0.02 ? 0 : 0.7 + 0.3 * there);
   return {
     /** How tall a pawn is, and how wide its foot. */
-    high: 0.98 * k, foot: 0.3 * k,
+    high: 1.24 * k, foot: 0.37 * k,
     lay(all: readonly PawnLook[], planks: readonly WallLook[]) {
-      all.forEach((pawn, i) => { pawns.setMatrixAt(i, set(pawn, 0.98 * k)); state.setXYZ(i, pawn.glow, pawn.gold, pawn.there); });
-      planks.forEach((one, i) => { walls.setMatrixAt(i, set(one)); kind.setXYZW(i, (Math.sin(i * 78.233) * 43758.5453 % 1 + 1) % 1, one.seat % 4, 0, one.there); light.setXYZW(i, one.run, one.power, one.mark, one.ends); });
+      all.forEach((pawn, i) => { pawns.setMatrixAt(i, set(pawn, 1.24 * k * arriving(pawn.there))); state.setXYZ(i, pawn.glow, pawn.gold, pawn.there); });
+      planks.forEach((one, i) => { walls.setMatrixAt(i, set(one, arriving(one.there))); kind.setXYZW(i, (Math.sin(i * 78.233) * 43758.5453 % 1 + 1) % 1, one.seat % 4, 0, one.there); light.setXYZW(i, one.run, one.power, one.mark, one.ends); });
       pawns.instanceMatrix.needsUpdate = walls.instanceMatrix.needsUpdate = state.needsUpdate = kind.needsUpdate = light.needsUpdate = true;
     },
     think(pose: Pose | null, alpha = 0, wrong = 0) {

@@ -8,7 +8,7 @@ import { luck } from "@/features/perabel/shared/effects/clock";
 
 type At = { x: number; y: number; z: number };
 const TAU = Math.PI * 2, { between } = luck;
-export const tones = { gold: new THREE.Color(GOLD), pale: new THREE.Color(0xfff0cf), ember: new THREE.Color(0x9a5a1c), dust: new THREE.Color(0xd8bd92), cream: new THREE.Color(0xf0e2c6), brass: new THREE.Color(0xc79a4b), lamp: new THREE.Color(0xffdda0), seats: coats.map((coat) => new THREE.Color(coat)), bright: coats.map((coat) => new THREE.Color(coat).lerp(new THREE.Color(0xffe9c0), 0.28).multiplyScalar(1.25)) };
+export const tones = { gold: new THREE.Color(GOLD), pale: new THREE.Color(0xfff0cf), ember: new THREE.Color(0x9a5a1c), dust: new THREE.Color(0x9a6f42), cream: new THREE.Color(0xfff3dc), brass: new THREE.Color(0xc79a4b), lamp: new THREE.Color(0xffdda0), seats: coats.map((coat) => new THREE.Color(coat)), bright: coats.map((coat) => new THREE.Color(coat).lerp(new THREE.Color(0xffe9c0), 0.28).multiplyScalar(1.25)) };
 
 /** Which share of the small things a device gets. */
 export const shareOf = (graphics: Graphics, compact: boolean) => (graphics.lens ? 1 : graphics.colorGrade ? 0.6 : 0.28) * (compact ? 0.85 : 1);
@@ -33,19 +33,19 @@ export function createFx(parent: THREE.Object3D, graphics: Graphics, compact: bo
       many(count, (i) => {
         const big = i % 3 === 0, side = i % 2 ? 1 : -1, way = between(0, TAU), along = line ? between(-1, 1) * line.half : 0, x = line ? line.x * along - line.z * side * 0.09 : Math.cos(way) * wide, z = line ? line.z * along + line.x * side * 0.09 : Math.sin(way) * wide;
         const fast = between(0.35, 1.05) * power, wx = line ? -line.z * side + line.x * between(-0.4, 0.4) : Math.cos(way), wz = line ? line.x * side + line.z * between(-0.4, 0.4) : Math.sin(way);
-        const p = send(big ? "smoke" : "mote", { x: at.x + x, y: at.y + 0.03, z: at.z + z }, { x: wx * fast, y: between(0.12, 0.5) * power, z: wz * fast }, big ? between(0.07, 0.12) : between(0.022, 0.045), between(0.18, 0.45), { from: i % 2 ? tones.cream : tones.dust, drag: between(3.5, 5.5), gravity: big ? -0.1 : 0.9, opacity: big ? between(0.16, 0.28) : between(0.4, 0.65), solid: true, turbulence: 0.5, angularVelocity: between(-1.2, 1.2) });
+        const p = send(big ? "smoke" : "mote", { x: at.x + x, y: at.y + 0.03, z: at.z + z }, { x: wx * fast, y: between(0.12, 0.5) * power, z: wz * fast }, big ? between(0.09, 0.15) : between(0.03, 0.055), between(0.18, 0.45), { from: i % 2 ? tones.cream : tones.dust, drag: between(3.5, 5.5), gravity: big ? -0.1 : 0.9, opacity: big ? between(0.34, 0.5) : between(0.75, 0.95), solid: true, turbulence: 0.5, angularVelocity: between(-1.2, 1.2) });
         if (big) p.endScale = p.startScale * between(2, 2.8);
       });
     },
     /** Golden dust that the warm air carries up and turns. */
     gold(at: At, count: readonly [number, number], { spread = 0.5, rise = 1, along }: { spread?: number; rise?: number; along?: { x: number; z: number; half: number } } = {}) {
       many(count, (i) => {
-        const k = along ? between(-1, 1) * along.half : 0; send(i % 4 === 0 ? "sparkle" : "soft", { x: at.x + (along?.x ?? 0) * k + between(-spread, spread), y: at.y + between(0, 0.1), z: at.z + (along?.z ?? 0) * k + between(-spread, spread) }, { x: between(-0.12, 0.12), y: between(0.35, 0.95) * rise, z: between(-0.12, 0.12) }, between(0.03, 0.07), between(0.8, 1.8), { from: tones.gold, to: tones.ember, drag: 0.9, gravity: 0, turbulence: between(0.5, 1.3), twinkle: between(1, 2.4), brightness: 1.25, opacity: 0.8, wait: between(0, 0.55) });
+        const k = along ? between(-1, 1) * along.half : 0; send(i % 4 === 0 ? "sparkle" : "soft", { x: at.x + (along?.x ?? 0) * k + between(-spread, spread), y: at.y + between(0, 0.1), z: at.z + (along?.z ?? 0) * k + between(-spread, spread) }, { x: between(-0.12, 0.12), y: between(0.35, 0.95) * rise, z: between(-0.12, 0.12) }, between(0.05, 0.11), between(0.8, 1.8), { from: tones.gold, to: tones.ember, drag: 0.9, gravity: 0, turbulence: between(0.5, 1.3), twinkle: between(1, 2.4), brightness: 1.25, opacity: 0.8, wait: between(0, 0.55) });
       });
     },
     /** Flecks of brass leaf that turn in the light as they fall. Only for a victory. */
     flecks(at: At, count: readonly [number, number], seat: number) {
-      many(count, (i) => { const way = between(0, TAU), fast = between(0.5, 1.7), p = send("flake", at, { x: Math.cos(way) * fast, y: between(1.7, 3.3), z: Math.sin(way) * fast }, between(0.03, 0.062), between(1.1, 1.8), { from: i % 3 ? tones.gold : tones.seats[seat % 4], drag: 1.3, gravity: 3.1, turbulence: 0.9, solid: true, brightness: 1.1, twinkle: between(2, 4), angularVelocity: between(-9, 9), restitution: 0.12, friction: 0.7, wait: between(0, 0.22) }); p.endScale = p.startScale * 0.85; });
+      many(count, (i) => { const way = between(0, TAU), fast = between(0.5, 1.7), p = send("flake", at, { x: Math.cos(way) * fast, y: between(1.7, 3.3), z: Math.sin(way) * fast }, between(0.05, 0.09), between(1.1, 1.8), { from: i % 3 ? tones.gold : tones.seats[seat % 4], drag: 1.3, gravity: 3.1, turbulence: 0.9, solid: true, brightness: 1.1, twinkle: between(2, 4), angularVelocity: between(-9, 9), restitution: 0.12, friction: 0.7, wait: between(0, 0.22) }); p.endScale = p.startScale * 0.85; });
     },
     step: (seconds: number) => dots.step(seconds),
     get live() { return dots.pool.live; }, get sent() { return sent; },

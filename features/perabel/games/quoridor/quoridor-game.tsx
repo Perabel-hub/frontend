@@ -47,7 +47,7 @@ export function QuoridorGame(props: TableGameProps<unknown, unknown>) {
   const state: QuoridorState = {
     run: g.id, pawns: v.pawns, walls: v.walls, left: v.left, last: last ?? null, own, turn: turn < 0 ? null : turn, active, moves: mine ? v.moves : [], placing, spots: placing ? v.spots : [], cross, wanted,
     refused: shown?.refuse ? { n: g.step + 1, ...shown.refuse } : refused, ending, fresh: shown ? !!shown.opening : fresh.now && fresh.id === g.id, loading: !!room.loading, names, photos,
-    words: { turn: t("내 턴"), won, reason: ending && ending.kind !== "arrive" ? t(g.result) : "" }, look: { shows: settings.shows, calm },
+    words: { turn: t("내 턴"), won: ending ? t("승리!") : "", reason: ending && ending.kind !== "arrive" ? t(g.result) : "" }, look: { shows: settings.shows, calm },
   };
   const spot = (x: number, y: number) => `${x + 1}, ${size - y}`;
   function describe(at: number) {

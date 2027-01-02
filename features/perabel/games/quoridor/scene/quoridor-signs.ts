@@ -21,21 +21,21 @@ void main() {
   else if (look == 1) { float d = box(p, half_ - u, min(u, 0.05)); a = 1.0 - smoothstep(-u * 0.6, u, d); }
   else if (look == 2) {
     // A thin ring with a light that goes round it
-    float d = r - half_.x * 0.84, glint = pow(0.5 + 0.5 * cos(way - u), 10.0); a = line(d, 0.014, w) * (0.72 + 0.28 * glint) + exp(-abs(d) * 26.0) * (0.3 + 0.3 * glint) * smoothstep(half_.x, half_.x * 0.9, r); c = mix(c, vec3(1.0, 0.9, 0.66), glint * 0.75);
+    float d = r - half_.x * 0.84, glint = pow(0.5 + 0.5 * cos(way - u), 10.0); a = line(d, 0.02, w) * (0.72 + 0.28 * glint) + exp(-abs(d) * 34.0) * (0.16 + 0.3 * glint) * smoothstep(half_.x, half_.x * 0.9, r); c = mix(c, vec3(1.0, 0.9, 0.66), glint * 0.75);
   } else if (look == 3) {
     // Where the pawn may go: a worn coin of light in the wood
-    float d = r - half_.x * 0.62; a = 0.34 * (1.0 - smoothstep(-0.03, 0.05, d)) + line(d, 0.014, w) * 0.95 + 0.2 * exp(-max(d, 0.0) * 16.0) * step(0.0, d); a *= smoothstep(half_.x, half_.x * 0.93, r);
+    float d = r - half_.x * 0.62; a = 0.3 * (1.0 - smoothstep(-0.03, 0.05, d)) + line(d, 0.017, w) * 0.95 + 0.2 * exp(-max(d, 0.0) * 16.0) * step(0.0, d); a *= smoothstep(half_.x, half_.x * 0.93, r);
   } else if (look == 4) {
     // The last move: a fine frame let into the block, and a breath of the player's colour
-    float d = box(p, half_ * 0.86, 0.05); a = max(line(d, 0.017, w), (1.0 - smoothstep(-w, w, d)) * 0.24); c = mix(c, vec3(0.99, 0.84, 0.52), 0.42 * line(d, 0.017, w));
+    float d = box(p, half_ * 0.86, 0.05); a = max(line(d, 0.017, w), (1.0 - smoothstep(-w, w, d)) * 0.3); c = mix(c, vec3(0.99, 0.84, 0.52), 0.25 * line(d, 0.017, w));
   } else if (look == 5) {
     // Where it came from: the corners of that frame, and a small arrow towards where it went
     vec2 q = abs(p); float d = box(p, half_ * 0.86, 0.05), corner = step(half_.x * 0.5, min(q.x, q.y)); a = line(d, 0.013, w) * corner * 0.85;
     vec2 k = vec2(cos(-u) * p.x - sin(-u) * p.y, sin(-u) * p.x + cos(-u) * p.y); float s = half_.x; vec2 t = k - vec2(s * 0.2, 0.0); float head = max(abs(t.x + abs(t.y) * 0.9) * 0.74, abs(t.y) - s * 0.25), stem = max(abs(k.y), abs(k.x + s * 0.06) - s * 0.25);
-    a = max(a, (1.0 - smoothstep(0.02, 0.02 + w, min(head, stem))) * 0.62); a += 0.06 * (1.0 - smoothstep(-w, w, d));
+    a = max(a, (1.0 - smoothstep(0.02, 0.02 + w, min(head, stem))) * 0.8); a += 0.1 * (1.0 - smoothstep(-w, w, d));
   } else if (look == 6) {
     // A crossing where a wall may stand: a small stud of light in the groove
-    float d = r - half_.x * 0.3; a = (1.0 - smoothstep(-w, w, d)) * 0.85 + 0.34 * exp(-max(d, 0.0) * 15.0) * step(0.0, d) * smoothstep(half_.x, half_.x * 0.7, r); a *= 0.9 + 0.1 * u;
+    float d = r - half_.x * 0.3; a = (1.0 - smoothstep(-w, w, d)) * 0.85 + 0.16 * exp(-max(d, 0.0) * 18.0) * step(0.0, d) * smoothstep(half_.x, half_.x * 0.7, r); a *= 0.9 + 0.1 * u;
   } else if (look == 7) { vec2 b = half_ - 0.07; float d = box(p, b, 0.035); a = line(d - 0.022, 0.014, w) + 0.26 * exp(-abs(d - 0.02) * 24.0) + 0.16 * (1.0 - smoothstep(-w, w, d)); a *= smoothstep(0.07, 0.045, d); }
   else if (look == 8) {
     // Light that runs from the middle of a new wall to its ends, close to its foot
@@ -62,14 +62,14 @@ type Sign = {
   size: number; deep?: number; color?: number | string | THREE.Color; alpha?: number; /** Two numbers that mean something else for each look. */ u?: number; v?: number; yaw?: number; /** From 0, which covers, to 1, which only adds light. */ shine?: number;
 };
 /** All signs, told anew for each picture and drawn in one call, in the order in which they were told. */
-export function createSigns(parent: THREE.Object3D, most = 200) {
+export function createSigns(parent: THREE.Object3D, most = 200, order = 2) {
   const quad = new THREE.InstancedBufferGeometry(), part = (name: string) => { const made = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); quad.setAttribute(name, made); return made; };
   quad.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 2, 1, 0, 3, 2]);
   const parts = [part("place"), part("tone"), part("more"), part("rest")], [place, tone, more, others] = parts, tint = new THREE.Color();
   quad.instanceCount = 0;
   const material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const mesh = new THREE.Mesh(quad, material);
-  mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.userData.unlit = mesh.userData.moves = true;
+  mesh.frustumCulled = false; mesh.renderOrder = order; mesh.userData.unlit = mesh.userData.moves = true;
   parent.add(mesh);
   return {
     begin() { quad.instanceCount = 0; },
