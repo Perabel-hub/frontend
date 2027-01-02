@@ -30,7 +30,7 @@ type Play = {
 };
 const TAU = Math.PI * 2, any = Math.random, pick = <T,>(all: readonly T[]) => all[Math.floor(any() * all.length)];
 const middle = (_: number, column: number) => Math.abs(column - 4.5) * .018;
-const MAPLE = ["#e2572e", "#c93a1e", "#ffae3d", "#8f1d25"], SUGAR = ["#ff8fb0", "#8fe0d2", "#ffe08a", "#fff6ea", "#b79cf2"], COIN = ["#ffd23f", "#fff2b8", "#ff9a3c"], SNOW = ["#ffffff", "#d8ecff"], FIRE = ["#ffb04a", "#ff7a2c"], PLANKTON = ["#5affd8", "#6ad4ff", "#b6ff9e"];
+const MAPLE = ["#e2572e", "#c93a1e", "#ffae3d", "#8f1d25"], SUGAR = ["#ff8fb0", "#8fe0d2", "#ffe08a", "#fff6ea", "#b79cf2"], COIN = ["#ffd23f", "#fff2b8", "#ff9a3c"], SNOW = ["#ffffff", "#d8ecff"], FIRE = ["#ffb04a", "#ff7a2c"];
 
 /** The small things of every place. Its shows for four rows and for an empty board are in `arcade/fx/themes`. All of it leaves the board soon, so that the next block can be seen. */
 const plays: Record<Theme, Play> = {

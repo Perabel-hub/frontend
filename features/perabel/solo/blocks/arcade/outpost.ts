@@ -1,37 +1,17 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
-import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
+import { seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { dent, lump } from "@/features/perabel/solo/blocks/arcade/models";
+import { plates, solar } from "@/features/perabel/solo/blocks/arcade/hulls";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 const finish = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
-/** What fills the sky once the player looks from farther away: a belt of rocks, a gate to somewhere else, colonies on asteroids, satellites, a galaxy and gas. */
+/** What fills the sky once the player looks from farther away: a gate to somewhere else, colonies on asteroids, and satellites. */
 export function createOutpost(space: THREE.Object3D, stuff: Stuff, stone: THREE.Material, detailed: boolean) {
-  const time = { value: 0 }, random = seeded(907), hull = stuff("brushed", 0xd5dce5, .38, { metalness: .4 }, { fine: .5 }), dark = stuff("plastic", 0x2b3340, .5), gold = stuff("brushed", 0xe0a83c, .35, { metalness: .7 }, { fine: 1.6 }), warm = stuff("glaze", 0xffdc9c, .2, { emissive: 0xffbe63, emissiveIntensity: 2 }), blue = stuff("glaze", 0x9fe8ff, .2, { emissive: 0x58d0ff, emissiveIntensity: 2.2 }), red = stuff("glaze", 0xff5a44, .3, { emissive: 0xff2a18, emissiveIntensity: 2 });
-  const cells = stuff("glaze", 0xffffff, .22, { map: picture(256, 128, c => { c.fillStyle = "#b9c4d4"; c.fillRect(0, 0, 256, 128); for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) { const shine = c.createLinearGradient(x * 32, y * 32, x * 32 + 32, y * 32 + 32); shine.addColorStop(0, "#3a63c0"); shine.addColorStop(1, "#0f2262"); c.fillStyle = shine; c.fillRect(x * 32 + 2, y * 32 + 2, 28, 28); } }) });
-
-  // Far light: a galaxy, and clouds of gas in two colours
-  const glow = (at: Place3, size: number, turn: Place3, code: string) => {
-    const made = put(space, new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time }, vertexShader: "varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: `varying vec2 at; uniform float time; ${noise} void main() { ${code} ${finish} }` }), at);
-    made.scale.setScalar(size); made.rotation.set(...turn); made.renderOrder = -2; made.userData.moves = true;
-  };
-  glow([-300, 205, -760], 130, [-.95, .35, .3], `float r = length(at), a = atan(at.y, at.x), arm = pow(0.5 + 0.5 * cos(2.0 * (a + log(r + 0.03) * 3.1)), 2.2), dust = fbm3(vec3(at * 9.0, 2.0));
-    vec3 color = mix(vec3(1.0, 0.78, 0.5), vec3(0.42, 0.6, 1.0), smoothstep(0.05, 0.6, r)) * (arm * (0.35 + dust) * smoothstep(1.0, 0.25, r) * 0.55 + exp(-r * r * 46.0) * 1.5 + exp(-r * 5.0) * 0.3);
-    color += vec3(1.0, 0.5, 0.6) * step(0.965, hash13(floor(vec3(at * 70.0, 1.0)))) * arm * smoothstep(0.95, 0.3, r) * 0.5; gl_FragColor = vec4(color * smoothstep(1.0, 0.8, r), 1.0);`);
-  for (const [at, size, one, two, own] of [[[-420, 30, -820], 330, "0.10, 0.20, 0.52", "0.45, 0.10, 0.42", 3], [[430, 190, -820], 300, "0.42, 0.12, 0.34", "0.08, 0.30, 0.42", 19]] as const)
-    glow([...at], size, [0, 0, 0], `float r = length(at); vec3 p = vec3(at * 1.7 + ${own.toFixed(1)}, ${own.toFixed(1)} + time * 0.004); float w = fbm3(p * 1.5), gas = fbm3(p * 1.6 + w * 2.4), fine = fbm3(p * 5.0 + w * 3.0);
-      gl_FragColor = vec4(mix(vec3(${one}), vec3(${two}), smoothstep(0.35, 0.65, w)) * pow(smoothstep(0.34, 0.8, gas), 1.5) * (0.5 + fine) * smoothstep(1.0, 0.25, r) * 0.95, 1.0);`);
-
-  // A belt of rocks that crosses the sky and turns slowly
-  const belt = new THREE.InstancedMesh(dent(lump(1, detailed ? 3 : 2), at => 1 + .3 * Math.sin(at.x * 3.1 + 1) * Math.sin(at.y * 3.7) * Math.sin(at.z * 3.3 + 2) + .12 * Math.sin(at.x * 7) * Math.sin(at.z * 8 + at.y * 5)), stone, detailed ? 420 : 220), ring = group(space, [0, 24, -60]);
-  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), tilt = new THREE.Euler();
-  for (let i = 0; i < belt.count; i++) { const a = random() * 6.283, r = 250 + random() ** 1.4 * 110, size = .7 + random() ** 4 * 7; belt.setMatrixAt(i, matrix.compose(new THREE.Vector3(Math.cos(a) * r, (random() - .5) * (10 + random() * 26), Math.sin(a) * r), turn.setFromEuler(tilt.set(random() * 6, random() * 6, random() * 6)), new THREE.Vector3(size * 1.3, size * .8, size))); }
-  belt.frustumCulled = false;
-  ring.rotation.set(.13, 0, -.2);
-  ring.add(belt);
-  ring.userData.moves = true;
+  const time = { value: 0 }, random = seeded(907), hull = stuff("brushed", 0xe2e8ef, .4, { metalness: .4, map: plates(23) }, { fine: .5 }), dark = stuff("plastic", 0x2b3340, .5), gold = stuff("brushed", 0xe0a83c, .35, { metalness: .7 }, { fine: 1.6 }), warm = stuff("glaze", 0xffdc9c, .2, { emissive: 0xffbe63, emissiveIntensity: 2 }), blue = stuff("glaze", 0x9fe8ff, .2, { emissive: 0x58d0ff, emissiveIntensity: 2.2 }), red = stuff("glaze", 0xff5a44, .3, { emissive: 0xff2a18, emissiveIntensity: 2 });
+  const cells = stuff("glaze", 0xffffff, .18, { map: solar(6, 2), metalness: .35 });
 
   // A gate: a ring of machines round a whirl of light
   const gate = group(space, [-104, 47, -190], .5);
@@ -85,7 +65,6 @@ export function createOutpost(space: THREE.Object3D, stuff: Stuff, stone: THREE.
   return {
     step(seconds: number) {
       time.value = seconds;
-      belt.rotation.y = seconds * .006;
       frame.rotation.z = seconds * .05;
       islands.forEach((it, i) => { it.position.y = -19.5 + Math.sin(seconds * .23 + i * 2) * 1.1; it.rotation.set(Math.sin(seconds * .1 + i) * .05 + .1, Math.sin(seconds * .06 + i) * .22, Math.sin(seconds * .13 + i) * .05); });
       satellites.forEach((it, i) => { it.rotation.set(.3 + Math.sin(seconds * .1 + i) * .3, seconds * .07 * (i % 2 ? -1 : 1) + i * 1.4, .25 + i * .3); });

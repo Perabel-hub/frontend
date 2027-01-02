@@ -103,13 +103,11 @@ export function createSound() {
         rush(.5, [500, 2200, 380], .75, .4); rush(1.9, [240, 1700, 200], .6, .35, .08); rush(2.8, [1100, 4300, 1500], .26, .4, .25, -side * .4);
         for (let i = 0; i < 16; i++) strike(900 + i * 271 % 900, 1500 + i * 433 % 1300, .07, .014, .9 + i * .11, { side: Math.sin(i * 2.1) * .7 });
         strike(240, 128, 2.6, .09, 1.4); strike(482, 255, 2.2, .025, 1.45);
-      } else if (what === "ship") {
+      } else {
         // An engine that passes, and sinks as it goes
         rush(2.6, [170, 620, 120], .16, .8, 0, side); rush(2.4, [170, 560, 110], .12, .9, .5, -side);
         strike(92, 58, 2.6, .09, .1, { type: "sawtooth" }); strike(138, 86, 2.3, .03, .2, { type: "triangle" });
-      } else if (what === "saucer") for (let i = 0; i < 9; i++) strike(i % 2 ? 620 : 470, i % 2 ? 470 : 620, .26, .034 * Math.sin((i + 1) / 10 * Math.PI), i * .19, { side: side * (1 - i * .15) });
-      // Somebody small says something nobody understands
-      else for (let i = 0; i < 3 + any * 3; i++) { const hz = 520 + (i * 397 + any * 900) % 700; strike(hz, hz * (i % 2 ? .68 : 1.5), .13, .05, i * .13, { type: "triangle" }); strike(hz * 2.02, hz * (i % 2 ? 1.4 : 3), .1, .014, i * .13); }
+      }
     },
     play(event: Event, volume: number, { cleared = 0, combo = 0, theme = "arcade", column = 4.5, distance = 0 }: Moment = {}) {
       const now = synth.now;

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { seeded } from "@/features/perabel/games/table/stage/textures";
+import { added } from "@/features/perabel/solo/blocks/arcade/heavens";
 import { createPuffs } from "@/features/perabel/solo/blocks/arcade/puffs";
 
 /** How long a planet glows in its cracks before it bursts, how long its pieces fly, and when another one has come near, in seconds. */
@@ -113,11 +114,11 @@ export function createRuin(space: THREE.Object3D, detailed: boolean, sun: THREE.
     // The molten heart, seen through the cracks and gone with the flash
     const heart = new THREE.Mesh(new THREE.SphereGeometry(size * .9, 32, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .36, .08) }));
     const add = (color: THREE.Color) => new THREE.ShaderMaterial({
-      uniforms: { color: { value: color }, strength: { value: 0 }, hollow: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { color: { value: color }, strength: { value: 0 }, hollow: { value: 0 } }, ...added, side: THREE.DoubleSide,
       vertexShader: "varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `varying vec2 at; uniform vec3 color; uniform float strength, hollow; void main() {
         float r = length(at), glow = mix(pow(max(0.0, 1.0 - r), 3.0) * 3.0, smoothstep(0.72, 0.95, r) * smoothstep(1.0, 0.95, r), hollow);
-        gl_FragColor = vec4(color * glow * strength, 1.0); ${finish}
+        gl_FragColor = vec4(color * glow * strength, min(0.7, glow * strength * 0.3)); ${finish}
       }`,
     });
     const flash = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add(new THREE.Color(1, .7, .42))), ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add(new THREE.Color(.55, .8, 1)));
