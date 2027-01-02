@@ -3,8 +3,9 @@ import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 /** Which show is heard: one to three rows, four rows, an empty board, or the end of a game */
 export type Show = "row1" | "row2" | "row3" | "four" | "perfect" | "over";
-type Luck = { random: () => number; span: (from: number, to: number) => number; /** Mostly small, sometimes large */ few: (from: number, to: number) => number; side: () => number };
-type Recipe = { long: number; peak: number; play: (tape: Tape, luck: Luck) => void };
+export type Luck = { random: () => number; span: (from: number, to: number) => number; /** Mostly small, sometimes large */ few: (from: number, to: number) => number; side: () => number };
+/** `soft` is the pitch above which nothing is left, and `body` after how many seconds only a faint rest goes on. */
+export type Recipe = { long: number; peak: number; soft?: number; body?: number; play: (tape: Tape, luck: Luck) => void };
 type Rows = 1 | 2 | 3;
 
 const STONE = [[1, .11, 1], [1.62, .07, .7], [2.41, .045, .5], [3.9, .02, .3]] as const, LOG = [[1, .07, 1], [2.3, .04, .5], [3.7, .02, .3]] as const, CHINA = [[1, .34, .7], [2.71, .2, .4], [5.15, .1, .2]] as const, BEAN = [[1, .022, 1], [2.6, .012, .5]] as const;
@@ -79,9 +80,10 @@ const perfect: Record<Theme, Recipe> = {
 const pour: Recipe = { long: 2.8, peak: .72, play(t, l) { for (let i = 0; i < 14; i++) t.bubble(l.span(0, .35), l.span(180, 480), .3 + i * .02, l.side() * .6, .9); t.air(.25, .6, [240, 900], .9, .5, { swell: s => s }); t.air(.7, 1.3, [1300, 420], 1.6, 1.2, { rise: .14 }); t.air(.75, 1.6, [4600, 2200], 1.1, .4, { rise: .2, side: [-.4, .4] }); t.tone(.78, .5, [96, 44], .7, { rise: .03 }); drops(t, l, 120, .7, 1.8, 260, 2600, .45, .8); drops(t, l, 16, 1.9, .7, 900, 2400, .3); } };
 
 export function recipeOf(theme: Theme, show: Show): Recipe | null {
-  if (show === "four") return four[theme];
-  if (show === "perfect") return perfect[theme];
-  if (show === "over") return theme === "sea" ? pour : null;
+  const soft = theme === "retro" ? 3000 : theme === "deep" ? 3400 : 4800;
+  if (show === "four") return { ...four[theme], soft, body: .54 };
+  if (show === "perfect") return { ...perfect[theme], soft, body: 1.7 };
+  if (show === "over") return theme === "sea" ? { ...pour, soft } : null;
   const many = Number(show.at(-1)) as Rows;
-  return { long: .75 + many * .2, peak: .36 + many * .08, play: (tape, luck) => rows[theme](tape, luck, many) };
+  return { long: .5 + many * .2, peak: .3 + many * .07, soft: theme === "dojo" ? 3000 : theme === "cafe" ? 3900 : soft, body: [.15, .2, .28][many - 1], play: (tape, luck) => rows[theme](tape, luck, many) };
 }

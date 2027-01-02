@@ -1,221 +1,142 @@
-import { createSynth, type Bed, type Tone } from "@/features/perabel/shared/effects/synth";
 import type { Heard } from "@/features/perabel/solo/blocks/arcade/heard";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { waitOf } from "@/features/perabel/solo/blocks/block-shows";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
-import { createBank } from "@/features/perabel/solo/blocks/sound/bank";
-import type { Show } from "@/features/perabel/solo/blocks/sound/recipes";
+import { createBank, type Sound } from "@/features/perabel/solo/blocks/sound/bank";
+import { createDesk, type Bus, type Rank } from "@/features/perabel/solo/blocks/sound/desk";
+import { places } from "@/features/perabel/solo/blocks/sound/places";
+import { climb, scores } from "@/features/perabel/solo/blocks/sound/score";
+import { KEYS, type Touch } from "@/features/perabel/solo/blocks/sound/touch";
 
-type Event = "open" | "select" | BlockAction | "land" | "over" | "won" | "twist" | "spin" | "combo" | "perfect" | "count" | "go" | "level" | "rise" | "danger";
+type Event = "open" | "select" | BlockAction | "deny" | "land" | "over" | "won" | "twist" | "spin" | "combo" | "perfect" | "count" | "go" | "level" | "rise" | "danger";
 /** What the sound has to know: the place, how many rows, which clear of a series, whether nothing is left, and where on the board. */
 type Moment = { cleared?: number; combo?: number; perfect?: boolean; theme?: Theme; column?: number; distance?: number };
-/** Steps of a scale without sour notes, so that a series of clears climbs like a tune. */
-const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-const stepUp = (combo: number) => 2 ** (STEPS[Math.max(0, Math.min(STEPS.length - 1, combo - 1))] / 12);
-/** What rings along when something is struck: how high above its pitch, for how long, and how loud. */
-type Body = readonly (readonly [part: number, long: number, loud: number])[];
-type Voice = {
-  /** What a row is played on, in which notes, and how much of the room is heard. */
-  tune: Body; chord: readonly number[]; far: number; loud: number; type?: OscillatorType;
-  /** What the blocks are made of, how high it sounds, and how heavy a block is. */
-  block: Body; pitch: number; weight: number;
+/** The lowest key of the tunes of a place, and how much of its room is heard. How long the room answers in seconds, and how bright. */
+const voices: Record<Theme, { low: number; far: number; room: readonly [number, number] }> = {
+  arcade: { low: 64, far: .22, room: [1.1, .5] }, sea: { low: 62, far: .2, room: [1.3, .45] }, dojo: { low: 62, far: .42, room: [1.6, .4] }, space: { low: 62, far: .8, room: [3.2, .4] },
+  retro: { low: 60, far: .06, room: [.4, .5] }, cafe: { low: 64, far: .3, room: [.8, .42] }, deep: { low: 55, far: .9, room: [2.8, .16] }, lodge: { low: 62, far: .42, room: [.9, .32] },
 };
-const WOOD: Body = [[1, .075, 1], [2.62, .045, .42], [4.2, .024, .2]];
-const voices: Record<Theme, Voice> = {
-  // Hard plastic buttons and a bright synthesizer
-  arcade: { tune: [[1, .3, .8], [2.01, .2, .34], [3, .12, .16]], type: "triangle", chord: [523, 659, 784, 1047], far: .25, loud: .17, block: [[1, .05, 1], [1.93, .032, .6], [3.4, .018, .4]], pitch: 620, weight: 1 },
-  // Bamboo, and a steel drum by the sea
-  sea: { tune: [[1, .42, .8], [2, .3, .42], [2.98, .16, .24], [4.1, .08, .12]], chord: [587, 740, 880, 1175], far: .2, loud: .15, block: [[1, .1, 1], [2.76, .055, .4], [5.4, .02, .2]], pitch: 470, weight: .8 },
-  // Oak, and the plucked strings of a koto
-  dojo: { tune: [[1, .5, .8], [2, .28, .44], [3.01, .16, .3], [5.02, .06, .2]], type: "triangle", chord: [440, 523, 659, 880], far: .45, loud: .11, block: WOOD, pitch: 400, weight: 1.15 },
-  // Glass and metal in a great hall
-  space: { tune: [[1, .8, .7], [2.32, .5, .28], [4.25, .24, .12]], chord: [494, 740, 988, 1480], far: .9, loud: .15, block: [[1, .16, .8], [2.32, .1, .4], [4.25, .05, .2]], pitch: 760, weight: .85 },
-  // A chip that knows one kind of wave
-  retro: { tune: [[1, .16, 1]], type: "square", chord: [523, 659, 784, 1047], far: 0, loud: .075, block: [[1, .045, 1]], pitch: 440, weight: .8 },
-  // China, and a vibraphone in the corner
-  cafe: { tune: [[1, .6, .85], [4, .16, .2], [9.9, .03, .05]], chord: [523, 659, 784, 988], far: .35, loud: .16, block: [[1, .13, .7], [2.7, .09, .36], [5.2, .05, .14]], pitch: 1080, weight: .6 },
-  // Round drops, and something that sings far away
-  deep: { tune: [[1, .9, .9], [1.5, .6, .18], [2, .5, .2]], chord: [392, 494, 587, 784], far: 1, loud: .16, block: [[1, .1, .9], [1.7, .06, .3]], pitch: 330, weight: .75 },
-  // Logs, and a celesta by the fire
-  lodge: { tune: [[1, .55, .8], [4.02, .22, .26], [6.8, .07, .1]], chord: [523, 784, 1047, 1319], far: .55, loud: .14, block: WOOD, pitch: 300, weight: 1 },
-};
-/** What is heard of a place while nothing happens: always very quiet. */
-const beds: Record<Theme, readonly Bed[]> = {
-  arcade: [{ hz: 60, narrow: 1, strength: .02, sway: .3, hum: true }, { hz: 900, narrow: .5, strength: .006, sway: .13 }],
-  sea: [{ hz: 420, narrow: .35, strength: .05, sway: .11 }, { hz: 2600, narrow: .4, strength: .014, sway: .083 }],
-  dojo: [{ hz: 620, narrow: .8, strength: .024, sway: .07 }],
-  space: [{ hz: 55, narrow: 1, strength: .024, sway: .06, hum: true }, { hz: 82.6, narrow: 1, strength: .014, sway: .043, hum: true }],
-  retro: [{ hz: 120, narrow: 1, strength: .008, sway: .2, hum: true }],
-  cafe: [{ hz: 380, narrow: .9, strength: .026, sway: .31 }, { hz: 760, narrow: 1.4, strength: .009, sway: .47 }],
-  deep: [{ hz: 130, narrow: .5, strength: .09, sway: .06 }, { hz: 65, narrow: 1, strength: .018, sway: .04, hum: true }],
-  lodge: [{ hz: 170, narrow: .6, strength: .05, sway: .4 }, { hz: 1500, narrow: .5, strength: .008, sway: .09 }],
-};
-/** How long the room answers in seconds, and how bright. */
-const rooms: Record<Theme, readonly [number, number]> = { arcade: [1.1, .8], sea: [1.3, .55], dojo: [1.6, .5], space: [3.4, .6], retro: [.3, 1], cafe: [.8, .5], deep: [2.8, .16], lodge: [.9, .35] };
-/** How long it takes in seconds until something small is heard in the distance, at least and at most. */
-const rests: Record<Theme, readonly [number, number]> = { arcade: [4, 9], sea: [9, 18], dojo: [10, 18], space: [7, 14], retro: [1e6, 1e6], cafe: [5, 12], deep: [3, 7], lodge: [.25, 1.6] };
+/** How long the block that is pushed down may stand still until nothing glides any more, and how long the same way goes on counts as one movement */
+const REST = 210, FLOW = .11;
 
-/** Short sounds in layers, made on the spot. Only open the audio device from a user gesture. */
+/** Everything that is heard besides the music. Every sound is a tape of the place, worked out beforehand; the notes come from the chord that the music plays at that moment. */
 export function createSound() {
-  const synth = createSynth(), bank = createBank(synth.keep, () => synth.rate), shown: { stop: () => void; end: number }[] = [];
-  let lastTick = -1, quiet: (() => void)[] = [], timer: ReturnType<typeof setTimeout> | undefined;
-  function sound(body: Body, hz: number, strength: number, tone: Tone = {}, far = 0, long = 1) {
-    for (const [part, time, loud] of body) if (hz * part < 15000) synth.strike(hz * part * 1.004, hz * part, time * long, strength * loud, tone, far);
-  }
-  /** Something small in the distance. */
-  function whisper(theme: Theme, loud: number) {
-    const side = Math.random() * 1.6 - .8, any = Math.random();
-    if (theme === "arcade") for (let i = 0; i < 4; i++) synth.strike(600 * 2 ** (STEPS[(i * 3 + Math.floor(any * 5)) % 8] / 12), 590, .07, .008 * loud, { type: "square", delay: i * .09, side }, .8);
-    else if (theme === "sea") for (let i = 0; i < 2 + any * 2; i++) { synth.strike(1250 + any * 200, 820, .26, .014 * loud, { type: "triangle", delay: i * .34, side }, 1); synth.strike(2510 + any * 400, 1640, .2, .006 * loud, { delay: i * .34, side }, 1); }
-    // A bamboo pipe that fills with water and tips
-    else if (theme === "dojo") { sound(WOOD, 510, .05 * loud, { side: .6 }, 1, 1.6); sound(WOOD, 505, .012 * loud, { side: .6, delay: .16 }, 1); }
-    else if (theme === "space") synth.strike(1480 + any * 500, 1470 + any * 500, 1.1, .008 * loud, { side }, 1);
-    else if (theme === "cafe") { sound(voices.cafe.block, 1900 + any * 700, .014 * loud, { side }, .7, 1.6); if (any > .5) sound(voices.cafe.block, 2300, .009 * loud, { side, delay: .11 }, .7, 1.6); }
-    else if (theme === "deep") for (let i = 0; i < 3 + any * 4; i++) synth.strike(280 + i * 60 + any * 200, 560 + i * 80 + any * 260, .09, .014 * loud, { delay: i * (.07 + any * .05), side }, .8);
-    // Resin in the fire
-    else if (theme === "lodge") for (let i = 0; i < 1 + any * 3; i++) synth.rush(.018 + any * .02, [1500, 2400 + any * 1800, 900], .05 * loud * (.4 + any), 1.6, { delay: i * .05 * (1 + any), side: .5 }, .15);
-  }
-  /** The room of a place, and its great sounds, are made before they are needed. */
-  function settle(theme: Theme) { synth.room(...rooms[theme]); bank.enter(theme); }
-  function hush() { clearTimeout(timer); quiet.forEach(stop => stop()); quiet = []; }
+  const desk = createDesk(), bank = createBank(desk.keep);
+  let quiet: (() => void) | null = null, timer: ReturnType<typeof setTimeout> | undefined, airing = 0, slide: (() => void) | null = null, rest: ReturnType<typeof setTimeout> | undefined;
+  let moved = -1, flow = 0, chord: () => number[] | null = () => null;
+  /** The room of a place, and its sounds, are made before they are needed. */
+  function settle(theme: Theme) { desk.room(...voices[theme].room); bank.enter(theme); }
+  function still() { clearTimeout(rest); slide?.(); slide = null; }
+  function hush() { clearTimeout(timer); airing++; quiet?.(); quiet = null; }
+  /** A tape of this place, always a little higher or lower than the last time */
+  const tape = (theme: Theme, sound: Sound, strength: number, options: Parameters<typeof desk.play>[2] = {}) => desk.play(bank.take(theme, sound), strength, { ...options, rate: (options.rate ?? 1) * (.985 + Math.random() * .03) });
   return {
-    unlock(volume: number) { if (volume) synth.unlock(); },
+    unlock(volume: number) { if (volume) desk.unlock(); },
+    /** Where the chord of the moment is known */
+    tune(from: () => number[] | null) { chord = from; },
     /** Lets a place be heard. Nothing is heard without a place. */
     surround(theme: Theme | null, volume: number) {
-      hush();
-      if (!theme || !volume || synth.now === null) return;
-      const loud = volume / 100, [least, most] = rests[theme];
+      hush(); if (!theme) still();
+      if (!theme || !volume || desk.now === null) return;
+      const loud = volume / 100, { happens } = places[theme], mine = airing;
       settle(theme);
-      quiet = beds[theme].map(bed => synth.linger({ ...bed, strength: bed.strength * loud }));
-      if (least > 1e3) return;
-      const wait = () => { timer = setTimeout(() => { whisper(theme, loud); wait(); }, (least + Math.random() * (most - least)) * 1000); };
-      wait();
+      // The air of a place takes a moment to make, and is not waited for.
+      timer = setTimeout(() => {
+        quiet = desk.loop(bank.take(theme, "air"), loud, "air", { rise: .9, fall: .18 });
+        let before = -1;
+        // One thing after another, in no order and with no fixed time between.
+        const wait = () => {
+          const some = happens.map((one, i) => ({ ...one, i })).filter(({ i }) => i !== before || happens.length < 2);
+          let any = Math.random() * some.reduce((sum, { often }) => sum + often, 0);
+          const next = some.find(({ often }) => (any -= often) <= 0) ?? some[0], [least, most] = next.rest;
+          timer = setTimeout(() => {
+            if (mine !== airing) return;
+            before = next.i;
+            tape(theme, `far${next.i}`, loud * (.7 + Math.random() * .3), { bus: "air", rank: 5, side: next.side ?? Math.random() * 1.5 - .75, far: voices[theme].far * .6 });
+            timer = setTimeout(wait, next.long * 1000);
+          }, (least + Math.random() * (most - least)) * 1000);
+        };
+        wait();
+      }, 700);
     },
     /** What happens far away in a place by itself. `side` is from -1 at the left to 1 at the right. */
-    happen(what: Heard, side: number, volume: number) {
-      if (synth.now === null || !volume) return;
-      const loud = volume / 100, any = Math.random();
-      const strike = (hz: number, end: number, long: number, strength: number, delay = 0, tone: Tone = {}) => synth.strike(hz, end, long, strength * loud, { side, delay, ...tone }, 1);
-      const rush = (long: number, pitch: readonly [number, number, number], strength: number, narrow: number, delay = 0, at = side) => synth.rush(long, pitch, strength * loud, narrow, { delay, side: at }, .8);
-      if (what === "splash") { rush(.5, [700, 2600, 900], .07, .6); rush(.9, [1800, 4200, 1500], .035, .5, .06); for (let i = 0; i < 3; i++) strike(1500 + any * 300, 2300 + any * 400, .09, .008, .1 + i * .09); }
-      else if (what === "breach") {
-        // The sea swells, the whale calls in long glides, and water streams off it
-        rush(1.5, [90, 520, 160], .34, .5); strike(38, 66, 1.3, .3);
-        rush(1.2, [500, 3400, 1100], .34, .45, .8); rush(2.3, [1500, 4600, 2100], .12, .5, .9);
-        for (const [hz, end, long, delay, strength] of [[176, 340, 1.5, .75, .15], [352, 676, 1.3, .8, .05], [330, 150, 1.9, 1.9, .14], [662, 302, 1.6, 1.95, .04]]) strike(hz, end, long, strength, delay);
-      } else if (what === "crash") {
-        // Tons of whale fall on the water: a blow that is felt, a wall of water, and rain that comes down for a long time
-        strike(96, 25, 1.5, .85); strike(54, 31, 2, .5, .05);
-        rush(.5, [500, 2200, 380], .75, .4); rush(1.9, [240, 1700, 200], .6, .35, .08); rush(2.8, [1100, 4300, 1500], .26, .4, .25, -side * .4);
-        for (let i = 0; i < 16; i++) strike(900 + i * 271 % 900, 1500 + i * 433 % 1300, .07, .014, .9 + i * .11, { side: Math.sin(i * 2.1) * .7 });
-        strike(240, 128, 2.6, .09, 1.4); strike(482, 255, 2.2, .025, 1.45);
-      } else {
-        // An engine that passes, and sinks as it goes
-        rush(2.6, [170, 620, 120], .16, .8, 0, side); rush(2.4, [170, 560, 110], .12, .9, .5, -side);
-        strike(92, 58, 2.6, .09, .1, { type: "sawtooth" }); strike(138, 86, 2.3, .03, .2, { type: "triangle" });
-      }
-    },
+    happen(what: Heard, side: number, volume: number, theme: Theme) { if (desk.now !== null && volume) tape(theme, what, volume / 100, { bus: "air", rank: 4, side, far: .7, kind: what, most: 2 }); },
     play(event: Event, volume: number, { cleared = 0, combo = 0, perfect = false, theme = "arcade", column = 4.5, distance = 0 }: Moment = {}) {
-      const now = synth.now;
+      const now = desk.now;
       if (now === null || !volume) return;
       settle(theme);
-      const loud = volume / 100, voice = voices[theme], chip = theme === "retro", wet = theme === "deep", side = Math.max(-1, Math.min(1, (column - 4.5) / 4.5)) * .55, vary = 1 + (Math.random() - .5) * .07;
-      const strike = (hz: number, end: number, long: number, strength: number, tone: Tone = {}, far = 0) => synth.strike(hz, end, long, strength * loud * (chip ? .4 : 1), chip ? { ...tone, type: "square" } : tone, far);
-      const rush = (long: number, pitch: readonly [number, number, number], strength: number, narrow: number, tone: Tone = {}, far = 0) => synth.rush(long, pitch, strength * loud, narrow, tone, far);
-      /** One note on what this place plays. */
-      const bell = (hz: number, delay: number, long = 1, strength = 1, at = 0) => sound(voice.tune, hz, voice.loud * strength * loud, { type: voice.type, delay, side: at }, voice.far, long);
-      /** A block that is touched: always what this place is made of. */
-      const knock = (hz: number, strength: number, tone: Tone = {}, long = 1) => {
-        const at = hz * voice.pitch * vary, much = strength * loud;
-        if (chip) synth.strike(at, at * (hz > 1 ? 1.5 : .6), .05 * long, much * .5, { ...tone, type: "square" });
-        else if (wet) { synth.strike(at * .8, at * 1.7, .075 * long, much, tone, .35); synth.strike(at * 1.9, at * 3, .04, much * .3, tone, .35); }
-        else {
-          sound(voice.block, at, much, tone, voice.far * .3, long);
-          // The dry click of the first touch, softer on wood than on plastic
-          synth.rush(.014, [3400, 5200, 1800], much * (theme === "arcade" ? .8 : theme === "space" ? .16 : .4), 1.1, tone);
-        }
+      const loud = volume / 100, { low, far } = voices[theme], side = Math.max(-1, Math.min(1, (column - 4.5) / 4.5)) * .4;
+      const touch = (what: Touch, strength = 1, options: Parameters<typeof desk.play>[2] = {}) => tape(theme, what, strength * loud, { side, far: far * .12, rank: 4, kind: what, most: 2, ...options });
+      const keys = (many: number, from = low) => climb(chord() ?? scores[theme].chords[0], from, many);
+      const note = (key: number, delay: number, strength: number, { at = 0, long, bus = "reward", rank = 3 }: { at?: number; long?: number; bus?: Bus; rank?: Rank } = {}) => {
+        const near = KEYS.reduce((best, each, i) => (Math.abs(each - key) < Math.abs(KEYS[best] - key) ? i : best), 0);
+        desk.play(bank.take(theme, `note${near}`), strength * loud * .5, { bus, rank, delay, side: at, far, long, rate: 2 ** ((key - KEYS[near]) / 12), kind: "note", most: 14 });
       };
-      /** What the rows themselves are made of, and how the place answers when much goes at once */
-      function show(what: Show, delay: number, strength = 1, at = 0) {
-        const buffer = bank.take(theme, what);
-        if (!buffer) return;
-        const great = what === "four" || what === "perfect", now = synth.now!;
-        // Clears that come fast on each other do not pile up: the oldest makes room.
-        while (shown.length && (shown[0].end < now || shown.length > (great ? 1 : 3))) { const old = shown.shift()!; if (old.end > now) old.stop(); }
-        shown.push({ stop: synth.show(buffer, strength * loud, { delay, side: at, rate: great || chip ? 1 : .94 + Math.random() * .12, far: voice.far * (great ? .7 : .45) }), end: now + delay + buffer.duration });
-        if (great) synth.duck(.75, buffer.duration * .6);
-      }
+      const both = (i: number, wide = .3) => (i % 2 ? wide : -wide);
+      if (event !== "down") still();
       switch (event) {
-        case "open": knock(.84, .12); knock(1.24, .1, { delay: .045 }); break;
-        case "select": bell(voice.chord[1], 0, .6, .6, -.18); bell(voice.chord[3], .065, .45, .5, .18); break;
-        case "twist": knock(1.7, .2, { side }, 1.4); bell(voice.chord[1] * 1.5, .02, .5, .7, side); bell(voice.chord[2] * 1.5, .07, .6, .7, side); break;
-        case "spin": [0, 1, 2, 3, 4].slice(0, 3 + Math.min(2, cleared)).forEach(at => bell(voice.chord[at % 4] * (at > 3 ? 2 : 1) * 1.5, .03 + at * .055, .8, .8, at % 2 ? .3 : -.3)); rush(.24, [700, 3800, 1500], .1, 1.4, { side }, .2); break;
-        case "combo": {
-          // Every further clear is one step higher, and the longer the series, the fuller it sounds.
-          const hz = voice.chord[0] * .84 * stepUp(combo);
-          [1, 1.5, 2, 3].slice(0, combo > 4 ? 4 : 3).forEach((part, at) => bell(hz * part, .05 + at * .05, .8 + at * .1, .95 - at * .18, at % 2 ? .35 : -.35));
-          if (combo > 3) rush(.3, theme === "arcade" ? [400, 1600, 2400] : [600, 2400 + combo * 300, 5200], .1, 1.2, { delay: .04 });
-          break;
-        }
-        case "level":
-          // The place plays its chord once upwards, over a wind that lifts everything.
-          voice.chord.forEach((hz, at) => { bell(hz, .16 + at * .075, 1, .8, at % 2 ? .4 : -.4); bell(hz * 1.5, .5, 1.4, .35, at % 2 ? -.5 : .5); });
-          rush(.62, [280, 2600, 5200], chip ? .05 : .15, .9, { delay: .08 }, .4);
-          break;
-        case "rise": strike(62, 96, .3, .3, { delay: .1 }); for (let i = 0; i < 3; i++) knock(.5 + i * .12, .16, { delay: .1 + i * .06, side: i % 2 ? .4 : -.4 }); break;
-        // Two beats of a heart, when there is little room left
-        case "danger": strike(74, 46, .15, .34, { delay: .12 }); strike(66, 40, .2, .26, { delay: .3 }); break;
-        case "won":
-          [...voice.chord, ...voice.chord.slice(1).map(hz => hz * 2)].forEach((hz, at) => bell(hz, .04 + at * .08, 1 + at * .1, 1, at % 2 ? .4 : -.4));
-          voice.chord.forEach((hz, at) => { bell(hz, .68, 2.2, .55, at % 2 ? .6 : -.6); bell(hz / 2, .68, 2.4, .5); });
-          show("perfect", 0, .8);
-          break;
-        case "perfect":
-          // The place shows all it has; its chord only shines above it once the blow is over.
-          show("perfect", 0);
-          if (!chip) voice.chord.forEach((hz, at) => { bell(hz, .74 + at * .07, 2, .5, at % 2 ? .6 : -.6); bell(hz * 2, .98 + at * .07, 1.5, .3, at % 2 ? -.6 : .6); });
+        case "open": touch("turn", .8, { bus: "menu" }); break;
+        case "select": touch("move", .9, { bus: "menu" }); keys(2).forEach((key, i) => note(key, i * .06, .34, { at: both(i, .15), long: .16, bus: "menu", rank: 4 })); break;
+        case "turn": case "counter": case "flip": case "hold": touch(event); break;
+        case "deny": touch("deny"); break;
+        case "down":
+          // Not one sound for every row, but something that glides for as long as the block does.
+          clearTimeout(rest); rest = setTimeout(still, REST);
+          slide ??= desk.loop(bank.take(theme, "slide"), loud, "play", { rise: .025, fall: .045, side });
           break;
         case "drop": case "land": {
-          const hard = event === "drop", force = hard ? Math.min(1, .62 + distance * .03) : .45;
-          // The weight, what the block is made of, and the air of a long way down
-          strike(205 * vary, 46, hard ? .24 : .13, .58 * force * voice.weight, { side: side * .5 });
-          knock(.8, .3 * force, { side }, hard ? 1.35 : 1);
-          if (hard) knock(1.22, .11 * force, { side, delay: .034 });
-          if (hard && distance > 3) rush(.1, [2600, 1500, 400], .16 * force * (chip ? .5 : 1), .9, { side });
-          if (theme === "sea") rush(hard ? .16 : .09, [2400, 3600, 900], .13 * force, .5, { delay: .015, side });
-          else if (theme === "lodge") for (let i = 0; i < (hard ? 3 : 2); i++) rush(.032, [1900, 3400, 1100], .2 * force, .9, { delay: .008 + i * .026, side });
-          else if (theme === "cafe") strike(186, 118, .15, .2 * force, { delay: .015, side });
-          else if (wet) strike(150, 330 * vary, .14, .24 * force, { delay: .03, side }, .5);
-          else if (theme === "dojo" && hard) strike(118, 62, .3, .24 * force, { delay: .004 }, .35);
-          else if (theme === "space" && hard) strike(1240 * vary, 1180, .5, .03, { delay: .01, side }, 1);
-          if (!cleared) break;
-          const at = Math.min(.3, waitOf(theme, 0)), key = stepUp(combo);
+          // The ground is heard once: a block that is dropped is fixed in the same moment.
+          if (event === "drop") touch(distance > 11 ? "far" : distance > 4 ? "mid" : "near", .82 + Math.min(18, distance) * .01, { rank: 2, far: far * .25 });
+          else touch("land", 1, { rank: 2 });
           // An empty board has one great sound of its own, whatever else was cleared with it.
-          if (perfect) break;
-          show(cleared > 3 ? "four" : `row${cleared as 1 | 2 | 3}`, at, 1, side * .6);
-          // One note for each row, all together a chord that climbs with the series
-          voice.chord.slice(0, cleared).forEach((hz, i) => bell(hz * key, at + .02 + i * .06, 1 + cleared * .15, cleared > 3 ? .6 : .8, (i % 2 ? 1 : -1) * .3));
-          if (cleared > 3) voice.chord.forEach((hz, i) => bell(hz * 2 * key, at + .42 + i * .07, 1.2, .5, (i % 2 ? 1 : -1) * .6));
+          if (!cleared || perfect) break;
+          const at = Math.min(.3, waitOf(theme, 0)), many = Math.min(4, cleared), great = many > 3;
+          tape(theme, great ? "four" : `row${many as 1 | 2 | 3}`, loud, { bus: "reward", rank: great ? 1 : 3, delay: at, side: side * .6, far: far * (great ? .5 : .3), kind: "row", most: 2 });
+          // One note for each row: together they are the chord of the music.
+          keys(many + (great ? 1 : 0)).forEach((key, i) => note(key, at + .012 + i * (great ? .055 : .045), great ? .62 : .46 + many * .04, { at: both(i), long: [.1, .13, .17, .36][many - 1], rank: great ? 1 : 3 }));
+          if (great) desk.duck("air", 8, 1.2);
           break;
         }
-        case "over":
-          show("over", 0);
-          [...voice.chord].reverse().forEach((hz, at) => bell(hz * .5, .05 + at * .16, 1.2 + at * .3, .9, at % 2 ? .3 : -.3));
-          strike(210, 38, 1, .3, { delay: .02 }, .5);
-          rush(.9, [900, 420, 90], chip ? .08 : .2, .6, { delay: .05 }, .4);
-          for (let i = 0; i < 6; i++) knock(.95 - i * .08, .13, { delay: .1 + i * .075 * vary, side: Math.sin(i * 2.3) * .6 });
+        case "combo": {
+          // A longer series sounds fuller, never higher: first two notes, then a third voice, then an echo above, then the ground below.
+          const start = .09, [root, third, fifth, top] = keys(4);
+          [root, fifth].forEach((key, i) => note(key, start + i * .05, .3, { at: both(i, .35), long: .2 }));
+          if (combo > 3) note(third, start + .1, .3, { at: .2, long: .24 });
+          if (combo > 6) [top, fifth + 12].forEach((key, i) => note(Math.min(88, key), start + .15 + i * .06, .17, { at: both(i, .6), long: .3 }));
+          if (combo > 9) [root - 12, fifth - 12].forEach((key, i) => note(key, start, .34, { at: both(i, .2), long: .6 }));
           break;
-        case "count": bell(voice.chord[0], 0, .7, .85); knock(.6, .16); strike(150, 80, .1, .18); break;
-        case "go": voice.chord.forEach((hz, at) => bell(hz * 1.5, at * .035, 1, .75, at % 2 ? .3 : -.3)); rush(.3, [500, 3600, 1200], chip ? .05 : .14, .7); strike(130, 50, .24, .26); break;
-        case "hold": knock(1.05, .13, { side: -.5 }); knock(1.55, .13, { side: -.5, delay: .055 }); rush(.12, [900, 2600, 1800], chip ? .03 : .08, 1, { side: -.5 }); break;
-        case "turn": case "counter": case "flip": knock(event === "counter" ? 1.12 : event === "flip" ? 1.5 : 1.3, .15, { side }); if (event === "flip") knock(1.75, .08, { side, delay: .035 }); break;
-        default:
-          if (now - lastTick > .048) {
-            lastTick = now;
-            knock(event === "down" ? .72 : 1, event === "down" ? .07 : .1, { side }, .7);
-          }
+        }
+        case "twist": touch("flip", .9); note(keys(3)[2], .03, .22, { at: side, long: .14 }); break;
+        case "spin": keys(3 + Math.min(1, cleared)).forEach((key, i) => note(key, .03 + i * .05, .34, { at: both(i), long: .2 })); break;
+        case "level": keys(5).forEach((key, i) => note(key, .18 + i * .08, .5, { at: both(i, .4), long: .5 })); break;
+        // Stones are pushed up from below.
+        case "rise": for (let i = 0; i < 3; i++) touch("land", .7 - i * .12, { delay: .09 + i * .065, side: both(i), rate: .74 + i * .06, kind: "rise", most: 3 }); break;
+        // It gets tight: a low note that is felt rather than heard. The rest is told by the music.
+        case "danger": note(keys(1, 48)[0], .12, .5, { long: .5, rank: 4 }); break;
+        case "perfect":
+          tape(theme, "perfect", loud, { bus: "reward", rank: 1, far: far * .6, kind: "great", most: 1 });
+          keys(5).forEach((key, i) => note(key, .7 + i * .08, .4, { at: both(i, .5), long: .9, rank: 1 }));
+          desk.duck("air", 10, 2); desk.duck("play", 2, 1.2);
+          break;
+        case "won":
+          keys(7).forEach((key, i) => note(Math.min(88, key), .05 + i * .085, .46, { at: both(i, .4), long: 1.1, rank: 1 }));
+          tape(theme, "perfect", loud * .6, { bus: "reward", rank: 1, far: far * .6, kind: "great", most: 1 });
+          break;
+        case "over":
+          tape(theme, "over", loud * .8, { bus: "reward", rank: 1, kind: "great", most: 1 });
+          // The chord goes down step by step and rests on its root.
+          [...keys(5, low - 12)].reverse().forEach((key, i) => note(key, .08 + i * .2, .8 - i * .07, { at: both(i, .25), long: .9, rank: 1 }));
+          break;
+        case "count": touch("move", 1.1, { side: 0 }); note(keys(1)[0], 0, .4, { long: .2 }); break;
+        case "go": touch("land", .8, { side: 0 }); keys(3).forEach((key, i) => note(key, i * .03, .42, { at: both(i), long: .4 })); break;
+        default: {
+          // The first step is heard, those that follow while a key is held are only hinted at.
+          const going = now - moved < FLOW; flow = going ? flow + 1 : 0; moved = now;
+          if (going && flow % 2) break;
+          touch("move", going ? Math.max(.3, .6 - flow * .05) : 1);
+        }
       }
     },
-    dispose() { hush(); bank.clear(); shown.length = 0; synth.dispose(); },
+    dispose() { hush(); still(); bank.clear(); desk.dispose(); },
   };
 }
