@@ -27,11 +27,17 @@ export type OwnTable = {
   /** The end is still being shown, so the result waits. */
   waiting: boolean;
   ending?: Ending;
+  /** What the result adds about the end. */
+  note?: ReactNode;
   /** The match as the players beside the board tell it. */
   overview?: MatchView;
+  /** Stands for a moment at the place of the turn, above whose turn it is. */
+  turnNote?: string;
   menuOptions?: ReactNode;
   /** The table itself tells of an attacked king, so nothing is called out over it. */
   calls?: boolean;
+  /** Passing keeps its place among the buttons, also when it is not allowed. */
+  passes?: boolean;
 };
 
 const columns = "ABCDEFGHJKLMNOPQRST";
@@ -122,7 +128,7 @@ export function BoardMatch({
   const offers: MatchAction[] = [
     ...(place ? [place] : []),
     { kind: "undo", label: t("무르기 요청"), asked: undo?.playerId === viewerId, disabled: !canAct || !g.canUndo || !!agreement, onPress: () => void move({ action: "undoRequest" }) },
-    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel),
+    ...(g.legalMoves.some(m => m.pass) || go || (own?.passes && g.phase === "playing") ? [{ kind: "pass" as const, label: t(passLabel),
       // In Go the button does not flicker with every turn: out of turn it says when it can be used.
       disabled: go ? !player || g.phase !== "playing" : !canMove || !!agreement || !g.legalMoves.some(m => m.pass),
       onPress: () => { if (canMove) void move({ pass: true }); else setNotice(notice + 1); } }] : []),
@@ -173,7 +179,7 @@ export function BoardMatch({
     <MatchRoomShell
       room={room}
       game={g}
-      overview={<GoMatchOverview game={own?.overview ?? g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} />}
+      overview={<GoMatchOverview game={own?.overview ?? g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} turnNote={own?.turnNote} />}
       canResign={
         player &&
         g.phase !== "finished" &&
@@ -224,6 +230,7 @@ export function BoardMatch({
           ending={own?.ending}
           notes={labels.map((label) => t(label))}
         >
+          {own?.note}
           {g.score && scoreNote && <small className="game-result-note">{t(scoreNote)}</small>}
         </GameResultDialog>
       </section>

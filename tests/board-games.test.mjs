@@ -19,7 +19,7 @@ function harness(g=state(),viewerId='a') {
   const connection={now:0,refused:0,viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
   const view3d={unavailable: false};
-  const deps={'@/features/perabel/games/table/desk':load('../features/perabel/games/table/desk.ts'),'@/features/perabel/shared/bottom-bar':{BottomBar:'bottom-bar'},'@/features/perabel/games/go/go-match-overview':{GoMatchOverview:'overview'},'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];},useRef:initial=>{const i=cursor++;return states[i]??={current:initial};},useMemo:make=>make(),useEffect(){}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'}};
+  const deps={'@/features/perabel/games/table/desk':load('../features/perabel/games/table/desk.ts'),'@/features/perabel/shared/bottom-bar':{BottomBar:'bottom-bar'},'@/features/perabel/games/go/go-match-overview':{GoMatchOverview:'overview'},'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];},useRef:initial=>{const i=cursor++;return states[i]??={current:initial};},useMemo:make=>make(),useSyncExternalStore:(watch,read,server)=>server(),useEffect(){}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/games/gomoku/gomoku-clock']=load('../features/perabel/games/gomoku/gomoku-clock.ts');
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
@@ -31,17 +31,26 @@ function harness(g=state(),viewerId='a') {
   deps[go+'go-ambience-setting']={GoAmbienceSetting:stub};deps[go+'go-count-show']={GoCountShow:stub,useEndSound(){}};deps[go+'go-table']={GoTable:'board-view'};
   deps[go+'sound/use-go-sound']={useGoSound:()=>({refuse:()=>connection.refused++,press(){}})};deps[go+'use-go-clock']={useGoClock(){}};
   deps[go+'go-events']=load('../features/perabel/games/go/go-events.ts');deps[go+'go-timing']=load('../features/perabel/games/go/go-timing.ts');
+  const othello='@/features/perabel/games/othello/';
+  deps['motion/react']={useReducedMotion:()=>false};deps['@/features/perabel/shared/match-players']={matchStatus:()=>'내 차례'};deps[othello+'othello.css']={};
+  deps[othello+'othello-table']={OthelloTable:'board-view'};deps[othello+'sound/use-othello-sound']={useOthelloSound:()=>({})};
+  deps[othello+'use-othello-shows']={othelloEnding:g=>g.phase==='finished'?'count':undefined,useOthelloShows:g=>connection.shows??{passed:null,waiting:false,overview:g,settled:true}};
   deps['@/features/perabel/shared/effects/clock']={clock:{now:()=>connection.now}};
   deps['@/features/perabel/games/board/use-board-call']={useBoardCall:()=>connection.called??{threat:null,call:null,step:0,skip(){}}};
   deps['@/features/perabel/games/go/use-go-count']={runOf:g=>String(g.startedAt),useGoCount:()=>connection.count??{tally:null,step:-1,showing:false,ending:null,skip(){},scene:{step:-1,winner:null}}};
   deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
   deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
   deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
+  deps['@/features/perabel/games/chess/chess-piece']={ChessPiece:'chess-piece'};
+  const janggi='@/features/perabel/games/janggi/';
+  deps[janggi+'janggi-setup.css']={};deps[janggi+'sound/use-janggi-sound']={useJanggiSound:()=>({}),currentJanggiSound:()=>null};
+  deps[janggi+'janggi-config']=load(base+'janggi/janggi-config.ts');deps[janggi+'use-janggi-low']={useJanggiLow:()=>false};
+  deps[janggi+'janggi-settings']={useJanggiSettings:()=>({shows:'fancy',shake:true,fast:false,check:true}),useCalm:()=>!!connection.calm};
+  deps['@/features/perabel/games/chess/chess-moves']=load(base+'chess/chess-moves.ts');deps[janggi+'janggi-moves']=load(base+'janggi/janggi-moves.ts',deps);deps['@/features/perabel/games/board/threats']=load(base+'board/threats.ts',deps);deps[janggi+'janggi-state']=load(base+'janggi/janggi-state.ts',deps);deps[janggi+'janggi-table']={JanggiTable:'board-view'};
   const chess='@/features/perabel/games/chess/';
-  deps['@/features/perabel/games/chess/chess-moves']=load('../features/perabel/games/chess/chess-moves.ts',deps);deps['@/features/perabel/games/janggi/janggi-moves']=load('../features/perabel/games/janggi/janggi-moves.ts',deps);deps['@/features/perabel/games/board/threats']=load(base+'board/threats.ts',deps);deps['motion/react']={useReducedMotion:()=>false};
+  deps['motion/react']={useReducedMotion:()=>false};
   deps[chess+'chess-config']=load(base+'chess/chess-config.ts',deps);deps[chess+'chess-settings']={useChessSettings:()=>({motion:true,speed:'usual'})};
   deps[chess+'chess-table']={ChessTable:'board-view'};deps[chess+'use-chess-show']={useChessSound:()=>({}),useChessShow:()=>({call:null,waiting:false}),useChessClock(){}};
-  deps['@/features/perabel/games/janggi/janggi-setup.css']={};
   const {JanggiSetup}=deps['@/features/perabel/games/janggi/janggi-setup']=load(base+'janggi/janggi-setup.tsx',deps);
   const games=load(base+g.type+'/'+g.type+'-game.tsx',deps);
   const Game=games[g.type[0].toUpperCase()+g.type.slice(1)+'Game'];
@@ -65,6 +74,15 @@ test('othello sends only a legal destination with the current match and move num
   const h=harness();h.pick(0);assert.equal(h.calls.length,0);
   h.pick(19);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{to:19}]]);
+});
+test('a player who was passed over is told of for a moment, and the last move may still be played when a match of othello is over',()=>{
+  const h=harness();h.connection.shows={passed:{side:1,moves:1},waiting:false,overview:h.g,settled:true};h.render();
+  assert.equal(h.all(n=>n.type==='match-room-shell')[0].props.overview.props.turnNote,'둘 곳이 없어 패스');
+  assert.equal(h.table().state.canPlace,true,'the turn does not wait for the word');
+  const end=harness(Object.assign(state(),{phase:'finished',turnId:'',winnerId:'a',score:[40,24],legalMoves:[]})),shown=()=>end.all(n=>n.type==='result-dialog')[0].props.finished;
+  assert.equal(end.table().state.winner,0);assert.equal(shown(),true);
+  end.connection.shows={passed:null,waiting:true,overview:end.g,settled:false};end.render();
+  assert.equal(end.table().state.winner,null);assert.equal(shown(),false);
 });
 test('spectators, the opponent turn and reconnect pauses block placement',()=>{
   for(const mode of ['spectator','opponent','paused','pending']) {
@@ -175,15 +193,18 @@ test('janggi setup disables moves and submits the selected formation', async () 
   const button = label => h.all(n=>n.type==='button'&&[n.props.children].flat().includes(label))[0];
   assert.equal(h.all(n=>n.type==='dialog')[0].props.title,'마·상 포진 선택');
   const choices = () => h.all(n => n.props?.className === 'formation-choice');
-  const pictures = view => view.all(n => n.type?.name === 'FormationPicture').map(n => n.type(n.props));
-  const glyphs = picture => picture.props.children[1].map(piece => piece.props.children[2].props.children).join('');
+  const pictures = view => view.all(n => n.type?.name === 'FormationPairs');
+  const glyphs = picture => picture.type(picture.props).props.children.flatMap(pair => pair.props.children.map(piece => piece.props.sign)).join('');
+  const board = view => { const node = view.all(n => n.type?.name === 'FormationBoard')[0], faces = [node.type(node.props).props.children].flat(Infinity).filter(n => n.props?.sign && n.props.row); return faces.sort((a, b) => a.props.x - b.props.x).map(n => n.props.sign).join(''); };
   assert.deepEqual(choices().map(n => n.props['aria-pressed']), [true,false,false,false]);
-  // The king is drawn first, then the back rank from left to right.
-  assert.deepEqual(pictures(h).map(glyphs), ['楚車馬象士士象馬車','楚車象馬士士馬象車','楚車馬象士士馬象車','楚車象馬士士象馬車']);
+  assert.deepEqual(pictures(h).map(glyphs), ['馬象象馬','象馬馬象','馬象馬象','象馬象馬']);
+  // The strip above them shows the whole back rank with the chosen order.
+  assert.equal(board(h), '車馬象士士象馬車');
   assert.equal(h.all(n => n.type === 'p').length, 0);
   assert.equal(h.all(n => n.type === 'dialog')[0].props.dismissible, false);
   choices()[1].props.onClick(); h.render();
   assert.deepEqual(choices().map(n => n.props['aria-pressed']), [false,true,false,false]);
+  assert.equal(board(h), '車象馬士士馬象車');
   assert.equal(h.calls.length,0);
   button('포진 확정').props.onClick(); await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{action:'setup',formation:0}]]);
@@ -191,7 +212,7 @@ test('janggi setup disables moves and submits the selected formation', async () 
   assert.equal(h.all(n=>n.type==='dialog')[0].props.title,'상대방의 포진 선택을 기다리는 중');
   assert.equal(harness(g,'watcher').all(n=>n.type==='dialog')[0].props.dismissible,false);
   const han=harness(g,'b');
-  assert.ok(pictures(han).every(n=>n.props['data-side']==='한'&&glyphs(n).startsWith('漢')));
+  assert.ok(pictures(han).every(n=>n.props.han));
   han.room.disconnected={a:1};han.render();
   assert.ok(han.all(n=>n.props?.className==='primary-button formation-confirm')[0].props.disabled);
 });
@@ -249,8 +270,8 @@ test('the table follows the rules of the server', async () => {
 test('every board game shows the server state on the table', () => {
   for(const type of ['chess','janggi','othello','go']) {
     const h=harness(state(type)),{game,width,height,state:shown}=h.table();
-    // Chess has a table of its own, which knows its size.
-    if(type!=='chess')assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
+    // Chess and Janggi have tables of their own, which know their size.
+    if(type!=='chess'&&type!=='janggi')assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
     assert.equal(shown.board,h.g.board);assert.equal(shown.canPlace,true);assert.equal(shown.own,0);
   }
 });
@@ -304,15 +325,14 @@ test('Reversi has no draw to ask for', () => {
   for(const type of ['chess','janggi','go']) assert.ok(kinds(type).includes('draw'));
 });
 test('the result waits until a mate was explained or the points were counted', () => {
-  const g=state('janggi');Object.assign(g,{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]});
-  const h=harness(g),finished=()=>h.all(n=>n.type==='result-dialog')[0].props.finished;
-  const threat={side:1,king:4,attackers:[8],mate:true,escapes:[{at:5,by:[8]}]},shown=()=>h.all(n=>n.type==='board-view')[0].props.scene.state;
-  assert.equal(finished(),true);
-  h.connection.called={threat,call:{kind:'mate',answered:false,threat},step:0};h.render();
-  assert.equal(finished(),false);assert.equal(shown().check,4);assert.equal(shown().threat.escapes.length,0);
-  h.connection.called.step=2;h.render();assert.equal(shown().threat.escapes.length,1);
-  h.connection.called={threat,call:null,step:3};h.render();
-  assert.equal(finished(),true);assert.equal(shown().threat.escapes.length,1);
+  const over={phase:'finished',turnId:'',winnerId:'a',result:'외통 · 승리',legalMoves:[]},finished=h=>h.all(n=>n.type==='result-dialog')[0].props.finished;
+  // A match that was over when it was opened shows its result at once.
+  assert.equal(finished(harness(Object.assign(state('janggi'),over))),true);
+  // An end that was seen is told first, and can be skipped.
+  const seen=harness(state('janggi'));Object.assign(seen.g,over);seen.render();
+  assert.equal(finished(seen),false);
+  seen.all(n=>n.type==='button'&&[n.props.children].flat().includes('결과 보기'))[0].props.onClick();seen.render();
+  assert.equal(finished(seen),true);
   const counted=harness(Object.assign(state('go'),{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]})),result=()=>counted.all(n=>n.type==='result-dialog')[0].props;
   counted.connection.count={showing:true,ending:'count',scene:{}};counted.render();assert.equal(result().finished,false);
   counted.connection.count={showing:false,ending:'count',scene:{}};counted.render();assert.equal(result().finished,true);assert.equal(result().ending,'count');
