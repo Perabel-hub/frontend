@@ -328,6 +328,9 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 // Quoridor
 "쿼리도":["Quoridor","コリドール"],
 "벽":["Wall","壁"],
+"쿼리도 소리와 연출":["Quoridor sounds and shows","コリドールの音と演出"],
+"조작 소리":["Handling sounds","操作音"],
+"승리 소리":["Victory sounds","勝利の音"],
 "벽 위치":["Wall position","壁の位置"],
 "벽 놓기":["Place wall","壁を置く"],
 "도착 지점":["goal","のゴール"],

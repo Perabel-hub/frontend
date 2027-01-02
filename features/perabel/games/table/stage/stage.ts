@@ -117,6 +117,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   // With effects the scene is smoothed before it reaches the screen.
   const effects = graphics.colorGrade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !effects, powerPreference: "high-performance" });
+  // The canvas may have belonged to another table before, whose blending would spoil the pictures that are baked now.
+  renderer.resetState();
   const compact = matchMedia("(max-width: 760px)").matches;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
