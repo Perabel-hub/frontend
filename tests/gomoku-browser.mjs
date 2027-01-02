@@ -494,7 +494,8 @@ try {
   assert.deepEqual(await evaluate("Array.from(document.querySelector('select[name=boardSize]').options, option => Number(option.value))"), [9, 13, 15, 19]);
   assert.equal(await evaluate("document.querySelector('select[name=boardSize]').value"), "15");
   assert.equal(await evaluate("document.querySelector('input[name=gomokuForbidDoubleThree]').checked"), true);
-  assert.equal(await evaluate("document.querySelectorAll('dialog input[role=switch]').length"),2);
+  assert.equal(await evaluate("document.querySelectorAll('dialog input[role=switch]').length"),3);
+  assert.equal(await evaluate("document.querySelector('input[name=option-rows]').checked"), false);
   assert.ok(await evaluate("document.querySelector('.gomoku-time-card').getBoundingClientRect().bottom < document.querySelector('.gomoku-setting-size').getBoundingClientRect().top"));
   await screenshot("gomoku-rule-settings");
   await evaluate("fixture.closeModal()");

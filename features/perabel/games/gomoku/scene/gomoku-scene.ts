@@ -31,7 +31,7 @@ export type GomokuState = {
   undo: number[];
   /** Only in practice. */
   tactic: Tactic | null;
-  /** The threes and fours that are marked against a bot, for as long as they stand. */
+  /** The threes and fours that are marked in a room for practice, for as long as they stand. */
   rows: GomokuRow[];
   /** The player wants still pictures. */
   calm: boolean;
