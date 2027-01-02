@@ -64,6 +64,8 @@ float flow(vec2 p, float t) { return fbm(p * vec2(1.0, 2.6) + vec2(t, 0.0)); }
 export type Backdrop = { uniforms: { a: THREE.IUniform<THREE.Vector4>; b: THREE.IUniform<THREE.Vector4>; tone: THREE.IUniform<THREE.Vector4> }; set(t: number): void; mesh: THREE.Mesh };
 export type Cine = Kit & {
   scene: THREE.Group; camera: THREE.PerspectiveCamera; tiles: TileSet; quality: Quality; compact: boolean;
+  /** Pictures with a world of their own paint it with this, and may use more than the chosen level on a strong device. */
+  renderer: THREE.WebGLRenderer; tier: Quality | "ultra";
   /** Half of the width and of the height that is seen where z is 0. */
   wide: number; high: number;
   /** A picture that fills the whole window, or only darkens what is behind it. `far` ones are drawn first. It paints `vec4 paint(vec2 p)`, light and how much it covers. */
@@ -83,11 +85,11 @@ export type Cine = Kit & {
   keep: <T extends { dispose(): void }>(thing: T) => T;
 };
 /** One show on the large picture. `draw` gets the seconds since its start. */
-export type Act = { draw: (t: number) => void; /** It goes on for so long. */ length: number; end?: () => void };
+export type Act = { draw: (t: number) => void; /** It goes on for so long. */ length: number; end?: () => void; /** Paints a world of its own first; what `draw` has made lies over it. */ paint?: (target: THREE.WebGLRenderTarget) => void; /** The world itself, so that others can add to it. */ stage?: unknown; /** Gets its shaders ready. */ compile?: () => Promise<unknown> };
 export type MakeAct = (cine: Cine) => Act;
 
 /** A large picture over the table. It exists only while a hand is being settled, and costs nothing when nothing moves on it. */
-export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
+export function createCinema(canvas: HTMLCanvasElement, quality: Quality, tier: Quality | "ultra" = quality) {
   const level = LEVELS[quality], renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance", depth: false, stencil: false });
   renderer.setClearColor(0x000000, 0); renderer.autoClear = false; renderer.info.autoReset = false;
   const compact = Math.min(canvas.clientWidth, canvas.clientHeight) < 600, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80), stage = new THREE.Group(); scene.add(stage);
@@ -103,7 +105,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
   const spot = new THREE.Vector3(), eye = new THREE.Vector3(), HOME = 10;
   const see = (at: THREE.Vector3) => { spot.copy(at).project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5] as const; };
   const cine: Cine = {
-    scene: stage, camera, sparks, strips, sheets, brush, tiles, quality, compact, facing: camera.quaternion, time: 0, wide: 1, high: 1, pixel: 0.01, floor: 0,
+    scene: stage, camera, sparks, strips, sheets, brush, tiles, quality, compact, renderer, tier, facing: camera.quaternion, time: 0, wide: 1, high: 1, pixel: 0.01, floor: 0,
     much: (full) => Math.max(1, Math.round(full * level.part * crowd)),
     wave(at, radius, strength) { if (waved >= WAVES || strength <= 0.0005) return; const [x, y] = see(at); f.waves.value[waved++].set(x, y, radius / cine.high / 2, strength); },
     pull(at, radius, strength) { const [x, y] = see(at); f.pull.value.set(x, y, radius / cine.high / 2, strength); },
@@ -120,7 +122,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
       return { uniforms, mesh, set(t) { uniforms.t.value = t; uniforms.time.value = cine.time; } };
     },
   };
-  let tall = 0, foot = 0, made: { id: string; act: Act } | null = null;
+  let maker: MakeAct | null = null, upright = false, tall = 0, foot = 0, made: { id: string; act: Act } | null = null;
   function fit() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
     const sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(level.pixels * scale / (w * h))), x = Math.max(8, Math.round(w * sharp)), y = Math.max(8, Math.round(h * sharp));
@@ -130,9 +132,9 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     cine.floor = Math.min(0, foot * cine.pixel - cine.high);
     return true;
   }
-  function clear() { (ending ?? act ?? made?.act)?.end?.(); act = ending = made = null; for (const thing of kept) thing.dispose(); kept = []; for (const back of backs) { back.removeFromParent(); back.geometry.dispose(); (back.material as THREE.Material).dispose(); } backs = []; sparks.clear(); brush.clear(); camera.position.set(0, 0, HOME); camera.quaternion.identity(); stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); blow = 0; f.edge.value = 0.35; f.bright.value = 0.5; }
+  function clear() { (ending ?? act ?? made?.act)?.end?.(); act = ending = made = maker = null; for (const thing of kept) thing.dispose(); kept = []; for (const back of backs) { back.removeFromParent(); back.geometry.dispose(); (back.material as THREE.Material).dispose(); } backs = []; sparks.clear(); brush.clear(); camera.position.set(0, 0, HOME); camera.quaternion.identity(); stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); blow = 0; f.edge.value = 0.35; f.bright.value = 0.5; }
   function picture2screen() {
-    if (!meter.wanted) renderer.info.reset(); renderer.setRenderTarget(picture); renderer.clear(); renderer.render(scene, camera);
+    if (!meter.wanted) renderer.info.reset(); renderer.setRenderTarget(picture); renderer.clear(); act?.paint?.(picture); renderer.setRenderTarget(picture); renderer.render(scene, camera);
     let source = picture.texture;
     chain.forEach(([low], i) => { d.map.value = source; d.pixel.value.set(1 / Math.max(2, low.width * 2), 1 / Math.max(2, low.height * 2)); d.first.value = i ? 0 : 1; renderer.setRenderTarget(low); quads.down.render(renderer); source = low.texture; });
     for (let i = chain.length - 2; i >= 0; i--) { u.map.value = i === chain.length - 2 ? chain[i + 1][0].texture : chain[i + 1][1].texture; u.more.value = chain[i][0].texture; u.pixel.value.set(1 / chain[i + 1][0].width, 1 / chain[i + 1][0].height); renderer.setRenderTarget(chain[i][1]); quads.up.render(renderer); }
@@ -145,6 +147,8 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     // A slow device gets fewer pixels first and then fewer pieces.
     if (gap > 0 && gap < 250 && clock.rate === 1) { seen++; if (gap > 24) slow++; if (seen >= 20) { if (slow > 9) { if (scale > 0.5) scale *= 0.8; else crowd = Math.max(0.4, crowd * 0.8); } seen = slow = 0; } }
     if (!fit()) return;
+    // A screen that was turned gets the other set of camera ways and places, at the same moment of the show.
+    if (act.paint && maker && upright !== camera.aspect < 0.8) { upright = !upright; act.end?.(); for (const thing of kept) thing.dispose(); kept = []; act = maker(cine); }
     cine.time = t; f.time.value = t; f.split.value = 0; f.flash.value = 0; f.rays.value = 0; f.pull.value.w = 0; waved = 0; for (const wave of f.waves.value) wave.w = 0;
     camera.position.set(0, 0, HOME); camera.quaternion.identity(); eye.copy(camera.position);
     sparks.step(t); strips.begin(eye, t); sheets.begin(t); brush.begin(t); tiles.begin(t); camera.updateMatrixWorld();
@@ -160,9 +164,9 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
   return {
     get failed() { return renderer.getContext().isContextLost(); },
     /** Builds a show that begins soon while nothing else is shown, so that it can begin without a pause. */
-    ready(id: string, make: MakeAct) { if (act || !fit()) return; clear(); cine.time = 0; sparks.step(0); made = { id, act: make(cine) }; renderer.compileAsync(scene, camera).catch(() => {}); },
+    ready(id: string, make: MakeAct) { if (act || !fit()) return; clear(); cine.time = 0; sparks.step(0); made = { id, act: make(cine) }; renderer.compileAsync(scene, camera).catch(() => {}); made.act.compile?.().catch(() => {}); },
     /** Begins a show. What was shown before is put away first. */
-    play(id: string, make: MakeAct, start = clock.now()) { const early = made?.id === id ? made.act : null; if (!early) clear(); made = null; if (!fit()) return; from = start / 1000; if (!early) { cine.time = 0; sparks.step(0); } act = early ?? make(cine); before = performance.now(); if (!frame) frame = requestAnimationFrame(render); },
+    play(id: string, make: MakeAct, start = clock.now()) { const early = made?.id === id ? made.act : null; if (!early) clear(); made = null; if (!fit()) return; from = start / 1000; if (!early) { cine.time = 0; sparks.step(0); } upright = camera.aspect < 0.8; maker = make; act = early ?? make(cine); before = performance.now(); if (!frame) frame = requestAnimationFrame(render); },
     /** Nothing is shown any more. */
     rest() { clear(); meter.take("cinema", null); if (frame) cancelAnimationFrame(frame); frame = 0; renderer.setRenderTarget(null); renderer.clear(); },
     read: () => ({ particles: sparks.alive, calls: drawn, scale, pixels: canvas.width * canvas.height }),

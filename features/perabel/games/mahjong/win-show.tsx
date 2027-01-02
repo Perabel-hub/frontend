@@ -11,20 +11,21 @@ import { counting, scoreOfTier, scoreOfYaku, type MahjongScore, type MahjongSoun
 import type { Result, Win } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Running } from "@/features/perabel/games/mahjong/running";
 import { paintTiles, Tiles } from "@/features/perabel/games/mahjong/tiles";
-import { greatHands, limitName, winSteps, type Moment } from "@/features/perabel/games/mahjong/win-steps";
+import { usePace } from "@/features/perabel/games/mahjong/pace";
+import { greatHands, greatTime, limitName, stepAfter, winSteps, type Moment } from "@/features/perabel/games/mahjong/timeline";
+import { useShow } from "@/features/perabel/games/mahjong/use-show";
 import { drawYakuman, holdSprites, SHOW } from "@/features/perabel/games/mahjong/yakuman-scenes";
 import { YAKU } from "@/features/perabel/games/mahjong/yaku";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
-import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
 const none: Moment[] = [];
 /** Runs through the end of a hand and asks for the next one when everything has been seen. `key` belongs to one hand. */
 export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mine" | "send" | "game">, key: string, result: Result | null, sound: MahjongSound) {
   const { game, stage, active } = match, finished = game.phase === "finished", over = !!result && (stage === "roundEnd" || finished);
-  const steps = over ? winSteps(result) : none;
-  // Whoever comes in late, or wants less motion, begins with the points. A game that had ended before shows its result at once.
-  const step = useSteps(over ? key : null, steps.map(({ ms }) => ms), finished ? steps.length : Math.max(0, steps.findIndex(({ at }) => at === "total" || at === "gains")));
+  const pace = usePace(), steps = over ? winSteps(result, pace) : none, points = Math.max(0, steps.findIndex(({ at }) => at === "total" || at === "gains"));
+  // Whoever comes in late sees what is left, whoever wants less motion begins with the points, and a game that had ended before shows its result at once.
+  const [step, go] = useShow(over ? key : null, steps.map(({ ms }) => ms), () => finished ? steps.length : game.endsAt && result?.wait ? stepAfter(steps, result.wait * 1000 - (game.endsAt - (game.serverNow ?? Date.now()))) : points, points);
   // The large pictures are fetched while the first hand is being played, so that nobody waits for them.
   useEffect(() => { const wait = setTimeout(() => void loadCinema().catch(() => {}), 4000); return () => clearTimeout(wait); }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each hand
@@ -35,7 +36,7 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
     const win = result.wins[now.win];
     // The word over the table is heard with the other shows of the table.
     if (now.at === "call") return;
-    if (now.at === "yakuman") { sound.stop(); sound.table.synth.duck(0.95, 4); sound.play(greatHands(win)[now.index] as MahjongScore); }
+    if (now.at === "yakuman") { sound.stop(); sound.table.synth.duck(0.95, now.ms / 1000); sound.play(greatHands(win)[now.index] as MahjongScore); }
     else if (now.at === "yaku") { const { name, han } = win.score.yaku[now.index], score = name === "dora" || name === "ura" || name === "red" ? counting(han, name) : scoreOfYaku(name); sound.play(score ?? "tenpai"); }
     else if (now.at === "total") sound.play(scoreOfTier(limitName(win)) ?? "total");
     else sound.play(now.at);
@@ -47,12 +48,14 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
     asked.current = key;
     void send({ type: "ready" });
   }, [done, active, stage, key, send]);
-  return { key, step, now, steps, /** Something is still being shown. */ busy: !!now, over };
+  // The first press goes on to what everybody won or lost, and the next one ends the show.
+  const skip = () => { const last = steps.length - 1; sound.stop(); go(step < last ? last : steps.length); };
+  return { key, step, now, steps, /** Something is still being shown. */ busy: !!now, over, skip };
 }
 
 /** The moving picture of one yakuman for a device that cannot show the large ones. */
-function YakumanScene({ name, label, tiles }: { name: string; label: string; tiles: number[] }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+function YakumanScene({ hands, tiles, seconds }: { hands: { name: string; label: string }[]; tiles: number[]; seconds: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null), told = useRef(hands), held = useRef(tiles);
   useEffect(holdSprites, []);
   useEffect(() => {
     const own = canvas.current, c = own?.getContext("2d");
@@ -63,19 +66,21 @@ function YakumanScene({ name, label, tiles }: { name: string; label: string; til
       const { clientWidth: wide, clientHeight: high } = own, sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1_700_000 / Math.max(1, wide * high)));
       const w = Math.max(1, Math.round(wide * sharp)), h = Math.max(1, Math.round(high * sharp));
       if (own.width !== w || own.height !== h) { own.width = w; own.height = h; }
-      drawYakuman(c, w, h, name, label, Math.min(SHOW, (at - start) / 1000), tiles);
+      // All great hands of this winner share the time of the show.
+      const own1 = seconds / told.current.length, t = (at - start) / 1000, i = Math.min(told.current.length - 1, Math.floor(t / own1)), { name, label } = told.current[i];
+      drawYakuman(c, w, h, name, label, Math.min(SHOW, (t - i * own1) / own1 * SHOW), held.current);
       frame = requestAnimationFrame(run);
     };
     frame = requestAnimationFrame(run);
     return () => cancelAnimationFrame(frame);
-  }, [name, label, tiles]);
-  return <canvas ref={canvas} className="mj-scene" role="img" aria-label={label} />;
+  }, [seconds]);
+  return <canvas ref={canvas} className="mj-scene" role="img" aria-label={hands.map(({ label }) => label).join(", ")} />;
 }
 
 /** What the large picture shows at this moment. It stays the same picture from the tiles to the points of one winner. */
 function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>, result: Result | null, indicators: number[], label: (name: string) => string, page: () => HTMLElement | null) {
   const first = steps.findLastIndex(({ at, win }, i) => i <= step && (at === "yakuman" ? i === step : at === "call" || steps[i - 1]?.at === "call" || steps[i - 1]?.at === "yakuman" || win !== steps[i - 1]?.win && at !== "gains")), id = over && steps[first] && now?.at !== "call" ? `${key}-${first}` : "";
-  const great = ({ win: at, index }: Moment, id: string): Scene => { const win = result!.wins[at], name = greatHands(win)[index]; return { id, kind: "yakuman", name, hand: { label: label(name), tiles: [...win.tiles, ...win.melds.flatMap(({ tiles }) => tiles), win.tile], yaku: win.score.yaku.map((one) => ({ name: label(one.name), han: one.han })), han: win.score.han } }; };
+  const great = ({ win: at, rate = 1, late = 0 }: Moment, id: string): Scene => { const win = result!.wins[at], names = greatHands(win); return { id, kind: "yakuman", rate, skip: late / 1000, long: greatTime(names.length) / 1000, hand: { names, labels: names.map(label), tiles: [...win.tiles, ...win.melds.flatMap(({ tiles }) => tiles), win.tile], yaku: win.score.yaku.map((one) => ({ name: label(one.name), han: one.han })), han: win.score.han, ...(win.score.yakuman > 1 && { times: { much: win.score.yakuman, label: `${label("yakuman")} ×${win.score.yakuman}` } }) } }; };
   const soon = over && now?.at === "call" && steps[step + 1]?.at === "yakuman" ? `${key}-${step + 1}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps -- as below
   const next = useMemo(() => soon ? great(steps[step + 1], soon) : null, [soon]);
@@ -99,7 +104,7 @@ type Match = Pick<TableMatchState, "t" | "name" | "seats" | "game">;
 export function WinShow({ match: { t, name, seats, game }, result, show, indicators }: { match: Match; result: Result | null; show: ReturnType<typeof useWinShow>; indicators: number[] }) {
   const { now, steps, over } = show, [slot, setSlot] = useState<HTMLSpanElement | null>(null), page = slot?.closest("main"), still = useReducedMotion(), box = useRef<HTMLElement>(null);
   const [works, setWorks] = useState(true), large = works && !still;
-  const label = (name: string) => name === "counted" ? t("헤아림 역만") : YAKU[name] ? t(YAKU[name]) : name, [scene, next] = useScene(show, result, indicators, label, () => box.current);
+  const label = (name: string) => name === "counted" ? t("헤아림 역만") : name === "yakuman" ? t("역만") : YAKU[name] ? t(YAKU[name]) : name, [scene, next] = useScene(show, result, indicators, label, () => box.current);
   // The points stay until the next hand is dealt.
   const moment = now ?? steps.at(-1), waiting = over && !now && game.phase === "finished";
   const names = (tiles: number[]) => tiles.map((tile) => t(tileName(tile))).join(" ");
@@ -116,8 +121,8 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
       <b>{how}</b>{win && <span>{name(win.seat)}{win.seat === win.from ? "" : ` ← ${name(win.from)}`}</span>}
     </div>;
     else if (at === "yakuman") {
-      const great = greatHands(win!)[index];
-      body = large ? <span key={`${moment.win}-${great}`} className="mj-name" role="img" aria-label={label(great)} /> : <YakumanScene key={`${moment.win}-${great}`} name={great} label={great === "counted" ? label(great) : `${label(great)} · ${t("역만")}`} tiles={[...win!.tiles, win!.tile, ...win!.melds.flatMap(({ tiles }) => tiles)]} />;
+      const names = greatHands(win!);
+      body = large ? <span key={`great-${moment.win}`} className="mj-name" role="img" aria-label={names.map(label).join(", ")} /> : <YakumanScene key={`great-${moment.win}`} hands={names.map((name) => ({ name, label: name === "counted" ? label(name) : `${label(name)} · ${t("역만")}` }))} tiles={[...win!.tiles, win!.tile, ...win!.melds.flatMap(({ tiles }) => tiles)]} seconds={moment.ms / 1000} />;
     } else body = <div key={win ? `win-${moment.at === "gains" ? last : moment.win}` : "draw"} className="mj-sheet" data-great={limit === "역만" || limit === "헤아림 역만" || undefined}>
       <header><strong>{how}</strong>{win && <span style={{ "--seat": seatColor(win.seat) } as CSSProperties}>{name(win.seat)}</span>}</header>
       {win && <>
@@ -140,5 +145,5 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
       </li>; })}</ul>}
     </div>;
   }
-  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} next={next} onReady={setWorks} />}{body}</section>, page)}</span>;
+  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} next={next} onReady={setWorks} />}{body}{now && <button type="button" className="mj-skip" onClick={show.skip}>{t(now.at === "gains" ? "닫기" : "건너뛰기")}</button>}</section>, page)}</span>;
 }

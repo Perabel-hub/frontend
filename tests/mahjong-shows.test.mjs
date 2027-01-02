@@ -15,7 +15,7 @@ function load(name) {
   new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
   return exports;
 }
-const at = "@/features/perabel/games/mahjong/", { changes } = load(`${at}effects/table/events`), { YAKU } = load(`${at}yaku`), sound = load(`${at}mahjong-sound`), { doraOf } = load(`${at}mahjong-art`), { placed } = load(`${at}mahjong-ranking`), { greatHands } = load(`${at}win-steps`);
+const at = "@/features/perabel/games/mahjong/", { changes } = load(`${at}effects/table/events`), { YAKU } = load(`${at}yaku`), sound = load(`${at}mahjong-sound`), { doraOf } = load(`${at}mahjong-art`), { placed } = load(`${at}mahjong-ranking`), { greatHands } = load(`${at}timeline`);
 const seat = (more = {}) => ({ discards: [], melds: [], riichi: false, count: 13, ...more });
 const cue = (more = {}) => ({ round: "g/1", over: false, turn: 0, acts: true, wind: 0, dealer: 0, honba: 0, left: 60, indicators: [5], last: null, seats: [seat(), seat(), seat(), seat()], own: null, end: null, words: {}, ...more });
 const withSeat = (index, more, rest = {}) => cue({ ...rest, seats: [0, 1, 2, 3].map((i) => seat(i === index ? more : {})) });
@@ -44,7 +44,7 @@ test("readiness is only ever told of the player's own hand", () => {
   assert.deepEqual(Object.keys(seat()).sort(), ["count", "discards", "melds", "riichi"]);
 });
 test("every yaku and every great hand has a picture and a sound of its own", () => {
-  const great = Object.keys(load(`${at}effects/yakuman`).YAKUMAN), names = new Set(sound.scoreNames);
+  const great = Object.keys(load(`${at}cinematic/scenes`).FILMS), names = new Set(sound.scoreNames);
   for (const name of great) assert.ok(names.has(name), `sound of ${name}`);
   const shows = Object.keys(load(`${at}effects/wins/yaku-shows`).SHOWS);
   for (const name of Object.keys(YAKU).filter((one) => !great.includes(one))) {
