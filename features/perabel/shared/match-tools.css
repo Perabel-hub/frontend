@@ -76,4 +76,20 @@
 .gm-room-page .gm-menu-help button:hover { border-color: var(--action); }
 .gm-room-page .gm-menu-help svg { flex: none; stroke-width: 1.8; }
 .gm-room-page .gm-drawer-menu .gm-menu-help { margin-bottom: 12px; }
+.gm-room-page .gm-menu-leave button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.gm-room-page .gm-menu-leave button:hover { background: var(--surface-muted); color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .gm-room-page .gm-display-toggle input, .gm-room-page .gm-display-toggle input::before { transition: none; } }

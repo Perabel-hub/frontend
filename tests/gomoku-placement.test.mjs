@@ -83,6 +83,7 @@ function harness(touch = true) {
     "@/features/perabel/shared/place-setting": { PlaceSetting: "place-setting" },
     "@/features/perabel/shared/game-settings": { GameSettings: "game-settings" },
     "@/features/perabel/shared/match-tools.css": {},
+    "@/features/perabel/shared/leave-room-dialog": { LeaveRoomDialog: "leave-room-dialog" },
     "@/features/perabel/effects/effects-context": { useOpenEffects: () => null },
     "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
     "@/features/perabel/room/side-chat": { SideChat: "side-chat" },

@@ -3,7 +3,7 @@
   .gm-room-page .gm-game > .side-chat {
     position: fixed;
     z-index: 12;
-    top: 64px;
+    top: 0;
     right: 0;
     bottom: var(--foot, 0px);
     width: 352px;

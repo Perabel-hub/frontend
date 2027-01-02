@@ -1,6 +1,6 @@
 "use client";
 import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
-import { createContext, useContext, useState, useRef } from "react";
+import { createContext, useContext, useEffect, useState, useRef } from "react";
 import { Camera, ChevronDown, Globe, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAuthSession } from "@/features/auth/use-auth-session";
@@ -220,7 +220,26 @@ export function RoomProfileMenu({
   const [reading, setReading] = useState(false);
   const submitting = useRef(false);
   const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) menu.current?.removeAttribute("open");
+    };
+    const escape = (event: KeyboardEvent) => {
+      // The list of languages closes first.
+      if (event.key !== "Escape" || languageOpen) return;
+      menu.current?.removeAttribute("open");
+      menu.current?.querySelector("summary")?.focus();
+    };
+    addEventListener("pointerdown", outside, true);
+    addEventListener("keydown", escape, true);
+    return () => {
+      removeEventListener("pointerdown", outside, true);
+      removeEventListener("keydown", escape, true);
+    };
+  }, [open, languageOpen]);
   const dirty =
     draft &&
     (draft.name.trim() !== profile.name ||
@@ -242,7 +261,7 @@ export function RoomProfileMenu({
           onClick={() => { closeMenu(); reset(profile); }}>
           <RoomAvatar id={viewerId} />
         </button>
-        <details ref={menu} onToggle={(e) => { if (!e.currentTarget.open) setLanguageOpen(false); }}>
+        <details ref={menu} onToggle={(e) => { setOpen(e.currentTarget.open); if (!e.currentTarget.open) setLanguageOpen(false); }}>
           <summary aria-label={t("프로필 메뉴")}>
             <strong>{profile.name}</strong>
             <ChevronDown size={18} />

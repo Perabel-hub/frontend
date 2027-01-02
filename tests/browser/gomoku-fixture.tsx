@@ -153,7 +153,7 @@ function Fixture() {
   if (mode === 'admin') return <AdminDashboard key={adminKey} />;
   if (!room) return <div data-lobby><LobbyShell><PerabelLobby /></LobbyShell></div>;
   return <><SelectorProbe /><main className={`pb-page pb-room-page pb-game-page gm-room-page`}>
-    <PerabelHeader roomCode={room.roomCode} />
+    <PerabelHeader tucked roomCode={room.roomCode} />
     {BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame} /> : <GomokuGame key={room.gomoku!.id} room={room} game={room.gomoku!} />}
   </main></>;
 }

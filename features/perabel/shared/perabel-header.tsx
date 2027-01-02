@@ -12,6 +12,7 @@ import {
   useRoomProfile,
 } from "@/features/perabel/room/room-profile";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
+import { useTuckedHeader } from "@/features/perabel/shared/use-tucked-header";
 import "@/features/perabel/room/room-lounge.css";
 import "@/features/perabel/shared/perabel-header.css";
 
@@ -20,9 +21,12 @@ export function PerabelHeader({
   onCopy,
   copyStatus,
   compact = false,
+  tucked = false,
   roomName,
 }: {
   compact?: boolean;
+  /** Hidden above the window until the mouse comes to its upper edge, for the pages of a game. */
+  tucked?: boolean;
   roomName?: string;
   roomCode?: string;
   onCopy?: () => Promise<void>;
@@ -32,6 +36,8 @@ export function PerabelHeader({
   const { viewerId, room, client, status } = useGameClient();
   const { authenticated } = useAuthSession();
   const router = useRouter();
+  const header = useRef<HTMLElement>(null);
+  useTuckedHeader(header, tucked);
   const leaving = useRef(false);
   const { profile, save } = useRoomProfile();
   const [notice, setNotice] = useState("");
@@ -77,6 +83,8 @@ export function PerabelHeader({
   return (
     <RoomIdentity value={{ viewerId, profile, profiles: room?.memberProfiles }}>
       <header
+        ref={header}
+        data-tucked={tucked || undefined}
         className={`lounge-header perabel-header${compact ? " perabel-header-compact" : ""}`}
       >
         {compact && (

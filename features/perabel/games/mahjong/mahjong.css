@@ -8,7 +8,7 @@
 .mj-result small { color: var(--text-secondary); }
 
 /* The end of a hand, shown over the table: beside the chat and under the controls. */
-.mj-show { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; padding: 64px 12px calc(var(--foot, 98px) + 10px); overflow: hidden; pointer-events: none; }
+.mj-show { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; padding: 12px 12px calc(var(--foot, 98px) + 10px); overflow: hidden; pointer-events: none; }
 .mj-show::before { content: ""; position: absolute; inset: 0; background: radial-gradient(#0a1c18b8, #050d0be0); animation: mj-fade .35s ease backwards; }
 .mj-show > * { position: relative; }
 .gm-room-page .mj-show .mj-scene { position: absolute; inset: 0; width: 100%; height: 100%; }

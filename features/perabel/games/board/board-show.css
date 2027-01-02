@@ -1,5 +1,5 @@
 /* Over the table, beside the chat. Only its buttons can be pressed. */
-.board-show { position: fixed; z-index: 11; inset: 64px 0 var(--foot, 0px) 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.board-show { position: fixed; z-index: 11; inset: 0 0 var(--foot, 0px) 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
 @media (max-width: 900px) { .board-show { right: 0; } }
 .board-show button {
   display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; pointer-events: auto; cursor: pointer; white-space: nowrap;

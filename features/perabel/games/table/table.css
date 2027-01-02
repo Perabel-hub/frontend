@@ -37,13 +37,13 @@
 .gm-room-page:has(> .table-scene) .gm-game :is(.round-panel, button, dialog) { pointer-events: auto; }
 
 /* Where the game and the things beside it have to fit. */
-.table-room { position: absolute; inset: 64px 0 0; visibility: hidden; pointer-events: none; }
-@media (max-width: 900px) { .table-room { inset: 108px 0 env(safe-area-inset-bottom); } }
-@media (max-width: 900px) and (max-height: 520px) { .table-room { inset: 60px 0 0; } }
+.table-room { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 900px) { .table-room { inset: 52px 0 env(safe-area-inset-bottom); } }
+@media (max-width: 900px) and (max-height: 520px) { .table-room { inset: 4px 0 0; } }
 /* A phone on its side has its buttons on the corner instead of over the board. */
 @media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
-  .gm-room-page .gm-game .gm-mobile-toolbar { position: fixed; z-index: 10; top: 66px; right: max(10px, env(safe-area-inset-right)); margin: 0; }
-  .gm-room-page .gm-game .round-panel { max-height: calc(100dvh - 128px); }
+  .gm-room-page .gm-game .gm-mobile-toolbar { position: fixed; z-index: 10; top: 10px; right: max(10px, env(safe-area-inset-right)); margin: 0; }
+  .gm-room-page .gm-game .round-panel { max-height: calc(100dvh - 72px); }
 }
 
 .table-loading {
