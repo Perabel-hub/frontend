@@ -219,3 +219,21 @@ test("the deep sea sends fronts of pressure, lights its corals for a series, and
   pass(NIGHT.until + NIGHT.goes); assert.equal(current.dim.value, 0); assert.equal(pass(150), false); assert.deepEqual([current.surge.value.w, current.push.value, current.plankton.value, current.bloom.value.z], [0, 0, 0, 0]);
   life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(3); assert.ok(current.dim.value > .9 && current.surge.value.w === 0 && !heard.some(([name]) => name === "whale"));
 });
+
+test("the lodge answers with its fire, snow leaves the firs one after another, and the northern lights come for a cleared board", () => {
+  const { createLodgeShow, LIGHTS, USUAL } = load(`${blocks}arcade/winter/show`), queue = [], hits = [], value = (one = 0) => ({ value: one }); let clock = 0, motes = 0, calls = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add() { motes++; } } };
+  const winter = { aurora: value(), odd: value(), carried: value(), gust: value(), homes: value(USUAL.homes), bulbs: value(USUAL.bulbs), shed: value({ x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } }), trails: value(Array.from({ length: 5 }, () => ({ x: 0, y: 0, z: 9, w: 0, set(x, y, z, w) { Object.assign(this, { x, y, z, w }); } }))) };
+  const fire = { heat: value(), lean: value(), rising: value() }, steam = { twist: value(), stir: value() };
+  const show = createLodgeShow({ life, winter, fire, steam, bough: { hit: (...all) => hits.push(all), step: () => false }, deer: { call: () => calls++, step: () => false }, pines: [[-40, -18, -66, 26], [20, -18, -90, 30]], hearth: [30, -10, -30], eave: { from: -30, to: 16, y: 25, z: -43 }, twig: [-29, 22, -46] });
+  const pass = (seconds) => { let busy; for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } busy = show.step(1 / 60); } return busy; };
+  const feel = (kind, more) => show.feel({ kind, level: 1, rows: 0, side: 0, force: 0, combo: 0, ...more });
+  feel("move", { side: -1 }); assert.ok(fire.lean.value < 0); feel("turn", { side: 1 }); assert.ok(steam.twist.value > 0);
+  feel("drop", { force: 1 }); pass(.5); assert.ok(motes > 10); pass(8);
+  feel("clear", { level: 2, rows: 1, combo: 1 }); const one = fire.heat.value; feel("clear", { level: 2, rows: 2, combo: 1 }); assert.ok(fire.heat.value > one && hits.length === 1); pass(14);
+  feel("clear", { level: 4, rows: 4, combo: 1 }); pass(.5); const front = winter.shed.value.x; assert.ok(winter.shed.value.y > .9); pass(1); assert.ok(winter.shed.value.x > front + 40); assert.ok(Math.abs(winter.gust.value) > .2);
+  pass(60); let last = winter.bulbs.value; for (const combo of [2, 3, 4, 5]) { feel("clear", { level: 2, rows: 1, combo }); pass(2); assert.ok(winter.bulbs.value > last); last = winter.bulbs.value; } assert.ok(winter.aurora.value > 0 && winter.aurora.value < .5);
+  feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(6); assert.ok(winter.aurora.value > .95 && winter.trails.value.some(({ z }) => z < 9));
+  pass(LIGHTS.until + LIGHTS.goes - 4); assert.ok(winter.aurora.value > .1 && winter.aurora.value < .4); assert.equal(pass(180), false); assert.deepEqual([winter.aurora.value, winter.odd.value, winter.gust.value, fire.heat.value, winter.shed.value.y], [0, 0, 0, 0, 0]);
+  life.still = true; hits.length = 0; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(4); assert.ok(winter.aurora.value > .9 && winter.gust.value === 0 && !hits.length);
+});
