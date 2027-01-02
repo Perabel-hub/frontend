@@ -15,13 +15,13 @@ const DROP_MS = 230;
 const FLIP_MS = 420;
 const hinge = new THREE.Vector3(0, 0, 1);
 
-/** The five board games: a board, its pieces and what lies beside it. */
+/** Every board game but Gomoku, which has a scene of its own: a board, its pieces and what lies beside it. */
 export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState> {
   const { scene, motion, focus, reducedMotion, own, onLand, invalidate } = stage;
   const layout = boardLayout(face, stage.compact);
   const { game, width, height, placing, total, cell, across, deep, thickness, tallest, pieces, shown, point, nearest } = layout;
 
-  const pale = game === "go" || game === "gomoku" || game === "janggi";
+  const pale = game === "go" || game === "janggi";
   const side = madeOf(new THREE.MeshStandardMaterial({ map: pale ? woodGrain("#c99350", "#7b4a1c", 11, 60) : woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const topTexture = boardTop(face, stage.wait());
   topTexture.anisotropy = stage.anisotropy;
@@ -130,7 +130,6 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
       const same = before && before.moves === next.moves && before.board.every((code, i) => code === next.board[i]) &&
         String(before.dead) === String(next.dead) && String(before.captures) === String(next.captures);
       if (!before || before.own !== next.own) beside.seat(next.own ?? 0);
-      if (String(before?.winning) !== String(next.winning)) marks.win(next.winning ?? [], !reducedMotion && !!before);
       const called = (state: SceneState) => JSON.stringify([state.threat, state.territory, state.counting, state.cheer]);
       if (!before ? next.threat || next.territory : called(before) !== called(next)) marks.call(next, !reducedMotion && !!before);
       // Becoming able to move, or picking a piece up, never interrupts a stone in the air.
@@ -157,8 +156,8 @@ export function buildBoard(stage: Stage, face: BoardFace): TableScene<SceneState
     },
     step(now) {
       const moving = marks.step(now);
-      // The stones of a won row, an attacked king and the winner's stones after counting jump off the board.
-      if ((state?.winning?.length || state?.threat || state?.cheer !== undefined) && (moving || lifted) && (!motion.busy || state?.threat)) drawPieces();
+      // An attacked king and the winner's stones after counting jump off the board.
+      if ((state?.threat || state?.cheer !== undefined) && (moving || lifted) && (!motion.busy || state?.threat)) drawPieces();
       lifted = moving;
       return moving;
     },

@@ -24,7 +24,7 @@ export type Board3DProps = {
   onPick: (i: number) => void;
 };
 
-/** The five board games on the shared 3D table. */
+/** The board games on the shared 3D table. */
 export function Board3D({ game, width, height, flipped = false, columns, state, ...rest }: Board3DProps & Live3D) {
   const t = useTranslation();
   const build = useCallback((stage: Stage) => buildBoard(stage, { game, width, height, flipped, columns }), [game, width, height, flipped, columns]);

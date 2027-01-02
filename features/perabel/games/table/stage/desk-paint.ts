@@ -111,16 +111,20 @@ export function portrait(c: CanvasRenderingContext2D, { photo, active }: Pick<De
   c.strokeStyle = active ? "#b8661f" : "#cdb48c"; c.lineWidth = r * 0.077; c.stroke();
 }
 
+/** Where the players stand on a card of this size. */
+export function cardSpots(w: number, h: number, count: number, tall: boolean) {
+  const many = count > 2, pad = 26, gap = many ? 12 : 16, across = many ? tall ? 1 : Math.ceil(count / (count > 3 ? 2 : 1)) : w > h * 3 ? count : 1, down = Math.ceil(count / Math.max(1, across));
+  const wide = (w - pad * 2 - gap * (across - 1)) / across, high = Math.min((h - pad * 2 - gap * (down - 1)) / down, many ? 190 : Infinity);
+  return Array.from({ length: count }, (_, i) => ({ x: pad + (i % across) * (wide + gap), y: pad + Math.floor(i / across) * (high + gap), wide, high }));
+}
 /** The card with the players. `tall` is a card that shows any number of them below each other. */
 export function paintCard(c: CanvasRenderingContext2D, players: DeskPlayer[], tall: boolean, photos: Photos) {
-  const w = c.canvas.width, h = c.canvas.height, many = players.length > 2, pad = 26, gap = many ? 12 : 16;
+  const w = c.canvas.width, h = c.canvas.height, many = players.length > 2, spots = cardSpots(w, h, players.length, tall);
   c.save();
   c.fillStyle = "#fbf3e1";
   c.fillRect(0, 0, w, h);
-  const across = many ? tall ? 1 : Math.ceil(players.length / (players.length > 3 ? 2 : 1)) : w > h * 3 ? players.length : 1, down = Math.ceil(players.length / Math.max(1, across));
-  const wide = (w - pad * 2 - gap * (across - 1)) / across, high = Math.min((h - pad * 2 - gap * (down - 1)) / down, many ? 190 : Infinity);
   players.forEach((player, i) => {
-    const { name, tone, side, value, active } = player, x = pad + (i % across) * (wide + gap), y = pad + Math.floor(i / across) * (high + gap);
+    const { name, tone, side, value, active } = player, { x, y, wide, high } = spots[i];
     round(c, x, y, wide, high, Math.min(26, high * 0.2));
     c.fillStyle = active ? "#f7dba6" : "#f3e7cf";
     c.fill();
@@ -181,7 +185,7 @@ export function halves(text: string) {
 }
 
 /** The ring that runs out while a player thinks. */
-export function paintTimer(c: CanvasRenderingContext2D, { left, urgent }: Pick<DeskState["turn"], "left" | "urgent">) {
+export function paintTimer(c: CanvasRenderingContext2D, { left, urgent, tone }: Pick<DeskState["turn"], "left" | "urgent" | "tone">, dying = 0) {
   const s = c.canvas.width, m = s / 2, top = -Math.PI / 2;
   c.fillStyle = "#fdf6e6";
   c.fillRect(0, 0, s, s);
@@ -190,8 +194,18 @@ export function paintTimer(c: CanvasRenderingContext2D, { left, urgent }: Pick<D
     c.moveTo(m, m);
     c.arc(m, m, s * 0.37, top, top + Math.min(1, left) * 2 * Math.PI);
     c.closePath();
-    c.fillStyle = urgent ? "#d2321c" : "#e08a2e";
+    c.fillStyle = tone ?? (urgent ? "#d2321c" : "#e08a2e");
     c.fill();
+  }
+  // The last of the time: a red ring that thins out and is gone.
+  if (dying > 0) {
+    c.globalAlpha = dying;
+    c.strokeStyle = "#b83a22";
+    c.lineWidth = s * 0.07 * dying;
+    c.beginPath();
+    c.arc(m, m, s * (0.37 - 0.06 * (1 - dying)), 0, 7);
+    c.stroke();
+    c.globalAlpha = 1;
   }
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6, long = i % 3 === 0;
