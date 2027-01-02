@@ -124,9 +124,11 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
         ...(onEffects ? [{ sign: "again" as const, name: t("연출 보기"), tone: BLOCK_COLORS[2], tall: 2.2, of: 2, press: onEffects }] : []),
         { sign: "leave", name: t("나가기"), tone: QUIET, tall: 2.2, of: onEffects ? 2 : undefined, press: onExit },
       ] : [
-        ...(kind === "paused" ? [{ sign: "play" as const, name: t("계속하기"), tone: GOLD, tall: 3, press: onResume }] : []),
-        { sign: "again", name: t("다시 하기"), tone: kind === "paused" ? BLOCK_COLORS[0] : GOLD, tall: 3, press: play(mode) },
-        { sign: "leave", name: t("나가기"), tone: QUIET, tall: 3, press: leave() },
+        ...(kind === "paused" ? [{ sign: "play" as const, name: t("계속하기"), tone: GOLD, tall: 2.8, press: onResume }] : []),
+        { sign: "again", name: t("다시 하기"), tone: kind === "paused" ? BLOCK_COLORS[4] : GOLD, tall: kind === "paused" ? 2.8 : 3, press: play(mode) },
+        // The game waits behind the settings, and the way back leads to this page.
+        ...(kind === "paused" ? [{ sign: "settings" as const, name: t("설정"), tone: BLOCK_COLORS[0], tall: 2.8, press: open("settings") }] : []),
+        { sign: "leave", name: t("나가기"), tone: QUIET, tall: kind === "paused" ? 2.8 : 3, press: leave() },
       ];
       case "modes": return [family("marathon", "마라톤"), family("sprint", "스프린트"), family("dig", "디그"), family("blitz", "블리츠"), back()];
       case "ranking": return [...(Object.keys(modes) as Mode[]).map((each): Item => {
