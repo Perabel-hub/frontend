@@ -26,6 +26,22 @@ test('the root layout is static and leaves browser locale detection to its provi
  assert.match(layout,/<html lang="ko"/);
  assert.match(layout,/<LanguageProvider>/);
 });
+test('the script before the first paint hides the served Korean from those who read another language',()=>{
+ const locale=load('../features/i18n/locale.ts'),exports={};
+ vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../features/i18n/first-paint.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:()=>locale});
+ const run=(cookie,languages,pathname='/',userAgent='Chrome')=>{
+  const html={lang:'ko',pending:false,setAttribute(){this.pending=true},removeAttribute(){this.pending=false}};
+  vm.runInNewContext(exports.firstPaintScript,{document:{documentElement:html,cookie},navigator:{languages,language:languages[0],userAgent},location:{pathname},setTimeout(){}});
+  return [html.lang,html.pending];
+ };
+ for(const cookie of ['','perabel_locale=ko','a=1; perabel_locale=en','perabel_locale=ja; b=2','perabel_locale=xx','other_perabel_locale=ja'])
+  for(const languages of [['ko-KR','en-US'],['en-US','ko'],['ja'],['fr-FR','ja-JP'],['de-DE'],[]]){
+   const expected=resolveBrowserLocale(cookie,languages);
+   assert.deepEqual(run(cookie,languages,'/solo'),[expected,expected!=='ko'],`${cookie} ${languages}`);
+  }
+ assert.deepEqual(run('perabel_locale=ko',['ko'],'/en'),['en',false]); // Served in English already.
+ assert.deepEqual(run('',['en-US'],'/','Googlebot/2.1'),['ko',false]);
+});
 test('translations preserve Korean fallback and translate core menu and game names',()=>{
  assert.equal(translate('en','방 만들기'),'Create room');
  assert.equal(translate('ja','체스'),'チェス');

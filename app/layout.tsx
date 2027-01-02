@@ -1,4 +1,5 @@
 import { LanguageProvider } from "@/features/i18n/language-provider";
+import { firstPaintScript } from "@/features/i18n/first-paint";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist } from "next/font/google";
@@ -24,7 +25,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="ko" className={`${geistSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: firstPaintScript }} />
+      </head>
       <body className="perabel-wood min-h-full flex flex-col">
         <LanguageProvider>
           <SessionProvider>{children}</SessionProvider>
