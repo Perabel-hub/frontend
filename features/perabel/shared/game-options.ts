@@ -21,7 +21,7 @@ const openHands = flag("openHands", "관전자에게 패 공개", false, "관전
 
 /** Keep the keys and values in step with `src/games/game-options.ts` of the backend. */
 export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
-  gomoku: [seating],
+  gomoku: [flag("rows", "3·4 연결 표시", false, "연습용이에요. 이어진 돌 3개나 4개를 모두에게 표시해요."), seating],
   go: [undo, seating],
   janggi: [undo, seating],
   chess: [undo, seating],

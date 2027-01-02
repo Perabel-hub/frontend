@@ -80,12 +80,6 @@ test("practice marks every open three and every four that can still grow, each o
   assert.deepEqual(rows(line(6, 7, 1, 0, 4), [[5, 7], [10, 7]]), [], "a four with both ends closed");
   assert.deepEqual(rows([...line(5, 7, 1, 0, 3), ...line(5, 8, 0, 1, 2)]), ["three 3", "three 3"], "two rows share a stone");
 });
-test("the marks are off at first and never seen by people who play each other", () => {
-  const source = (name) => readFileSync(new URL(`features/perabel/games/gomoku/${name}`, root), "utf8");
-  assert.match(source("use-gomoku-practice.ts"), /getItem\(key\) === "on"/);
-  assert.match(source("gomoku-game.tsx"), /practising = game\.players\.some\(isBot\), practice = useGomokuPractice\(\) && practising/);
-  assert.match(source("gomoku-actions.tsx"), /\{practising && <label/);
-});
 test("every show that was asked for can be played, and a won one really holds its row", () => {
   const names = effects.map(({ name }) => name);
   for (const name of ["대국 시작", "흑 착수", "백 착수", "상대방 착수", "금수 선택", "마지막 착수 표시", "내 턴 시작", "제한시간 임박", "가로 승리", "세로 승리", "좌상단 대각선 승리", "우상단 대각선 승리", "가운데 착수로 완성", "여러 방향 동시 승리", "흑 승리", "백 승리", "무승부", "기권", "시간 초과", "무르기", "다음 대국 준비"]) assert.ok(names.includes(name), name);
