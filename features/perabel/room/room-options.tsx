@@ -174,6 +174,10 @@ export function RoomOptions({
                       <input type="checkbox" role="switch" name="gomokuForbidDoubleThree" defaultChecked={room.gomokuForbidDoubleThree ?? true} />
                     </label>
                     <label className="gomoku-setting-switch">
+                      <span>{t("3·4 연결 표시")}<small>{t("연습용이에요. 이어진 돌 3개나 4개를 모두에게 표시해요.")}</small></span>
+                      <input type="checkbox" role="switch" name="option-rows" defaultChecked={room.gameOptions?.rows === true} />
+                    </label>
+                    <label className="gomoku-setting-switch">
                       <span>{t("무르기 허용")}</span>
                       <input type="checkbox" role="switch" name="gomokuAllowUndo" defaultChecked={room.gomokuAllowUndo ?? false} />
                     </label>

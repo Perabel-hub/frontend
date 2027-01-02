@@ -167,11 +167,11 @@ function openModal(children: ReactNode) {
 }
 const fixture = {
   /** A match in which these places have been played in turn, Black first. */
-  played(opponent: string, places: [number, number][]) {
+  played(opponent: string, places: [number, number][], rows = false) {
     mode = "game";
     const board = Array(225).fill(0), moves = places.map(([x, y], i) => ({ x, y, stone: (i % 2 + 1) as 1 | 2 })), players = ["a", opponent];
     for (const { x, y, stone } of moves) board[y * 15 + x] = stone;
-    update({ viewerId: "a", status: "connected", room: { ...room, players, memberProfiles: { ...room.memberProfiles, [opponent]: { name: opponent.startsWith("bot:") ? "중급봇" : "상대", photo: "" } },
+    update({ viewerId: "a", status: "connected", room: { ...room, players, gameOptions: { rows }, memberProfiles: { ...room.memberProfiles, [opponent]: { name: opponent.startsWith("bot:") ? "중급봇" : "상대", photo: "" } },
       gomoku: { ...game, id: "played", players, board, moves, turnId: players[places.length % 2], endsAt: Date.now() + 180000 } } });
   },
   drawMatch(incoming = false, viewerId = "a") {
@@ -180,9 +180,9 @@ const fixture = {
   },
   localePage(page: "locale" | "privacy" | "terms") { mode = page; update({room:null}); },
   google() { mode = "google"; update({ room: null }); },
-  lounge(viewerId = "a", spectatorIds = ["c", "d"]) {
+  lounge(viewerId = "a", spectatorIds = ["c", "d"], rows = false) {
     mode = "game";
-    update({ viewerId, guest:false, room: { ...room, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
+    update({ viewerId, guest:false, room: { ...room, gameOptions: { rows }, spectatorIds, status:"watting", maxPlayer:16, gomoku:null, chat:room.chat?.slice(-3) }, status:"connected" });
   },
   returningLounge(returnedIds = ["a"], finished = false) {
     mode = "game";

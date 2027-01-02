@@ -64,7 +64,7 @@ export function wakeOrder(line: readonly number[], last: number): number[] {
 }
 
 export type GomokuRow = { kind: "three" | "four"; cells: number[] };
-/** Every three with two free ends and every four with a free end, of both colours. Only a match against a bot may show them. */
+/** Every three with two free ends and every four with a free end, of both colours. Only a room whose host chose it for practice shows them. */
 export function gomokuRows(board: readonly number[], size: number): GomokuRow[] {
   const rows: GomokuRow[] = [];
   board.forEach((stone, at) => {

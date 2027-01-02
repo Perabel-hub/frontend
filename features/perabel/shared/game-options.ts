@@ -7,6 +7,8 @@ export type GameOption = {
   note?: string;
   choices: [value: OptionValue, label: string][];
   default: OptionValue;
+  /** The page shows it beside the rules it belongs to, not in the list of the other options. */
+  placed?: boolean;
 };
 const flag = (key: string, label: string, value: boolean, note?: string, names: [string, string] = ["사용", "사용 안 함"]): GameOption =>
   ({ key, label, note, choices: [[true, names[0]], [false, names[1]]], default: value });
@@ -21,7 +23,7 @@ const openHands = flag("openHands", "관전자에게 패 공개", false, "관전
 
 /** Keep the keys and values in step with `src/games/game-options.ts` of the backend. */
 export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
-  gomoku: [seating],
+  gomoku: [{ ...flag("rows", "3·4 연결 표시", false, "연습용이에요. 이어진 돌 3개나 4개를 모두에게 표시해요."), placed: true }, seating],
   go: [undo, seating],
   janggi: [undo, seating],
   chess: [undo, seating],
