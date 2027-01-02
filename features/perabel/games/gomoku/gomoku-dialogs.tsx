@@ -37,7 +37,7 @@ export function GomokuDialogs({
     <>
       {panel === "resign" && !finished && !game.drawRequest && (
         <GameDialog ask icon={<Flag />} tone="danger" title={t("대국을 포기할까요?")} onClose={() => setPanel(null)}>
-          <p>상대의 승리로 대국이 끝납니다. 방에는 그대로 남아 결과를 확인할 수 있어요.</p>
+          <p>{t("상대의 승리로 대국이 끝납니다. 방에는 그대로 남아 결과를 확인할 수 있어요.")}</p>
           <div className="dialog-actions">
             <button className="secondary-button" onClick={() => setPanel(null)}>{t("계속 두기")}
             </button>
@@ -57,7 +57,7 @@ export function GomokuDialogs({
       )}
       {!finished && !spectator && game.undoRequest && game.undoRequest.playerId !== viewerId && (
         <GameDialog ask className="gm-undo-ask" icon={<Undo2 />} title={t("상대가 무르기를 요청했어요")} onClose={() => void undo("reject")}>
-          <p>수락하면 상대의 마지막 수까지 되돌립니다. 요청 중에도 착수 시간은 흐릅니다.</p>
+          <p>{t("수락하면 상대의 마지막 수까지 되돌립니다. 요청 중에도 착수 시간은 흐릅니다.")}</p>
           <div className="dialog-actions">
             <button
               className="secondary-button"
@@ -76,7 +76,7 @@ export function GomokuDialogs({
       )}
       {!finished && !spectator && game.drawRequest && game.drawRequest.playerId !== viewerId && (
         <GameDialog ask icon={<Handshake />} title={t("상대가 무승부를 요청했어요")} dismissible={false} onClose={() => {}}>
-          <p>수락하면 양쪽 모두 무승부로 대국이 종료됩니다. 요청 중에도 제한 시간은 흐릅니다.</p>
+          <p>{t("수락하면 양쪽 모두 무승부로 대국이 종료됩니다. 요청 중에도 제한 시간은 흐릅니다.")}</p>
           <div className="dialog-actions">
             <button className="secondary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("reject")}>{t("거절")}</button>
             <button className="primary-button" disabled={!permissions.canAnswerDraw} onClick={() => void draw("accept")}>{t("수락")}</button>

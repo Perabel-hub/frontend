@@ -32,7 +32,8 @@ const SPOTS = [...Array.from({ length: 20 }, (_, i) => i), 20, 21, 22, 23, 24, 2
 const paintAt = ([x, z]: [number, number]): [number, number] => [(x + 5) * 100, (z + DEEP / 2) * 100];
 
 const yutArt: Art = {
-  ground(c) {
+  /** The name of the ground is the word on the first corner, in the language of the player. */
+  ground(c, start) {
     planksOf(c, 0, 0, 1000, DEEP * 100, "#a9763f", "#4d2a0e");
     c.fillStyle = "#e6cf9c";
     const edge = 2 * FRAME * 100, [left, far] = paintAt([-FRAME, MIDDLE - FRAME]);
@@ -62,7 +63,7 @@ const yutArt: Art = {
       if (corner) { c.beginPath(); c.arc(x, y, 38, 0, 7); c.strokeStyle = spot === 22 ? "#2b5fa0" : "#b3382a"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#6b3f18"; }
     }
     const [x, y] = paintAt(spotPlace(0));
-    write(c, "출발", x, y, 26, { color: "#5a2f10", font: SERIF });
+    write(c, start, x, y, 26, { color: "#5a2f10", font: SERIF });
   },
   face(c, face, height) {
     if (face === "back") face = "round";
@@ -142,7 +143,7 @@ export function YutnoriGame(props: TableGameProps<unknown, unknown>) {
   const status = !landed && v.thrown ? t("윷가락이 구르고 있어요.") : stage === "throw" && mine ? t("윷을 던져 주세요.")
     : moving ? t(chosen === undefined ? "움직일 말을 골라 주세요." : "갈 곳을 선택해 주세요.")
     : stage === "passed" ? t(v.last === 0 ? "윷가락이 판 밖으로 떨어졌어요." : "움직일 수 있는 말이 없어요.") : waiting(match);
-  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground="board" things={things} status={status} sign
+  return <TableMatch match={match} shape={SHAPE} art={yutArt} ground={t("출발")} things={things} status={status} sign
     onPick={(value) => { const at = Number(value.slice(1)); if (value[0] === "m") go(at); else match.choose([at]); }}
     note={(at) => `${v.pieces[v.sides[at]].filter((piece) => piece.at !== HOME && piece.at !== DONE).length}${t("개 이동 중")}`}
     actions={mine && <>

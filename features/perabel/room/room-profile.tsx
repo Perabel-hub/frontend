@@ -17,8 +17,9 @@ export const RoomIdentity = createContext<{
 const fallback = { name: "나", photo: "" };
 export function useRoomProfile() {
   const { userId, nickname, photo, bio, setNickname } = useAuthSession();
+  const t = useTranslation();
   const profile = {
-    name: nickname || fallback.name,
+    name: nickname || t(fallback.name),
     photo: photo || "",
     bio: bio ?? "",
   };
@@ -78,6 +79,7 @@ export function RoomAvatar({
   number?: number;
   person?: RoomProfile;
 }) {
+  const t = useTranslation();
   const { viewerId, profile, profiles } = useContext(RoomIdentity);
   const shown = person ?? (id === viewerId ? profile : profiles?.[id]);
   if (shown?.photo)
@@ -86,7 +88,7 @@ export function RoomAvatar({
         className="lounge-avatar"
         style={{ backgroundImage: `url("${shown.photo}")` }}
         role="img"
-        aria-label={`${shown.name} 프로필 사진`}
+        aria-label={`${shown.name} ${t("프로필 사진")}`}
       />
     );
   return (

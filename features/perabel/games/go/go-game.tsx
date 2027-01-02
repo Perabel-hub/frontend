@@ -58,7 +58,7 @@ export function GoGame(props: BoardGameProps) {
             >
               <Check size={16} />
               {g.scoringApproved?.includes(viewerId)
-                ? "상대 동의 대기"
+                ? t("상대 동의 대기")
                 : t("계가 동의")}
             </button>
             <button
@@ -71,7 +71,7 @@ export function GoGame(props: BoardGameProps) {
         )
       }
       info={g.phase === "scoring" && <p>
-        {g.score && <>면적 · 흑 {g.score[0]} / 백 {g.score[1]} · 백 덤 {g.komi ?? 0}집 포함<br /></>}
+        {g.score && <>{t(`면적 · 흑 ${g.score[0]} / 백 ${g.score[1]} · 백 덤 ${g.komi ?? 0}집 포함`)}<br /></>}
         {t("사석을 눌러 표시하고 양쪽이 동의하면 종료됩니다.")}
       </p>}
     />

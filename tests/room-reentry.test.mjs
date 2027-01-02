@@ -50,7 +50,7 @@ function harness(recover = () => ({ success: true, room: null })) {
       },
       useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
     },
-    'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
+    'react/jsx-runtime': { jsx: () => null, jsxs: () => null }, '@/features/perabel/shared/localize-room': { localizeRoom: room => room },
     'next/navigation': {},
   });
   client.start();

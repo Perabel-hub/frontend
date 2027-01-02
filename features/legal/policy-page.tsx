@@ -10,7 +10,7 @@ export function PolicyPage({kind}:{kind:"privacy"|"terms"}) {
   const t=useTranslation();
   const page=policies[kind][locale];
   return <main className="legal-page">
-    <Brand />
+    <Brand aria-label={t("Perabel 메인 페이지")} />
     <h1>{page.title}</h1>
     <p className="legal-note">{page.note}</p>
     {page.sections.map(([heading,text])=><section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}

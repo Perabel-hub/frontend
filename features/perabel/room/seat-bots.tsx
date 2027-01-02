@@ -18,10 +18,10 @@ export function SeatBotMenu({ room, seat, disabled }: { room: GameRoom; seat: nu
   const full = room.players.length + (room.spectatorIds?.length ?? 0) >= room.maxPlayer;
   return (
     <>
-      <button className="seat-bot" aria-label={`${seat}번 ${t("봇 추가")}`} disabled={disabled} popoverTarget={menuId}>
+      <button className="seat-bot" aria-label={`${t(`${seat}번 (자리)`)} ${t("봇 추가")}`} disabled={disabled} popoverTarget={menuId}>
         <Bot size={17} aria-hidden="true" />{t("봇 추가")}
       </button>
-      <div ref={menu} id={menuId} popover="auto" className="member-menu bot-menu" role="group" aria-label={`${seat}번 ${t("봇 추가")}`}>
+      <div ref={menu} id={menuId} popover="auto" className="member-menu bot-menu" role="group" aria-label={`${t(`${seat}번 (자리)`)} ${t("봇 추가")}`}>
         {BOT_LEVELS.map((level) => (
           <button key={level} disabled={disabled || full} onClick={() => {
             menu.current?.hidePopover();

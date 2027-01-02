@@ -98,7 +98,7 @@ export function GoCountShow({ game: g, room, count: { tally, step, showing, skip
   const sides = ["흑", "백"], sum = (side: number) => (step >= countStep.land ? land[side].length : 0) + (step >= countStep.stones ? stones[side] : 0) + (step >= countStep.komi && side ? komi : 0);
   const time = step === countStep.land ? countTiming.land : 700, told = step >= countStep.lead;
   return <Layer>
-    {step === countStep.winner && <Stamp game="go" kind={ahead < 0 ? "draw" : sides[ahead]} note={ahead < 0 ? undefined : memberName(room, g.players[ahead])}>{t(ahead < 0 ? "무승부" : `${sides[ahead]} 승리!`)}</Stamp>}
+    {step === countStep.winner && <Stamp game="go" kind={ahead < 0 ? "draw" : sides[ahead]} note={ahead < 0 ? undefined : memberName(room, g.players[ahead])}>{t(ahead < 0 ? "무승부" : ["흑 승리!", "백 승리!"][ahead])}</Stamp>}
     <section className="go-count" aria-label={t("계가")} data-told={told}>
       {[0, 1].map(side => <div key={side} className="go-count-side" data-side={side} data-ahead={told && ahead === side}>
         <header><i aria-hidden="true" /><b>{t(sides[side])}</b><span>{memberName(room, g.players[side])}</span></header>
