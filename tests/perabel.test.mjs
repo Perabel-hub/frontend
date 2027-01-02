@@ -329,6 +329,21 @@ test("spectator membership accepts updates and kick clears automatic reconnect i
   h.client.stop(); await tick();
 });
 
+test("a room closed for want of input sends the viewer to the lobby with the reason and is not entered again", async () => {
+  const h = harness(); await tick();
+  h.replies.set("room:join", () => ({ success: true, room: room() }));
+  await h.client.join("ABC123");
+  h.push("room:idle-closed", { roomCode: "OTHER1" });
+  assert.equal(h.client.getSnapshot().room.roomCode, "ABC123");
+  h.push("room:idle-closed", { roomCode: "ABC123" });
+  assert.equal(h.client.getSnapshot().room, null);
+  assert.equal(h.client.getSnapshot().goneRoom, "ABC123");
+  assert.match(h.client.getSnapshot().error, /30분/);
+  h.socket.disconnect(); h.socket.connect(); await tick();
+  assert.equal(h.calls.filter(c => c.name === "room:join").length, 1);
+  h.client.stop(); await tick();
+});
+
 test("host drag actions send the target member while self role changes remain compatible", async () => {
   const h = harness(); await tick();
   h.replies.set("room:role", () => ({success:true}));

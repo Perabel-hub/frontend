@@ -90,6 +90,7 @@ export const noticeMessages: Record<string, readonly [string, string]> = {
 "현재 방에서 나간 뒤 새 방을 만들어 주세요.":["Leave your current room before creating one.","今のルームを退出してから新しいルームを作ってください。"],
 "입장한 방 정보를 확인해 주세요.":["The room you joined could not be confirmed.","入室したルームを確認できませんでした。"],
 "방에 다시 입장하지 못했어요.":["Could not rejoin the room.","ルームに再入室できませんでした。"],
+"30분 동안 아무도 입력하지 않아 방이 닫혔어요.":["The room was closed because nobody did anything for 30 minutes.","30分間誰も操作しなかったため、ルームが閉じられました。"],
 "방장에 의해 퇴장했어요.":["The host removed you from the room.","ホストによって退出させられました。"],
 "방 정보를 다시 확인하고 있어요.":["Checking the room again.","ルームの情報を再確認しています。"],
 "방 정보가 변경되었습니다. 다시 확인해 주세요.":["The room has changed. Please check again.","ルームの情報が変わりました。もう一度確認してください。"],
