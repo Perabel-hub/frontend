@@ -445,6 +445,38 @@
   padding: 8px 9px;
   overflow-wrap: anywhere;
 }
+.bot-menu { width: min(232px, calc(100vw - 24px)); padding: 12px; }
+.bot-levels + .bot-levels { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bot-levels > strong { display: block; margin-bottom: 8px; font-size: 13px; }
+.bot-levels > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bot-levels button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-weight: 700;
+}
+.bot-levels button:hover:not(:disabled) { background: var(--action); color: var(--on-action, #fff); }
+.bot-levels button:disabled { opacity: .45; }
+.seat-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .seat-bot { padding: 4px 8px; }
+  .seat-bot svg { display: none; }
+}
 .seat-join {
   font-size: 14px;
   padding: 11px 16px;

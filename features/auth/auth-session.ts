@@ -17,7 +17,6 @@ export function createSessionStore() {
       set({
         ...session,
         isAdmin: session.authenticated && session.isAdmin === true,
-        testBots: session.authenticated && session.testBots === true,
         bio: session.authenticated ? (session.bio ?? null) : null,
         photo: session.authenticated ? (session.photo ?? null) : null,
         nickname: session.authenticated ? (session.nickname ?? null) : null,
