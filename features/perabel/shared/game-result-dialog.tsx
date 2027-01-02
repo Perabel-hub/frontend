@@ -11,7 +11,7 @@ import { memberName, type GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/shared/game-result-dialog.css";
 
 /** The places of everybody in a game without winners and losers, which take the place of the usual result. */
-export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold" };
+export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold"; /** Nothing is left to look at on the table, so closing the result leads back to the room. */ final?: boolean };
 type Outcome = "win" | "loss" | "draw" | "spectator";
 /** How many pieces fall behind the card: gold paper for a win, a few leaves for a loss. */
 const FALLING: Record<Outcome, number> = { win: 44, spectator: 22, loss: 12, draw: 0 };
@@ -100,11 +100,11 @@ export function GameResultDialog({
     {moves !== undefined && <div><dt>{t("진행 수")}</dt><dd>{moves}</dd></div>}
   </dl>;
   const actions = <div className="dialog-actions">
-    <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 보기")}</button>
+    {!ranking?.final && <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 보기")}</button>}
     <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로")}</button>
   </div>;
   if (ranking) return (
-    <GameDialog title={t(ranking.title)} className={`game-result is-${ranking.look ?? "ranked"}`} onClose={() => setDismissedId(gameId)} scenery={ranking.scenery ?? scenery("win")}>
+    <GameDialog title={t(ranking.title)} className={`game-result is-${ranking.look ?? "ranked"}`} onClose={() => { if (!ranking.final) setDismissedId(gameId); else if (canReturn) void onReturn().catch(() => {}); }} scenery={ranking.scenery ?? scenery("win")}>
       <div className="game-result-content">{ranking.body}<div className="game-result-details">{facts}{actions}</div></div>
     </GameDialog>
   );

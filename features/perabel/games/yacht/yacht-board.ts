@@ -114,7 +114,7 @@ function fitting(c: Ctx, text: string, size: number, max: number) {
 }
 
 /** One cell of the board: what is written in it and how it looks. */
-export type Cell = { text: string; look?: "offer" | "none" | "chosen" };
+export type Cell = { text: string; look?: "offer" | "none" | "chosen"; /** Stays on a cell that has been filled: five alike, the bonus, or a line that was given up. */ mark?: "gold" | "bonus" | "zero" };
 type Row = { kind: "head" | "row" | "sum" | "total"; label: string; pip?: number; cells: Cell[]; seats: number[]; active: number; last?: boolean };
 const labelWidth = (columns: number) => columns < 4 ? 40 : 34;
 
@@ -132,7 +132,7 @@ export function paintRow(c: Ctx, face: string, h: number) {
   }
   const from = pip ? 3.8 + h * 0.66 : 2.6;
   write(c, label, kind === "row" ? from : LABEL / 2, h / 2 + 0.2, fitting(c, label, kind === "row" ? Math.min(size, 5.6) : size * 0.92, kind === "row" ? LABEL - from - 1 : LABEL - 3), { color: kind === "row" ? "#f6f2e2" : "#ffe7ab", align: kind === "row" ? "left" : "center", weight: kind === "row" ? 650 : 800, max: kind === "row" ? LABEL - from - 1 : LABEL - 3 });
-  cells.forEach(({ text, look }, i) => {
+  cells.forEach(({ text, look, mark }, i) => {
     const x = LABEL + i * wide, mine = i === active;
     if (kind === "head") {
       c.fillStyle = seatColor(seats[i]);
@@ -142,6 +142,17 @@ export function paintRow(c: Ctx, face: string, h: number) {
     }
     c.fillStyle = look === "chosen" ? "#f3b53a" : kind === "row" ? mine ? "#ffefbd" : "#fbf8ef" : mine ? "#f6d98c" : "#dbe2ee";
     c.fillRect(x + 0.5, 0, wide - 1, h);
+    if (mark === "zero") { c.fillStyle = "#1a203026"; c.fillRect(x + 0.5, 0, wide - 1, h); }
+    else if (mark) {
+      const light = c.createLinearGradient(x, 0, x + wide, h);
+      (mark === "gold" ? ["#fff3c9", "#ffdf8c", "#fff8e0", "#f7cd6a"] : ["#fbeecb", "#f0d79b", "#fff6df", "#e5c481"]).forEach((color, n) => light.addColorStop(n / 3, color));
+      c.fillStyle = light;
+      c.fillRect(x + 0.5, 0, wide - 1, h);
+      if (mark === "gold") {
+        // A soft border of gold that stays until the end of the game
+        for (const [inset, width, color] of [[1.5, 2.4, "#ffb52e66"], [1.1, 1, "#d08a12"], [1.9, 0.35, "#fffbe8"]] as const) { c.strokeStyle = color; c.lineWidth = width; rounded(c, x + 0.5 + inset * 0.6, inset * 0.6, wide - 1 - inset * 1.2, h - inset * 1.2 - 0.4, 1.4); c.stroke(); }
+      }
+    }
     write(c, text, x + wide / 2, h / 2 + 0.2, fitting(c, text, Math.min(kind === "total" ? size * 1.12 : size, wide * 0.44), wide - 1.6), { color: look === "chosen" ? "#4a2a00" : look === "offer" ? "#b8640c" : look === "none" ? "#a39c8c" : "#16202f", weight: look === "none" ? 600 : 800, font: SANS, max: wide - 1.6 });
   });
   c.fillStyle = "#0b1424";
@@ -174,7 +185,7 @@ export function sheetRows({ view: v, scores, seats, names, active, chosen, offer
       say: `${t(LABELS[category] ?? category)}${open && offer !== undefined ? ` +${offer}` : ""}`,
       cells: seats.map((seat): Cell => {
         const done = v.cards[seat][category];
-        if (done !== undefined) return { text: String(done) };
+        if (done !== undefined) return { text: String(done), mark: !done ? "zero" : category === "yacht" && done === 50 ? "gold" : undefined };
         if (seat !== active || offer === undefined) return { text: "-", look: "none" };
         return { text: String(offer), look: chosen === category ? "chosen" : offer ? "offer" : "none" };
       }),
@@ -184,16 +195,26 @@ export function sheetRows({ view: v, scores, seats, names, active, chosen, offer
   upper.forEach((category, i) => line(category, i, i === 5));
   const sums = seats.map((seat) => upper.reduce((all, category) => all + (v.cards[seat][category] ?? 0), 0));
   rows.push({ id: "sum", kind: "sum", label: t("합계"), cells: sums.map((sum) => ({ text: `${sum}/63` })) });
-  rows.push({ id: "bonus", kind: "sum", label: `+35 ${t("보너스")}`, cells: seats.map((seat) => v.bonus[seat] ? { text: `+${v.bonus[seat]}` } : { text: "-", look: "none" }), last: true });
+  rows.push({ id: "bonus", kind: "sum", label: `+35 ${t("보너스")}`, cells: seats.map((seat) => v.bonus[seat] ? { text: `+${v.bonus[seat]}`, mark: "bonus" as const } : { text: "-", look: "none" }), last: true });
   lower.forEach((category, i) => line(category, i + 6, i === lower.length - 1));
   rows.push({ id: "total", kind: "total", label: t("총합"), cells: seats.map((seat) => ({ text: String(scores[seat]) })) });
   return rows;
 }
+/** The edge of the board around its lines. */
+const EDGE = 0.24;
+/** The page for the score sheet beside the table. */
+export const PAGE = { w: 7.4, d: 12.1 };
+const LINES = ["head", "ones", "twos", "threes", "fours", "fives", "sixes", "sum", "bonus", "choice", "fourKind", "fullHouse", "smallStraight", "largeStraight", "yacht", "total"];
+/** Where the cell of a player lies on the page, from its middle. */
+export function cellPlace(id: string, column: number, columns: number) {
+  const line = LINES.indexOf(id), wide = PAGE.w - EDGE * 2, deep = PAGE.d - EDGE * 2, d = deep / LINES.length, from = labelWidth(columns) / 100 * wide, w = (wide - from) / columns;
+  return line < 0 ? null : { x: from + (column + 0.5) * w - wide / 2, z: (line + 0.5) * d - deep / 2, w, d };
+}
 /** The same lines on a board of its own beside the table. A line is chosen by pressing it. */
-export function scoreBoard(rows: SheetRow[], { seats, active, chosen, t, place }: Pick<Board, "seats" | "active" | "chosen" | "t"> & { place: { w: number; d: number } }): Thing[] {
-  const edge = 0.24, inner = { w: place.w - edge * 2, d: place.d - edge * 2 }, high = inner.d / rows.length;
+export function scoreBoard(rows: SheetRow[], { seats, active, chosen, t }: Pick<Board, "seats" | "active" | "chosen" | "t">): Thing[] {
+  const inner = { w: PAGE.w - EDGE * 2, d: PAGE.d - EDGE * 2 }, high = inner.d / rows.length;
   return [
-    { id: "board", kind: "board", tone: "#2b1610", page: true, x: 0, z: 0, ...place },
+    { id: "board", kind: "board", tone: "#2b1610", page: true, x: 0, z: 0, ...PAGE },
     ...rows.map(({ id, pick: open, say, ...row }, i): Thing => ({
       id: `line-${id}`, kind: "plate", face: JSON.stringify({ ...row, seats, active }), x: 0, z: (i + 0.5) * high - inner.d / 2, w: inner.w, d: high, layer: 1, page: true,
       pick: open, label: say ? `${say}${chosen === id ? `, ${t("선택됨")}` : ""}` : row.label,

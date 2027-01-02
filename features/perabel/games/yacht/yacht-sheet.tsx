@@ -1,7 +1,10 @@
 "use client";
-import { useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { PencilLine, Timer } from "lucide-react";
 import type { Desk } from "@/features/perabel/games/table/desk";
+import { meeting } from "@/features/perabel/games/yacht/effects/core/cue";
+import { paletteOf } from "@/features/perabel/games/yacht/effects/presets/colors";
+import { FLIGHT } from "@/features/perabel/games/yacht/effects/presets/timings";
 import { PIPS, type SheetRow } from "@/features/perabel/games/yacht/yacht-board";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import "@/features/perabel/games/yacht/yacht-sheet.css";
@@ -13,6 +16,24 @@ function Die({ n }: { n: number }) {
   </svg>;
 }
 
+/** The cell that is being written while its show goes on, and how many milliseconds after its start the points leave for it. */
+export type Writing = { id: string; seat: number; points: number; hit: boolean; leave: number };
+/** The points fly as a light from the dice to their cell, over everything else on the page. */
+function fly(cell: HTMLElement, color: string, pale: string) {
+  const dialog = cell.closest("dialog"), surface = dialog?.firstElementChild?.getBoundingClientRect(), box = cell.getBoundingClientRect();
+  if (!dialog || !surface) return;
+  // The sheet is still on its way back, so its place at the end is worked out.
+  const x = box.left + box.width / 2 - (surface.right - innerWidth), y = box.top + box.height / 2, from = meeting.seen ? { x: meeting.x * innerWidth, y: meeting.y * innerHeight } : { x: innerWidth * 0.4, y: innerHeight * 0.35 };
+  for (let i = 0; i < 7; i++) {
+    const light = document.createElement("i");
+    light.className = "yacht-comet";
+    light.style.cssText = `--color:${i % 3 ? color : pale};--size:${20 - i * 2.2}px`;
+    dialog.append(light);
+    const at = (u: number) => `translate(${from.x + (x - from.x) * u + Math.sin(Math.PI * u) * (i % 2 ? 14 : -10)}px, ${from.y + (y - from.y) * u - Math.sin(Math.PI * u) * 70}px)`;
+    light.animate(Array.from({ length: 9 }, (_, n) => ({ transform: at(n / 8), opacity: n === 8 ? 0.9 : 1 - i * 0.1 })), { duration: FLIGHT - 40, delay: i * 14, easing: "cubic-bezier(.5,0,.8,.6)", fill: "backwards" }).finished.finally(() => light.remove());
+  }
+}
+
 type Props = {
   /** Stands beside the dice where nothing else names the sheet. */
   title?: string;
@@ -22,6 +43,9 @@ type Props = {
   active: number;
   dice: number[];
   chosen?: string;
+  cell: Writing | null;
+  /** The viewer has written this line. Their sheet makes room for the show and comes back with the points. */
+  own: boolean;
   desk: Desk;
   t: (text: string) => string;
   onPick: (pick: string) => void;
@@ -29,10 +53,23 @@ type Props = {
   write?: { label: string; disabled: boolean; onPress: () => void };
 };
 /** The score sheet as a page, for a phone that has no room for it beside the dice. */
-export function YachtSheet({ title, rows, seats, active, dice, chosen, desk, t, onPick, write }: Props) {
+export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own, desk, t, onPick, write }: Props) {
   // The sheet covers the clock on the table.
   const { time, urgent } = useSyncExternalStore(desk.subscribe, () => desk.get().turn, () => desk.get().turn);
-  return <div className="yacht-sheet" data-many={seats.length > 4}>
+  const page = useRef<HTMLDivElement>(null), key = cell && `${cell.id}/${cell.seat}`, leave = cell?.leave ?? 0, won = !!cell?.points;
+  useEffect(() => {
+    const root = page.current;
+    if (!key || !root || !won || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (own) root.dataset.aside = "true";
+    const [id, seat] = key.split("/"), { main, pale } = paletteOf(id);
+    const timer = setTimeout(() => {
+      delete root.dataset.aside;
+      const goal = root.querySelector<HTMLElement>(`tr[data-line="${id}"] td:nth-of-type(${Number(seat) + 1})`);
+      if (goal) fly(goal, main, pale);
+    }, leave);
+    return () => { clearTimeout(timer); delete root.dataset.aside; };
+  }, [key, own, leave, won]);
+  return <div ref={page} className="yacht-sheet" data-many={seats.length > 4}>
     <div className="yacht-sheet-top">
       {title && <strong aria-hidden="true">{title}</strong>}
       <span role="img" aria-label={`${t("주사위")} ${dice.join(", ") || "–"}`}>{Array.from({ length: 5 }, (_, i) => <Die key={i} n={dice[i] ?? 0} />)}</span>
@@ -40,13 +77,14 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, desk, t, 
     </div>
     <div className="yacht-sheet-lines"><table>
       <tbody>{rows.map(({ id, kind, label, pip, cells, last, pick, say }) => (
-        <tr key={id} data-kind={kind} data-last={last} data-open={!!pick} data-chosen={chosen === id} onClick={pick ? () => onPick(pick) : undefined}>
+        <tr key={id} data-line={id} data-kind={kind} data-last={last} data-open={!!pick} data-chosen={chosen === id} onClick={pick ? () => onPick(pick) : undefined}>
           <th scope="row">{pip && <Die n={pip} />}<span>{label}</span></th>
-          {cells.map(({ text, look }, i) => {
+          {cells.map(({ text, look, mark }, i) => {
             const style = { "--seat": seatColor(seats[i]) } as CSSProperties;
             if (kind === "head") return <th key={i} scope="col" data-active={i === active} style={style}><span title={text}>{text}</span></th>;
             // The press is heard by the whole line.
-            return <td key={i} data-active={i === active} data-look={look}>{pick && i === active ? <button type="button" aria-pressed={chosen === id} aria-label={say}>{text}</button> : text}</td>;
+            const hit = cell?.hit && i === cell.seat && (cell.id === id || (id === "total" && won)), glow = { "--glow": paletteOf(won ? cell?.id ?? "" : "zero").main } as CSSProperties;
+            return <td key={i} data-active={i === active} data-look={look} data-mark={mark} data-hit={hit || undefined} style={hit ? glow : undefined}>{pick && i === active ? <button type="button" aria-pressed={chosen === id} aria-label={say}>{text}</button> : text}</td>;
           })}
         </tr>
       ))}</tbody>

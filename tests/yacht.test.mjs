@@ -3,24 +3,48 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import ts from "typescript";
 
-/** One module of yacht, without what it imports. */
-function load(name) {
-  const { outputText } = ts.transpileModule(readFileSync(new URL(`../features/perabel/games/yacht/${name}.tsx`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
+/** One module of yacht with the other modules that it needs. */
+function load(name, needs = {}) {
+  const { outputText } = ts.transpileModule(readFileSync(new URL(`../features/perabel/games/yacht/${name}`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   const exports = {};
-  new Function("exports", "require", outputText)(exports, () => ({}));
+  new Function("exports", "require", outputText)(exports, path => Object.entries(needs).find(([end]) => path.endsWith(end))?.[1] ?? {});
   return exports;
 }
-const { finest } = load("yacht-show"), { places } = load("yacht-places");
+const timings = load("effects/presets/timings.ts"), { beatsOf, lastScore, written } = load("yacht-show.ts", { "presets/timings": timings }), { places } = load("yacht-places.tsx");
+const categories = ["ones", "twos", "threes", "fours", "fives", "sixes", "choice", "fourKind", "fullHouse", "smallStraight", "largeStraight", "yacht"];
 
-test("the finest combination is the one that is celebrated", () => {
-  assert.equal(finest([6, 6, 6, 6, 6]), "yacht");
-  assert.equal(finest([6, 2, 4, 3, 5]), "largeStraight");
-  assert.equal(finest([5, 4, 3, 2, 1]), "largeStraight");
-  assert.equal(finest([3, 1, 3, 3, 3]), "fourKind");
-  assert.equal(finest([2, 5, 2, 5, 5]), "fullHouse");
-  assert.equal(finest([4, 4, 1, 3, 2]), "smallStraight");
-  assert.equal(finest([6, 5, 1, 4, 3]), "smallStraight");
-  for (const dice of [[1, 2, 3, 5, 6], [2, 2, 2, 5, 6], [1, 1, 3, 3, 6]]) assert.equal(finest(dice), null);
+test("the show belongs to the line that was chosen, and not to the dice", () => {
+  const cards = [{ choice: 30 }, {}], log = [{ n: 1, kind: "roll", seat: 0 }, { n: 2, kind: "score", seat: 0, category: "choice", points: 30, dice: [6, 6, 6, 6, 6] }];
+  assert.deepEqual(lastScore("g", log, { cards, bonus: [0, 0] }), { id: "g/2", category: "choice", points: 30, seat: 0, dice: [6, 6, 6, 6, 6], bonus: 0 });
+  // A throw alone is never celebrated, and the next one ends the show.
+  assert.equal(lastScore("g", log.slice(0, 1), { cards, bonus: [0, 0] }), null);
+  assert.equal(lastScore("g", [...log, { n: 3, kind: "roll", seat: 1 }], { cards, bonus: [0, 0] }), null);
+});
+
+test("the bonus comes with the line that reaches it, once", () => {
+  const card = { ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18 }, event = (category, points) => [{ n: 9, kind: "score", seat: 0, category, points, dice: [] }];
+  assert.equal(lastScore("g", event("sixes", 18), { cards: [card], bonus: [35] }).bonus, 35);
+  assert.equal(lastScore("g", event("choice", 20), { cards: [{ ...card, choice: 20 }], bonus: [35] }).bonus, 0);
+  assert.equal(lastScore("g", event("ones", 3), { cards: [{ ...card, sixes: 24 }], bonus: [35] }).bonus, 0);
+});
+
+test("the points are counted up to exactly what the server said", () => {
+  for (const [points, bonus] of [[50, 0], [1, 0], [0, 0], [18, 35]]) {
+    const beats = beatsOf({ category: "sixes", points, bonus });
+    assert.ok(beats.every((at, i) => !i || at > beats[i - 1]));
+    assert.equal(written({ points, bonus }, 0, beats.length).points, null);
+    const last = written({ points, bonus }, beats.length, beats.length);
+    assert.equal(last.points, points);
+    assert.equal(last.bonus, bonus || null);
+  }
+});
+
+test("every line has its own length, and yacht the longest", () => {
+  for (const category of categories) {
+    assert.ok(timings.LENGTH[category] >= 400 && timings.LENGTH[category] <= 2800, category);
+    assert.ok(timings.leaveAt(category) <= timings.LENGTH[category], category);
+    assert.ok(category === "yacht" || timings.whole(category, 1) < timings.whole("yacht", 50), category);
+  }
 });
 
 test("everybody is listed by points, and the same points share a place", () => {

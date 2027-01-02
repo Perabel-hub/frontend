@@ -1,17 +1,19 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { ClipboardList } from "lucide-react";
 import { felt, rounded, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
 import type { Dial, TableShape, Thing } from "@/features/perabel/games/table-game/things";
 import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { createDesk } from "@/features/perabel/games/table/desk";
-import { HURL_MS, useLanded } from "@/features/perabel/games/table-game/use-landed";
+import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
-import { LABELS, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
+import { LABELS, PAGE, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
+import type { YachtCue } from "@/features/perabel/games/yacht/effects/core/cue";
 import { yachtPlaces } from "@/features/perabel/games/yacht/yacht-places";
-import { useYachtShow } from "@/features/perabel/games/yacht/yacht-show";
+import { useYachtShow, type Throw } from "@/features/perabel/games/yacht/yacht-show";
 import { YachtSheet } from "@/features/perabel/games/yacht/yacht-sheet";
+import { keepSound, pressSound } from "@/features/perabel/games/yacht/yacht-sounds";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
@@ -25,9 +27,10 @@ const THROW = 5;
 const WRITE = 6, OPEN = 7;
 const DEEP = 11.6, DIE = 1.06;
 const TRAY = { x: 0, z: -2.42, w: 9, d: 5.9, rim: true }, KEPT = { x: 0, z: 1.72 };
-/** The score sheet lies beside the table. A phone has no room for it and opens it in a drawer. */
-const PAGE = { w: 7.4, d: DEEP + 0.5 };
-const SHAPE = { deep: DEEP, tilt: 0.3, tray: TRAY, page: PAGE, stacked: true } satisfies TableShape;
+/** The engine of the shows comes together with the table. */
+const loadTheatre = () => import("@/features/perabel/games/yacht/effects/core/effect-engine");
+/** The score sheet, `PAGE`, lies beside the table. A phone has no room for it and opens it in a drawer. */
+const SHAPE = { deep: DEEP, tilt: 0.3, tray: TRAY, page: PAGE, stacked: true, theatre: loadTheatre } satisfies TableShape;
 /** The piece of wood at the near edge: the clock, whose turn it is, and a medal for each throw. */
 const CONSOLE = { x: 0, z: 4.7, w: 9.6, d: 1.66 }, RAISED = 0.165, SPLIT = 1.3;
 const CLOCK = { x: -3.98, z: CONSOLE.z, size: 1.34, lift: RAISED, to: null, reach: 1, tone: "#ffb52e" } satisfies Dial;
@@ -105,7 +108,8 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   const match = useTableGame<YachtView, null>(props as TableGameProps<YachtView, null>);
   const { game: g, view: v, t, active, mine, picks, name, seats } = match;
   const acting = Math.max(0, g.players.indexOf(g.turnIds[0])), rolled = v.rolled > 0, roll = v.round * 100 + acting * 10 + v.rolled;
-  const fallen = useLanded(roll, HURL_MS), landed = !rolled || fallen, held = mine ? picks.filter((pick) => pick < 5) : v.held, may = mine && rolled && landed;
+  const held = mine ? picks.filter((pick) => pick < 5) : v.held, sound = useTableSound(), now: Throw | null = rolled ? { dice: v.dice, held, roll, seat: acting } : null;
+  const show = useYachtShow({ game: g, now, connected: match.connected, sound }), { landed, table } = show, may = mine && rolled && landed;
   const line = v.categories[(picks.find((pick) => pick >= LINE) ?? 0) - LINE];
   const said = (category: string) => t(LABELS[category] ?? category);
 
@@ -114,28 +118,26 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   // A wide picture shows the score sheet beside the dice. On a phone it lies in a drawer, which only the player opens and closes.
   const playing = g.phase === "playing", points = may && !v.rollsLeft, photos = usePhotos(seats.map(match.photo));
   const [desk] = useState(createDesk), wide = useSyncExternalStore(desk.subscribe, desk.wide, () => false), narrow = useNarrowScreen();
-  const [sheetUp, show] = useState(false);
-
-  const { bursts, sign } = useYachtShow({ id: `${g.id}/${v.round}/${acting}`, dice: rolled && landed ? v.dice : [], open: v.preview, wide, t });
+  const [sheetUp, openSheet] = useState(false), [tap, setTap] = useState<YachtCue["tap"]>(null);
 
   // The kept dice stand in a row below the tray, the highest first.
-  const row = [...held].sort((a, b) => v.dice[b] - v.dice[a] || a - b);
+  const dice = table?.dice ?? [], keeps = table?.held ?? [], row = [...keeps].sort((a, b) => dice[b] - dice[a] || a - b);
   const things: Thing[] = Array.from({ length: 5 }, (_, i): Thing => {
-    const kept = rolled && held.includes(i), [x, z, turn] = LYING[i];
+    const kept = keeps.includes(i), [x, z, turn] = LYING[i];
     return {
-      id: `die-${i}`, kind: "die", face: String(v.dice[i] ?? i + 1), w: DIE, d: DIE,
+      id: `die-${i}`, kind: "die", face: String(dice[i] ?? i + 1), w: DIE, d: DIE,
       ...(kept ? { x: keptPlace(row.indexOf(i)), z: KEPT.z, turn: 0 } : { x: TRAY.x + x, z: TRAY.z + z, turn }),
       // A new turn takes the dice back into the tray without a throw.
-      roll: rolled ? roll : undefined, kept: v.held.includes(i), loose: !kept, layer: 3,
-      pick: may && v.rollsLeft ? String(i) : undefined, label: `${t("주사위")} ${v.dice[i] ?? ""}${kept ? `, ${t("남김")}` : ""}`,
+      roll: table?.roll, kept: !rolled || v.held.includes(i), loose: !kept, layer: 3,
+      pick: may && v.rollsLeft ? String(i) : undefined, label: `${t("주사위")} ${dice[i] ?? ""}${kept ? `, ${t("남김")}` : ""}`,
     };
   });
-  const column = playing ? acting : -1, shown = rolled && landed ? [...v.dice].sort((a, b) => a - b) : [];
+  const column = show.on && table ? table.seat : playing ? acting : -1, shown = landed ? [...dice].sort((a, b) => a - b) : [];
   const rows = sheetRows({
-    view: v, scores: g.scores, seats, names: seats.map(name), active: column, chosen: line, t, offers: rolled && landed ? v.preview : {},
+    view: { ...v, cards: show.cards, bonus: show.bonus }, scores: show.scores, seats, names: seats.map(name), active: column, chosen: line, t, offers: rolled && landed ? v.preview : {},
     pick: (category) => may && v.preview[category] !== undefined ? String(LINE + v.categories.indexOf(category)) : undefined,
   });
-  if (wide) things.push(...scoreBoard(rows, { seats, active: column, chosen: line, t, place: PAGE }));
+  if (wide) things.push(...scoreBoard(rows, { seats, active: column, chosen: line, t }));
   const toWrite = line ? `${said(line)} +${v.preview[line]}` : t("점수 적기");
   const turn: TurnFace = {
     name: name(acting), seat: acting, photo: photos[acting] ?? "", tone: seatColor(acting),
@@ -164,30 +166,37 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
     const hold = rolled ? held : [];
     if (await match.send({ type: "roll", hold })) match.choose(hold);
   }
+  function press(category: string) {
+    pressSound(sound);
+    setTap((last) => ({ id: String(Number(last?.id ?? 0) + 1), category }));
+  }
   async function record() {
     if (!active || !line) return;
+    press(line);
     await match.send({ type: "score", category: line });
   }
   function pick(value: string) {
     const at = Number(value);
-    if (at < 5) match.toggle(at);
+    if (at < 5) { keepSound(sound, !held.includes(at)); match.toggle(at); }
     else if (at === THROW) void throwDice();
     else if (at === WRITE) void record();
-    else if (at === OPEN) show(true);
+    else if (at === OPEN) openSheet(true);
     else if (line === v.categories[at - LINE]) void record();
-    else match.choose([...held, at]);
+    else { press(v.categories[at - LINE]); match.choose([...held, at]); }
   }
+  const offers = may ? v.preview : undefined, cue = useMemo((): YachtCue => ({ dice: v.dice, columns: g.players.length, column: acting, offers: offers ?? {}, tap, show: show.show }), [v.dice, g.players.length, acting, offers, tap, show.show]);
+  const told = show.cell && show.cell.hit && `${name(show.cell.seat)}, ${show.cell.id === "bonus" ? t("보너스") : said(show.cell.id)} +${show.cell.points}`;
   const status = !mine ? waiting(match) : !rolled ? t("주사위를 굴려 주세요.") : !landed ? t("주사위가 굴러가고 있어요.")
     : t(v.rollsLeft ? "남길 주사위를 고르고 다시 굴리거나, 점수표에 점수를 적으세요." : "점수를 적을 족보를 선택하세요.");
-  const page = (title?: string) => <YachtSheet title={title} rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
+  const page = (title?: string) => <YachtSheet title={title} rows={rows} seats={seats} active={column} dice={shown} chosen={line} cell={show.cell} own={show.cell?.seat === match.seat} desk={desk} t={t} onPick={pick}
     write={may ? { label: toWrite, disabled: !active || !line, onPress: () => void record() } : undefined} />;
   return <>
     <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
-      bursts={bursts} show={sign} ranking={yachtPlaces({ match })} />
+      cue={cue} finale={show.on} show={<p className="sr-only" role="status">{told}</p>} ranking={yachtPlaces({ match })} />
     {sheetUp && !wide && (narrow
-      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => show(false)}>{page(t("점수표"))}</RoomDrawer>
-      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page()}</GameDialog>)}
+      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => openSheet(false)}>{page(t("점수표"))}</RoomDrawer>
+      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => openSheet(false)}>{page()}</GameDialog>)}
   </>;
 }

@@ -58,7 +58,6 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "내 차례":["Your turn","あなたの番"],
 "남길 주사위를 고르고 다시 굴리거나, 점수표에 점수를 적으세요.":["Choose dice to keep and roll again, or write a score on the score sheet.","残すサイコロを選んで振り直すか、スコア表に得点を記入してください。"],
 "점수를 적을 족보를 선택하세요.":["Choose a category to score.","得点を記入する役を選んでください。"],
-"모든 족보를 채웠어요.":["Every category is filled.","すべての役が埋まりました。"],
 "더 굴릴 수 없어요. 족보를 선택해 주세요.":["No rolls left. Choose a category.","もう振れません。役を選んでください。"],
 "다시 굴릴 주사위를 남겨 주세요.":["Leave at least one die to roll.","振り直すサイコロを残してください。"],
 "먼저 주사위를 굴려 주세요.":["Roll the dice first.","先にサイコロを振ってください。"],
