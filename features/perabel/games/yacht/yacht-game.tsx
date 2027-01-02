@@ -9,7 +9,7 @@ import { createDesk } from "@/features/perabel/games/table/desk";
 import type { About } from "@/features/perabel/games/table/stage/input";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
-import { LABELS, PAGE, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
+import { LABELS, PAGE, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
 import type { YachtCue } from "@/features/perabel/games/yacht/effects/core/cue";
 import { FloatingHint } from "@/features/perabel/games/yacht/yacht-hint";
 import { yachtPlaces } from "@/features/perabel/games/yacht/yacht-places";
@@ -84,7 +84,6 @@ export const yachtArt: Art = {
     if (face === "console") return paintConsole(c, height, 50 + SPLIT / CONSOLE.w * 100);
     if (face.startsWith("turn:")) return paintTurn(c, JSON.parse(face.slice(5)) as TurnFace, height);
     if (face.startsWith("button:")) return paintButton(c, JSON.parse(face.slice(7)) as ButtonFace, height);
-    if (face.startsWith("say:")) return paintSay(c, JSON.parse(face.slice(4)) as SayFace, height);
     if (face.startsWith("rolls:")) return paintRolls(c, JSON.parse(face.slice(6)) as Parameters<typeof paintRolls>[1], height);
     if (face.startsWith("won-") || face.startsWith("open-")) return paintMedal(c, face.slice(face.indexOf("-") + 1), face[0] === "w");
     rounded(c, 1, 1, 98, height - 2, 16);
@@ -146,14 +145,12 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   const turn: TurnFace = {
     name: name(acting), seat: acting, photo: photos[acting] ?? "", tone: seatColor(acting),
   };
-  const say: SayFace = { text: playing ? t(mine ? "내 차례" : "차례") : "", mine };
   // A medal for each throw of the turn. One that has been used is turned over to its golden side.
   const throws = v.rollsLeft + v.rolled, step = throws > 3 ? 0.82 : 0.98;
   things.push(
     { id: "console", kind: "slab", tone: "#35190f", ...CONSOLE },
     { id: "console-line", kind: "plate", face: "console", ...CONSOLE, lift: RAISED },
-    { id: "turn", kind: "plate", face: `turn:${JSON.stringify(turn)}`, x: -1.69, z: CONSOLE.z, w: 3.02, d: 1.4, lift: RAISED, layer: 1, swap: String(acting), label: `${turn.name} ${say.text}` },
-    { id: "say", kind: "plate", face: `say:${JSON.stringify(say)}`, x: 0.5, z: CONSOLE.z, w: 1.26, d: 0.54, lift: RAISED, layer: 1, swap: `${say.text}/${mine}`, label: say.text },
+    { id: "turn", kind: "plate", face: `turn:${JSON.stringify(turn)}`, x: -1.03, z: CONSOLE.z, w: 4.34, d: 1.4, lift: RAISED, layer: 1, swap: String(acting), label: playing ? `${turn.name} ${t(mine ? "내 차례" : "차례")}` : turn.name },
     { id: "rolls", kind: "plate", face: `rolls:${JSON.stringify({ label: t("굴린 횟수"), used: v.rolled, all: throws })}`, x: MEDALS.x, z: 4.26, w: 3.1, d: 0.46, lift: RAISED, layer: 1 },
     ...Array.from({ length: throws }, (_, i): Thing => ({
       id: `medal-${i}`, kind: "medal", face: String(i + 1), down: i >= v.rolled, x: MEDALS.x + (i - (throws - 1) / 2) * step, z: MEDALS.z, w: MEDALS.w, d: MEDALS.w, lift: RAISED,
