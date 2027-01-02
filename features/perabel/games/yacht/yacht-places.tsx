@@ -10,9 +10,9 @@ export function places(scores: number[]) {
 /** The end of a game of Yacht: nobody wins or loses, everybody is listed by points. */
 export function yachtPlaces({ match: { game: g, name, t, viewerId } }: { match: Pick<TableMatchState, "game" | "name" | "t" | "viewerId"> }): Ranking {
   return {
-    title: "게임 결과", look: "gold",
+    title: "게임 결과", look: "gold", final: true,
     body: <>
-      <div className="game-result-hero"><h3>{t("게임 종료")}</h3><p className="game-result-reason">{t(g.result)}</p></div>
+      <div className="game-result-hero"><h3>{t("게임 종료")}</h3></div>
       <div className="game-result-details"><ol className="game-result-players yacht-places">{places(g.scores).map(({ seat, score, place }, i) => {
         const id = g.players[seat];
         return <li key={id} data-mine={id === viewerId} style={{ "--at": i } as CSSProperties}>

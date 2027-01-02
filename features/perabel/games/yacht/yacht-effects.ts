@@ -23,10 +23,10 @@ export const effects: Effect[] = [
   rolls("풀 하우스", [[[5, 5, 5, 2, 2], []]], { fives: 15, fullHouse: 19 }),
   rolls("스몰 스트레이트", [[[1, 2, 3, 4, 6], []]], { smallStraight: 15 }),
   rolls("라지 스트레이트", [[[2, 3, 4, 5, 6], []]], { smallStraight: 15, largeStraight: 30 }),
-  rolls("야추", [[[6, 6, 6, 2, 1], []], [[6, 6, 6, 6, 6], [0, 1, 2]]], { yacht: 50, sixes: 30, fourKind: 30 }),
+  rolls("야추", [[[6, 6, 6, 6, 6], []]], { yacht: 50, sixes: 30, fourKind: 30 }),
   { group: "점수", name: "게임 끝", players: 2, shots(cast) {
     const cards = [full([3, 8, 12, 16, 20, 24, 23, 22, 25, 15, 30]), { ...full([2, 6, 9, 12, 15, 18, 19, 0, 17, 15, 0]), yacht: 0 }], scores = [233, 113];
     return tableReel("yacht", cast, { ...blank, round: 12, cards, bonus: [35, 0] }, { turn: [0], stage: "roll", scores }).then(ROLL, { view: { dice: [3, 3, 3, 3, 3], rolled: 1, rollsLeft: 2, preview: { yacht: 50 } } })
-      .end([0], "모든 족보를 채웠어요.", { scores: [283, 113], view: { cards: [{ ...cards[0], yacht: 50 }, cards[1]] } }).shots;
+      .end([0], "", { scores: [283, 113], view: { cards: [{ ...cards[0], yacht: 50 }, cards[1]] } }).shots;
   } },
 ];
