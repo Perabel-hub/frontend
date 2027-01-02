@@ -1,3 +1,4 @@
+import { Translated } from "@/features/i18n/translated";
 import { Suspense } from "react";
 import { PerabelRoom } from "@/features/perabel/room/perabel-room";
 
@@ -16,7 +17,7 @@ export default function GamePage(props: Props) {
     <Suspense
       fallback={
         <main className="pb-page" role="status">
-          게임방을 불러오는 중입니다.
+          <Translated text="게임방을 불러오는 중입니다." />
         </main>
       }
     >

@@ -5,7 +5,8 @@ import { useId, useState } from "react";
 import "@/features/perabel/room/turn-time-slider.css";
 
 const steps = [15, 30, 60, 90, 120, 150, 180, 0];
-function label(seconds: number) {
+/** How long a turn may take, as a message to translate. */
+export function turnTimeLabel(seconds: number) {
   if (seconds === 0) return "무제한";
   if (seconds < 60) return `${seconds}초`;
   return `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`;
@@ -39,7 +40,7 @@ export function TurnTimeSlider({
     <div className="turn-time-slider">
       <div className="turn-time-heading">
         <label htmlFor={id}>{t("제한시간")}</label>
-        <output htmlFor={id}>{label(seconds)}</output>
+        <output htmlFor={id}>{t(turnTimeLabel(seconds))}</output>
       </div>
       <input type="hidden" name={name} value={seconds} />
       <input
@@ -50,13 +51,13 @@ export function TurnTimeSlider({
         step={1}
         value={index}
         disabled={disabled}
-        aria-valuetext={label(seconds)}
+        aria-valuetext={t(turnTimeLabel(seconds))}
         onChange={(event) => setIndex(Number(event.target.value))}
       />
       <div className="turn-time-ticks" aria-hidden="true">
         {steps.map((value, i) => (
           <span key={value} data-selected={index === i}>
-            {label(value)}
+            {t(turnTimeLabel(value))}
           </span>
         ))}
       </div>

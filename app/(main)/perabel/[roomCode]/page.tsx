@@ -1,3 +1,4 @@
+import { Translated } from "@/features/i18n/translated";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 
@@ -13,7 +14,7 @@ export default function RoomShortcutPage(props: { params: Promise<{ roomCode: st
     <Suspense
       fallback={
         <main className="pb-page" role="status">
-          게임방으로 이동 중입니다.
+          <Translated text="게임방으로 이동 중입니다." />
         </main>
       }
     >

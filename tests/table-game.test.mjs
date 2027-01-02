@@ -20,7 +20,7 @@ function load(name) {
 const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'quoridor'];
 const { ACROSS, CARD_TABLE, heldCards, openCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
-const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
+const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts'), '@/features/i18n/notice-messages': loadModule('features/i18n/notice-messages.ts') });
 
 test('the hand of the viewer fits into the page, and a finger finds every card', () => {
   for (const room of [320, 374, 470, 720, 1000]) for (const flat of [false, true]) for (const short of [false, true]) for (let count = 1; count <= 14; count++) {

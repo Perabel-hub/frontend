@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Translated } from "@/features/i18n/translated";
 import { Suspense, type ReactNode } from "react";
 import { RoomEntry } from "@/features/perabel/shared/room-provider";
 import { notFound, redirect } from "next/navigation";
@@ -35,7 +36,7 @@ export default function RoomLayout(props: Props) {
       fallback={
         <main className="pb-page">
           <div className="pb-panel pb-empty" role="status">
-            게임방을 불러오는 중입니다.
+            <Translated text="게임방을 불러오는 중입니다." />
           </div>
         </main>
       }

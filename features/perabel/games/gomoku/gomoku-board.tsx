@@ -86,7 +86,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   const lastIndex = last ? last.y * size + last.x : -1;
   function describe(index: number) {
     const stone = game.board[index];
-    return `${coordinate(index % size, Math.floor(index / size))}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${moveNumbers[index]}수${lastIndex === index ? ", 마지막 착수" : ""}` : forbidden.has(index) ? " 3·3 금수, 착수 불가" : " 빈 자리"}`;
+    return `${coordinate(index % size, Math.floor(index / size))}${stone ? ` ${stone === 1 ? t("흑") : t("백")}, ${t(`${moveNumbers[index]}수`)}${lastIndex === index ? `, ${t("마지막 착수")}` : ""}` : forbidden.has(index) ? ` ${t("3·3 금수, 착수 불가")}` : ` ${t("빈 자리")}`}`;
   }
   function choose(index: number) {
     if (!canPlay || game.board[index] || forbidden.has(index)) return;
@@ -102,7 +102,7 @@ export const GomokuBoard = memo(function GomokuBoard({
           width: size,
           height: size,
           columns: GOMOKU_COLUMNS,
-          label: `${size}×${size} 오목판. ${confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수"}`,
+          label: `${size}×${size} ${t("오목판")}. ${t(confirmPlacement ? "터치로 자리를 선택한 뒤 착수 버튼으로 확인" : "마우스로 클릭하여 착수")}`,
           state: {
             board: game.board.map((stone) => ["", "b", "w"][stone]),
             moves: game.moves.length,

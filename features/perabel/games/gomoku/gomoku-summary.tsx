@@ -40,7 +40,7 @@ export const GomokuSummary = memo(function GomokuSummary({ game }: { game: Gomok
         aria-live="polite"
       >
         <strong>{last ? `${last.stone === 1 ? t("흑") : t("백")} ${coordinate(last.x, last.y)}` : t("아직 없음")}</strong>
-        {last && <small>{game.moves.length}번째 착수</small>}
+        {last && <small>{t(`${game.moves.length}번째 착수`)}</small>}
       </motion.div>
     </div>
     <GomokuElapsed key={`${game.serverNow ?? "local"}:${game.pausedAt ?? "running"}:${game.pausedDurationMs ?? 0}`} game={game} />

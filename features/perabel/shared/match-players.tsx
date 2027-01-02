@@ -62,7 +62,7 @@ export function MatchPlayers({ game, room, viewerId, ownName, connected, labels,
         <div className="gm-player-identity">
           <strong title={name}>{name}</strong>
           <span className="gm-stone-name" data-side={labels[i]}>
-            <i aria-hidden="true" />{labels[i]}{tally && ` · ${tally}`}
+            <i aria-hidden="true" />{t(labels[i])}{tally && ` · ${tally}`}
           </span>
         </div>
         {playing && <div className="gm-player-time">
