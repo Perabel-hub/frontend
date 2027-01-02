@@ -3,6 +3,8 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Desk } from "@/features/perabel/games/table/desk";
+import { chessEnding } from "@/features/perabel/games/chess/chess-config";
+import { timeTone } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { formatGomokuClock } from "@/features/perabel/games/gomoku/gomoku-format";
 import { matchTurn, MatchPlayers, playerTally } from "@/features/perabel/shared/match-players";
 import { matchPaused, memberName, type BoardView, type GameRoom } from "@/features/perabel/shared/types";
@@ -54,6 +56,8 @@ function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, 
         time: playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
         left: playing && seconds ? remaining / seconds : 1,
         mine: running && g.turnId === viewerId, urgent: running && seconds > 0 && remaining <= 10,
+        // Chess lets the colour of the time change little by little, and its ring goes out when the time has decided the match.
+        ...(g.type === "chess" && seconds ? { tone: timeTone(playing ? remaining : Infinity), ...(chessEnding(g) === "timeout" ? { left: 0, spent: true } : {}) } : {}),
       },
       clock: { label: t("플레이 시간"), text: took },
       counter: { label: t("진행 수"), text: String(g.moves.length) },
