@@ -2,6 +2,7 @@ import { loadBoard3D } from "@/features/perabel/games/board/lazy-board-3d";
 import { loadChess3D } from "@/features/perabel/games/chess/chess-table";
 import { loadGo3D } from "@/features/perabel/games/go/go-table";
 import { loadGomoku3D } from "@/features/perabel/games/gomoku/gomoku-table";
+import { loadOthello3D } from "@/features/perabel/games/othello/othello-table";
 import { loadThings3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import { loadGuide } from "@/features/perabel/guide/guide-window";
 import { bannerPicture, previewPicture } from "@/features/perabel/shared/game-pictures";
@@ -25,13 +26,14 @@ export const screens = {
   yacht: () => import("@/features/perabel/games/yacht/yacht-game"),
   mahjong: () => import("@/features/perabel/games/mahjong/mahjong-game"),
 } satisfies Record<GameType, () => Promise<unknown>>;
-const onBoard: readonly GameType[] = ["janggi", "othello"];
+/** The 3D table of each game that has one of its own. */
+const tables: Partial<Record<GameType, Warm>> = { gomoku: loadGomoku3D, go: loadGo3D, janggi: loadBoard3D, chess: loadChess3D, othello: loadOthello3D };
 
 /** The guide of a game with everything in it. */
 export const guideOf = (type: GameType | "petris"): Warm => () => loadGuide().then(({ warmGuide }) => warmGuide(type));
 /** What a dialog in which a game is chosen shows: first the small pictures, then those behind its title. */
 export const choosing: readonly Warm[] = [...GAME_TYPES.map(previewPicture), ...GAME_TYPES.map(bannerPicture)];
 /** What is opened from a waiting room, with the game that is about to start. */
-export const waitingFor = (type: GameType): readonly Warm[] => [bannerPicture(type), guideOf(type), screens[type], type === "gomoku" ? loadGomoku3D : type === "go" ? loadGo3D : type === "chess" ? loadChess3D : onBoard.includes(type) ? loadBoard3D : loadThings3D, ...choosing];
+export const waitingFor = (type: GameType): readonly Warm[] => [bannerPicture(type), guideOf(type), screens[type], tables[type] ?? loadThings3D, ...choosing];
 /** What is opened during a game. */
 export const playing = (type: GameType): readonly Warm[] => [bannerPicture(type), guideOf(type)];

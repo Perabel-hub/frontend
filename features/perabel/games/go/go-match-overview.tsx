@@ -18,13 +18,13 @@ const noteLetters: Record<string, string> = {
   K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
   jK: "楚", jA: "士", jE: "象", jN: "馬", jR: "車", jC: "包", jP: "卒", jk: "漢", ja: "士", je: "象", jn: "馬", jr: "車", jc: "砲", jp: "兵",
 };
-type Props = { game: BoardView; room: GameRoom; viewerId: string; connected: boolean; labels: string[]; flipped: boolean; desk: Desk };
+type Props = { game: BoardView; room: GameRoom; viewerId: string; connected: boolean; labels: string[]; flipped: boolean; desk: Desk; /** Stands for a moment where the turn is told, above whose turn it is. */ turnNote?: string };
 
 /** The players and the last move of a board game, in the page and on the 3D table. */
 export function GoMatchOverview(props: Props) {
   return <GoOverviewClock key={`${props.game.serverNow ?? 0}:${props.game.pausedAt ?? 0}`} {...props} />;
 }
-function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, desk }: Props) {
+function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, desk, turnNote }: Props) {
   const t = useTranslation();
   const { profile } = useRoomProfile(), ownName = profile.name;
   const paused = matchPaused(room);
@@ -52,8 +52,8 @@ function GoOverviewClock({ game: g, room, viewerId, connected, labels, flipped, 
         value: "", active: running && g.turnId === id,
       })),
       turn: {
-        text: t(turn.text),
-        time: playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
+        text: turnNote ?? t(turn.text),
+        time: turnNote ? t(turn.text) : playing ? seconds ? formatGomokuClock(remaining) : "∞" : "",
         left: playing && seconds ? remaining / seconds : 1,
         mine: running && g.turnId === viewerId, urgent: running && seconds > 0 && remaining <= 10,
         // Chess lets the colour of the time change little by little, and its ring goes out when the time has decided the match.

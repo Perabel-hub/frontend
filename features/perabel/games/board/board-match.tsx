@@ -29,6 +29,8 @@ export type OwnTable = {
   ending?: Ending;
   /** The match as the players beside the board tell it. */
   overview?: MatchView;
+  /** Stands for a moment at the place of the turn, above whose turn it is. */
+  turnNote?: string;
   menuOptions?: ReactNode;
   /** The table itself tells of an attacked king, so nothing is called out over it. */
   calls?: boolean;
@@ -173,7 +175,7 @@ export function BoardMatch({
     <MatchRoomShell
       room={room}
       game={g}
-      overview={<GoMatchOverview game={own?.overview ?? g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} />}
+      overview={<GoMatchOverview game={own?.overview ?? g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} turnNote={own?.turnNote} />}
       canResign={
         player &&
         g.phase !== "finished" &&
