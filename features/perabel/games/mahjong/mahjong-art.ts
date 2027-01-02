@@ -64,7 +64,8 @@ function peacock(c: Ctx, middle: number) {
   c.beginPath(); for (const x of [55, 63]) { c.moveTo(x, middle + 27); c.lineTo(x + 2, middle + 42); c.moveTo(x + 2, middle + 42); c.lineTo(x - 4, middle + 45); c.moveTo(x + 2, middle + 42); c.lineTo(x + 7, middle + 45); } c.stroke();
   c.fillStyle = "#f7efdb"; c.beginPath(); c.arc(73, middle - 30, 1.9, 0, 7); c.fill();
 }
-function paintSign(c: Ctx, tile: number, height: number) {
+/** Only the sign of a tile, without the tile, on a field that is 100 wide. */
+export function paintSign(c: Ctx, tile: number, height: number) {
   const kind = kindOf(tile), n = kind % 9, red = RED.includes(tile), middle = height / 2;
   const at = ([column, row]: [number, number]): [number, number] => [23 + column * 27, height * 0.2 + row * height * 0.205];
   if (kind >= 27) {

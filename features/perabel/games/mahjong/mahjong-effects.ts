@@ -162,8 +162,14 @@ export const effects: Effect[] = [
     return reel.then(800, { view: { seats, last: { seat: 1, tile } } }).then(0, { stage: "roundEnd", turn: [], scores: [30800, 17200, 27000, 25000], view: { result: { type: "win", gains: [5800, -7800, 2000, 0], ura: [], tenpai: [], wins: [won(0, one, [["pinfu", 1], ["tanyao", 1], ["riichi", 1]], 5800), won(2, other, [["haku", 1], ["red", 1]], 2000)] } } }).shots;
   } },
   { group: "국의 끝", name: "게임 끝", players: 4, shots: (cast) => table(cast).end([0], "점수가 가장 높아요.", { scores: [41200, 27300, 18600, 12900] }).shots },
-  // Two great hands in one: each of them has its show, and the points count both.
-  win("역만", { name: "복합 역만", kinds: [...three(EAST), ...three(WHITE), ...three(GREEN), ...three(RED), WEST, WEST], yaku: [["daisangen", 13], ["tsuuiisou", 13], ["suuankou", 13]], yakuman: 3, points: 144000 }),
+  // Several great hands in one: one picture for all of them, and the points count every one.
+  win("복합 역만", { name: "대삼원 + 자일색 + 스안커", kinds: [...three(EAST), ...three(WHITE), ...three(GREEN), ...three(RED), WEST, WEST], yaku: [["daisangen", 13], ["tsuuiisou", 13], ["suuankou", 13]], yakuman: 3, points: 144000 }),
+  win("복합 역만", { name: "대삼원 + 자일색", kinds: [WEST, WEST, ...three(RED)], melds: [["pon", three(EAST)], ["pon", three(WHITE)], ["pon", three(GREEN)]], yaku: [["daisangen", 13], ["tsuuiisou", 13]], yakuman: 2, points: 96000 }),
+  win("복합 역만", { name: "대삼원 + 스안커", kinds: [...three(WHITE), ...three(GREEN), ...three(man(5)), pin(6), pin(6), ...three(RED)], yaku: [["daisangen", 13], ["suuankou", 13]], yakuman: 2, points: 96000 }),
+  win("복합 역만", { name: "대사희 + 자일색", kinds: [WHITE, WHITE, ...three(NORTH)], melds: [["pon", three(EAST)], ["pon", three(SOUTH)], ["pon", three(WEST)]], yaku: [["daisuushii", 13], ["tsuuiisou", 13]], yakuman: 2, points: 96000 }),
+  win("복합 역만", { name: "천화 + 대삼원", kinds: [...three(WHITE), ...three(GREEN), ...run(man(4)), pin(6), pin(6), ...three(RED)], yaku: [["tenhou", 13], ["daisangen", 13]], yakuman: 2, points: 96000 }),
+  win("복합 역만", { name: "천화 + 국사무쌍", kinds: [man(1), man(9), pin(1), pin(9), sou(1), sou(9), EAST, SOUTH, WEST, NORTH, WHITE, GREEN, RED, RED], yaku: [["tenhou", 13], ["kokushi", 13]], yakuman: 2, points: 96000 }),
+  win("복합 역만", { name: "대사희 + 자일색 + 스안커 + 스깡쯔", kinds: [WHITE, WHITE], quads: [EAST, SOUTH, WEST, NORTH], yaku: [["daisuushii", 13], ["tsuuiisou", 13], ["suuankou", 13], ["suukantsu", 13]], yakuman: 4, points: 192000 }),
   ...YAKU_HANDS.map(([name, yaku, han, kinds, more]) => win("역", { name, kinds, yaku: [[yaku, han]], points: points(han), ...more })),
 ];
 

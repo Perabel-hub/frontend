@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import type { Kit } from "@/features/perabel/games/mahjong/effects/engine/kit";
 import type { TileSet } from "@/features/perabel/games/mahjong/effects/engine/tiles";
-import type { createLotus } from "@/features/perabel/games/mahjong/effects/engine/lotus";
 import type { MahjongCue } from "@/features/perabel/games/mahjong/effects/table/events";
 import type { Theatre } from "@/features/perabel/games/table-game/theatre";
 
 /** What a show on the table is drawn with. Places are those of the table: x to the right, y up, z to the player. */
 export type TableKit = Kit & {
-  theatre: Theatre; tiles: TileSet; lotus: ReturnType<typeof createLotus>;
+  theatre: Theatre; tiles: TileSet;
   cue: () => MahjongCue;
   rich: boolean;
   /** How dark the table gets, and where a round place of it stays light. */
@@ -17,6 +16,12 @@ export type TableKit = Kit & {
   stop: (seconds: number) => void;
   /** Moves a thing of the table from its place. It has to be told for every picture. */
   move: (id: string, off: THREE.Vector3, turn?: THREE.Quaternion, size?: number) => void;
+  /** Takes a thing of the table to this place, whatever it does by itself. The turn comes on top of its own. */
+  carry: (id: string, at: THREE.Vector3, turn?: THREE.Quaternion, size?: number) => void;
+  /** Whether this tile is still on its way to the river. */
+  flies: (tile: number) => boolean;
+  /** Where a thing is seen now. */
+  now: (id: string) => THREE.Vector3;
   /** Where a thing lies, or where it would be expected. */
   place: (id: string, or: THREE.Vector3) => THREE.Vector3;
   /** Where it will lie when it has arrived. */

@@ -91,6 +91,8 @@ export type Around = {
   cut?(heights: readonly number[]): void;
   /** Something happened in the game that the place may answer to, each in its own way. */
   feel?(moment: Moment): void;
+  /** The place turns into the dots of an old game: from which distance on, up to which one, how many dots stand in the height of the picture, and how much. The scene sets the first. */
+  dots?: { value: THREE.Vector4 };
   /** Hands over the mirrors, for surfaces with a shader of their own. */
   reflect?(mirrors: Mirrors): void;
   /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
@@ -154,7 +156,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   /** What lies behind the board steps back while the game runs: from which distance on, how far that takes, and how much. */
   const calm = { value: new THREE.Vector3(1e6, 1, 0) };
   let playing = 0;
-  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, screen: screen.uniforms, calm, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, screen: screen.uniforms, calm, dots: around.dots, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
   if (mirrors) around.reflect?.(mirrors);
@@ -231,6 +233,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       camera.rotateZ(screen.push.roll);
     }
     calm.value.set(away + 12, 46, playing);
+    if (around.dots) around.dots.value.x = away + 5;
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
   }

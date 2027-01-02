@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture } from "@/features/perabel/games/table/stage/textures";
+import { weld } from "@/features/perabel/games/table/stage/weld";
 import { body, dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
@@ -40,8 +41,8 @@ export function playroom({ room, stuff, random, desk, back, tones, chrome, black
   put(tin, rod(.07, 1.5, .07, 8), chrome, [0, 11.1, 0]); put(tin, new THREE.SphereGeometry(.3, 16, 12), lit, [0, 11.9, 0]); for (let i = 0; i < 5; i++) put(tin, box(.16, .5, .08), black, [-.6 + i * .3, 8.5, 1.28]);
 
   // The cube of colours, one side half turned
-  const cube = group(room, [11.6, desk + 1.72, -4.8], .62), faces = [0xf4f2ea, 0xf2c62e, 0xd8392f, 0xef7d23, 0x2f9a4e, 0x2b62c4].map(color => stuff("plastic", color, .25, {}, { depth: .3 }));
-  shade(room, 11.6, desk + .05, -4.8, 7, 7, .75);
+  const cube = group(room, [26.8, desk + 1.72, -3.4], .62), faces = [0xf4f2ea, 0xf2c62e, 0xd8392f, 0xef7d23, 0x2f9a4e, 0x2b62c4].map(color => stuff("plastic", color, .25, {}, { depth: .3 }));
+  shade(room, 26.8, desk + .05, -3.4, 7, 7, .75);
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) {
     const layer = group(cube, [0, 0, 0], y > 0 ? .5 : 0), at: Place3 = [x * 1.12, y * 1.12, z * 1.12];
     put(layer, slab(1.1, 1.1, 1.1, .14, .07), black, [at[0], at[1] + .55, at[2]]);
@@ -87,8 +88,10 @@ export function playroom({ room, stuff, random, desk, back, tones, chrome, black
   put(pot, lathe([[0, 0], [1, 0], [1.4, 1.7], [1.55, 1.7], [1.5, 2.1], [0, 1.9]], 32), stuff("stone", 0xc47c55, .85));
   for (const [x, y, r, tall] of [[0, 3.6, 1, 1.75], [1.15, 4.3, .5, 1.5], [-1, 3.9, .42, 1.5]]) put(pot, dent(lump(r, 14).scale(1, tall, 1), at => 1 + .09 * Math.cos(Math.atan2(at.z, at.x) * 11)), stuff("leather", 0x4f8f4a, .6, {}, { depth: 1 }), [x, y, 0]);
   put(pot, new THREE.SphereGeometry(.34, 14, 10).scale(1, .6, 1), stuff("cloth", 0xff7fae, .7), [0, 5.35, 0]);
+  for (const it of [cube, tin]) { weld(it); it.userData.moves = true; }
   return {
-    /** The small lights glow up in turns. */
-    wake(seconds: number) { bulbs.forEach((bulb, i) => { if (bulb.emissiveIntensity !== undefined) bulb.emissiveIntensity = 1.5 + .9 * Math.sin(seconds * 1.3 + i * 1.57); }); },
+    cube, tin,
+    /** The small lights glow up in turns, and all of them with the beat. */
+    wake(seconds: number, beat = 0) { bulbs.forEach((bulb, i) => { if (bulb.emissiveIntensity !== undefined) bulb.emissiveIntensity = 1.5 + .9 * Math.sin(seconds * 1.3 + i * 1.57) + 2.2 * beat; }); },
   };
 }
