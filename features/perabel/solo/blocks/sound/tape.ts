@@ -46,15 +46,20 @@ export function createTape(seconds: number, rate: number, random: () => number) 
       let phase = 0, f = 0, held = 1;
       lay(from, long, loud, { rise: .001, side, swell: flat ? () => 1 : share => Math.ceil((1 - share) * 15) / 15 }, share => { f = at(hz, share) / rate; }, () => { phase += f; if (phase >= 1) { phase %= 1; if (dice) held = random() > .5 ? 1 : -1; } return dice ? held : phase < duty ? 1 : -1; });
     },
-    /** Takes away what cannot be heard, rounds off peaks, and makes the loudest sample as loud as `peak`. */
-    finish(peak: number) {
-      let most = 1e-6;
-      for (const side of [left, right]) { let slow = 0; for (let i = 0; i < size; i++) { slow += (side[i] - slow) * .0025; side[i] = Number.isFinite(side[i]) ? side[i] - slow : 0; } }
-      let power = 0; for (let i = 0; i < size; i++) power += left[i] ** 2 + right[i] ** 2;
+    /** Takes away what cannot be heard, rounds off peaks, and makes the loudest sample as loud as `peak`. Nothing above `soft` is left, after `body` seconds only a faint rest goes on, and `round` is how many seconds its end is laid over its beginning, for what goes round and round. */
+    finish(peak: number, { soft, body, round = 0 }: { soft?: number; body?: number; round?: number } = {}) {
+      const open = soft ? 1 - Math.exp(-TURN * soft / rate) : 1, lap = Math.round(round * rate), long = size - lap, end = Math.min(.05, seconds * .3) * rate;
+      let power = 0, most = 1e-6;
+      for (const side of [left, right]) { let slow = 0, a = 0, b = 0; for (let i = 0; i < size; i++) { const one = Number.isFinite(side[i]) ? side[i] : 0; slow += (one - slow) * .0025; a += (one - slow - a) * open; b += (a - b) * open; side[i] = b; power += b * b; } }
       const even = Math.sqrt(power / size / 2) || 1;
-      for (const side of [left, right]) for (let i = 0; i < size; i++) { side[i] = Math.tanh(side[i] / even * .17) * Math.min(1, (size - i) / (rate * .05)); most = Math.max(most, Math.abs(side[i])); }
-      for (const side of [left, right]) for (let i = 0; i < size; i++) side[i] *= peak / most;
-      return tape;
+      const [l, r] = [left, right].map(side => {
+        for (let i = 0; i < size; i++) { const late = body ? i / rate - body : 0; side[i] = Math.tanh(side[i] / even * .17) * (lap ? 1 : Math.min(1, (size - i) / end)) * (late > 0 ? .045 + .955 * Math.exp(-late / (body! * .4)) : 1); }
+        for (let i = 0; i < lap; i++) { const a = i / lap * Math.PI / 2; side[i] = side[i] * Math.sin(a) + side[long + i] * Math.cos(a); }
+        for (let i = 0; i < long; i++) most = Math.max(most, Math.abs(side[i]));
+        return lap ? side.slice(0, long) : side;
+      });
+      for (const side of [l, r]) for (let i = 0; i < side.length; i++) side[i] *= peak / most;
+      return { left: l, right: r, rate };
     },
   };
   return tape;

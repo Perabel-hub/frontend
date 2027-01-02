@@ -89,7 +89,7 @@ export function BlockGame() {
     onSelect: useCallback(() => { sound.unlock(volume); sound.play("select", volume, { theme }); }, [sound, volume, theme]),
     onTry: value => { sound.unlock(value); sound.play("drop", value, { theme }); } });
   /** What happens in the place by itself is as loud as the place; the whale that a great clear calls is an effect of the game. */
-  const onHeard: Tell = (what, side) => { const called = what === "breach" || what === "crash"; if (called || running) sound.happen(what, side, called ? volume : preferences.controls.ambience); };
+  const onHeard: Tell = (what, side) => { const called = what === "breach" || what === "crash"; if (called || running) sound.happen(what, side, called ? volume : preferences.controls.ambience, theme); };
   const box = useRef<HTMLDivElement>(null), [active, setActive] = useState(-1);
   function openMenu() {
     if (!round || loading) return;

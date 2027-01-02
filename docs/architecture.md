@@ -41,7 +41,7 @@
   - 파티클(ParticleSystem): 모양과 움직이는 식은 `sparks.ts`, 3D는 `spark-system.ts`(GPU, 그리기 두 번, 자리를 돌려 씀).
   - 화면 전체 효과(ScreenEffects): `screen.ts`가 충격파, 색 갈라짐, 테두리 빛, 카메라 밀림을 맡고, 셰이더(ShaderManager)는 후처리 `games/table/stage/effects/post.ts`의 `SCREEN`과 재질 `surfaces.ts`에 모여 있습니다.
   - 움직임(AnimationManager): `spring.ts`의 스프링. 소리(AudioManager): `synth.ts`가 음과 바람 소리를 즉석에서 만들고 좌우 위치, 울림, 압축을 겁니다. 품질(QualityManager): `quality.ts`가 느린 기기에서 비싼 효과, 파티클 수, 해상도 순서로 줄입니다.
-  - 연출 순서(EffectsEngine): 페트리스에서는 `solo/blocks/block-shows.ts`에 테마별 착지, 줄 제거, 콤보, 네 줄, 시작 연출이 표로 있고 `arcade/tiles.ts`가 그대로 보여 줍니다. 줄을 훑는 빛과 낙하 궤적은 `arcade/light-runs.ts`, 튀어나오는 글자는 `arcade/shout.ts`, 테마별 소리는 `block-sound.ts`입니다. 새 테마는 이 세 곳의 표에도 더합니다.
+  - 연출 순서(EffectsEngine): 페트리스에서는 `solo/blocks/block-shows.ts`에 테마별 착지, 줄 제거, 콤보, 네 줄, 시작 연출이 표로 있고 `arcade/tiles.ts`가 그대로 보여 줍니다. 줄을 훑는 빛과 낙하 궤적은 `arcade/light-runs.ts`, 튀어나오는 글자는 `arcade/shout.ts`, 테마별 소리는 `block-sound.ts`입니다. 페트리스의 소리는 모두 `solo/blocks/sound/`에서 미리 계산한 짧은 녹음입니다. 블록 재질과 음은 `touch.ts`, 줄 제거는 `recipes.ts`, 장소의 환경음은 `places.ts`, 먼 곳의 일은 `far.ts`에 있고, `bank.ts`가 변형까지 만들어 두며, `desk.ts`가 조작, 보상, 메뉴, 환경 버스와 우선순위를 맡습니다. 줄 제거와 콤보의 음은 그 순간 음악의 화음에서 고릅니다. 새 테마는 이 세 곳의 표에도 더합니다.
 - `features/perabel/games/skullking/sound/`: 스컬킹만의 사운드. 다른 게임의 `table-sound.ts`, `score.ts`와 나뉘어 있어 여기를 고쳐도 다른 게임의 소리는 바뀌지 않습니다.
   - `scores.ts`가 모든 소리의 재료, 시각, 크기, 우선순위, 변형 수를 표로 갖고 있습니다. 새 소리는 이 표와 `levels.ts`(측정한 보정값), `skullking-effects.ts`의 이름에 한 줄씩 더합니다.
   - `studio.ts`가 표를 녹음 조각(`foley.ts`)과 합성음으로 미리 계산해 두고, `../skull-sound.ts`가 동시 재생 수와 겹침을 정하고, `mixer.ts`가 버스별 음량, 덕킹, 컴프레서와 리미터를 맡습니다. 카드 이름은 `../skull-voice.ts`, 저장되는 설정은 `settings.ts`입니다.
