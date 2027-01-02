@@ -13,7 +13,7 @@ import {
 import { gomokuSeats, isBot, maxPlayers, memberName, roomMembers, seatLimit, type GameRoom } from "@/features/perabel/shared/types";
 
 import { seatColor } from "@/features/perabel/shared/game-catalog";
-import { SeatBotMenu } from "@/features/perabel/room/test-bots";
+import { SeatBotMenu } from "@/features/perabel/room/seat-bots";
 import { RoomAvatar, RoomIdentity } from "@/features/perabel/room/room-profile";
 type Role = RoomRole;
 /** Games for two name their sides, team games their teams, and the others only count seats. */

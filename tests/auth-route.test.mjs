@@ -126,8 +126,7 @@ test("account nicknames are restored by session validation and profile outages r
   const h = setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { authenticated: true, userId: "member", nickname: "계정 이름" } });
   assert.deepEqual(await (await h.session()).json(), { authenticated: true, userId: "member", nickname: "계정 이름", isAdmin: false });
   const admin = { authenticated: true, userId: "admin", isAdmin: true };
-  for (const [testBots, expected] of [[true, { ...admin, testBots: true }], ["true", admin], [undefined, admin]])
-    assert.deepEqual(await (await setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { ...admin, testBots } }).session()).json(), expected);
+  assert.deepEqual(await (await setup({ initialCookies: { "perabel-session": "private-refresh" }, body: { ...admin, other: true } }).session()).json(), admin);
   const failed = setup({ initialCookies: { "perabel-session": "private-refresh" }, networkError: true });
   assert.equal((await failed.post("profile", { nickname: "새 이름" })).status, 502);
   assert.equal(failed.values.get("perabel-session"), "private-refresh");

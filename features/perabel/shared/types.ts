@@ -201,7 +201,9 @@ export function isMemberProfile(value: unknown): value is MemberProfile {
       /^(?:https:\/\/[a-z0-9.-]+(?::\d+)?|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)(?:\/[a-zA-Z0-9._-]+)*\/profiles\/(?:[1-9]\d{0,18}|[a-f\d]{24})\/[a-f\d-]{36}\.webp$/.test(p.photo))
   );
 }
-/** Test bots carry this prefix instead of the id of a connection. */
+export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
+export type BotLevel = typeof BOT_LEVELS[number];
+/** Bots carry this prefix instead of the id of a connection. */
 export const isBot = (id: string) => id.startsWith("bot:");
 
 export function memberName(
