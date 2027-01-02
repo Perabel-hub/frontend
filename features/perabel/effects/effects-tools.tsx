@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Pause, Play, SkipForward, Volume2 } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import type { EffectTools } from "@/features/perabel/effects/effect";
@@ -48,6 +48,12 @@ export function EffectsTools({ tools, order, onOrder }: { tools?: EffectTools; o
     });
     return () => { cancelAnimationFrame(frame); tools?.measure?.(false); };
   }, [tools]);
+  const [Bench, setBench] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void tools?.bench?.().then((made) => { if (!gone) setBench(() => made); }, () => {});
+    return () => { gone = true; };
+  }, [tools]);
   const restore = useRef(() => {});
   useEffect(() => { restore.current = () => { if (before.current) draw(before.current); }; });
   useEffect(() => () => { clock.pace(1); luck.fix(null); pageMotion((motion) => { motion.playbackRate = 1; }); tools?.force?.(null); restore.current(); }, [tools]);
@@ -77,6 +83,7 @@ export function EffectsTools({ tools, order, onOrder }: { tools?: EffectTools; o
       <input type="number" aria-label={t("난수 번호")} min={1} max={99999} disabled={seed === null} value={seed ?? 1} onChange={(event) => setSeed(Math.max(1, Math.floor(Number(event.target.value)) || 1))} /></label>}
     {tools?.sounds && <label><select aria-label={t("소리만 듣기")} value={sound} onChange={(event) => setSound(event.target.value)}>{tools.sounds.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
       <button type="button" aria-label={t("소리만 듣기")} title={t("소리만 듣기")} onClick={() => tools.hear?.(sound)}><Volume2 size={15} aria-hidden="true" /></button></label>}
+    {Bench && <Bench />}
     <dl ref={numbers}>{told.map(([of, name]) => <div key={of}><dt>{name}</dt><dd data-of={of}>–</dd></div>)}</dl>
   </div>;
 }

@@ -12,7 +12,6 @@
 | `gomoku-dialogs.tsx` / `gomoku-reconnect-dialog.tsx` | 확인·기록·결과·재접속 팝업 |
 | `gomoku-permissions.ts` | 참가 역할과 연결 상태에 따른 버튼 활성화 조건 |
 | `gomoku-clock.ts` / `use-gomoku-clock.ts` | 순수 시간 계산 / 표시 갱신과 턴 만료 타이머 |
-| `use-gomoku-practice.ts` | 봇 대국에서만 쓰는 3·4 연결 표시 설정 (기본 꺼짐) |
 | `gomoku-format.ts` | 좌표와 착수 제한 시간 형식 |
 
 ## 상태와 시간
@@ -26,6 +25,7 @@
 - `startedAt`, `finishedAt`, `pausedAt`, `pausedDurationMs`는 서버 시각입니다. 플레이 시간은 재접속 정지 시간을 제외하며 무르기로 초기화되지 않습니다.
 - 재접속 유예 시간과 착수 시간은 별개입니다. 프론트에서 유예 시간을 빼서 정지 시각을 추정하지 않습니다.
 - 판 크기는 9·13·15·19이며 기본값은 15입니다. `gomokuForbidDoubleThree`는 기본 켜짐이고 흑·백 모두에 적용됩니다. 서버가 착수 전 검사하며 금수이면 판과 수순을 변경하지 않습니다.
+- 3·4 연결 표시는 방장이 대기실에서 고르는 `gameOptions.rows`이며 기본 꺼짐입니다. 켜면 그 방의 모든 사람에게 똑같이 보이고, 대국 중에는 바꿀 수 없습니다.
 - 이전 서버가 시간 필드를 보내지 않으면 플레이 시간은 `—`로 표시합니다. 서버와 프론트를 함께 배포해야 새 시간 표시가 동작합니다.
 
 ## CSS

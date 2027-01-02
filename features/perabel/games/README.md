@@ -30,6 +30,23 @@
 - 새 연출은 `<게임명>/<게임명>-effects.ts`의 `effects`에 추가한다. 스컬킹의 등장과 대결은 `trick(...)` 한 줄이면 된다. 페트리스의 목록은 `solo/blocks/block-effects.ts`에 있다.
 - 새 게임은 `effects/effects.ts`에 목록을 등록한다.
 
+## 리치 마작의 연출 (`mahjong/effects/`)
+
+연출은 서버 상태가 바뀐 뒤에만 나오고 게임을 기다리게 하지 않는다. 규칙과 점수는 계산하지 않는다.
+
+| 위치 | 담당 기능 |
+| --- | --- |
+| `table/events.ts` | 이전 상태와 지금 상태를 비교해 무엇이 일어났는지 알려 준다(`changes`). 가깡은 창깡이 끝나 도라가 뒤집힌 뒤에만 알린다. |
+| `table/theatre.ts`, `calls.ts`, `riichi.ts`, `wins.ts`, `round.ts` | 테이블 위의 연출. 공용 무대(`table-game/theatre.ts`) 안에서 그린다. |
+| `engine/cinema.ts`, `cinema-view.tsx` | 화료 결과를 그리는 큰 화면. 첫 결과 때 만들고, 역만은 부름 연출 동안 미리 준비한다. |
+| `engine/`의 나머지 | 입자(`sparks`), 붓글씨(`brush`), 입체 패(`tiles`), 용·봉황 같은 모델(`beasts`), 측정(`meter`) |
+| `yakuman/`, `wins/` | 역만별 연출과 역별·등급별 연출. 새 역은 `SHOWS`, 새 역만은 `YAKUMAN`과 `mahjong-sound.ts`의 `SCORES`에 같은 이름으로 추가한다. |
+
+- 내 손패의 텐파이와 후리텐만 보여 준다. 상대의 대기나 위험패를 추측해서 그리지 않는다.
+- 소리는 `table-game/score.ts`의 악보로 적고 게임 안에서 합성한다. 음원 파일은 없다.
+- 큰 화면에서 손패와 버튼이 시작하는 높이는 `cine.floor`다. 세로 화면의 글자는 그 위에 놓는다.
+- 입자는 `cine.much(n)`이나 `kit.much(n)`으로 뿌려야 그래픽 단계에 맞게 줄어든다.
+
 ## 3D 테이블 (`table/`)
 
 보드·카드·주사위·타일 게임이 함께 쓴다. `table/`은 특정 게임의 코드를 가져오지 않는다(`tests/table-stage.test.mjs`에서 확인).

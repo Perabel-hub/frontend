@@ -8,7 +8,7 @@ export type Theatre = {
   /** The table itself. Whatever a show puts here moves along with it. */
   whole: THREE.Group;
   /** Where a thing is now and how it is turned, and whether it is still on its way. */
-  lies(id: string): { at: THREE.Vector3; turn: THREE.Quaternion; moving: boolean } | null;
+  lies(id: string): { at: THREE.Vector3; turn: THREE.Quaternion; moving: boolean; /** Where it will lie when it has arrived. */ goal: THREE.Vector3 } | null;
   /** Moves a thing away from where it lies, for the eye only. Without a pose it lies there again. */
   hold(id: string, pose: { off: THREE.Vector3; turn: THREE.Quaternion; size: number } | null): void;
   /** Leaves a thing here for good. What is still in the air or leans comes down flat. It stays there as long as it is at `rest`. */

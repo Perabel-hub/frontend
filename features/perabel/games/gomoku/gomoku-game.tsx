@@ -9,7 +9,7 @@ import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profi
 import { DeskActions, type MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
-import { isBot, matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
+import { matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { GomokuDesk } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
@@ -24,7 +24,6 @@ import { gomokuPermissions, type GomokuPanel } from "@/features/perabel/games/go
 import { useGomokuTurnExpired } from "@/features/perabel/games/gomoku/use-gomoku-clock";
 import { gomokuEnding, resultAfter } from "@/features/perabel/games/gomoku/gomoku-timing";
 import { useGomokuMotion } from "@/features/perabel/games/gomoku/use-gomoku-shows";
-import { useGomokuPractice } from "@/features/perabel/games/gomoku/use-gomoku-practice";
 import { useGomokuSound } from "@/features/perabel/games/gomoku/use-gomoku-sound";
 import "@/features/perabel/games/gomoku/gomoku.css";
 
@@ -40,8 +39,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   // Reopening an already finished game shows its result immediately; only a live finish animates.
   const [revealedResult, setRevealedResult] = useState<string | null>(() => game.phase === "finished" ? game.id : null);
   const moving = useGomokuMotion(), sound = useGomokuSound();
-  // Marked rows are a hint, so people who play each other never see them.
-  const practising = game.players.some(isBot), practice = useGomokuPractice() && practising;
   const ending = gomokuEnding(game), celebrating = moving && !!ending && revealedResult !== game.id;
   useEffect(() => {
     if (!celebrating || !ending) return;
@@ -93,7 +90,6 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
     room={room}
     viewerId={viewerId}
     permissions={permissions}
-    practising={practising}
     numbers={numbers}
     onNumbersChange={setNumbers}
     openPanel={setPanel}
@@ -126,7 +122,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           desk={desk}
           sound={sound}
           mine={permissions.myTurn}
-          practice={practice}
+          practice={room.gameOptions?.rows === true}
           calm={!moving}
           ownSide={game.players.indexOf(viewerId)}
           confirmPlacement={confirmPlacement}

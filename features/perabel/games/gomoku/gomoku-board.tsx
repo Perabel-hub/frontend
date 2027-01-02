@@ -22,7 +22,7 @@ type GomokuBoardProps = {
   sound: GomokuSound;
   /** It is the viewer's turn, also while a move is on its way. */
   mine: boolean;
-  /** Rows of three and four are marked, which only happens against a bot. */
+  /** The host chose a room for practice, in which everyone sees rows of three and four marked. */
   practice: boolean;
   /** The player wants still pictures. */
   calm: boolean;

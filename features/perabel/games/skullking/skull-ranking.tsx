@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties } from "react";
 import { Crown } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
-import type { TableSound } from "@/features/perabel/games/table-game/table-sound";
+import type { SkullSound } from "@/features/perabel/games/skullking/skull-sound";
 import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 import { revealed, type Standing } from "@/features/perabel/games/skullking/skull-places";
 import "@/features/perabel/games/skullking/skull-ranking.css";
@@ -12,15 +12,15 @@ type Row = { id: string; name: string; score: number; /** In how many rounds the
 const FIRST = 650, NEXT = 260, STEPS = [1250, 800, 700];
 
 /** The end of Skull King: nobody wins or loses, everybody has a place. They are called up one by one, the best one last. */
-export function SkullRanking({ id, rows, standings, rounds, viewerId, sound }: { id: string; rows: Row[]; standings: Standing[]; rounds: number; viewerId: string; sound: Pick<TableSound, "play"> }) {
+export function SkullRanking({ id, rows, standings, rounds, viewerId, sound }: { id: string; rows: Row[]; standings: Standing[]; rounds: number; viewerId: string; sound: Pick<SkullSound, "play"> }) {
   const t = useTranslation(), count = standings.length, own = standings.find(({ seat }) => rows[seat].id === viewerId);
   const waits = standings.map((_, i) => (i ? NEXT : FIRST) + (STEPS[count - 1 - i] ?? 0) * Number(i > 0)), step = useSteps(`${id}/ranking`, waits, 0);
   useEffect(() => {
     if (!step) return;
     const at = count - step;
-    if (at > 2) sound.play("count", step - 1);
-    else if (at) sound.play("step", 2 - at);
-    else sound.play("crown", own?.place === 1 ? 1 : 0);
+    if (at > 2) sound.play("rank", { step: step - 1 });
+    else if (at) sound.play("podium", { step: 2 - at });
+    else sound.play("crown", { step: own?.place === 1 ? 1 : 0 });
   }, [step, count, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   const person = ({ seat, place }: Standing, at: number) => {
     const { id: who, name, score, exact } = rows[seat];

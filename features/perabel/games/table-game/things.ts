@@ -55,6 +55,8 @@ export type Thing = {
   from?: [x: number, z: number];
   /** How many milliseconds it waits before it goes to a new place. */
   wait?: number;
+  /** How many milliseconds it flies to its place instead of the usual time. A short flight is also a flat one. */
+  flight?: number;
   /** The number of the throw. Another one makes a die or stick tumble, unless it was kept out of that throw. */
   roll?: number;
   kept?: boolean;
@@ -133,6 +135,8 @@ export type TableShape = {
   stacked?: boolean;
   /** Shows of this game alone. They follow the `cue` of the table. */
   theatre?: LoadTheatre;
+  /** Things land without a sound here, because the game plays its own. */
+  hushed?: boolean;
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood into which dice are hurled from the hand, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

@@ -5,7 +5,7 @@ import type { GameOptions, GameType } from "@/features/perabel/shared/types";
 /** The settings of one game, for a form that is read with `readOptionForm`. */
 export function GameOptionFields({ type, options }: { type: GameType; options?: GameOptions }) {
   const t = useTranslation();
-  const all = GAME_OPTIONS[type], switches = all.filter(isSwitch);
+  const all = GAME_OPTIONS[type].filter((option) => !option.placed), switches = all.filter(isSwitch);
   return (
     <div className="game-option-fields">
       {all.filter((option) => !isSwitch(option)).map((option) => (

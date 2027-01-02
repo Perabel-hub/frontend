@@ -39,7 +39,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 }
 
 /** Pages that work without the game server, so its connection never interrupts them. */
-const standalonePage = (pathname: string) => pathname === "/admin" || /^\/(?:solo|simulation)(?:\/|$)/.test(pathname);
+const standalonePage = (pathname: string) => pathname === "/admin" || /^\/solo(?:\/|$)/.test(pathname);
 
 function GameWarnings() {
   const { error, errorVersion } = useGameClient();

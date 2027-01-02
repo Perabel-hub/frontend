@@ -1,0 +1,63 @@
+/* The end of a mahjong game: black lacquer, ink and gold leaf. The best one stands under the phoenix, everybody else on strokes of ink below. */
+.game-dialog.game-result.is-ink { --metal: #e9c274; --metal-light: #fff1c8; --metal-deep: #97682a; --hero: #2b1a12; --hero-deep: #090607; }
+.game-result.is-ink .game-dialog-card {
+  --surface: #0e0b0c; --surface-subtle: #181213; --text: #f8ecd2; --text-secondary: #d8c9a8; --text-muted: #a99b80; --line: #3b2c20; --line-strong: #6a4f30;
+  width: min(520px, 100%); background: radial-gradient(120% 60% at 50% 100%, #24150e, #0000), #0e0b0c; box-shadow: 0 0 0 1.5px #c99b4c, 0 0 0 7px #0c0809d9, 0 0 0 8px #6b4c23, 0 34px 90px -12px #000;
+}
+.game-result.is-ink .result-rays { background: repeating-conic-gradient(#d99a3c2e 0 6deg, transparent 10deg 19deg, #d99a3c2e 24deg); }
+.game-dialog.is-ink .dialog-actions .secondary-button { color: #43260f; }
+.mj-rank { display: grid; gap: 7px; overflow: hidden; }
+.mj-rank section { display: grid; align-items: center; transition: opacity .5s, translate .6s cubic-bezier(.2, .9, .3, 1); }
+.game-result .mj-rank :is(h3, p) { margin: 0; }
+.mj-rank h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mj-rank .mj-rank-face { position: relative; display: block; }
+.mj-rank .mj-rank-face > i { display: block; overflow: hidden; border-radius: 50%; background: #fbf3e1; box-shadow: 0 0 0 2px var(--tone), 0 0 0 4px #0c0809, 0 6px 14px #000a; }
+.mj-rank .lounge-avatar { display: block; width: 100%; height: 100%; border-radius: 50%; background-position: center; background-size: cover; }
+.mj-rank .lounge-avatar svg { display: block; width: 100%; height: 100%; }
+.mj-rank-place { font: 900 30px/1 "Noto Serif KR", "Batang", Georgia, serif; }
+.mj-rank-place small { margin-left: 2px; font-size: .46em; }
+.mj-rank-points { font-variant-numeric: tabular-nums; }
+.mj-rank-points small { font-weight: 700; color: #bfb299; }
+.mj-rank-points [data-gain="up"] { color: #93e0a2; }
+.mj-rank-points [data-gain="down"] { color: #ff9f8c; }
+
+/* The best one */
+.mj-rank section[data-place="1"] { --tone: #e9c274; position: relative; justify-items: center; gap: 2px; order: -1; padding: 92px 18px 18px; text-align: center; overflow: hidden; isolation: isolate; }
+.mj-rank section[data-place="1"]::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#0000 40%, #0e0b0c 98%), url("/textures/mahjong/phoenix.webp") 50% 0 / cover no-repeat; transition: opacity .9s, scale 1.6s cubic-bezier(.15, .8, .3, 1); }
+.mj-rank section[data-place="1"] .mj-rank-place { position: absolute; top: 46px; left: 22px; color: var(--metal); font-size: 62px; background: linear-gradient(#fff6d6, #eabf68 55%, #a87430); background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 2px #000c); transition: opacity .3s .5s, scale .45s .5s cubic-bezier(.2, 1.5, .4, 1); }
+.mj-rank section[data-place="1"] .mj-rank-face { width: 200px; height: 164px; margin: 18px 0 0; }
+.mj-rank section[data-place="1"] .mj-rank-face > i { position: relative; width: 98px; height: 98px; margin: 30px auto 0; box-shadow: 0 0 0 4px #e9c274, 0 0 0 7px #140c08, 0 0 0 8px #97682a, 0 0 44px 8px #ffc86a80; }
+.game-dialog.game-result .mj-rank section[data-place="1"] h3 { max-width: 100%; margin: 0; padding: 0 8px; font: 900 clamp(26px, 7vw, 36px)/1.3 "Noto Serif KR", "Batang", Georgia, serif; letter-spacing: 0; white-space: nowrap; }
+.mj-rank section[data-place="1"] .mj-rank-points { display: flex; align-items: baseline; gap: 10px; }
+.mj-rank section[data-place="1"] .mj-rank-points strong { color: #fff3cf; font-size: 34px; line-height: 1.15; text-shadow: 0 2px 8px #000; }
+.mj-rank section[data-place="1"] .mj-rank-points small { font-size: 16px; }
+.mj-rank section[data-place="1"][data-shown="false"] { opacity: 1; translate: none; }
+.mj-rank section[data-place="1"][data-shown="false"]::before { opacity: .1; scale: 1.12; }
+.mj-rank section[data-place="1"][data-shown="false"] > * { opacity: 0; }
+.mj-rank section[data-place="1"][data-shown="false"] .mj-rank-place { scale: 2; }
+.mj-rank section[data-place="1"] > :not(.mj-rank-place) { transition: opacity .5s .2s, translate .6s .2s cubic-bezier(.2, 1.2, .4, 1); }
+.mj-rank section[data-place="1"][data-shown="false"] .mj-rank-face { translate: 0 -24px; }
+
+/* Everybody else: a stroke of ink is drawn from the left, with silver, bronze or nothing but ink at its edge. */
+.mj-rank section:not([data-place="1"]) { --tone: #6c6258; grid-template-columns: 52px 42px minmax(0, 1fr) auto; gap: 0 12px; margin: 0 18px; padding: 8px 16px 8px 12px; border-left: 3px solid var(--tone); background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 34%, #0000), #ffffff0a 60%, #0000), linear-gradient(90deg, #000a, #0000); mask: linear-gradient(100deg, #000 0 42%, #0000 58%) 0 0 / 260% 100% no-repeat; transition: mask-position .7s cubic-bezier(.3, .7, .2, 1); }
+.mj-rank section[data-place="2"] { --tone: #c9d3dc !important; }
+.mj-rank section[data-place="3"] { --tone: #cf8f5c !important; }
+.mj-rank section:not([data-place="1"])[data-shown="false"] { mask-position: 100% 0; }
+.mj-rank section:not([data-place="1"]) .mj-rank-place { color: var(--tone); text-shadow: 0 1px 2px #000; }
+.mj-rank section:not([data-place="1"]) .mj-rank-face > i { width: 40px; height: 40px; }
+.game-dialog.game-result .mj-rank section:not([data-place="1"]) h3 { margin: 0; color: var(--text); background: none; -webkit-text-fill-color: currentcolor; filter: none; font-size: 16px; font-weight: 750; letter-spacing: 0; text-align: left; overflow-wrap: normal; }
+.mj-rank section:not([data-place="1"]) .mj-rank-points { display: grid; justify-items: end; }
+.mj-rank section:not([data-place="1"]) .mj-rank-points strong { color: var(--text); font-size: 19px; line-height: 1.2; }
+.mj-rank section:not([data-place="1"]) .mj-rank-points small { font-size: 12px; }
+.game-dialog.game-result .mj-rank section[data-mine="true"]:not([data-place="1"]) h3 { color: #ffd98c; }
+@media (prefers-reduced-motion: reduce) { .mj-rank * , .mj-rank section, .mj-rank section::before { transition: none !important; } }
+@media (max-height: 760px) { .mj-rank section[data-place="1"] { padding-top: 44px; padding-bottom: 8px; } .mj-rank section:not([data-place="1"]) { padding-block: 5px; } }
+/* A phone on its side */
+@media (max-height: 520px) and (min-width: 560px) {
+  .game-result.is-ink .game-dialog-card { width: min(780px, 100%); }
+  .is-ink .game-result-content { display: grid; grid-template-columns: 1fr; }
+  .mj-rank { grid-template-columns: 300px minmax(0, 1fr); align-content: center; gap: 5px 0; }
+  .mj-rank section[data-place="1"] { grid-row: 1 / 4; padding: 18px 10px 8px; }
+  .mj-rank section[data-place="1"] .mj-rank-face { margin-top: 0; }
+  .is-ink .game-result-facts { display: none; }
+}

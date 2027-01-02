@@ -11,7 +11,7 @@ import { memberName, type GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/shared/game-result-dialog.css";
 
 /** The places of everybody in a game without winners and losers, which take the place of the usual result. */
-export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold"; /** Nothing is left to look at on the table, so closing the result leads back to the room. */ final?: boolean };
+export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold" | "ink"; /** Nothing is left to look at on the table, so closing the result leads back to the room. */ final?: boolean };
 /** How a game ended, for a game whose board tells the end itself. Its result then comes calmly and covers less of the board. */
 export type Ending = "five" | "draw" | "resign" | "timeout";
 type Outcome = "win" | "loss" | "draw" | "spectator";
@@ -34,7 +34,7 @@ function scenery(outcome: Outcome, calm = false) {
 }
 
 /** Two branches around the winner, drawn from one leaf. */
-function laurel() {
+export function laurel() {
   const leaves = Array.from({ length: 8 }, (_, i) => {
     const angle = 100 + i * 19, turn = angle * Math.PI / 180;
     const x = (100 + Math.cos(turn) * 74).toFixed(1), y = (92 + Math.sin(turn) * 74).toFixed(1);
