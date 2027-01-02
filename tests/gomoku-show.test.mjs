@@ -12,7 +12,7 @@ function load(name) {
   new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
   return exports;
 }
-const { gomokuEnding, gomokuTactic, placeTiming, resultAfter, wakeOrder, winningLines, winTiming } = load("@/features/perabel/games/gomoku/gomoku-timing");
+const { gomokuEnding, gomokuRows, gomokuTactic, placeTiming, resultAfter, wakeOrder, winningLines, winTiming } = load("@/features/perabel/games/gomoku/gomoku-timing");
 const { strikeSamples } = load("@/features/perabel/games/gomoku/gomoku-sound");
 const { rounds, STONE_STYLE, STONE_VARIANTS, stoneLoudness, stoneSamples } = load("@/features/perabel/games/gomoku/gomoku-stone");
 const { effects } = load("@/features/perabel/games/gomoku/gomoku-effects");
@@ -66,6 +66,25 @@ test("threes, fours and blocks are only found for practice", () => {
     const hints = effect.shots({ id: "show-1", now: 0, players: ["me", "show:1"] }).some(({ game }) => game.preview?.tactics);
     assert.equal(hints, effect.group.startsWith("전술"), effect.name);
   }
+});
+test("practice marks every open three and every four that can still grow, each once", () => {
+  const rows = (black, white) => gomokuRows(boardOf(black, white), size).map(({ kind, cells }) => `${kind} ${cells.length}`);
+  for (const way of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    assert.deepEqual(rows(line(5, 7, ...way, 3)), ["three 3"]);
+    assert.deepEqual(rows([], line(5, 7, ...way, 4)), ["four 4"], "White's rows are marked as well");
+  }
+  assert.deepEqual(rows(line(6, 7, 1, 0, 3), [[5, 7]]), [], "a three with a closed end");
+  assert.deepEqual(rows(line(0, 7, 1, 0, 3)), [], "a three at the edge");
+  assert.deepEqual(rows(line(13, 7, 1, 0, 2).concat(line(0, 8, 1, 0, 1))), [], "a row does not go on behind the edge");
+  assert.deepEqual(rows(line(0, 7, 1, 0, 4)), ["four 4"]);
+  assert.deepEqual(rows(line(6, 7, 1, 0, 4), [[5, 7], [10, 7]]), [], "a four with both ends closed");
+  assert.deepEqual(rows([...line(5, 7, 1, 0, 3), ...line(5, 8, 0, 1, 2)]), ["three 3", "three 3"], "two rows share a stone");
+});
+test("the marks are off at first and never seen by people who play each other", () => {
+  const source = (name) => readFileSync(new URL(`features/perabel/games/gomoku/${name}`, root), "utf8");
+  assert.match(source("use-gomoku-practice.ts"), /getItem\(key\) === "on"/);
+  assert.match(source("gomoku-game.tsx"), /practising = game\.players\.some\(isBot\), practice = useGomokuPractice\(\) && practising/);
+  assert.match(source("gomoku-actions.tsx"), /\{practising && <label/);
 });
 test("every show that was asked for can be played, and a won one really holds its row", () => {
   const names = effects.map(({ name }) => name);

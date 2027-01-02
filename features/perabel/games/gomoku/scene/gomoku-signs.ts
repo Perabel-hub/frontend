@@ -92,11 +92,12 @@ export function createLinks(scene: THREE.Object3D, most = 4) {
       const link = links[i];
       if (!link) return;
       const { uniforms: u } = link;
+      link.mesh.visible = true;
       u.from.value.copy(from); u.along.value.subVectors(to, from); u.cells.value = steps; u.wide.value = unit * 0.42; u.over.value = 0.3 / steps;
       for (const key of ["time", "strength", "flash", "meet", "grown"] as const) u[key].value = look[key];
     },
-    /** From here on no row is shown. */
-    hide(from = 0) { for (const { uniforms } of links.slice(from)) uniforms.strength.value = 0; },
+    /** From here on no row is shown. Those that are seldom needed are not even drawn. */
+    hide(from = 0, seldom = false) { for (const { mesh, uniforms } of links.slice(from)) { uniforms.strength.value = 0; if (seldom) mesh.visible = false; } },
   };
 }
 

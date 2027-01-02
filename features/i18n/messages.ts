@@ -137,6 +137,7 @@ const messages: Record<string, readonly [string,string]> = {
 "브라우저 설정에서 그래픽 가속을 켜거나, 다른 브라우저나 기기로 접속해 주세요.":["Turn on graphics acceleration in your browser settings, or use another browser or device.","ブラウザの設定でグラフィックアクセラレーションを有効にするか、別のブラウザや端末をご利用ください。"],
 "방향키로 위치를 고르고 Enter로 착수합니다.":["Use the arrow keys to choose a point and Enter to play.","矢印キーで位置を選び、Enterで着手します。"],
 "착수 순서 표시":["Show move numbers","手順を表示"],
+"3·4 연결 표시 (연습용)":["Mark threes and fours (practice)","三・四の表示（練習用）"],
 "움직이는 연출":["Animated effects","動きのある演出"],
 "수순 표시":["Move numbers","着手順"],
 "대국 도구":["Match tools","対局ツール"],

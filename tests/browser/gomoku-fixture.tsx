@@ -166,6 +166,14 @@ function openModal(children: ReactNode) {
   modalRoot.render(<GameContext value={client}>{children}</GameContext>);
 }
 const fixture = {
+  /** A match in which these places have been played in turn, Black first. */
+  played(opponent: string, places: [number, number][]) {
+    mode = "game";
+    const board = Array(225).fill(0), moves = places.map(([x, y], i) => ({ x, y, stone: (i % 2 + 1) as 1 | 2 })), players = ["a", opponent];
+    for (const { x, y, stone } of moves) board[y * 15 + x] = stone;
+    update({ viewerId: "a", status: "connected", room: { ...room, players, memberProfiles: { ...room.memberProfiles, [opponent]: { name: opponent.startsWith("bot:") ? "중급봇" : "상대", photo: "" } },
+      gomoku: { ...game, id: "played", players, board, moves, turnId: players[places.length % 2], endsAt: Date.now() + 180000 } } });
+  },
   drawMatch(incoming = false, viewerId = "a") {
     mode = "game";
     update({ viewerId, status: "connected", room: { ...room, gomoku: { ...game, id: `draw-${++nextId}`, endsAt: Date.now() + 180000, drawRequest: incoming ? { id: "opponent-offer", playerId: viewerId === "a" ? "b" : "a", moveNumber: 0 } : null } } });
