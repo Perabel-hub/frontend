@@ -22,7 +22,7 @@ function harness(mode, gameType = "gomoku") {
   return { calls, fields: all(tree, node => node.props?.name || node.type === "time-slider").map(node => node.type === "time-slider" ? node.props.name ?? "gomokuTurnSeconds" : node.props.name), save: values => all(tree, node => node.type === "form")[0].props.onSubmit({ preventDefault() {}, currentTarget: values }) };
 }
 test("game settings expose board size, both-color double-three, time and takeback without changing protection", async () => {
-  const h = harness("game"); assert.deepEqual(h.fields, ["gomokuTurnSeconds", "boardSize", "gomokuForbidDoubleThree", "gomokuAllowUndo", "option-seating", "option-rows"]);
+  const h = harness("game"); assert.deepEqual(h.fields, ["gomokuTurnSeconds", "boardSize", "gomokuForbidDoubleThree", "option-rows", "gomokuAllowUndo", "option-seating"]);
   await h.save({ boardSize: "9", gomokuForbidDoubleThree: "on", gomokuTurnSeconds: "30", gomokuAllowUndo: "on", name: "injected", password: "" });
   assert.equal(h.calls[0].boardSize, 9); assert.equal(h.calls[0].gomokuForbidDoubleThree, true);
   assert.equal(h.calls[0].gameOptions.rows, false); await h.save({ boardSize: "15", "option-rows": "on" }); assert.equal(h.calls[1].gameOptions.rows, true);

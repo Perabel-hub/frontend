@@ -882,7 +882,7 @@ try {
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-room-edit')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-player-toolbar .lounge-select')"), viewer === "a");
       assert.equal(await evaluate("!!document.querySelector('.lounge-rule-edit')"), viewer === "a");
-      assert.ok(await evaluate("document.querySelector('.lounge-rule-list').textContent.includes('3·3 금수') && !document.querySelector('.lounge-settings-panel form, .lounge-rule-description')"));
+      assert.ok(await evaluate("/3·3 금수.*3·4 연결 표시.*무르기/.test(document.querySelector('.lounge-rule-list').textContent) && !document.querySelector('.lounge-settings-panel form, .lounge-rule-description')"));
       if (width > 900) {
         assert.ok(await evaluate("document.querySelector('.lounge-settings-panel').getBoundingClientRect().left >= document.querySelector('.lounge-players').getBoundingClientRect().right"));
         assert.ok(await evaluate("Math.abs(document.querySelector('.lounge-settings-panel').getBoundingClientRect().bottom - document.querySelector('.lounge-viewers').getBoundingClientRect().bottom) <= 1"));
