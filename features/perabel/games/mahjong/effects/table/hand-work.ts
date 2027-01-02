@@ -5,7 +5,7 @@ import { FELT, flat, spot, TILE, type TableKit } from "@/features/perabel/games/
 /** Tips a tile over the long edge that its owner sees: at 90 degrees one that lies face up shows them its face. */
 export function tip(seat: number, angle: number, twist = 0) { const way = spot(seat, 1, 0, 0), half = Math.sin(angle / 2); return new THREE.Quaternion(way.x * half, 0, way.z * half, Math.cos(angle / 2)).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), twist)); }
 /** Where the hand of a seat is held. The player's own one is below the picture. */
-export const handOf = (seat: number, x = 0) => seat ? spot(seat, x, 3.75, 0.42) : v3(x * 1.3, 0.75, 5.7);
+export const handOf = (seat: number, x = 0) => seat ? spot(seat, x, 4.1, 0.42) : v3(x * 1.3, 0.75, 5.7);
 type Way = { /** Seconds until it lies. */ land: number; /** Seconds of the show when it sets out. */ from?: number; high?: number; /** How far it is turned towards its owner at the start. */ lean?: number; twist?: number; /** How hard it is put down, from 0 to 1. */ hard?: number };
 /**
  * A hand takes a tile up, carries it over and sets it down: a short lift, a bow through the air, and a firm last piece straight down.

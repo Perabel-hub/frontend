@@ -89,8 +89,8 @@ export type Act = { draw: (t: number) => void; /** It goes on for so long. */ le
 export type MakeAct = (cine: Cine) => Act;
 
 /** A large picture over the table. It exists only while a hand is being settled, and costs nothing when nothing moves on it. */
-export function createCinema(canvas: HTMLCanvasElement, quality: Quality, tier: Quality | "ultra" = quality) {
-  const level = LEVELS[quality], renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance", depth: false, stencil: false });
+export function createCinema(canvas: HTMLCanvasElement, quality: Quality, tier: Quality | "ultra" = quality, /** Tells the second of the show that is to be seen, for somebody who looks at it picture by picture. */ moment?: () => number) {
+  const level = tier === "ultra" ? { ...LEVELS.high, part: 1.25, most: 8000, pixels: 5e6 } : LEVELS[quality], renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance", depth: false, stencil: false });
   renderer.setClearColor(0x000000, 0); renderer.autoClear = false; renderer.info.autoReset = false;
   const compact = Math.min(canvas.clientWidth, canvas.clientHeight) < 600, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80), stage = new THREE.Group(); scene.add(stage);
   const picture = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: level.samples }), chain = Array.from({ length: level.bloom }, () => [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })));
@@ -143,7 +143,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality, tier: 
   function render(stamp: number) {
     frame = 0; if (closed || !act) return;
     frame = requestAnimationFrame(render);
-    const now = clock.stamp(stamp) / 1000, t = Math.max(0, now - from), gap = stamp - before; before = stamp;
+    const now = clock.stamp(stamp) / 1000, t = moment ? moment() : Math.max(0, now - from), gap = stamp - before; before = stamp;
     // A slow device gets fewer pixels first and then fewer pieces.
     if (gap > 0 && gap < 250 && clock.rate === 1) { seen++; if (gap > 24) slow++; if (seen >= 20) { if (slow > 9) { if (scale > 0.5) scale *= 0.8; else crowd = Math.max(0.4, crowd * 0.8); } seen = slow = 0; } }
     if (!fit()) return;
