@@ -1,3 +1,4 @@
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { box, group, lathe, rod, type Place3 } from "@/features/perabel/games/table/stage/shapes";
@@ -94,7 +95,7 @@ export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       // It fills slowly, tips over at once and falls back with a knock.
       filled += passed; if (filled > 8.5) filled = 0; tipped = filled < 7 ? .34 - .1 * filled / 7 : filled < 7.45 ? .24 - 1.1 * ((filled - 7) / .45) ** 2 : filled < 7.9 ? -.86 : -.86 + 1.2 * Math.min(1, (filled - 7.9) / .3) ** 2 - Math.max(0, .06 * Math.sin((filled - 8.2) * 30) * Math.exp(-(filled - 8.2) * 9)) * Number(filled > 8.2); cane.rotation.z = -tipped;
     },
-    cleared(rows: number) { wind.blow(rows); leaves.gust(rows); pond.ruffle(rows); if (rows > 3) outdoors.uniforms.flare.value = 1; },
+    feel({ rows }: Moment) { if (!rows) return; wind.blow(rows); leaves.gust(rows); pond.ruffle(rows); if (rows > 3) outdoors.uniforms.flare.value = 1; },
     reflect(mirrors: Mirrors) { pond.reflect(mirrors, garden); },
     dispose() { sky.dispose(); heights.dispose(); outdoors.dispose(); },
   };

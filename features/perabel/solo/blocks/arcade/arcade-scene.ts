@@ -13,6 +13,9 @@ import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
+import { isTight } from "@/features/perabel/solo/blocks/block-impact";
+import { momentsOf, type Moment } from "@/features/perabel/solo/blocks/block-moments";
+import { createLife, type Life, type Liveliness } from "@/features/perabel/solo/blocks/arcade/life/life";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { COUNTER, createBistro } from "@/features/perabel/solo/blocks/arcade/bistro";
 import { BED, createDeep } from "@/features/perabel/solo/blocks/arcade/deep";
@@ -66,6 +69,8 @@ export type ArcadeOptions = {
   words: Words;
   theme: Theme;
   turned: Turned;
+  /** How lively the place is, which may change at any time. */
+  lively: Liveliness;
   /** A plate of the menu lies under the pointer, or was pressed (or the key beside the board, see `KEY`). */
   onPoint: (at: number) => void;
   onPick: (at: number) => void;
@@ -84,15 +89,15 @@ export type Around = {
   move?(passed: number): boolean;
   /** Rows at these heights are cut. */
   cut?(heights: readonly number[]): void;
-  /** So many rows were cleared at once, and nothing is left on the board after a perfect one. */
-  cleared?(rows: number, perfect: boolean): void;
+  /** Something happened in the game that the place may answer to, each in its own way. */
+  feel?(moment: Moment): void;
   /** Hands over the mirrors, for surfaces with a shader of their own. */
   reflect?(mirrors: Mirrors): void;
   /** Light that is seen in the air: `vec3 lightAt(vec3 here)`. */
   air: Omit<NonNullable<Finish["air"]>, "reach">;
   dispose?(): void;
 };
-const places: Record<Theme, (scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, rich: boolean) => Around> = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
+const places: Record<Theme, (scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, rich: boolean, life: Life) => Around> = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
 const made = Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, createFrame(style)])) as Record<keyof typeof styles, ReturnType<typeof createFrame>>;
 const frames = { ...made, arcade: createCabinet, sea: createStand, dojo: createRack };
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
@@ -117,12 +122,15 @@ const WANTED_MS = 17, SLOW_MS = 23, LEAST = 9e5;
 const { clamp } = THREE.MathUtils;
 
 /** The machine in the place the player chose, on which the blocks fall. It only draws the game it is given. */
-export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, onPoint, onPick, onSlide, onHeard }: ArcadeOptions, first: Shown) {
+export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot, reducedMotion, words, theme, turned, lively: chosen, onPoint, onPick, onSlide, onHeard }: ArcadeOptions, first: Shown) {
   const skin = skins[theme], HOME = { azimuth: 0, polar: skin.polar, zoom: 1 };
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
-  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard, graphics.reflections);
+  const small = matchMedia("(max-width: 760px)").matches;
+  let wishes = chosen;
+  const life = createLife(scene, { most: graphics.lens ? small ? 900 : 2400 : graphics.depth ? small ? 700 : 1400 : 500, share: () => (graphics.depth ? small ? .7 : 1 : .5) * pace.crowd, chosen });
+  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard, graphics.reflections, life);
   // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
   const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);
@@ -143,7 +151,10 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
 
   // Everything the graphics level allows: relief and soft shadows, mirrors, light in the air, glow, colours and dust.
   const screen = createScreen(reducedMotion);
-  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, screen: screen.uniforms, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
+  /** What lies behind the board steps back while the game runs: from which distance on, how far that takes, and how much. */
+  const calm = { value: new THREE.Vector3(1e6, 1, 0) };
+  let playing = 0;
+  const post = effects ? createPost(renderer, graphics, lamp, { neutral: true, screen: screen.uniforms, calm, bloom: skin.bloom, shade: { reach: 2.4, touch: .6, strength: .9, far: 45 }, air: { light: around.air.light, uniforms: { ...around.air.uniforms, time }, reach: 130 } }) : null;
   post?.enter(skin.grade, skin.beams);
   const mirrors = graphics.reflections ? createMirrors(renderer, scene) : null;
   if (mirrors) around.reflect?.(mirrors);
@@ -157,7 +168,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
 
   const pace = createPace({ wanted: WANTED_MS, slow: SLOW_MS, most: graphics.pixels, least: LEAST, spare: () => !!post && (post.spare("lens") || post.spare("shade")), onPixels: () => fit() });
-  const small = matchMedia("(max-width: 760px)").matches, crowd = { most: graphics.lens ? small ? 2400 : 8000 : graphics.depth ? small ? 1600 : 3000 : 800, share: () => (graphics.depth ? small ? .75 : graphics.lens ? 1.5 : 1 : .6) * pace.crowd };
+  const crowd = { most: graphics.lens ? small ? 2400 : 8000 : graphics.depth ? small ? 1600 : 3000 : 800, share: () => (graphics.depth ? small ? .75 : graphics.lens ? 1.5 : 1 : .6) * pace.crowd * wishes.particles };
   const seen = new THREE.Vector3(), project = (x: number, y: number) => {
     if (cabinet) cabinet.face.localToWorld(seen.set(x, y, 0)).project(camera);
     return { x: seen.x / 2 + .5, y: seen.y / 2 + .5 };
@@ -214,13 +225,23 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     aim.copy(middle).multiplyScalar(1 - near);
     camera.position.set(Math.sin(azimuth) * Math.cos(angle) * away, Math.sin(angle) * away, Math.cos(azimuth) * Math.cos(angle) * away).add(aim);
     camera.lookAt(aim);
-    camera.translateX(screen.push.x * .55);
-    camera.translateY(screen.push.y * .55);
-    camera.rotateZ(screen.push.roll);
+    if (wishes.shake) {
+      camera.translateX(screen.push.x * .55);
+      camera.translateY(screen.push.y * .55);
+      camera.rotateZ(screen.push.roll);
+    }
+    calm.value.set(away + 12, 46, playing);
     camera.setViewOffset(size.w, size.h, shift.x, shift.y, size.w, size.h);
     camera.updateMatrixWorld();
   }
 
+  let tight = false;
+  function feel(moment: Moment) {
+    const shown = life.take(moment);
+    if (!shown) return;
+    around.feel?.(shown);
+    cabinet?.feel?.(shown);
+  }
   const flows = around.flows === true, lively = !reducedMotion && (graphics.particles || flows), rest = flows && graphics.particles ? FLOW_MS : IDLE_MS;
   /** The place has a clock of its own, which stands still while the page is hidden and never jumps after a slow picture. */
   let flow = 4.2;
@@ -247,8 +268,11 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     if (disposed || resting) return;
     const gap = now - before, passed = Math.min(50, gap);
     before = now;
-    flow += passed / 1000;
+    flow += passed / 1000 * (wishes.still ? .3 : 1 - .15 * playing);
     let moving = false;
+    const wanted = Number(!last.menu);
+    if (playing !== wanted) { playing = reducedMotion ? wanted : clamp(playing + Math.sign(wanted - playing) * passed / 1800, 0, 1); moving = true; }
+    if (life.step(passed / 1000)) moving = true;
     for (const key of ["azimuth", "polar", "zoom"] as const) {
       const left = goal[key] - view[key];
       if (Math.abs(left) < .0005) { view[key] = goal[key]; continue; }
@@ -394,12 +418,19 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     /** Resolves when every shader is there and the first picture has been drawn. */
     done,
     update({ blocks, readings, count, menu }: Shown, impact: Impact | null, call: Call | null) {
-      const landed = blocks.landed === last.blocks.landed + 1;
+      const old = last.blocks, started = !blocks.landed && old.landed > 0, counted = last.count;
       last = { blocks, readings, count, menu };
       choice?.draw(menu);
       if (!menu && pointed >= 0) hover(-1);
       tiles?.update(blocks, impact, call, !!menu);
-      if (landed && impact?.cleared.length && !reducedMotion) around.cleared?.(impact.cleared.length, impact.perfect);
+      life.rest(!!menu);
+      if (started) { life.fresh(); tight = false; }
+      if (!reducedMotion && !menu) {
+        const before = tight;
+        tight = !blocks.over && isTight(blocks, tight);
+        if (count !== counted) feel({ kind: count ? "count" : "start", level: 1, side: 0, force: 0, rows: 0, combo: 0 });
+        for (const each of momentsOf(old, blocks, impact, { before, next: tight })) feel(each);
+      }
       cabinet?.cover.draw(count);
       cabinet?.score.draw(readings);
       invalidate();
@@ -411,6 +442,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
       this.update(shown, null, null);
       // It begins as near as the place before it was.
       dive.at = Number(!!shown.menu);
+      playing = 1 - dive.at;
       choice?.step(0, true);
       resting = false;
       fitted = "";
@@ -423,7 +455,9 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     /** Draws once more, so that the canvas can be copied right after. */
     still() { draw(performance.now(), true); },
     sleep,
-    press(action: BlockAction, held: boolean) { cabinet?.press(action, held); invalidate(); },
+    press(action: BlockAction, held: boolean) { cabinet?.press(action, held); if (held && action === "down" && !reducedMotion) feel({ kind: "soft", level: 1, side: 0, force: 0, rows: 0, combo: 0 }); invalidate(); },
+    /** The player has chosen another liveliness. */
+    tune(next: Liveliness) { wishes = next; life.tune(next); invalidate(); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);

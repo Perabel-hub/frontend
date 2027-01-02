@@ -55,6 +55,8 @@ export function BlockGame() {
   /** What this game is worth: points, or seconds once the goal of a race is reached. */
   const result = staged || !state.over ? 0 : !target ? state.score : won ? state.elapsed : 0;
   useEffect(() => { saveBlockBest(mode, result); }, [mode, result]);
+  /** In a game for points the best result falls while it is played, in a race at its end. */
+  const record = !staged && best > 0 && (target ? won && state.elapsed < best : state.score > best);
   const kind = staged ? null : ready ? "first" : state.over ? "over" : paused ? "paused" : null;
 
   const view3d = useView3D(), { bright } = view3d;
@@ -107,8 +109,10 @@ export function BlockGame() {
     return [points, rows, { label: t("단계"), value: String(level), color: "#a6ffca" }, most];
   }, [t, target, limit, lines, score, level, time, best]);
   const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state, instant = preferences.controls.speed >= INSTANT;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : dealing ? EMPTY : board, above, piece: ready || over || dealing ? null : piece, held, canHold, queue: dealing ? [] : queue, landed, risen, combo, over, won, instant }),
-    [won, instant, ready, dealing, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : dealing ? EMPTY : board, above, piece: ready || over || dealing ? null : piece, held, canHold, queue: dealing ? [] : queue, landed, risen, combo, over, won, instant, record }),
+    [record, won, instant, ready, dealing, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
+  const { reaction, particles, shake, still } = preferences.controls;
+  const lively = useMemo(() => ({ reaction: reaction / 100, particles: [.35, .7, 1][particles], shake, still }), [reaction, particles, shake, still]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음"), menu: t("메뉴") }), [t]);
 
   return (
@@ -119,7 +123,7 @@ export function BlockGame() {
         {slot && hydrated && !unavailable && (
           <div className="block-arcade">
             <Arcade3D key={id} slot={slot} quality={quality} theme={theme} all={!spared} words={words} label={`${t("아케이드 게임기")}: ${t("페트리스 게임판")}`} turned={turned}
-              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} menu={menu && { ...menu, active }} onCabinet={onCabinet}
+              blocks={blocks} readings={readings} count={countdown} impact={impact} call={call} lively={lively} menu={menu && { ...menu, active }} onCabinet={onCabinet}
               onPoint={at => box.current?.querySelectorAll<HTMLElement>("button, input")[at]?.focus({ preventScroll: true })}
               onPick={at => { if (at === KEY) openMenu(); else menu?.items[at]?.press?.(); }}
               onSlide={(at, share, done) => { const slide = menu?.items[at]?.slide; slide?.to(valueAt(slide, share), done); }}

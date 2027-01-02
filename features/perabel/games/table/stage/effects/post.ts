@@ -23,6 +23,8 @@ export type Finish = {
   air?: { light: string; uniforms: Record<string, THREE.IUniform>; reach: number };
   /** Waves, parted colours and light at the edges, as `createScreen` moves them. */
   screen?: Screen["uniforms"];
+  /** What is further away than `x` loses brightness and colour over the next `y`, by `z`. */
+  calm?: { value: THREE.Vector3 };
 };
 
 const BEAM_SCALE = 0.5;
@@ -81,6 +83,9 @@ vec2 bent(vec2 at) {
   return clamp(to, 0.001, 0.999);
 }
 #endif
+#ifdef CALM
+uniform vec3 calm;
+#endif
 //bend
   uniform vec2 hiddenPixel; uniform vec3 focus, more;
 ${noise} ${placeOf} ${shadeAt} ${blurOf}
@@ -129,6 +134,13 @@ void main() {
     color += energy.rgb * energy.w * (pow(max(rim.x, rim.y), 5.0) * 0.16) * (0.75 + 0.5 * noise3(vec3(seat * 3.0, energy.w * 4.0)));
   }
   #endif
+  #ifdef CALM
+  if (calm.z > 0.0) {
+    // The brightest gives way most, so that nothing behind the board outshines it.
+    float back = smoothstep(calm.x, calm.x + calm.y, -placeOf(depth, unproject, at).z) * calm.z, bright = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = mix(color, mix(vec3(bright), color, 0.86) * (0.84 - 0.16 * smoothstep(0.5, 2.5, bright)), back);
+  }
+  #endif
   #ifdef NEUTRAL
   color = NeutralToneMapping(color);
   #else
@@ -150,7 +162,7 @@ void main() {
 const tint = (color: number) => { const { r, g, b } = new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace); return new THREE.Vector3(r, g, b); };
 
 /** Draws the scene as HDR light first, and then turns it into the picture: beams, film curve and colour grade. */
-export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own, screen }: Finish = {}) {
+export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own, screen, calm }: Finish = {}) {
   const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   picture.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const beams = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -163,12 +175,12 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     },
   });
   const final = new THREE.ShaderMaterial({
-    vertexShader: screenVertex.replaceAll("at", "seat"), fragmentShader: finalShader, defines: { ...(neutral ? { NEUTRAL: "" } : {}), ...(screen ? { SCREEN: "" } : {}) }, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: screenVertex.replaceAll("at", "seat"), fragmentShader: finalShader, defines: { ...(neutral ? { NEUTRAL: "" } : {}), ...(screen ? { SCREEN: "" } : {}), ...(calm ? { CALM: "" } : {}) }, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: {
       picture: { value: picture.texture }, beams: { value: beams.texture },
       beamPixel: { value: new THREE.Vector2() }, use: { value: new THREE.Vector2() }, stand: { value: 0 }, toneMappingExposure: exposure,
       depth: { value: depth }, hidden: { value: null }, soft: { value: null }, shining: { value: null }, unproject: { value: new THREE.Matrix4() }, hiddenPixel: { value: new THREE.Vector2() }, focus: { value: new THREE.Vector3() }, more: { value: new THREE.Vector3() },
-      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) }, ...screen,
+      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) }, ...screen, ...(calm && { calm }),
     },
   });
   const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch, shade.far) : null;

@@ -1,3 +1,4 @@
+import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import { group } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -61,7 +62,8 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
       let most = 0; for (const list of [swing, side]) for (const each of list) { each.v += (-each.x * 7.4 - each.v * .55) * passed; each.x += each.v * passed; most = Math.max(most, Math.abs(each.x), Math.abs(each.v) * .3); }
       if (most > .0006) { hang(i => i < 20 ? swing[i].x : side[i - 20].x); idle = false; } else if (!idle) { hang(() => 0); idle = true; }
     },
-    cleared(rows: number) {
+    feel({ rows }: Moment) {
+      if (!rows) return;
       steam.stir.value = Math.min(1.4, .55 + rows * .2); if (rows > 1) { ring.value = 0; wind.blow(rows); } if (rows > 2) { puff = 0; for (const [i, each] of swing.entries()) { each.v = THREE.MathUtils.clamp(each.v + (.16 + .05 * (i * 7 % 3)) * (i % 2 ? 1 : -1) * (rows > 3 ? 1.5 : 1), -.42, .42); side[i].v = THREE.MathUtils.clamp(side[i].v + .07 * (i % 3 - 1), -.2, .2); } } if (rows > 3) { outdoors.uniforms.flare.value = 1; gold = 1; shown.since.value = 0; }
     },
     air: {

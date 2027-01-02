@@ -13,14 +13,15 @@ export const sliders = {
   ambience: { label: "환경음", min: 0, max: 100, step: 5 },
   music: { label: "배경음악", min: 0, max: 100, step: 5 },
   volume: { label: "효과음", min: 0, max: 100, step: 5 },
+  reaction: { label: "배경 반응", min: 0, max: 100, step: 10 },
 };
 /** The right end of the soft drop: the block is at the ground at once, but still loose. */
 export const INSTANT = sliders.speed.max;
 const rowMs = (speed: number) => (speed >= INSTANT ? 0 : 1000 / speed);
-export type Controls = Record<keyof typeof sliders, number> & { /** Whether the music answers to the game */ lively: boolean; keys: Record<Binding, string> };
+export type Controls = Record<keyof typeof sliders, number> & { /** Whether the music answers to the game */ lively: boolean; /** Whether blows shake the picture, and whether the place moves as little as it can */ shake: boolean; still: boolean; /** How many small things fly: 0 is few, 2 is all */ particles: number; keys: Record<Binding, string> };
 export const defaults: Controls = {
   keys: { left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", drop: "Space", turn: "ArrowUp", counter: "KeyZ", flip: "KeyA", hold: "KeyC", restart: "KeyR" },
-  das: 140, arr: 30, speed: 25, volume: 60, ambience: 60, music: 30, lively: true,
+  das: 140, arr: 30, speed: 25, volume: 60, ambience: 60, music: 30, reaction: 100, lively: true, shake: true, still: false, particles: 2,
 };
 
 const names: Record<string, string> = {
@@ -45,6 +46,10 @@ export function readControls(): Controls {
     saved.ambience ??= saved.volume;
     saved.music ??= saved.volume === 0 ? 0 : defaults.music;
     saved.lively = saved.lively !== false;
+    saved.shake = saved.shake !== false;
+    saved.still = saved.still === true;
+    saved.reaction ??= defaults.reaction;
+    saved.particles = [0, 1, 2].includes(saved.particles) ? saved.particles : defaults.particles;
     saved.keys.restart ??= Object.values(saved.keys).includes("KeyR") ? "KeyP" : "KeyR";
     const keys = actions.map(name => saved.keys[name]);
     if (!keys.every(code => typeof code === "string" && bindable(code)) || new Set(keys).size !== actions.length) return defaults;
