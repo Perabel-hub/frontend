@@ -13,7 +13,7 @@ import "@/features/perabel/shared/game-result-dialog.css";
 /** The places of everybody in a game without winners and losers, which take the place of the usual result. */
 export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold" | "ink"; /** Nothing is left to look at on the table, so closing the result leads back to the room. */ final?: boolean };
 /** How a game ended, for a game whose board tells the end itself. Its result then comes calmly and covers less of the board. */
-export type Ending = "five" | "draw" | "resign" | "timeout";
+export type Ending = "five" | "count" | "draw" | "resign" | "timeout";
 type Outcome = "win" | "loss" | "draw" | "spectator";
 /** How many pieces fall behind the card: gold paper for a win, a few leaves for a loss. */
 const FALLING: Record<Outcome, number> = { win: 44, spectator: 22, loss: 12, draw: 0 };

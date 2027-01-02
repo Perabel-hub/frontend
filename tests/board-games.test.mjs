@@ -16,19 +16,24 @@ function state(type='othello') {
 }
 function harness(g=state(),viewerId='a') {
   let cursor=0,tree;const states=[],calls=[],stub=()=>null;
-  const connection={viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
+  const connection={now:0,refused:0,viewerId,status:'connected',pending:false,client:{boardMove:async(...args)=>calls.push(args),boardResign:async()=>{},returnToRoom:async()=>{}}};
   const room={id:'room',roomCode:'ABC123',name:'test',hostId:'a',players:['a','b'],spectatorIds:['watcher'],status:'playing',maxPlayer:8,gameType:g.type,boardGame:g};
   const view3d={unavailable: false};
-  const deps={'@/features/perabel/games/table/desk':load('../features/perabel/games/table/desk.ts'),'@/features/perabel/shared/bottom-bar':{BottomBar:'bottom-bar'},'@/features/perabel/games/go/go-match-overview':{GoMatchOverview:'overview'},'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'}};
+  const deps={'@/features/perabel/games/table/desk':load('../features/perabel/games/table/desk.ts'),'@/features/perabel/shared/bottom-bar':{BottomBar:'bottom-bar'},'@/features/perabel/games/go/go-match-overview':{GoMatchOverview:'overview'},'@/features/perabel/games/board/board-view':{BoardView:'board-view'},'@/features/perabel/shared/use-view-3d':{useView3D:()=>view3d},'@/features/perabel/shared/use-touch-device':{useTouchDevice:()=>!!connection.touch},'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>Date.now()},react:{useState:initial=>{const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=value];},useRef:initial=>{const i=cursor++;return states[i]??={current:initial};},useMemo:make=>make(),useEffect(){}},'react/jsx-runtime':jsx,'lucide-react':new Proxy({},{get:()=>stub}),'@/features/perabel/shared/types':types,'@/features/perabel/shared/game-catalog':catalog,'@/features/perabel/shared/room-provider':{useGameClient:()=>connection},'@/features/perabel/room/room-chat':{RoomChat:stub},'@/features/perabel/shared/game-dialog':{GameDialog:'dialog'}};
   deps['@/features/perabel/shared/game-result-dialog']={GameResultDialog:'result-dialog'};
   deps['@/features/perabel/games/gomoku/gomoku-clock']=load('../features/perabel/games/gomoku/gomoku-clock.ts');
   deps['@/features/perabel/shared/match-room-shell']={MatchRoomShell:'match-room-shell'};
   const base='../features/perabel/games/';
   if(g.type==='chess')deps['@/features/perabel/games/chess/chess.css']={};
   // The show itself is covered by board-show.test.mjs; here nothing is called out.
-  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,GoCountShow:stub,BoardNotice:'notice'};
+  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice'};
+  const go='@/features/perabel/games/go/';
+  deps[go+'go-ambience-setting']={GoAmbienceSetting:stub};deps[go+'go-count-show']={GoCountShow:stub,useEndSound(){}};deps[go+'go-table']={GoTable:'board-view'};
+  deps[go+'sound/use-go-sound']={useGoSound:()=>({refuse:()=>connection.refused++,press(){}})};deps[go+'use-go-clock']={useGoClock(){}};
+  deps[go+'go-events']=load('../features/perabel/games/go/go-events.ts');deps[go+'go-timing']=load('../features/perabel/games/go/go-timing.ts');
+  deps['@/features/perabel/shared/effects/clock']={clock:{now:()=>connection.now}};
   deps['@/features/perabel/games/board/use-board-call']={useBoardCall:()=>connection.called??{threat:null,call:null,step:0,skip(){}}};
-  deps['@/features/perabel/games/go/use-go-count']={useGoCount:()=>connection.count??{tally:null,step:-1,showing:false,skip(){},scene:{}}};
+  deps['@/features/perabel/games/go/use-go-count']={runOf:g=>String(g.startedAt),useGoCount:()=>connection.count??{tally:null,step:-1,showing:false,ending:null,skip(){},scene:{step:-1,winner:null}}};
   deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
   deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
   deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
@@ -303,5 +308,18 @@ test('the result waits until a mate was explained or the points were counted', (
   h.connection.called.step=2;h.render();assert.equal(shown().threat.escapes.length,1);
   h.connection.called={threat,call:null,step:3};h.render();
   assert.equal(finished(),true);assert.equal(shown().threat.escapes.length,1);
-  h.connection.count={showing:true,scene:{counting:true}};h.render();assert.equal(finished(),false);
+  const counted=harness(Object.assign(state('go'),{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]})),result=()=>counted.all(n=>n.type==='result-dialog')[0].props;
+  counted.connection.count={showing:true,ending:'count',scene:{}};counted.render();assert.equal(result().finished,false);
+  counted.connection.count={showing:false,ending:'count',scene:{}};counted.render();assert.equal(result().finished,true);assert.equal(result().ending,'count');
+});
+test('a point of ko is refused on this device, and trying again at once stays quiet',()=>{
+  const g=state('go');
+  // Black would take back at 20 what White has just taken there.
+  for(const [i,code] of [[1,'w'],[19,'w'],[39,'w'],[2,'b'],[22,'b'],[40,'b'],[21,'w']])g.board[i]=code;
+  g.legalMoves=g.board.flatMap((code,to)=>code||to===20?[]:[{to}]);
+  const h=harness(g),notices=()=>h.all(n=>n.type==='notice').length;h.connection.now=1000;
+  assert.deepEqual([...h.table().state.ko],[20]);assert.equal(notices(),0);
+  h.pick(20);h.render();assert.equal(h.calls.length,0);assert.equal(h.connection.refused,1);assert.equal(notices(),1);assert.equal(h.table().state.refused.at,20);
+  h.connection.now=1300;h.pick(20);assert.equal(h.connection.refused,1);
+  h.connection.now=1700;h.pick(20);assert.equal(h.connection.refused,2);
 });
