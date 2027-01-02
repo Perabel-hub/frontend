@@ -1,3 +1,5 @@
+/** A mouse that only passes by asks nothing: it has to stay this long over something that is explained. */
+export const HOVER_MS = 1000;
 /** What lies on the table beside a game in 3D. */
 export type DeskPlayer = {
   name: string;

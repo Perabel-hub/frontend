@@ -70,7 +70,7 @@ export type TableScene<State> = {
   pick: (pointer: Pointer) => number | null;
   walk: (from: number | null, x: number, z: number) => number | null;
   /** The name of something under the pointer that the page can tell about. */
-  about?: (pointer: Pointer) => string | null;
+  about?: (pointer: Pointer, mouse: boolean) => string | null;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
   /** The doors open and the player takes a seat. */
@@ -93,7 +93,7 @@ export type StageOptions = {
   /** A button that lies on the table was pressed. */
   onPress: (button: ActionKind) => void;
   onCursor: (at: number) => void;
-  /** The mouse is over something the page can tell about, or a finger rests on it; null once it has gone. */
+  /** The mouse has stayed over something the page can tell about, or a finger rests on it; null once it has gone. */
   onAbout?: (about: About | null) => void;
   onLand: (light: boolean) => void;
 };
