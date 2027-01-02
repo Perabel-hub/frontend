@@ -8,7 +8,7 @@ import {
 
 import { GomokuTable } from "@/features/perabel/games/gomoku/gomoku-table";
 import type { GomokuSound } from "@/features/perabel/games/gomoku/gomoku-sound";
-import { gomokuEnding, gomokuTactic, winningLines } from "@/features/perabel/games/gomoku/gomoku-timing";
+import { gomokuEnding, gomokuRows, gomokuTactic, winningLines } from "@/features/perabel/games/gomoku/gomoku-timing";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import { isGomokuDoubleThree } from "@/features/perabel/games/gomoku/gomoku-forbidden";
@@ -22,6 +22,8 @@ type GomokuBoardProps = {
   sound: GomokuSound;
   /** It is the viewer's turn, also while a move is on its way. */
   mine: boolean;
+  /** Rows of three and four are marked, which only happens against a bot. */
+  practice: boolean;
   /** The player wants still pictures. */
   calm: boolean;
   ownSide: number;
@@ -46,6 +48,7 @@ export const GomokuBoard = memo(function GomokuBoard({
   desk,
   sound,
   mine,
+  practice,
   calm,
   ownSide,
   confirmPlacement,
@@ -93,6 +96,7 @@ export const GomokuBoard = memo(function GomokuBoard({
     () => game.phase === "finished" && game.winnerId ? winningLines(game.board, size, game.winningCells) : [],
     [game.phase, game.winnerId, game.board, game.winningCells, size],
   );
+  const rows = useMemo(() => practice && game.phase === "playing" ? gomokuRows(game.board, size) : [], [practice, game.phase, game.board, size]);
   const order = useMemo(() => game.moves.map((move) => move.y * size + move.x), [game.moves, size]);
   const [refused, setRefused] = useState<{ at: number; times: number } | null>(null);
   const last = game.moves.at(-1);
@@ -132,6 +136,7 @@ export const GomokuBoard = memo(function GomokuBoard({
             ending: gomokuEnding(game),
             undo: game.undoRequest ? undoneStones(game) : [],
             tactic: game.preview?.tactics && lastIndex >= 0 ? gomokuTactic(game.board, size, lastIndex) : null,
+            rows,
             calm,
           },
           describe,

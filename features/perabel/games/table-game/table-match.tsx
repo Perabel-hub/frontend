@@ -44,7 +44,7 @@ type Props = {
   /** What is happening, or what the viewer should do now. */
   status: string;
   onPick?: (pick: string) => void;
-  /** Hears which thing with an `about` the mouse is over or a finger rests on; null once it has gone. */
+  /** Hears which thing with an `about` the mouse stays over or a finger rests on; null once it has gone. */
   onAbout?: (about: About | null) => void;
   /** Buttons and choices under the table. */
   actions?: ReactNode;

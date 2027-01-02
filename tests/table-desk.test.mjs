@@ -253,18 +253,25 @@ test("a button of the table can be pressed only while it is of use", () => {
 });
 
 test("a finger that rests on something is told what it is, and chooses nothing", () => {
-  const timers = [], picked = [], told = [], { listen } = load("games/table/stage/input.ts", { three: THREE }, { setTimeout: run => timers.push(run), clearTimeout: id => { if (id) timers[id - 1] = null; } });
+  let under = "yacht";
+  const timers = [], picked = [], told = [], { listen } = load("games/table/stage/input.ts", { three: THREE, "@/features/perabel/games/table/desk": load("games/table/desk.ts") }, { setTimeout: run => timers.push(run), clearTimeout: id => { if (id) timers[id - 1] = null; } });
   const listeners = {}, canvas = { dataset: {}, toggleAttribute() {}, setPointerCapture() {}, addEventListener: (name, run) => { listeners[name] = run; }, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) };
   const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
-  listen(canvas, { view: { camera, angle: { azimuth: 0, polar: 0, zoom: 1 }, turn() {} }, focus: { hover: null, cursor: null }, keyboard: false, active: () => true, pick: () => 7, walk: () => null, about: () => "yacht",
+  listen(canvas, { view: { camera, angle: { azimuth: 0, polar: 0, zoom: 1 }, turn() {} }, focus: { hover: null, cursor: null }, keyboard: false, active: () => true, pick: () => 7, walk: () => null, about: (pointer, mouse) => mouse ? under : "yacht",
     onFocus() {}, onCursor() {}, onTurn() {}, onPick: at => picked.push(at), onPress() {}, onAbout: about => told.push(about && about.name), desk: { at: () => null, hold() {} } });
   const finger = { pointerId: 1, pointerType: "touch", button: 0, clientX: 50, clientY: 50 }, wait = () => timers.splice(0).forEach(run => run?.());
   listeners.pointerdown(finger); wait(); assert.deepEqual(told, ["yacht"]);
   listeners.pointerup(finger); assert.deepEqual(told, ["yacht", null]); assert.equal(picked.length, 0);
-  // A short tap still chooses, and the mouse is told at once.
+  // A short tap still chooses, and a mouse has to stay for a while.
   listeners.pointerdown(finger); listeners.pointerup(finger); wait(); assert.deepEqual(picked, [7]); assert.equal(told.length, 2);
   const mouse = { ...finger, pointerType: "mouse" };
-  listeners.pointermove(mouse); listeners.pointerleave(mouse); assert.deepEqual(told.slice(2), ["yacht", null]);
+  const names = () => told.splice(0).filter(Boolean);
+  names(); listeners.pointermove(mouse); assert.deepEqual(names(), []); wait(); assert.deepEqual(names(), ["yacht"]);
+  listeners.pointerleave(mouse); assert.deepEqual(told.splice(0), [null]);
+  listeners.pointermove(mouse); listeners.pointerleave(mouse); wait(); assert.deepEqual(names(), []);
+  // Another name has to wait again, and what the scene does not name is not explained.
+  listeners.pointermove(mouse); wait(); names(); under = "choice"; listeners.pointermove(mouse); assert.deepEqual(told.splice(0), [null]); wait(); assert.deepEqual(names(), ["choice"]);
+  under = null; listeners.pointermove(mouse); assert.deepEqual(told.splice(0), [null]); wait(); assert.deepEqual(names(), []);
 });
 
 test("the page hears which button was pressed, and its buttons survive every tick of the clock", () => {

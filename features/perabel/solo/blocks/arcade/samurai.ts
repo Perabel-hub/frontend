@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { cutting, mix, pose, rest, sweep, SHEATH, whole, type Point, type Pose } from "@/features/perabel/solo/blocks/arcade/kata";
+import { windShader, type Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
+import { patched } from "@/features/perabel/solo/blocks/arcade/patch";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 
@@ -27,7 +29,7 @@ function laced(plate: string, cord: string) {
 }
 
 /** A samurai in red and black armour who stands behind the board, cuts through rows and sheathes his sword again. */
-export function createSamurai(parent: THREE.Object3D, stuff: Stuff, at: Place3, size: number) {
+export function createSamurai(parent: THREE.Object3D, stuff: Stuff, at: Place3, size: number, wind: Wind) {
   const root = group(parent, at);
   root.scale.setScalar(size);
   root.userData.moves = true;
@@ -46,7 +48,11 @@ export function createSamurai(parent: THREE.Object3D, stuff: Stuff, at: Place3, 
     fold.setXYZ(i, x * pleat * 1.12, y, z * pleat * .72 * part);
   }
   skirt.computeVertexNormals();
-  put(legs, skirt, cloth);
+  // The wind from the garden takes hold of the hem, and runs around it in folds.
+  put(legs, skirt, patched(stuff("cloth", 0x232a4d, .92, { side: THREE.DoubleSide }, { depth: 1.3 }), "hem in the wind", {
+    uniforms: wind.uniforms, vertexHead: windShader,
+    move: `{ float low = smoothstep(9.0, 0.5, position.y), around = atan(position.z, position.x), blow = windAt(vec2(0.0, -40.0)); transformed.xz += normalize(position.xz + 1e-4) * low * low * blow * (0.14 * sin(around * 5.0 - time * 3.4) + 0.1 * sin(around * 9.0 + time * 5.2)); transformed.x += low * low * blow * (0.34 + 0.12 * sin(time * 2.1)); transformed.z += low * low * blow * 0.3; }`,
+  }));
   for (const side of [-1, 1]) {
     put(legs, new THREE.SphereGeometry(1, 16, 12).scale(1.05, .75, 2), white, [side * 3, .7, 1.8]);
     put(legs, box(2.2, .4, 4.2), dark, [side * 3, .2, 1.8]);

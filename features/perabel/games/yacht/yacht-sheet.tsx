@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { PencilLine, Timer } from "lucide-react";
-import type { Desk } from "@/features/perabel/games/table/desk";
+import { HOVER_MS, type Desk } from "@/features/perabel/games/table/desk";
 import { meeting } from "@/features/perabel/games/yacht/effects/core/cue";
 import { paletteOf } from "@/features/perabel/games/yacht/effects/presets/colors";
 import { FLIGHT } from "@/features/perabel/games/yacht/effects/presets/timings";
@@ -70,9 +70,18 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own
   const explain = (id: string, line: Element) => { const root = page.current?.getBoundingClientRect(); if (root) setHint({ id, up: root.bottom - line.getBoundingClientRect().top + 6 }); };
   const rest = () => { clearTimeout(finger.current.timer); setHint(null); };
   useEffect(() => { const now = finger.current; return () => clearTimeout(now.timer); }, []);
-  /** With a mouse the explanation is there as long as it is over the line, with a finger as long as that rests on it. */
+  /** A mouse asks with the name of the line, where it has to stay for a moment, and not with the points. */
+  const names = (id: string) => ({
+    onPointerEnter(event: PointerEvent) {
+      if (event.pointerType !== "mouse") return;
+      const line = event.currentTarget;
+      clearTimeout(finger.current.timer);
+      finger.current.timer = window.setTimeout(() => explain(id, line), HOVER_MS);
+    },
+    onPointerLeave(event: PointerEvent) { if (event.pointerType === "mouse") rest(); },
+  });
+  /** A finger asks anywhere on the line, as long as it rests there. */
   const asks = (id: string) => ({
-    onPointerEnter(event: PointerEvent) { if (event.pointerType === "mouse") explain(id, event.currentTarget); },
     onPointerDown(event: PointerEvent) {
       if (event.pointerType === "mouse") return;
       const line = event.currentTarget;
@@ -94,7 +103,7 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own
     <div className="yacht-sheet-lines"><table>
       <tbody>{rows.map(({ id, kind, label, pip, cells, last, pick, say, about }) => (
         <tr key={id} data-line={id} data-kind={kind} data-last={last} data-open={!!pick} data-chosen={chosen === id} data-about={!!about} onClick={pick ? () => choose(pick) : undefined} {...about && asks(about)}>
-          <th scope="row">{pip && <Die n={pip} />}<span>{label}</span></th>
+          <th scope="row" {...about && names(about)}>{pip && <Die n={pip} />}<span>{label}</span></th>
           {cells.map(({ text, look, mark }, i) => {
             const style = { "--seat": seatColor(seats[i]) } as CSSProperties;
             if (kind === "head") return <th key={i} scope="col" data-active={i === active} style={style}><span title={text}>{text}</span></th>;

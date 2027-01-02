@@ -34,6 +34,8 @@
 .skull-role-card { width: min(100%, 170px); aspect-ratio: 1 / 1.4; border-radius: 6%; background: center / 100% 100% no-repeat; filter: drop-shadow(0 6px 10px #0007); }
 .skull-roles strong { margin-top: 5px; font-size: 16px; }
 .skull-roles small { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; word-break: keep-all; }
+/* On a wide screen the hand lies in the middle of the window, which is not the middle of the room the table has. */
+@media (min-width: 901px) { .skull-bid { position: fixed; } }
 @media (max-width: 720px) {
   .skull-bid { width: calc(100% - 24px); max-width: 380px; padding-inline: 14px; }
   .skull-bid > div { flex-direction: column; }

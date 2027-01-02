@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ActionKind } from "@/features/perabel/games/table/desk";
+import { HOVER_MS, type ActionKind } from "@/features/perabel/games/table/desk";
 import type { DeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import type { View } from "@/features/perabel/games/table/stage/view";
 
@@ -26,7 +26,7 @@ type Options = {
   /** The place reached from `from` by one arrow key, or the first one when there is none yet. */
   walk: (from: number | null, x: number, z: number) => number | null;
   press?: (at: number | null) => void;
-  about?: (pointer: Pointer) => string | null;
+  about?: (pointer: Pointer, mouse: boolean) => string | null;
   onAbout?: (about: About | null) => void;
   onFocus: () => void;
   onCursor: (at: number) => void;
@@ -57,15 +57,23 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   const hold = (next: ActionKind | null) => { if (held !== next) desk.hold(held = next); };
 
   let told: string | null = null, resting: ReturnType<typeof setTimeout> | undefined, asked = false;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const spot = { x: 0, y: 0 };
   function tell(event: PointerEvent | null) {
-    if (event && about) aim(event);
-    const name = event && about && !desk.at(pointer) ? about(pointer) : null;
-    if (name !== told) { told = name; onAbout?.(event && name ? { name, x: event.clientX, y: event.clientY } : null); }
+    const mouse = event?.pointerType === "mouse";
+    if (event) { spot.x = event.clientX; spot.y = event.clientY; if (about) aim(event); }
+    const name = event && about && !desk.at(pointer) ? about(pointer, mouse) : null;
+    if (name !== told) {
+      told = name;
+      clearTimeout(waiting);
+      if (!name || mouse) onAbout?.(null);
+      if (name) { const say = () => onAbout?.({ name, ...spot }); if (mouse) waiting = setTimeout(say, HOVER_MS); else say(); }
+    }
     return name !== null;
   }
 
   const pointers = new Map<number, { x: number; y: number }>();
-  let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number; from: { x: number; z: number } } | null = null;
+  let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number } | null = null;
   let pinch: { gap: number; zoom: number } | null = null;
   const gap = () => { const [a, b] = [...pointers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
   const setHover = (next: number | null) => {
@@ -79,9 +87,9 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       if (event.pointerType === "mouse" && event.button !== 0) return;
       canvas.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      const { azimuth, polar, zoom, x, z } = view.angle;
+      const { azimuth, polar, zoom } = view.angle;
       if (pointers.size === 1) {
-        drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar, from: { x, z } };
+        drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar };
         const { button, at } = find(event);
         hold(button);
         press?.(at);
@@ -111,8 +119,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         press?.(null);
         canvas.dataset.dragging = "true";
         if (focus.hover !== null) setHover(null);
-        if (view.fixed) view.pan(drag.from, dx, dy);
-        else view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
+        view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
       }
       onTurn();
     },

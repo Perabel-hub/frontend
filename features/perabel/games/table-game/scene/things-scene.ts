@@ -553,12 +553,16 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       while (at && !choices.some(({ holder }) => holder === at)) at = at.parent;
       return choices.find(({ holder }) => holder === at)?.index ?? null;
     },
-    about({ ray }) {
-      const told = state.things.flatMap(({ id, about }) => { const mover = about ? movers.get(id) : undefined; return mover ? [{ about: about!, holder: mover.holder }] : []; });
+    about({ ray }, mouse) {
+      const told = state.things.flatMap((thing) => { const mover = thing.about ? movers.get(thing.id) : undefined; return mover ? [{ thing, holder: mover.holder }] : []; });
       if (!told.length) return null;
-      let at: THREE.Object3D | null = ray.intersectObjects(told.map(({ holder }) => holder), true)[0]?.object ?? null;
+      const [hit] = ray.intersectObjects(told.map(({ holder }) => holder), true);
+      let at: THREE.Object3D | null = hit?.object ?? null;
       while (at && !told.some(({ holder }) => holder === at)) at = at.parent;
-      return told.find(({ holder }) => holder === at)?.about ?? null;
+      const found = told.find(({ holder }) => holder === at);
+      if (!found) return null;
+      const { thing: { about, aboutPart, w }, holder } = found;
+      return mouse && aboutPart !== undefined && holder.worldToLocal(hit.point.clone()).x / w + 0.5 > aboutPart ? null : about ?? null;
     },
     walk: (from, x, z) => nextPick(state.things, from, x, z),
   };

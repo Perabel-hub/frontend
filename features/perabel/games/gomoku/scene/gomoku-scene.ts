@@ -9,7 +9,7 @@ import { createLinks, createSigns, createVeil } from "@/features/perabel/games/g
 import { createStones, type Stone } from "@/features/perabel/games/gomoku/scene/gomoku-stones";
 import { createWood } from "@/features/perabel/games/gomoku/scene/gomoku-wood";
 import type { GomokuSound, Spot } from "@/features/perabel/games/gomoku/gomoku-sound";
-import { startTiming, type GomokuEnding, type Tactic } from "@/features/perabel/games/gomoku/gomoku-timing";
+import { startTiming, type GomokuEnding, type GomokuRow, type Tactic } from "@/features/perabel/games/gomoku/gomoku-timing";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 
 export type GomokuState = {
@@ -31,6 +31,8 @@ export type GomokuState = {
   undo: number[];
   /** Only in practice. */
   tactic: Tactic | null;
+  /** The threes and fours that are marked against a bot, for as long as they stand. */
+  rows: GomokuRow[];
   /** The player wants still pictures. */
   calm: boolean;
 };
@@ -38,6 +40,8 @@ export type GomokuFace = { size: number; columns: string };
 
 /** The colours of the signs. */
 const RED = 0xdc5142, FORBIDDEN = 0x8a2416, IVORY = 0xfff2c6, GOLD = 0xe2a437;
+/** More marked rows than this are not shown at once. */
+const MOST_ROWS = 16;
 /** How much of a stone is seen before it is placed. */
 const DREAM = 0.46;
 
@@ -48,7 +52,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
   const stones = createStones(stage, cell, total), layout = { ...plain, pieces: stones.pieces, tallest: stones.lift * 2 }, top = stones.lift * 2;
   const wood = createWood(stage, layout, columns), beside = createSides(stage, layout);
   beside.seat(0);
-  const signs = createSigns(scene, total + 40), links = createLinks(scene), shade = createVeil(scene, across - 0.1, deep - 0.1, top + 0.02, cell * 0.5), fx = createFx(scene, cell, stage.graphics, stage.compact);
+  const signs = createSigns(scene, total + 40), links = createLinks(scene), bonds = createLinks(scene, MOST_ROWS), shade = createVeil(scene, across - 0.1, deep - 0.1, top + 0.02, cell * 0.5), fx = createFx(scene, cell, stage.graphics, stage.compact);
   const veil: typeof shade = (strength, spots) => shade(strength * (stage.graphics.colorGrade ? 1 : 0.62), spots);
   const sheet = numberSheet(size), numbers = new THREE.Mesh(new THREE.PlaneGeometry(across, deep).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sheet.texture, transparent: true, depthWrite: false, toneMapped: false }));
   sheet.texture.anisotropy = anisotropy;
@@ -83,10 +87,11 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
     const at = wanted(), last = state?.order.at(-1), quick = still() ? 1 : 0;
     for (const [key, fade] of fades) if (key.startsWith("dream ") && key !== `dream ${at}`) fade.goal = 0;
     if (at !== null) toward(`dream ${at}`, DREAM, quick || 130);
-    for (const [key, fade] of fades) if (key.startsWith("last ") || key.startsWith("undo ")) fade.goal = 0;
+    for (const [key, fade] of fades) if (key.startsWith("last ") || key.startsWith("undo ") || key.startsWith("three ") || key.startsWith("four ")) fade.goal = 0;
     if (state) {
       if (last !== undefined && state.board[last] && !state.numbers && !state.lines.length) toward(`last ${last}`, 1, quick || 180);
       for (const i of state.undo) toward(`undo ${i}`, 1, quick || 200);
+      for (const { kind, cells } of state.rows) toward(`${kind} ${cells}`, 1, quick || 260);
       toward("warm", state.mine ? 1 : 0, quick || 320);
     }
     dirty = true;
@@ -116,6 +121,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
     for (const i of state.forbidden) if (!shows.refusing(i)) signs.draw("cross", point(i, 0.012), cell * 0.19, FORBIDDEN, 0.82);
     shows.draw(now, state);
     const own = state.own === 1 ? "w" : "b", dreams: Stone[] = [];
+    let marked = 0;
     for (const [key, { now: much }] of fades) {
       const [kind, at] = key.split(" "), i = Number(at);
       if (kind === "dream" && !seen.has(i)) {
@@ -125,11 +131,17 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
       } else if (kind === "last" && seen.has(i)) {
         const stone = seen.get(i)!, landed = shows.landed(i, now);
         if (landed > 0) signs.draw("disc", point(i, top * stone.scale + stone.y + 0.008), cell * 0.17 * (0.6 + 0.4 * landed), RED, much * landed);
+      } else if ((kind === "three" || kind === "four") && marked < MOST_ROWS) {
+        // A four is bound more strongly than a three, and neither is seen before its stone has landed.
+        const cells = at.split(",").map(Number), four = kind === "four", shown = much * Math.min(...cells.map((each) => shows.landed(each, now)));
+        for (const each of cells) { const stone = seen.get(each); if (stone) stone.rim = Math.max(stone.rim, (four ? 0.5 : 0.34) * shown); }
+        bonds.draw(marked++, point(cells[0], top + 0.024), point(cells.at(-1)!, top + 0.024), cells.length - 1, cell, { time: 3.7, strength: (four ? 0.94 : 0.74) * shown, flash: 0, meet: 0.5, grown: 2 });
       } else if (kind === "undo") {
         signs.draw("dashes", point(i, 0.014), cell * 0.66, GOLD, much * 0.95);
         if (seen.has(i)) signs.draw("dashes", point(i, top + 0.01), cell * 0.36, state.board[i] === "w" ? 0x8a5a1a : IVORY, much * 0.85);
       }
     }
+    bonds.hide(marked, true);
     signs.end(); fx.sheets.end(); fx.strips.end();
     const all = [...seen.values(), ...leaving];
     stones.lay(all, point);
@@ -140,7 +152,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
   }
 
   return {
-    frame: { across, deep, tall: top, thick: thickness, fixed: true },
+    frame: { across, deep, tall: top, thick: thickness },
     aside: beside.aside,
     low: true,
     update(next) {

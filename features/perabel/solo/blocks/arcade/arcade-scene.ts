@@ -92,7 +92,7 @@ export type Around = {
   air: Omit<NonNullable<Finish["air"]>, "reach">;
   dispose?(): void;
 };
-const places = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
+const places: Record<Theme, (scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, rich: boolean) => Around> = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
 const made = Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, createFrame(style)])) as Record<keyof typeof styles, ReturnType<typeof createFrame>>;
 const frames = { ...made, arcade: createCabinet, sea: createStand, dojo: createRack };
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
@@ -105,7 +105,7 @@ const lights: Record<Theme, Omit<Gathering, "far"> & { cookie?: Cookie; ripples?
   dojo: { grid: { at: [0, 7.4, 12], size: [100, 44, 116], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-50, BOARDS, -46], max: [50, BOARDS + 44, 70] }, plane: { at: [0, BOARDS + .04, 12], w: 100, d: 116, strength: .7 }, cookie: "maple" },
   space: { grid: { at: [0, 0, -4], size: [70, 40, 50], count: [2, 2, 2], strength: .8 }, probe: { at: [0, 0, 8] } },
   retro: { grid: { at: [0, DESK + 40 * LARGE, 6 * LARGE], size: [124 * LARGE, 80 * LARGE, 100 * LARGE], count: [4, 3, 3], strength: .8 }, probe: { at: [0, 0, 8], min: [-62 * LARGE, DESK, -44 * LARGE], max: [62 * LARGE, DESK + 64 * LARGE, 76 * LARGE] }, plane: { at: [0, DESK + .04, -9 * LARGE], w: 118 * LARGE, d: 46 * LARGE, strength: .7 }, cookie: "blinds" },
-  cafe: { grid: { at: [0, 3, 14], size: [144, 86, 146], count: [4, 3, 4], strength: .7 }, probe: { at: [0, 0, 8], min: [-72, COUNTER, -58], max: [72, 46, 90] }, plane: { at: [0, COUNTER + .04, -4], w: 128, d: 30, strength: .7 }, cookie: "window" },
+  cafe: { grid: { at: [0, 3, 16], size: [170, 86, 146], count: [4, 3, 4], strength: .7 }, probe: { at: [0, 0, 8], min: [-86, COUNTER, -58], max: [86, 46, 90] }, plane: { at: [0, COUNTER + .04, -4], w: 158, d: 30, strength: .7 }, cookie: "window" },
   deep: { grid: { at: [0, 2, -8], size: [90, 34, 60], count: [3, 2, 2], strength: .7 }, probe: { at: [0, 0, 8] }, ripples: .85 },
   lodge: { grid: { at: [0, HEARTH + 23, 10], size: [96, 46, 100], count: [4, 2, 4], strength: .8 }, probe: { at: [0, 0, 8], min: [-48, HEARTH, -40], max: [48, HEARTH + 46, 60] }, plane: { at: [0, HEARTH + .2, 10], w: 96, d: 100, strength: .6 }, cookie: "lantern" },
 };
@@ -122,7 +122,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
-  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard);
+  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard, graphics.reflections);
   // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
   const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);

@@ -207,7 +207,7 @@ export function scoreBoard(rows: SheetRow[], { seats, active, chosen, t }: Pick<
     { id: "board", kind: "board", tone: "#2b1610", page: true, x: 0, z: 0, ...PAGE },
     ...rows.map(({ id, pick: open, say, about, ...row }, i): Thing => ({
       id: `line-${id}`, kind: "plate", face: JSON.stringify({ ...row, seats, active }), x: 0, z: (i + 0.5) * high - inner.d / 2, w: inner.w, d: high, layer: 1, page: true,
-      pick: open, plain: true, about, label: say ? `${say}${chosen === id ? `, ${t("선택됨")}` : ""}` : row.label,
+      pick: open, plain: true, about, aboutPart: labelWidth(seats.length) / 100, label: say ? `${say}${chosen === id ? `, ${t("선택됨")}` : ""}` : row.label,
     })),
   ];
 }

@@ -4,6 +4,8 @@ const SCALE = 0.5;
 type Mirror = {
   height: number;
   meshes: THREE.Object3D[];
+  /** All that it shows besides the lights, when it lies where the rest cannot be seen in it. */
+  only?: THREE.Object3D;
   target: THREE.WebGLRenderTarget;
   uniforms: { mirrorMap: { value: THREE.Texture | null }; mirrorMatrix: { value: THREE.Matrix4 }; mirrorOn: { value: number } };
 };
@@ -40,14 +42,14 @@ export function createMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
   }
 
   return {
-    /** The mirror for a mesh, shared by all that lie at the same height. */
-    reflect(mesh: THREE.Mesh) {
+    /** The mirror for a mesh, shared by all that lie at the same height. With `only` it shows nothing but that part of the scene, which saves most of the work. */
+    reflect(mesh: THREE.Mesh, only?: THREE.Object3D) {
       mesh.updateWorldMatrix(true, false);
       const height = box.setFromObject(mesh).max.y;
       let mirror = mirrors.find(each => Math.abs(each.height - height) < 0.02);
       if (!mirror) {
         const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-        mirror = { height, meshes: [], target, uniforms: { mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } } };
+        mirror = { height, meshes: [], only, target, uniforms: { mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } } };
         mirrors.push(mirror);
       }
       mirror.meshes.push(mesh);
@@ -57,31 +59,39 @@ export function createMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
       for (const { uniforms } of mirrors) uniforms.mirrorOn.value = stand;
       if (!stand || !mirrors.length) return;
       renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).ceil();
-      const { background } = scene, alpha = renderer.getClearAlpha(), hidden: THREE.Object3D[] = [];
+      const { background } = scene, alpha = renderer.getClearAlpha(), hidden: THREE.Object3D[] = [], thinned: [THREE.InstancedMesh, number][] = [];
       scene.background = null;
       renderer.setClearAlpha(0);
       // Signs lie flat on the mirror and would only be seen twice, and glass would need another picture of what is behind it.
       scene.traverseVisible(object => {
         if (!(object instanceof THREE.Mesh)) return;
+        // A mirror blurs what is small, so the place may say how much of it has to be drawn there, from 0 to 1.
+        const share = object.userData.mirrored as number | undefined;
+        if (share === 0) { hidden.push(object); return; }
+        if (share && object instanceof THREE.InstancedMesh) { thinned.push([object, object.count]); object.count = Math.ceil(object.count * share); }
         const [first] = [object.material].flat() as THREE.Material[];
         if (!first.toneMapped || (first instanceof THREE.MeshPhysicalMaterial && first.transmission)) hidden.push(object);
       });
       for (const object of hidden) object.visible = false;
-      for (const { height, meshes, target, uniforms } of mirrors) {
+      for (const { height, meshes, target, uniforms, only } of mirrors) {
         if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
         aim(camera, height);
         uniforms.mirrorMatrix.value.copy(mapping).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse);
         cut(height + 0.004);
         uniforms.mirrorMap.value = null;
         for (const mesh of meshes) mesh.visible = false;
+        const aside = only ? scene.children.filter(each => each !== only && each.visible && !(each instanceof THREE.Light)) : [];
+        for (const each of aside) each.visible = false;
         renderer.setRenderTarget(target);
         renderer.render(scene, below);
+        for (const each of aside) each.visible = true;
         for (const mesh of meshes) mesh.visible = true;
         uniforms.mirrorMap.value = target.texture;
       }
       renderer.setRenderTarget(null);
       renderer.setClearAlpha(alpha);
       for (const object of hidden) object.visible = true;
+      for (const [object, count] of thinned) object.count = count;
       scene.background = background;
     },
     /** Lets go of mirrors whose surfaces have left with their place. */
