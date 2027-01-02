@@ -1,39 +1,16 @@
 import * as THREE from "three";
 import { easeIn, easeOut, held, mix, part, smooth, spring } from "@/features/perabel/games/skullking/effects/core/ease";
-import { col, GROUND, lean, some, v3, X, Y, Z, type Cue, type Kit } from "@/features/perabel/games/skullking/effects/core/kit";
-import { glints } from "@/features/perabel/games/skullking/effects/core/spray";
+import { col, GROUND, lean, some, v3, X, Y, Z, type Kit } from "@/features/perabel/games/skullking/effects/core/kit";
 import type { Scene } from "@/features/perabel/games/skullking/effects/scenes";
 import { DEAL_FLY as FLY, DEAL_SQUARE as SQUARE, ROUND_MS, START_MS } from "@/features/perabel/games/skullking/effects/timings";
-import { ACROSS, CARD_TABLE } from "@/features/perabel/games/table-game/things";
 
 type Of<K extends Scene["kind"]> = Extract<Scene, { kind: K }>;
-const WIDE = ACROSS / 2, DEEP = CARD_TABLE.deep / 2, LYING = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);
+const LYING = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);
 /** The clock of the table, around which everything of an opening gathers. */
 const MIDDLE = { x: 0, z: 0.37 };
-/** A flame never burns evenly: waves that do not fit to each other, and now and then a breath of air. */
-const flicker = (t: number, k: number) => 0.84 + 0.09 * Math.sin(t / 41 + k * 9) + 0.06 * Math.sin(t / 97 + k * 4) + 0.05 * Math.sin(t / 23 + k) - 0.12 * Math.max(0, Math.sin(t / 310 + k * 5)) ** 8;
-const LAMPS = [[-WIDE + 0.4, -DEEP + 0.4, 220], [WIDE - 0.4, -DEEP + 0.4, 520], [WIDE - 0.4, DEEP - 0.4, 800], [-WIDE + 0.4, DEEP - 0.4, 1060]] as const;
-
-/** The cabin is dark. One lantern after the other is lit, mist lies over the edge of the table, and the compass finds north. */
+/** A compass comes up in the middle of the table and finds north. Nothing shines here: a bright beginning hurts the eyes. */
 export function start(kit: Kit) {
-  const motes = (x: number, z: number): Cue[1] => () => {
-    const way = Math.atan2(-z, -x);
-    // Dust is only seen where light falls.
-    for (let i = 0, n = kit.level.much(17, 5); i < n; i++) { const far = some(0.3, 3.4), a = way + some(-0.5, 0.5); kit.send("mote", { x: x + Math.cos(a) * far, y: some(0.2, 1.6), z: z + Math.sin(a) * far }, { way: { x: some(-0.15, 0.15), y: some(-0.05, 0.16), z: some(-0.15, 0.15) }, life: some(0.9, 1.9), wait: some(0, 0.4), size: some(0.012, 0.03), color: col("#ffe2b0"), fade: col("#c99a5c"), power: 0.9, curve: "glow", rough: 0.25, drag: 0.4 }); }
-    for (let i = 0, n = kit.level.much(3, 2); i < n; i++) kit.send("ember", { x, y: 0.3, z }, { way: { x: some(-0.3, 0.3), y: some(0.5, 1.2), z: some(-0.3, 0.3) }, life: some(0.6, 1.2), size: 0.04, color: col("#ffb648"), fade: col("#c41f08"), power: 2, curve: "ember", rough: 0.5 });
-  };
-  kit.play({ key: "opening", length: START_MS + 500, cues: [...LAMPS.map(([x, z, at]): Cue => [at, motes(x, z)]), [1350, () => glints(kit, { ...MIDDLE, y: 0.35 }, 20, { out: 0.8, up: 0.4 }, 1.1, "#ffcf6a", 0.5)]], draw(t) {
-    const out = held(t, -1, 0, START_MS - 450, START_MS + 350), lit = LAMPS.reduce((sum, [, , at]) => sum + easeOut(part(t, at, at + 260)) / 4, 0);
-    kit.dim((1 - lit * 0.62) * out);
-    LAMPS.forEach(([x, z, at], i) => {
-      const on = easeOut(part(t, at, at + 240)) * flicker(t, i) * out * (1 + 0.5 * held(t, at, at + 50, at + 60, at + 300));
-      kit.fields.draw("glow", { x, y: 0.1, z }, { size: 3.1, a: col("#ffdf9c"), b: col("#e07a1e"), power: 0.85, alpha: on, k: [0.08], over: true });
-      kit.fields.draw("rays", { x, y: 0.2, z }, { size: 4.2, a: col("#ffd9a0"), b: col("#b8621a"), power: 0.24, alpha: on, k: [7, i * 1.3 + t / 9000, 0.05], seed: i, over: true });
-    });
-    const last = t < 660 ? 0 : 2;
-    for (const which of [0, 1] as const) { const [x, z, at] = LAMPS[last + which]; kit.lamp({ x: x * 0.7, y: 1.7, z: z * 0.7 }, col("#ffb45e"), 30 * easeOut(part(t, at, at + 240)) * flicker(t, last + which) * out, which); }
-    // Mist from the sea comes in over the edges, and leaves the middle free.
-    kit.fields.draw("fog", { x: 0, y: 0.24, z: 0 }, { size: WIDE + 0.6, tall: DEEP + 0.6, a: col("#8fa6b8"), b: col("#c9d8e2"), alpha: 0.5 * held(t, 0, 500, START_MS - 500, START_MS + 450), k: [0.9, 0.12, 0.05, 2.5], over: true });
+  kit.play({ key: "opening", length: START_MS + 500, draw(t) {
     // The needle swings past its goal again and again, a little less each time.
     const u = part(t, 250, 1480), swing = (1 - u) ** 2 * 13 * Math.cos(u * 15), clear = held(t, 260, 620, 1560, START_MS + 200);
     kit.fields.draw("shade", { ...MIDDLE, y: 0.5 }, { size: 1.12, a: col("#000000"), alpha: clear * 0.5, k: [0.6], over: true });
@@ -45,15 +22,12 @@ export function round(kit: Kit, { text, first: [x, z], wait }: Of<"round">) {
   const at = { x: -0.02, y: 0.62, z: 0.12 }, rose = { x: 1.13, y: 0.72, z: 0.12 }, way = Math.atan2(-(z - rose.z), x - rose.x);
   kit.play({ key: "round", length: ROUND_MS, cues: [
     [30, () => { for (let i = 0, n = kit.level.much(16, 5); i < n; i++) kit.send("smoke", { x: some(-0.6, 0.6), y: 0.5, z: some(-0.7, 0.9) }, { way: { x: some(-1.6, 1.6), y: some(0.1, 0.4), z: some(-0.4, 0.4) }, life: some(0.5, 1), size: some(0.15, 0.3), color: col("#cdb48a"), fade: col("#8a744e"), alpha: 0.2, curve: "smoke", drag: 2.6, solid: true }); }],
-    [760, () => glints(kit, rose, 7, { out: 0.5 }, 0.4, "#ffd36a", 0.2)],
   ], draw(t) {
     const open = spring(part(t, 0, 420), 1.3, 5.5) * (1 - easeIn(part(t, ROUND_MS - 260, ROUND_MS), 2)), alpha = held(t, 0, 60, ROUND_MS - 90, ROUND_MS), size = 1 + 0.04 * Math.sin(part(t, 0, 420) * 3.14);
     kit.fields.draw("shade", { x: at.x + 0.12, y: 0.4, z: at.z + 0.14 }, { size: 1.95 * (0.15 + 0.85 * open), tall: 1.02, a: col("#000000"), alpha: 0.5 * alpha, k: [0.35], over: true });
     kit.models.map.draw(at, size, Math.min(1, open), part(t, 220, 880), text, alpha);
     const clear = held(t, 260, 420, ROUND_MS - 330, ROUND_MS - 230), u = part(t, 380, 1050);
     kit.fields.draw("compass", rose, { size: 0.52, a: col("#9a6a1e"), b: col("#2c1606"), alpha: clear, k: [way + (1 - u) ** 2 * 9 * Math.cos(u * 11), 1, easeOut(part(t, 300, 620))], over: true });
-    // A light runs over the paper once it lies flat.
-    kit.fields.draw("sweep", { ...at, y: at.y + 0.08 }, { size: 1.7, tall: 0.84, a: col("#fff0cf"), b: col("#ffcf86"), power: 0.4, alpha: held(t, 480, 560, 900, 980), k: [part(t, 480, 980), 1.7, 0.84], over: true });
   } }, wait);
 }
 
