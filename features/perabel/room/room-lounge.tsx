@@ -39,7 +39,7 @@ import "@/features/perabel/room/room-lounge.css";
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
   const seconds = room.gomokuTurnSeconds ?? 60;
-  const own = GAME_OPTIONS[gameType].map((option) => [option.label, optionLabel(option, room.gameOptions)]);
+  const own = GAME_OPTIONS[gameType].filter((option) => !option.placed).map((option) => [option.label, optionLabel(option, room.gameOptions)]);
   const tableSeconds = room.gameOptions?.turnSeconds ?? 60;
   const rows = maxPlayers(gameType) > 2 ? [
     ["제한시간", turnTimeLabel(Number(tableSeconds))],
@@ -47,6 +47,7 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
     ["제한시간", turnTimeLabel(seconds)],
     ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
     ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
+    ["3·4 연결 표시", room.gameOptions?.rows === true ? "사용" : "사용 안 함"],
     ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
   ] : gameType === "go" ? [
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
