@@ -15,10 +15,6 @@ export type SceneState = {
   check?: number;
   captures?: readonly [number, number];
   dead?: number[];
-  forbidden?: number[];
-  /** The move number of each stone, or absent while the order is hidden. */
-  numbers?: number[];
-  winning?: number[];
   /** An attacked king while it is called out, who attacks it and the ways out that are closed. */
   threat?: { king: number; attackers: number[]; escapes: { at: number; by: number[] }[] };
   /** The empty points that belong to each player of Go. */

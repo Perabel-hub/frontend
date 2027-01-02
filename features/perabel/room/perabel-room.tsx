@@ -86,7 +86,8 @@ function GameScreen({ room, id = matchOf(room)?.id }: { room: GameRoom; id?: str
   const TableGame = room.tableGame && tableGames[room.tableGame.type], BoardGame = room.boardGame && boardGames[room.boardGame.type];
   if (TableGame && room.tableGame) return <TableGame key={id} room={room} game={room.tableGame} />;
   if (BoardGame && room.boardGame) return <BoardGame key={id} room={room} game={room.boardGame} />;
-  return room.gameType === "gomoku" && room.gomoku ? <GomokuGame key={id} room={room} game={room.gomoku} /> : <GameLoading />;
+  // Taking moves back and the next match give the match another id, and the board shows how the stones are lifted.
+  return room.gameType === "gomoku" && room.gomoku ? <GomokuGame room={room} game={room.gomoku} /> : <GameLoading />;
 }
 
 export function PerabelRoom({

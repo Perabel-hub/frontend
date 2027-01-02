@@ -1,6 +1,6 @@
 "use client";
 import { useTranslation } from "@/features/i18n/language-provider";
-import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useGameActions, useGameSelector } from "@/features/perabel/shared/room-provider";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
@@ -10,7 +10,6 @@ import { DeskActions, type MatchAction } from "@/features/perabel/shared/match-a
 import { MatchTools } from "@/features/perabel/shared/match-tools";
 import { ReconnectDialog } from "@/features/perabel/shared/reconnect-dialog";
 import { matchPaused, memberName, type GameRoom, type GomokuView } from "@/features/perabel/shared/types";
-import { winTiming } from "@/features/perabel/games/board/win-timing";
 import { createDesk } from "@/features/perabel/games/table/desk";
 import { GomokuDesk } from "@/features/perabel/games/gomoku/gomoku-desk";
 import { GomokuBoard } from "@/features/perabel/games/gomoku/gomoku-board";
@@ -23,16 +22,10 @@ import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
 import { GomokuDialogs } from "@/features/perabel/games/gomoku/gomoku-dialogs";
 import { gomokuPermissions, type GomokuPanel } from "@/features/perabel/games/gomoku/gomoku-permissions";
 import { useGomokuTurnExpired } from "@/features/perabel/games/gomoku/use-gomoku-clock";
+import { gomokuEnding, resultAfter } from "@/features/perabel/games/gomoku/gomoku-timing";
+import { useGomokuMotion } from "@/features/perabel/games/gomoku/use-gomoku-shows";
+import { useGomokuSound } from "@/features/perabel/games/gomoku/use-gomoku-sound";
 import "@/features/perabel/games/gomoku/gomoku.css";
-
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeMotionPreference(listener: () => void) {
-  const media = window.matchMedia(reducedMotionQuery);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-const prefersReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
-const serverMotionPreference = () => true;
 
 export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameRoom; game: GomokuView }) {
   const t = useTranslation();
@@ -45,14 +38,13 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
   const [sequence, setSequence] = useState<{ phase: GomokuView["phase"]; enabled: boolean } | null>(null);
   // Reopening an already finished game shows its result immediately; only a live finish animates.
   const [revealedResult, setRevealedResult] = useState<string | null>(() => game.phase === "finished" ? game.id : null);
-  const reduceWinMotion = useSyncExternalStore(subscribeMotionPreference, prefersReducedMotion, serverMotionPreference);
-  const celebrating = !reduceWinMotion && game.phase === "finished" && !!game.winnerId &&
-    game.winningCells.length >= 5 && revealedResult !== game.id;
+  const moving = useGomokuMotion(), sound = useGomokuSound();
+  const ending = gomokuEnding(game), celebrating = moving && !!ending && revealedResult !== game.id;
   useEffect(() => {
-    if (!celebrating) return;
-    const timeout = setTimeout(() => setRevealedResult(game.id), winTiming.result);
+    if (!celebrating || !ending) return;
+    const timeout = setTimeout(() => setRevealedResult(game.id), resultAfter[ending]);
     return () => clearTimeout(timeout);
-  }, [celebrating, game.id]);
+  }, [celebrating, ending, game.id]);
   const numbers = !celebrating && (sequence?.phase === game.phase ? sequence.enabled : game.phase === "finished");
   const setNumbers = (enabled: boolean) => setSequence({ phase: game.phase, enabled });
   const [panel, setPanel] = useState<GomokuPanel | null>(null);
@@ -128,12 +120,15 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           numbers={numbers}
           view3d={view3d}
           desk={desk}
+          sound={sound}
+          mine={permissions.myTurn}
+          calm={!moving}
           ownSide={game.players.indexOf(viewerId)}
           confirmPlacement={confirmPlacement}
           onChoose={setChosen}
           onMove={placeStone}
         />
-        <GomokuDesk desk={desk} room={room} game={game} viewerId={viewerId} profile={profile} connected={status === "connected"} />
+        <GomokuDesk desk={desk} room={room} game={game} viewerId={viewerId} profile={profile} sound={sound} connected={status === "connected"} />
         <GomokuDialogs
           game={game}
           viewerId={viewerId}
@@ -160,6 +155,7 @@ export const GomokuGame = memo(function GomokuGame({ room, game }: { room: GameR
           playedMs={gomokuElapsedMs(game, game.finishedAt ?? 0)}
           moves={game.moves.length}
           notes={[t("흑"), t("백")]}
+          ending={ending ?? undefined}
         />
         {(permissions.connectionBlocked || status !== "connected") && <ReconnectDialog room={room} game={game} status={status} name={name} />}
       </motion.section>

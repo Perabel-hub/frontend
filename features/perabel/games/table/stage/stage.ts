@@ -14,6 +14,7 @@ import { createPost } from "@/features/perabel/games/table/stage/effects/post";
 import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { listen, type About, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
 import { createMotion, type Motion } from "@/features/perabel/games/table/stage/motion";
+import { bakePicture } from "@/features/perabel/games/table/stage/effects/bake-picture";
 import { clear, createSurroundings } from "@/features/perabel/games/table/stage/surroundings";
 import { createView, type Frame } from "@/features/perabel/games/table/stage/view";
 
@@ -39,6 +40,10 @@ export type Stage = {
   bend: (shader: string, uniforms: Record<string, THREE.IUniform>) => void;
   /** Hands over finishes of the game: they are thrown away with the scene. */
   own: (materials: Iterable<THREE.Material>) => void;
+  /** Paints a picture once on the graphics card; `fragment` writes `gl_FragColor` from `vUv`. Throw it away with the scene. */
+  bake: (fragment: string, size: number, color?: boolean) => THREE.WebGLRenderTarget;
+  /** Brings the eye closer by this part, 0 being the player's own view. */
+  lean: (amount: number) => void;
   /** Holds back the opening until `ready` is called, for a picture that is still loading. */
   wait: () => () => void;
   /** Makes every shader of the scene ready, also of what is not seen yet, for pictures that are drawn into `target`. */
@@ -68,6 +73,8 @@ export type TableScene<State> = {
   about?: (pointer: Pointer) => string | null;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
+  /** The doors open and the player takes a seat. */
+  arrive?: () => void;
   dispose?: () => void;
 };
 export type StageOptions = {
@@ -129,6 +136,8 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     scene, motion, focus, compact, reducedMotion, invalidate, onLand, graphics, canvas, mood,
     camera: () => view.camera,
     bend: (shader, uniforms) => post?.bend(shader, uniforms),
+    bake: (fragment, size, color = false) => bakePicture(renderer, fragment, size, color),
+    lean: (amount) => view.lean(amount),
     anisotropy: renderer.capabilities.getMaxAnisotropy(),
     own(added) { for (const material of added) materials.add(material); },
     wait() {
@@ -350,7 +359,9 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       paint();
     },
     /** Shows the way to the player's place. */
-    arrive() { if (view.arrive()) invalidate(); },
+    arrive() { game.arrive?.(); if (view.arrive()) invalidate(); },
+    /** A light runs once round this player on the card. */
+    shine(seat: number) { desk.shine(seat); },
     resetView() { view.reset(); invalidate(); },
     dispose() {
       disposed = true;
