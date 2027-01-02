@@ -13,7 +13,9 @@ export function bubble(stage: Stage, x: number, y: number, size: number, wait: n
   mote({ look: "bubble", x, y, z, vx: push[0], vy: push[1], vz: luck.span(0, 1), size, life, wait, fall: -rise * drag * .55, drag, swirl: sway, grown: size > .25 ? 1.14 : size < .08 ? .2 : 1.25, luck: own, much: size < .08 ? .7 : 1, rise: .04, color: luck.pick(AIR) });
   if (size < .3 || depth > 1) return;
   // It is known already where it will be when it splits.
-  const end = life * .8, slow = Math.exp(-drag * end), way = (1 - slow) / drag, down = (end - way) / drag, [sx, sy] = strayAt(end, own);
+  const end = life * .8;
+  if (wait + end > 2.3) return;
+  const slow = Math.exp(-drag * end), way = (1 - slow) / drag, down = (end - way) / drag, [sx, sy] = strayAt(end, own);
   const parts = luck.count(2 + 3 * stage.share);
   for (let i = 0; i < parts; i++) bubble(stage, x + push[0] * way + sx * sway + luck.bell() * size * .5, y + push[1] * way + rise * drag * .55 * down + sy * sway + luck.bell() * size * .4, size * luck.span(.18, .46), wait + end + luck.span(0, .08), [luck.bell() * 1.6, rise * .4], depth + 1);
 }

@@ -196,7 +196,8 @@ export const styles = {
         }
       };
       branch(-half - .3, ground + 1, 3.2, corals[0], .4); branch(half + .5, ground + .8, 3.7, corals[1], -.5); branch(half * .7, top + .9, 1.7, corals[2], .2); branch(-half * .8, top + .9, 1.3, corals[3], 1); branch(-half * .35, -top - .4, 1.1, corals[3], .3);
-      for (const [x, z] of [[-half + 1, 2], [half - 2, 2.6]]) for (let i = 0; i < 5; i++) put(body, new THREE.PlaneGeometry(.5, 3 + i % 3, 1, 6).translate(0, 1.6, 0), weed, [x + i * .5, -13.6, z], { y: i, z: (i - 2) * .16 });
+      // It stands beside the frame, so that it never hides a block.
+      for (const [x, z] of [[-half - 2.6, 1.4], [half + .7, 1.8]]) for (let i = 0; i < 5; i++) put(body, new THREE.PlaneGeometry(.5, 3 + i % 3, 1, 6).translate(0, 1.6, 0), weed, [x + i * .5, -13.6, z], { y: i, z: (i - 2) * .16 });
       const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .4 : 1, a = i * Math.PI / 5; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
       put(face, new THREE.ExtrudeGeometry(star, { depth: .12, bevelSize: .12, bevelThickness: .14, bevelSegments: 3 }), corals[1], [half * .3, top + .7, .1]);
     },

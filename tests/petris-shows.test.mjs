@@ -51,3 +51,30 @@ test("the same clear does not sound the same twice in a row, and a place forgets
   assert.notEqual(bank.take("dojo", "perfect"), bank.take("cafe", "perfect"));
   bank.clear();
 });
+
+/** Runs a show without a screen and counts what it throws. */
+function thrown(theme, kind, many, share = 1) {
+  const all = [], sheets = [], luck = createLuck(3), rows = Array.from({ length: many }, (_, y) => ({ y, cells: Array(10).fill(1 + y) })), strength = [0, .2, .35, .55, .8][many];
+  const stage = { luck, share, ground: -2, part: false, mote: (one) => all.push(one), piece: (one) => all.push(one), sheet: (name) => sheets.push(name), flash() {}, shock() {},
+    each: (some, count, make) => some.forEach(({ y, cells }, cut) => cells.forEach((_, column) => { for (let i = luck.count(count); i > 0; i--) make(column + luck.any(), y + luck.any(), "#ffffff", column, cut); })) };
+  load(`${blocks}arcade/fx/themes/${theme}`)[theme][kind]?.(stage, rows, strength);
+  return { all, sheets };
+}
+test("four rows and an empty board have great shows of their own in every place, gone before they are in the way", () => {
+  const names = new Set();
+  for (const theme of themes) {
+    const four = thrown(theme, "four", 4), perfect = thrown(theme, "perfect", 2);
+    for (const { all } of [four, perfect]) {
+      assert.ok(all.length > 40, `${theme}: ${all.length}`);
+      for (const one of all) {
+        assert.ok([one.x, one.y, one.z, one.vx, one.vy, one.vz, one.size, one.life].every(Number.isFinite), theme);
+        assert.ok((one.wait ?? 0) + one.life < 4, `${theme}: stays ${(one.wait ?? 0) + one.life}`);
+      }
+    }
+    assert.ok(thrown(theme, "perfect", 2, .4).all.length < perfect.all.length, `${theme} spares a slow device`);
+    names.add([...new Set([...four.sheets, "|", ...perfect.sheets])].join());
+    assert.notDeepEqual(new Set(four.sheets), new Set(perfect.sheets), `${theme}: both shows look alike`);
+  }
+  assert.equal(names.size, themes.length);
+  for (const theme of ["space", "retro", "deep"]) assert.ok(thrown(theme, "clear", 1).all.length < thrown(theme, "clear", 3).all.length, `${theme} grows with the rows`);
+});
