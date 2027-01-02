@@ -64,10 +64,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
     if (fade) { fade.goal = goal; fade.ms = ms; } else if (goal !== from) fades.set(key, { now: from, goal, ms });
   }
   const still = () => reducedMotion || !!state?.calm;
-  const spotOf = (i: number): Spot => {
-    const half = (size - 1) / 2, x = (i % size - half) / half, z = (Math.floor(i / size) - half) / half;
-    return { side: x, edge: Math.max(Math.abs(x), Math.abs(z)) ** 3 };
-  };
+  const spotOf = (i: number): Spot => ({ side: (i % size - (size - 1) / 2) / ((size - 1) / 2) });
   /** The stones of this picture. The shows change them before they are drawn. */
   const seen = new Map<number, Stone>();
   let leaving: Stone[] = [];

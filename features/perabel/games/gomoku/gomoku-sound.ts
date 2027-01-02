@@ -1,6 +1,9 @@
+import { GRAIN, grainSamples, GRAINS, rounds, STONE_VARIANTS, stoneSamples } from "@/features/perabel/games/gomoku/gomoku-stone";
 import { createSynth } from "@/features/perabel/shared/effects/synth";
 
 const TAU = Math.PI * 2, VARIANTS = 6;
+/** How loud a placed stone is among the other sounds of the match. */
+const PLACED = 0.72;
 type Mode = [hz: number, strength: number, seconds: number];
 /** What rings when slate or shell meets a board of kaya. Slate is duller and heavier, shell clearer and a little higher. */
 const stones: Record<"b" | "w", { ring: Mode[]; wood: Mode[]; click: number }> = {
@@ -51,20 +54,15 @@ function bowlSamples(rate: number, hz: number, seconds: number): Float32Array<Ar
   for (let i = 0; i < out.length; i++) out[i] *= 0.42 * Math.min(1, (out.length - i) / (rate * 0.05));
   return out;
 }
-/** Takes one of so many, and never the same twice in a row. */
-export function picker(count: number, random = Math.random) {
-  let last = -1;
-  return () => { let next = Math.floor(random() * (last < 0 ? count : count - 1)); if (last >= 0 && next >= last) next++; return last = next; };
-}
 
-/** Where a stone is put down: from -1 at the left to 1 at the right, and how close to the edge, from 0 to 1. */
-export type Spot = { side: number; edge: number };
+/** Where a stone is put down: from -1 at the left to 1 at the right. */
+export type Spot = { side: number };
 type More = { delay?: number; strength?: number };
 
 /** Every sound of Gomoku is made on this device. Nothing is heard before the player has touched the page or while it is hidden. */
 export function createGomokuSound() {
   const synth = createSynth(), kept = new Map<string, AudioBuffer>();
-  const pick = { b: picker(VARIANTS), w: picker(VARIANTS) };
+  const pick = { b: rounds(STONE_VARIANTS), w: rounds(STONE_VARIANTS) };
   let level = 1;
   const silent = () => synth.now === null || !level || document.hidden;
   function sample(key: string, make: (rate: number) => Float32Array<ArrayBuffer>) {
@@ -74,13 +72,13 @@ export function createGomokuSound() {
   }
   const contact = (code: "b" | "w", part: "stone" | "wood", n: number) => sample(`${code} ${part} ${n}`, rate => strikeSamples(rate, code, part, n));
   const play = (buffer: AudioBuffer | null, strength: number, options: { delay?: number; side?: number; rate?: number; far?: number }) => buffer ? synth.show(buffer, strength, options) : () => {};
-  /** Stone on wood in four layers: the touch and ring of the stone, the body of the board, the air under it and the room. */
-  function stone(code: "b" | "w", { side, edge }: Spot, { delay = 0, strength = 1 }: More = {}) {
+  const placed = (code: "b" | "w", n: number) => sample(`${code} placed ${n}`, rate => stoneSamples(rate, code, n)), grains = () => sample("grains", rate => grainSamples(rate));
+  /** A stone is put down on the board: dry and close, without the room. No two in a row are quite the same. */
+  function stone(code: "b" | "w", { side }: Spot, { delay = 0, strength = 1 }: More = {}) {
     if (silent()) return;
-    const n = pick[code](), rate = 1 + (Math.random() - 0.5) * 0.06 + edge * 0.045, loud = strength * (0.89 + Math.random() * 0.22), pan = side * 0.55;
-    play(contact(code, "stone", n), 0.3 * loud, { delay, side: pan, rate, far: 0.1 });
-    play(contact(code, "wood", n), (code === "b" ? 0.44 : 0.35) * loud * (1 - edge * 0.38), { delay, side: pan * 0.7, rate: rate * (1 + edge * 0.05), far: 0.16 });
-    synth.strike(code === "b" ? 112 : 131, code === "b" ? 84 : 98, 0.2 - edge * 0.07, 0.2 * loud * (1 - edge * 0.6), { delay, side: pan * 0.4 });
+    const loud = strength * PLACED * (0.97 + Math.random() * 0.06), tape = grains();
+    play(placed(code, pick[code]()), loud, { delay, side: side * 0.08, rate: 0.985 + Math.random() * 0.03 });
+    if (tape) synth.clip(tape, Math.floor(Math.random() * GRAINS) * GRAIN, GRAIN * 0.9, loud, delay);
   }
   /** Stones that touch each other, as in a bowl. */
   function clink(delay: number, strength: number, side = 0, rate = 1.25) {
@@ -93,10 +91,13 @@ export function createGomokuSound() {
   return {
     unlock() {
       synth.unlock();
-      // The contacts are worked out one after the other while nothing else happens, long before the first stone.
-      const left = (["b", "w"] as const).flatMap(code => Array.from({ length: VARIANTS }, (_, n) => [code, n] as const));
-      const next = () => { const [code, n] = left.shift() ?? []; if (code === undefined || n === undefined || synth.now === null) return; contact(code, "stone", n); contact(code, "wood", n); setTimeout(next, 30); };
-      if (!kept.size) setTimeout(next, 60);
+      // Everything is worked out one after the other while nothing else happens, the placed stones first.
+      const codes = ["b", "w"] as const, left = [
+        ...codes.flatMap(code => Array.from({ length: STONE_VARIANTS }, (_, n) => () => placed(code, n))),
+        ...codes.flatMap(code => Array.from({ length: VARIANTS }, (_, n) => () => { contact(code, "stone", n); contact(code, "wood", n); })),
+      ];
+      const next = () => { const make = left.shift(); if (!make || synth.now === null) return; make(); setTimeout(next, 20); };
+      if (!kept.size) { grains(); setTimeout(next, 20); }
     },
     loud(next: number) { level = next; synth.loud(next); },
     stone,

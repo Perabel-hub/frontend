@@ -13,7 +13,8 @@ function load(name) {
   return exports;
 }
 const { gomokuEnding, gomokuTactic, placeTiming, resultAfter, wakeOrder, winningLines, winTiming } = load("@/features/perabel/games/gomoku/gomoku-timing");
-const { picker, strikeSamples } = load("@/features/perabel/games/gomoku/gomoku-sound");
+const { strikeSamples } = load("@/features/perabel/games/gomoku/gomoku-sound");
+const { rounds, STONE_STYLE, STONE_VARIANTS, stoneLoudness, stoneSamples } = load("@/features/perabel/games/gomoku/gomoku-stone");
 const { effects } = load("@/features/perabel/games/gomoku/gomoku-effects");
 const size = 15, at = (x, y) => y * size + x;
 const boardOf = (black, white = []) => { const board = Array(size * size).fill(0); for (const [x, y] of black) board[at(x, y)] = 1; for (const [x, y] of white) board[at(x, y)] = 2; return board; };
@@ -79,9 +80,7 @@ test("every show that was asked for can be played, and a won one really holds it
     assert.equal(winningLines(end.board, size, end.winningCells).length, name === "여러 방향 동시 승리" ? 2 : 1, name);
   }
 });
-test("no two contacts in a row are the same, and each colour has its own voice", () => {
-  const next = picker(6);
-  for (let i = 0, last = -1; i < 500; i++) { const now = next(); assert.ok(now >= 0 && now < 6 && now !== last); last = now; }
+test("the contacts of the other sounds are all different, and each colour has its own voice", () => {
   const rate = 24_000, seen = new Set();
   /** How often the wave crosses zero: a brighter sound does so more often. */
   const bright = (wave) => { let n = 0; for (let i = 1; i < rate * 0.03; i++) if (wave[i] > 0 !== wave[i - 1] > 0) n++; return n; };
@@ -95,4 +94,29 @@ test("no two contacts in a row are the same, and each colour has its own voice",
   }
   assert.equal(seen.size, 24);
   assert.ok(voice.w > voice.b * 1.1, `white ${voice.w}, black ${voice.b}`);
+});
+test("a placed stone is a short clear tap without a drum under it", () => {
+  const rate = 48_000, abs = (wave) => wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+  /** How much of the sound lies between two pitches. */
+  const share = (wave, from, to) => { let sum = 0; for (let hz = from; hz < to; hz += 25) { let a = 0, b = 0; wave.forEach((value, i) => { const w = Math.PI * 2 * hz / rate * i; a += value * Math.cos(w); b += value * Math.sin(w); }); sum += a * a + b * b; } return sum; };
+  assert.equal(STONE_STYLE, "premium");
+  assert.ok(STONE_VARIANTS >= 5 && STONE_VARIANTS <= 8);
+  const loud = [];
+  for (const code of ["b", "w"]) {
+    const waves = Array.from({ length: STONE_VARIANTS }, (_, n) => stoneSamples(rate, code, n));
+    assert.equal(new Set(waves.map((wave) => wave.slice(0, 900).join())).size, STONE_VARIANTS);
+    for (const wave of waves) {
+      assert.ok(abs(wave) < 0.98);
+      assert.ok(abs(wave.subarray(rate * 0.075)) < abs(wave) * 0.01, "nothing is left after 75 ms");
+      loud.push(stoneLoudness(wave, rate));
+    }
+    const low = share(waves[0], 50, 400), all = share(waves[0], 50, 12_000);
+    assert.ok(low / all < 0.01, `${code}: ${low / all} lies under 400 Hz`);
+  }
+  assert.ok(Math.max(...loud) / Math.min(...loud) < 1.01, "black and white seem just as loud");
+});
+test("the variants are heard in turn and never twice in a row", () => {
+  const next = rounds(STONE_VARIANTS), heard = Array.from({ length: STONE_VARIANTS * 10 }, next);
+  assert.ok(heard.every((now, i) => now !== heard[i - 1]));
+  for (let n = 0; n < STONE_VARIANTS; n++) assert.equal(heard.filter((now) => now === n).length, 10);
 });
