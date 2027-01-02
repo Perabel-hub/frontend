@@ -22,8 +22,8 @@ export function createTape(seconds: number, rate: number, random: () => number) 
     left, right, rate, seconds,
     /** Noise round one pitch. `wide` is how much of its neighbours is heard, from .05 to 2. */
     air(from: number, long: number, hz: Curve, wide: number, loud: number, shape: Shape = {}) {
-      let low = 0, band = 0, f = 0; const damp = Math.min(1.9, wide);
-      lay(from, long, loud * (1 + .5 / Math.sqrt(damp)), { rise: long * .15, ...shape }, share => { f = 2 * Math.sin(Math.PI * Math.min(rate / 6.5, at(hz, share)) / rate); }, () => { const high = random() * 2 - 1 - low - damp * band; band += f * high; low += f * band; return band * damp; });
+      let low = 0, band = 0, f = 0, damp = wide;
+      lay(from, long, loud * (1 + .5 / Math.sqrt(wide)), { rise: long * .15, ...shape }, share => { f = 2 * Math.sin(Math.PI * Math.min(rate / 6.5, at(hz, share)) / rate); /* Wider than this it would run away. */ damp = Math.min(wide, (2 / f - f / 2) * .9); }, () => { const high = random() * 2 - 1 - low - damp * band; band += f * high; low += f * band; return band * damp; });
     },
     /** A tone that glides. `rough` bends its wave towards a saw, and `shake` lets its pitch tremble so many times a second. */
     tone(from: number, long: number, hz: Curve, loud: number, shape: Shape & { rough?: number; shake?: readonly [number, number] } = {}) {
