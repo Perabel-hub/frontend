@@ -23,6 +23,7 @@ export function GameDialog({
   ask = false,
   photo,
   scenery,
+  settled = false,
 }: {
   title: string;
   onClose: () => void;
@@ -40,6 +41,8 @@ export function GameDialog({
   photo?: GameType;
   /** Fills the window behind the dialog, which then becomes a card in front of it. */
   scenery?: ReactNode;
+  /** The card comes at once and nearly in its place, because what it is about has already been seen. */
+  settled?: boolean;
 }) {
   const t = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
@@ -84,9 +87,9 @@ export function GameDialog({
       <motion.div
         className={scenery ? "game-dialog-card" : "game-dialog-sheet"}
         // Without scenery the whole window moves, from its stylesheet.
-        initial={reduced || !scenery ? false : { opacity: 0, scale: 0.86, y: 44 }}
+        initial={reduced || !scenery ? false : settled ? { opacity: 0, scale: 0.96 } : { opacity: 0, scale: 0.86, y: 44 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 210, damping: 21, delay: 0.4 }}
+        transition={settled ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] } : { type: "spring", stiffness: 210, damping: 21, delay: 0.4 }}
       >
         <div className="game-dialog-heading" data-dismissible={dismissible && showCloseButton} data-icon={!!icon} data-photo={photo} style={photo && dialogPhoto(photo)}>
           {icon && <span className="game-dialog-icon" aria-hidden="true">{icon}</span>}

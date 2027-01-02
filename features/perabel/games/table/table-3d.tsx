@@ -81,8 +81,9 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
     const furnish = () => stage.current?.furnish(desk.get());
     furnish();
     desk.seat(() => stage.current?.resetView());
+    desk.light((seat) => stage.current?.shine(seat));
     const stop = desk.subscribe(furnish);
-    return () => { stop(); desk.seat(null); };
+    return () => { stop(); desk.seat(null); desk.light(null); };
   }, [desk, slot, room, page, build, keyboard, quality]);
   useEffect(() => {
     const home = (event: KeyboardEvent) => {

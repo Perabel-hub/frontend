@@ -15,6 +15,8 @@ export type Frame = {
   thick: number;
   /** The angle from which the player looks, 0 being straight above. Without one it is almost that. */
   tilt?: number;
+  /** The player always looks from the same side. A drag then moves a picture that was made larger, instead of turning the table. */
+  fixed?: boolean;
 };
 type Options = {
   frame: Frame;
@@ -36,15 +38,18 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
   const { across, deep, tall, thick } = frame;
   const HOME = { azimuth: 0, polar: frame.tilt ?? TILT, zoom: 1 };
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 140);
-  const goal = { ...HOME }, view = { ...HOME };
+  const goal = { ...HOME, x: 0, z: 0 }, view = { ...goal };
+  /** A show may lean in a little, whatever the player has chosen. */
+  let lean = 1;
   /** How far away the player sits, and how the picture is moved so that everything lies in the middle of its room. */
   let seat = { distance: 26, x: 0, y: 0 }, wanted = seat;
   let fitted = "", drawn = "", framed: { size: string; around: string } | null = null;
   let budget = pixels, pace = FOLLOW;
   let place = { width: 1, height: 1, left: 0, above: 0, fullWidth: 1, fullHeight: 1 };
-  const centre = new THREE.Vector3(0, -0.2, 0);
+  const centre = new THREE.Vector3(), HOME_AT = { ...HOME, x: 0, z: 0 };
 
-  function aim({ azimuth, polar, zoom }: typeof HOME) {
+  function aim({ azimuth, polar, zoom, x, z }: typeof HOME_AT) {
+    centre.set(x, -0.2, z);
     const r = seat.distance / zoom;
     camera.position.set(Math.sin(azimuth) * Math.sin(polar) * r, Math.cos(polar) * r, Math.cos(azimuth) * Math.sin(polar) * r).add(centre);
     camera.lookAt(centre);
@@ -65,7 +70,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
     /** Looks from the player's place. */
     look() {
       camera.setViewOffset(place.width, place.height, place.left + seat.x, place.above + seat.y, place.fullWidth, place.fullHeight);
-      aim(view);
+      aim({ ...view, zoom: view.zoom * lean });
     },
     /**
      * The frame is measured against the slot in the page layout,
@@ -97,7 +102,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       /** The edges of everything in the pixels of the slot, seen from this far away. */
       const spread = (distance: number) => {
         seat = { distance, x: 0, y: 0 };
-        aim(HOME);
+        aim(HOME_AT);
         const seen = corners.map(p => p.clone().project(camera)), x = seen.map(p => (p.x + 1) / 2 * box.width), y = seen.map(p => (1 - p.y) / 2 * box.height);
         return { left: Math.min(...x), right: Math.max(...x), top: Math.min(...y), bottom: Math.max(...y) };
       };
@@ -126,7 +131,7 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
     /** Moves one frame towards where the view should be. Returns whether it is still on its way. */
     step() {
       let moving = false;
-      for (const key of ["azimuth", "polar", "zoom"] as const) {
+      for (const key of ["azimuth", "polar", "zoom", "x", "z"] as const) {
         const gap = goal[key] - view[key];
         if (Math.abs(gap) < 0.0004 || reducedMotion) view[key] = goal[key];
         else { view[key] += gap * pace; moving = true; }
@@ -144,8 +149,8 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
     /** Starts further away and to the side, and glides to the player's place. Returns whether it moves. */
     arrive() {
       if (reducedMotion) return false;
-      Object.assign(goal, HOME);
-      Object.assign(view, { azimuth: -0.55, polar: HOME.polar + 0.6, zoom: 0.62 });
+      Object.assign(goal, HOME_AT);
+      Object.assign(view, frame.fixed ? { ...HOME_AT, zoom: 0.84 } : { azimuth: -0.55, polar: HOME.polar + 0.6, zoom: 0.62 });
       pace = ARRIVE;
       return true;
     },
@@ -154,8 +159,23 @@ export function createView(canvas: HTMLCanvasElement, renderer: THREE.WebGLRende
       goal.azimuth = azimuth;
       goal.polar = clamp(polar, 0.05, 1.25);
     },
-    zoom(next: number) { pace = FOLLOW; goal.zoom = clamp(next, 0.7, 2.6); },
-    reset() { pace = FOLLOW; Object.assign(goal, HOME, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); },
+    /** Moves the picture with the finger, as far as something of the game lies outside of it. Only for a fixed view. */
+    pan(from: { x: number; z: number }, dx: number, dy: number) {
+      pace = FOLLOW;
+      const unit = 2 * Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) * seat.distance / goal.zoom / place.height, free = Math.max(0, 1 - 1 / goal.zoom);
+      goal.x = clamp(from.x - dx * unit, -across / 2 * free, across / 2 * free);
+      goal.z = clamp(from.z - dy * unit, -deep / 2 * free, deep / 2 * free);
+    },
+    fixed: !!frame.fixed,
+    lean(amount: number) { lean = 1 + amount; },
+    zoom(next: number) {
+      pace = FOLLOW;
+      goal.zoom = clamp(next, 0.7, 2.6);
+      const free = Math.max(0, 1 - 1 / goal.zoom);
+      goal.x = clamp(goal.x, -across / 2 * free, across / 2 * free);
+      goal.z = clamp(goal.z, -deep / 2 * free, deep / 2 * free);
+    },
+    reset() { pace = FOLLOW; Object.assign(goal, HOME_AT, { azimuth: Math.round(goal.azimuth / (2 * Math.PI)) * 2 * Math.PI }); },
   };
 }
 export type View = ReturnType<typeof createView>;

@@ -241,6 +241,8 @@ export function isRoomMessage(value: unknown): value is RoomMessage {
   );
 }
 export interface GomokuView {
+  /** Set only by the shows an administrator plays: whether threes, fours and blocks are pointed out, and a forbidden place that was chosen. A server never sends it, so no real match gives such hints. */
+  preview?: { tactics?: boolean; refused?: number };
   /** Server time when this snapshot was sent; used to correct device clock differences. */
   serverNow?: number;
   forbidDoubleThree?: boolean;

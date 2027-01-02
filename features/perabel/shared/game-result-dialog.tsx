@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Crown, Eye } from "lucide-react";
+import { Crown, Eye, Flag, Hourglass } from "lucide-react";
 import { formatGomokuElapsed } from "@/features/perabel/games/gomoku/gomoku-clock";
 import { RoomAvatar } from "@/features/perabel/room/room-profile";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -12,16 +12,18 @@ import "@/features/perabel/shared/game-result-dialog.css";
 
 /** The places of everybody in a game without winners and losers, which take the place of the usual result. */
 export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold"; /** Nothing is left to look at on the table, so closing the result leads back to the room. */ final?: boolean };
+/** How a game ended, for a game whose board tells the end itself. Its result then comes calmly and covers less of the board. */
+export type Ending = "five" | "draw" | "resign" | "timeout";
 type Outcome = "win" | "loss" | "draw" | "spectator";
 /** How many pieces fall behind the card: gold paper for a win, a few leaves for a loss. */
 const FALLING: Record<Outcome, number> = { win: 44, spectator: 22, loss: 12, draw: 0 };
 
 /** What fills the window behind the result. The pieces are spread evenly, but do not look it. */
-function scenery(outcome: Outcome) {
+function scenery(outcome: Outcome, calm = false) {
   return (
     <div className="result-scene" aria-hidden="true">
       <span className="result-rays" />
-      {Array.from({ length: FALLING[outcome] }, (_, i) => (
+      {Array.from({ length: calm ? outcome === "win" ? 16 : 0 : FALLING[outcome] }, (_, i) => (
         <i key={i} data-kind={i % 4} style={{
           "--x": `${(i * 61.8) % 100}%`, "--wait": `${((i * 37) % 50) / 14}s`, "--time": `${4.2 + ((i * 13) % 10) / 3}s`,
           "--sway": `${((i * 29) % 90) - 45}px`, "--size": 0.75 + ((i * 7) % 6) / 9,
@@ -49,7 +51,7 @@ function laurel() {
 
 export function GameResultDialog({
   gameId, finished, players, winnerIds, result, room, viewerId,
-  canReturn, onReturn, playedMs, moves, scores, notes, ranking, children,
+  canReturn, onReturn, playedMs, moves, scores, notes, ranking, ending, children,
 }: {
   gameId: string;
   finished: boolean;
@@ -67,6 +69,7 @@ export function GameResultDialog({
   /** What each player played, for example the colour of their stones. */
   notes?: string[];
   ranking?: Ranking;
+  ending?: Ending;
   children?: ReactNode;
 }) {
   const t = useTranslation();
@@ -110,7 +113,7 @@ export function GameResultDialog({
   );
 
   return (
-    <GameDialog title={t("게임 결과")} className={`game-result is-${outcome}`} onClose={() => setDismissedId(gameId)} scenery={scenery(outcome)}>
+    <GameDialog title={t("게임 결과")} className={`game-result is-${outcome}${ending ? " is-settled" : ""}`} settled={!!ending} onClose={() => setDismissedId(gameId)} scenery={scenery(outcome, !!ending)}>
       <div className="game-result-content">
         <div className="game-result-hero">
           <div className="game-result-stand" data-many={heroes.length > 1} aria-hidden="true">
@@ -120,7 +123,7 @@ export function GameResultDialog({
             {heroes.map((id) => <span key={id} className="game-result-face">{face(id)}</span>)}
           </div>
           <h3>{t(title)}</h3>
-          <p className="game-result-reason">{t(result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요."))}</p>
+          <p className="game-result-reason">{ending === "resign" ? <Flag size={16} aria-hidden="true" /> : ending === "timeout" && <Hourglass size={16} aria-hidden="true" />}{t(result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요."))}</p>
         </div>
         <div className="game-result-details">
           <ol className="game-result-players" data-duel={players.length === 2}>

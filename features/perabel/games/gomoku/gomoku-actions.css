@@ -151,3 +151,9 @@
   .gm-room-page .gm-return-button { min-height: 40px; padding-block: 8px; }
   .gm-room-page .gm-menu-heading { margin-bottom: 4px; }
 }
+
+/* The stones that would be taken back stay in sight while the player decides. */
+dialog.gm-undo-ask::backdrop { background: #0b0f0d2b; backdrop-filter: none; }
+dialog.game-dialog.gm-undo-ask { margin: auto auto max(16px, env(safe-area-inset-bottom)); }
+@media (min-width: 1100px) { dialog.game-dialog.gm-undo-ask { margin: auto 24px auto auto; } }
+@media (max-height: 560px) and (orientation: landscape) { dialog.game-dialog.gm-undo-ask { width: min(300px, 40vw); margin: auto 12px auto auto; } }

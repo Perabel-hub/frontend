@@ -158,3 +158,18 @@ li[data-winner="true"] .game-result-seat { box-shadow: 0 0 0 2px var(--surface),
   .is-gold .game-result-hero { grid-row: span 2; }
   .is-gold .game-result-details { grid-column: 2; }
 }
+
+/* After a show on the board itself the result comes quietly: the board stays in sight behind it, and a light runs once round the card. */
+.game-dialog.game-result.is-settled::backdrop { background: radial-gradient(circle at 50% 45%, #1a100a4d, #0a050399); backdrop-filter: none; animation: game-dialog-dim .4s ease-out backwards; }
+.game-dialog.game-result.is-settled.is-loss::backdrop { backdrop-filter: saturate(.62); }
+.game-result.is-settled .result-rays { display: none; }
+.game-result.is-settled .result-scene i { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(#fff2c6, #f4b94f); box-shadow: 0 0 7px #f4b94f80; }
+.game-result.is-settled .game-result-reason svg { display: inline-block; margin-right: 6px; vertical-align: -3px; }
+@property --round { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-result.is-settled .result-scene i { animation: result-settle var(--time) calc(.1s + var(--wait) * .3) ease-out 1 backwards; }
+  .game-result.is-settled :is(.game-result-face, .game-result-laurel, .game-result-crown, h3, .game-result-reason) { animation: none; }
+  .game-result.is-settled:is(.is-win, .is-spectator) .game-result-content::after { content: ""; position: absolute; z-index: 2; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none; opacity: 0; background: conic-gradient(from var(--round), #0000 0 62%, #f4b94f 84%, #fff2c6 92%, #0000 94%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: result-round 1.1s .25s ease-in-out; }
+}
+@keyframes result-round { 0% { --round: -60deg; opacity: 0; } 15%, 70% { opacity: 1; } 100% { --round: 330deg; opacity: 0; } }
+@keyframes result-settle { 0% { opacity: 0; } 15% { opacity: .9; } 70% { opacity: .7; } 100% { opacity: 0; transform: translate(var(--sway), 60vh); } }
