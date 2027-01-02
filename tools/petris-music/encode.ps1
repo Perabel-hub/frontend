@@ -15,7 +15,7 @@ foreach ($wav in Get-ChildItem $Folder -Filter *.wav) {
   $from = Wait-For ([Windows.Storage.StorageFile]::GetFileFromPathAsync($wav.FullName)) ([Windows.Storage.StorageFile])
   $to = Wait-For ($target.CreateFileAsync("$($wav.BaseName).mp3", [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])
   $profile = [Windows.Media.MediaProperties.MediaEncodingProfile]::CreateMp3([Windows.Media.MediaProperties.AudioEncodingQuality]::High)
-  $profile.Audio.Bitrate = 160000; $profile.Audio.SampleRate = 44100
+  $profile.Audio.Bitrate = 128000; $profile.Audio.SampleRate = 44100
   $ready = Wait-For ([Windows.Media.Transcoding.MediaTranscoder]::new().PrepareFileTranscodeAsync($from, $to, $profile)) ([Windows.Media.Transcoding.PrepareTranscodeResult])
   if (-not $ready.CanTranscode) { throw "$($wav.Name): $($ready.FailureReason)" }
   $progress.MakeGenericMethod([double]).Invoke($null, @($ready.TranscodeAsync())).Wait()

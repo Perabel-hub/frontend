@@ -6,6 +6,7 @@ body .game-settings.game-settings::backdrop { background: #0d070426; backdrop-fi
 .game-settings h3 { margin: 0; color: var(--text); font-size: 15px; font-weight: 800; }
 .game-dialog.game-settings p { margin: 14px 0 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; text-align: center; }
 .game-setting { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13.5px; font-weight: 650; }
+.game-setting small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
 .game-setting output { font-variant-numeric: tabular-nums; }
 .game-setting-choices { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .game-setting button { min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text-secondary); font-size: 14px; cursor: pointer; }

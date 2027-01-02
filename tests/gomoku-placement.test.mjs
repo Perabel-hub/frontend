@@ -97,6 +97,7 @@ function harness(touch = true) {
     "@/features/perabel/shared/game-result-dialog": { GameResultDialog: stub },
     "@/features/perabel/shared/room-drawer": { RoomDrawer: "room-drawer" },
     "@/features/perabel/shared/bottom-bar": { BottomBar: "bottom-bar" },
+    "next/dynamic": { default: () => () => null },
     "@/features/perabel/shared/reconnect-dialog.css": {},
     "@/features/perabel/games/gomoku/gomoku-responsive.css": {},
     "@/features/perabel/games/gomoku/gomoku.css": {},

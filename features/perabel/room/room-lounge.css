@@ -1355,7 +1355,7 @@ body .lounge-dialog fieldset[data-readonly="true"] .gomoku-setting-switch input[
 .game-option-fields { display: grid; gap: 10px; }
 .lounge-dialog .game-option-fields > label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 44px; }
 .lounge-dialog .game-option-fields > label select { width: auto; min-width: 112px; max-width: 180px; }
-.lounge-dialog .game-option-fields small { grid-column: 1 / -1; display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--text-secondary, #6b7068); word-break: keep-all; }
+.lounge-dialog .gomoku-setting-switch small, .lounge-dialog .game-option-fields small { grid-column: 1 / -1; display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--text-secondary, #6b7068); word-break: keep-all; }
 .lounge-start-note { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--text-secondary, #6b7068); }
 /* Five to eight seats stand in two even rows; the shorter row of an odd number is centred. */
 .arena-room .room-lounge .role-zone-players .arena-members:is([data-seats="5"], [data-seats="6"]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Orbit, UserRound, UsersRound } from "lucide-react";
+import { UserRound, UsersRound } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { SiteFooter } from "@/features/legal/site-footer";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -12,10 +12,9 @@ import "@/features/perabel/lobby/lobby-menu.css";
 const MENU = [
   { href: "/solo", label: "혼자하기", hint: "나만의 기록에 도전", icon: UserRound },
   { href: "/", label: "같이하기", hint: "방에서 함께 한 판", icon: UsersRound },
-  { href: "/simulation", label: "시뮬레이션", hint: "누가 살아남을까", icon: Orbit },
 ];
 
-/** The menu shared by the room list, the solo games and the simulations. */
+/** The menu shared by the room list and the solo games. */
 export function LobbyShell({ children }: { children: ReactNode }) {
   const t = useTranslation();
   const pathname = usePathname();
