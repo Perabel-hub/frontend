@@ -2,10 +2,11 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sheet } from "@/features/perabel/games/table/stage/textures";
 import type { Screen } from "@/features/perabel/shared/effects/screen";
-import { createSparks } from "@/features/perabel/shared/effects/spark-system";
 import { createSpring } from "@/features/perabel/shared/effects/spring";
 import { BLOCK_COLORS, COLUMNS, RISING, ROWS, landing, pieceCells, shapeCells, type Piece } from "@/features/perabel/solo/blocks/block-engine";
 import { createHard, createJelly, createMallow, type Pose } from "@/features/perabel/solo/blocks/arcade/bricks";
+import { createFx } from "@/features/perabel/solo/blocks/arcade/fx/fx";
+import { BREAK } from "@/features/perabel/solo/blocks/arcade/fx/themes/space";
 import type { Cabinet } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { DEPTH, cellAt, rowTravel, waitingAt, type Layout, type Pane } from "@/features/perabel/solo/blocks/arcade/layout";
 import { createHalves, cutAt } from "@/features/perabel/solo/blocks/arcade/halves";
@@ -44,8 +45,10 @@ const MOST = COLUMNS * ROWS * 2 + 40, SPARKS = 420;
 const FOLLOW = 26, CLOSE = 58;
 /** Jelly is water after this time, and the rows above come down. */
 const MELT = 380;
+/** The end of a game at the sea, in milliseconds: a ripple runs over the blocks and turns them to water, which keeps its form for a moment. */
+const RIPPLE = { starts: 60, row: 17, column: 11, holds: 260, done: 620 };
 /** What becomes of a full row of these blocks, and how long the rows above it wait. */
-const FADE: { [look in Skin["blocks"]]?: number } = { mallow: 330, ice: 520, pixel: 400, pearl: 560 };
+const FADE: { [look in Skin["blocks"]]?: number } = { crystal: 310, mallow: 330, ice: 520, pixel: 400, pearl: 560 };
 /** Clouds of cream that hop up from the counter, and steam from ice that the fire has melted. */
 const WEATHER: { [look in Skin["blocks"]]?: Weather } = {
   jelly: { rise: -2, drag: 2.4, swirl: 9, firm: 0, light: 0xffffff, shadow: 0xa9d9ea },
@@ -56,7 +59,7 @@ const FOAM = new THREE.Color(.86, 1.02, 1.1), CREAM = new THREE.Color(0xfff2e2);
 /** Chips of wood, and sparks from the blade. */
 const WOOD = new THREE.Color(0xb07c44), EMBER = new THREE.Color(0xffb04a).multiplyScalar(2.6);
 
-/** How the pieces of a full row fly: bubbles rise, snow sinks slowly, and nothing falls in space. */
+/** How the small pieces of a spin fly: bubbles rise, snow sinks slowly, and nothing falls in space. */
 const SPRAY: { [look in Skin["blocks"]]?: { fall: number; round?: boolean } } = { crystal: { fall: 0 }, pearl: { fall: -16, round: true }, ice: { fall: 9, round: true }, mallow: { fall: 12, round: true } };
 
 type Options = {
@@ -71,12 +74,14 @@ type Options = {
   project: (x: number, y: number) => { x: number; y: number };
   /** Rows at these heights of the world are to be cut. */
   onCut?: (heights: number[]) => void;
+  /** How high the ground of the place lies. */
+  ground: number;
 };
 
 /** Every block on the board: those that lie, the falling one, its shadow and the ones that wait. */
-export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut }: Options) {
+export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cabinet, layout: Layout, { reducedMotion, blocks, detailed, theme, crowd, screen, project, onCut, ground }: Options) {
   const fall = SPRAY[blocks]?.fall ?? 34;
-  const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", foamy = blocks === "pearl", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
+  const { board: area, small } = layout, z = -DEPTH + .52, wet = blocks === "jelly", cloudy = blocks === "mallow", icy = blocks === "ice", dotted = blocks === "pixel", foamy = blocks === "pearl", stony = blocks === "crystal", soft = wet || cloudy, fade = FADE[blocks] ?? 0;
   const bricks = wet ? createJelly(face, MOST, detailed ? .74 : .92) : cloudy ? createMallow(face, MOST) : createHard(face, MOST, blocks as Exclude<typeof blocks, "jelly" | "mallow">);
   const halves = blocks === "lacquer" ? createHalves(face, detailed) : null;
   const weather = WEATHER[blocks], puffs = weather ? createPuffs(face, detailed ? 240 : 130, weather) : null;
@@ -113,12 +118,12 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     face.add(mesh);
     return mesh;
   });
-  const runs = createLightRuns(face, z), sparks3 = createSparks(face, { most: crowd.most, quiet: { x: area.x, y: area.y, w: COLUMNS / 2, h: ROWS / 2 } });
+  const runs = createLightRuns(face, z), fx = createFx(face, { theme, area, ground, screen, project, ...crowd });
   // Points and the name of a technique, called out over the board
   const shout = createShout(face, COLUMNS - .5, reducedMotion);
   /** The place throws its own things into the air. */
-  const show = (what: Show) => play(theme, what, crowd.share(), spark => sparks3.add({ ...spark, x: area.x - COLUMNS / 2 + spark.x, y: area.y - ROWS / 2 + spark.y }));
-  // Light along the edge of the board, and a wave of it that washes an empty board
+  const show = (what: Show) => play(theme, what, crowd.share(), spark => fx.add({ ...spark, x: area.x - COLUMNS / 2 + spark.x, y: area.y - ROWS / 2 + spark.y }));
+  // Light along the edge of the board
   const rim = sheet(320, 512), edge = new THREE.Mesh(new THREE.PlaneGeometry(COLUMNS + 2.5, ROWS + 2.5), new THREE.MeshBasicMaterial({ map: rim.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
   {
     const c = rim.context, left = 320 * 1.25 / (COLUMNS + 2.5), top = 512 * 1.25 / (ROWS + 2.5);
@@ -130,15 +135,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
   edge.position.set(area.x, area.y, .36);
   edge.visible = false;
   face.add(edge);
-  const band = sheet(8, 128), wave = new THREE.Mesh(new THREE.PlaneGeometry(COLUMNS, 7), new THREE.MeshBasicMaterial({ map: band.texture, color: new THREE.Color(1.9, 1.5, .7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  {
-    const c = band.context, shade = c.createLinearGradient(0, 0, 0, 128);
-    shade.addColorStop(0, "#000"); shade.addColorStop(.12, "#fff"); shade.addColorStop(.3, "#777"); shade.addColorStop(1, "#000");
-    c.fillStyle = shade; c.fillRect(0, 0, 8, 128);
-    band.texture.needsUpdate = true;
-  }
-  wave.visible = false;
-  face.add(wave);
   // Rings of light around a block that was spun into its place
   const rings = [0, 1].map(() => {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(1.6, .09, 8, 56), light());
@@ -147,13 +143,16 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     return mesh;
   });
 
-  let now: Blocks | null = null, turn = "", shown = 0, whirl = 0, sparked = 0, heat = 0, beat = 0, washed = 0, clock = 0;
+  let now: Blocks | null = null, turn = "", shown = 0, whirl = 0, sparked = 0, heat = 0, beat = 0, clock = 0;
   /** The menu is open, so the light of a series goes out. */
   let calm = false;
   /** For a moment after a great blow what flies almost stands still. The game goes on meanwhile. */
   let stop = 0;
   /** The game is over, and for how many milliseconds. */
-  let ended = -1;
+  let ended = -1, doused = 0;
+  /** When the ripple of the end reaches each cell, and how many drops a block becomes. */
+  const melts = new Float32Array(COLUMNS * ROWS), melted = new Uint8Array(COLUMNS * ROWS);
+  let parts = 8;
   const kick = createSpring(900, 26), squash = createSpring(1100, 17), kept = createSpring(700, 20);
   /** The cells that landed last, which give way under the blow. */
   let pressed: readonly (readonly [number, number])[] = [], slide = 0;
@@ -186,6 +185,13 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       const from = y - dot(travel[row]);
       if (Math.abs(from - area.y) >= ROWS / 2) return;
       const gives = squash.at && !soft && pressed.some(([a, b]) => a === at % COLUMNS && b === row);
+      if (water && ended >= 0) {
+        if (melted[at]) return;
+        // The ripple lifts and shakes them as it passes.
+        const near = Math.max(0, 1 - Math.abs(ended - melts[at] + 90) / 130), sway = Math.sin(ended * .045 + row * .9 + (at % COLUMNS) * .7) * near;
+        place(kind, x + sway * .05, from + near * .07, 1 + near * .07, [sway * .12, near * .12, -sway * .12, -near * .08, sway * .1, near * .1, -sway * .1, -near * .1]);
+        return;
+      }
       // From below upwards the blocks turn to stone when the game is lost.
       const stone = ended >= 0 && (ROWS - 1 - row) * 42 < ended;
       place(stone ? RISING : kind, x, gives ? ground + (from - ground) * tall : from, 1, soft ? lying.corners(at % COLUMNS, row, corners) : undefined, gives ? { turn: 0, tall } : undefined);
@@ -208,6 +214,10 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
             const luck = (column * 7 + row * 3 + i * 5) % 11 / 11, age = (own - .3) / (.5 + luck * .6), a = i * 2.4 + column;
             if (age < 1) place(kind, x + Math.cos(a) * (.2 + age * .22) + Math.sin(left * .012 + i * 2) * .1 * age, y + Math.sin(a) * .2 + age * (.7 + luck * 1.1), (.34 + luck * .14) * (age > .82 ? 1 + (age - .82) * 1.6 : 1) * Math.min(1, (1 - age) * 9));
           }
+        } else if (stony) {
+          // The stone holds together until the light in its cracks tears it apart.
+          const end = (BREAK + at * .035) * 1000;
+          if (left < end) { const shake = (left / end) ** 3 * .05; place(kind, x + Math.sin(left * .9 + column * 3) * shake, y + Math.cos(left * 1.1 + column * 5) * shake); }
         } else if (icy) {
           // Melting ice loses its corners first, and sinks as it grows smaller.
           const own = Math.min(1, Math.max(0, t * 1.35 - near * .3)), scale = 1 - own ** 1.6 * .9;
@@ -256,18 +266,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       flying.push({ x: x + Math.random() - .5, y: y + Math.random() - .5, z, vx: (Math.random() - .5) * 15 * force, vy: (Math.random() * 11 + 1) * force, vz: (Math.random() * 15 + 3) * force, size: .12 + Math.random() * .22, life: 1, color });
     }
   }
-  /** Every block falls apart into eight pieces of its own colour, from the middle of the row outwards. */
-  function shatter(rows: { row: number; cells: number[] }[]) {
-    const strength = .75 + rows.length * .16;
-    for (const { row, cells } of rows) cells.forEach((kind, column) => {
-      if (!kind) return;
-      const [x, y] = cellAt(area, column, row), color = new THREE.Color(BLOCK_COLORS[kind - 1]).multiplyScalar(1.35), wait = waitOf(theme, 0) + Math.abs(column - 4.5) * .016;
-      for (let i = 0; i < 8 && flying.length < SPARKS; i++) {
-        const [a, b, c] = [i & 1 ? .25 : -.25, i & 2 ? .25 : -.25, i & 4 ? .25 : -.25];
-        flying.push({ wait, x: x + a, y: y + b, z: z + c, vx: ((column - 4.5) * .9 + a * 22 + (Math.random() - .5) * 5) * strength, vy: (fall ? 4 : 0) * strength + b * 24 + Math.random() * 5, vz: (5 + Math.random() * 13) * strength, size: .47, life: .72 + Math.random() * .28, color });
-      }
-    });
-  }
   function say(won: number, call: Call | null, row: number, kind: number) {
     const edge = wet ? "#053a63" : halves ? "#4a0d10" : "#2a0a4d", big = call?.grand ? 1.5 : 1.25;
     shout.say([
@@ -275,15 +273,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       ...(won ? [{ text: `+${won.toLocaleString()}`, size: call ? 1.05 : 1.15, color: "#ffd23f", edge }] : []),
       ...(call?.extra ? [{ text: call.extra, size: .62, color: halves ? "#ffd9a0" : "#9ff3ff", edge }] : []),
     ], area.x, cellAt(area, 0, Math.min(ROWS - 4, Math.max(3, row - 2)))[1], call?.grand ? 2.2 : call ? 1.05 : .7);
-  }
-  /** The board is empty: a wave of light runs up over it, and pieces of every colour fly out of it. */
-  function celebrate() {
-    washed = whirl = 1;
-    for (const ring of rings) { ring.position.set(area.x, area.y - 2, .4); ring.material.color.setRGB(2.4, 1.9, .9); ring.visible = true; }
-    show({ kind: "grand" });
-    for (let i = 0; i < 3; i++) screen.wave(project(area.x, area.y), .8, i * .14);
-    screen.split(.7);
-    blaze();
   }
   /** Clouds where full rows were: soft ones that push each other away, or steam that is drawn up like smoke. */
   function vapour() {
@@ -342,33 +331,33 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     }
     if (!cleared.length) return;
     if (won || call) say(won, call, perfect ? ROWS / 2 : cleared[0], end.kind);
-    if (perfect) celebrate();
+    if (perfect) blaze();
     if (combo > 1) { show({ kind: "combo", combo }); beat = 1; if (combo > 2) blaze(); }
     shown = 1;
     const many = cleared.length, middle = cleared.reduce((sum, row) => sum + cellAt(area, 0, row)[1], 0) / many, first = waitOf(theme, 0), full = cleared.map(row => ({ row, cells: old.slice(row * COLUMNS, (row + 1) * COLUMNS) }));
-    // One row is short and clean; each further one adds waves, a push and more light.
+    // One row is short and clean; each further one adds waves, a push and more light. Four rows and an empty board have shows of their own.
     show({ kind: "clear", rows: full });
-    for (let i = 0; i < many - 1; i++) screen.wave(project(area.x, middle), many > 3 ? 1.15 : .35 + many * .12, first + i * .1);
+    fx.clear(full.map(({ row, cells }) => ({ y: ROWS - row - 1, cells })), perfect);
+    if (many < 4 && !perfect) for (let i = 0; i < many - 1; i++) screen.wave(project(area.x, middle), .35 + many * .12, first + i * .1);
     screen.impulse(many > 3 ? 3.4 : many > 2 ? 2 : .7, many > 2 ? (cells[0][0] < COLUMNS / 2 ? 1 : -1) * many * .5 : 0);
     kick.hit(-(many > 3 || perfect ? 9 : 2 + many + Math.min(3, combo * .4)));
-    if (many > 3) { screen.split(1); stop = .075; blaze(); }
-    if (!dotted) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
+    if (many > 3) { screen.split(1); stop = .075; blaze(); } else if (perfect) screen.split(.7);
+    if (!dotted && !stony) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
     if (water || halves || fade) {
       leaving = full;
       left = sparked = 0;
       gone = water ? MELT : halves ? clearAfter(cleared.length) : fade;
       vapour();
       if (icy || dotted) cleared.forEach((row, at) => { flashes[at].visible = true; flashes[at].position.set(area.x, cellAt(area, 0, row)[1], z + .56); });
-      water?.pour(leaving);
+      water?.pour(leaving, many > 3);
+      if (water && perfect) doused = 620;
       if (halves) {
         halves.cut(leaving.map(({ row, cells }) => ({ y: cellAt(area, 0, row)[1], cells })), area.x, z);
         face.updateWorldMatrix(true, false);
         onCut?.(cleared.map(row => face.localToWorld(spot.set(area.x, cellAt(area, 0, row)[1], 0)).y));
         sparked = 0;
       }
-      return;
     }
-    shatter(full);
   }
 
   return {
@@ -383,11 +372,11 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       } else if (before && next.landed === before.landed + 1 && impact && call) {
         say(impact.points, call, impact.cleared[0], impact.end.kind);
       } else if (!before || next.landed < before.landed) {
-        shout.clear(); sparks3.clear(); runs.clear(); screen.clear();
+        shout.clear(); fx.clearAll(); runs.clear(); screen.clear();
         for (const spring of [kick, squash, kept]) spring.set(0);
-        pressed = []; ended = -1; slide = stop = 0;
-        washed = heat = 0;
-        wave.visible = edge.visible = false;
+        pressed = []; ended = -1; doused = 0; slide = stop = 0;
+        heat = 0;
+        edge.visible = false;
         travel.fill(0);
         flying = [];
         leaving = [];
@@ -398,8 +387,15 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       }
       if (before && !reducedMotion) {
         if (!before.piece && piece) show({ kind: "start" });
-        if (next.over && !before.over && !next.won) { ended = 0; screen.impulse(2.4, 1.5); }
-        if (next.won && !before.won) celebrate();
+        if (next.over && !before.over && !next.won) {
+          ended = 0;
+          screen.impulse(2.4, 1.5);
+          const filled = next.board.reduce((sum, kind) => sum + Number(!!kind), 0), from = impact?.end.x ?? 4;
+          parts = water ? Math.max(2, Math.min(14, Math.floor(water.most / Math.max(1, filled)))) : 0;
+          melted.fill(0);
+          next.board.forEach((_, at) => { melts[at] = RIPPLE.starts + Math.floor(at / COLUMNS) * RIPPLE.row * .6 + Math.abs(at % COLUMNS - from) * RIPPLE.column + Math.random() * 30; });
+        }
+        if (next.won && !before.won) { fx.grand(); blaze(); }
         if (before.piece && piece && next.landed !== before.landed || next.held !== before.held && !before.held) slide = 1;
         if (next.held !== before.held && next.held) { kept.set(.34); kept.goal = 0; }
       }
@@ -433,8 +429,8 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     },
     /** Draws the first picture with everything in it that is only seen later, so that nothing has to be prepared in the middle of a game. */
     warm(draw: () => void) {
-      const seen = (on: boolean) => { shout.warm(on); runs.warm(on); };
-      const own = () => { seen(true); sparks3.warm(draw); seen(false); }, all = () => (puffs ? puffs.warm(own) : own());
+      const seen = (on: boolean) => { shout.warm(on); runs.warm(on); fx.warm(on); };
+      const own = () => { seen(true); draw(); seen(false); }, all = () => (puffs ? puffs.warm(own) : own());
       if (water) water.warm(all); else all();
     },
     /** Must be called before each picture. */
@@ -459,9 +455,17 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
       const seconds = passed / 1000;
       for (const spring of [kick, squash, kept]) if (spring.step(seconds)) moving = true;
       if (ended >= 0 && ended < ROWS * 42) { ended += passed; moving = true; }
+      if (water && ended >= 0) now?.board.forEach((kind, at) => {
+        if (melted[at] || ended < melts[at]) return;
+        melted[at] = 1;
+        // What lies lowest loses its hold first, and the corners before the middle.
+        const row = Math.floor(at / COLUMNS), column = at % COLUMNS;
+        if (kind) water.melt(kind, column, row, parts, Math.max(.05, (RIPPLE.holds + RIPPLE.done * .4 * (1 - row / ROWS) - Math.abs(column - 4.5) * 18 - melts[at] * .35) / 1000));
+      });
+      if (doused) { doused = Math.max(0, doused - passed); moving = true; if (!doused) water?.douse(); }
       const slow = stop > 0 ? .1 : 1;
       stop = Math.max(0, stop - seconds);
-      if ([sparks3.step(seconds * slow), runs.step(seconds * slow), shout.step(seconds)].some(Boolean)) moving = true;
+      if ([fx.step(seconds * slow), runs.step(seconds * slow), shout.step(seconds)].some(Boolean)) moving = true;
       // The rows wait until the bright ones are gone.
       if (!waits()) {
         const far = travel.some(from => Math.abs(from) > .6);
@@ -485,16 +489,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
           const { row, cells } = leaving[Math.floor(sparked / COLUMNS)], column = across(sparked);
           if (cells[column]) { burst(WOOD, column, row, 2, .5); burst(EMBER, column, row, 2, .8); }
         }
-        // Every block of the little console falls apart into its dots.
-        if (dotted && left >= gone * .72 && !sparked) {
-          sparked = 1;
-          for (const { row, cells } of leaving) cells.forEach((kind, column) => {
-            const [x, y] = cellAt(area, column, row);
-            if (kind) for (let i = 0; i < Math.min(9, Math.floor(SPARKS / COLUMNS / leaving.length)) && flying.length < SPARKS; i++) flying.push({
-              x: x + (i % 3 - 1) / 3, y: y + (Math.floor(i / 3) - 1) / 3, z: z + .3, vx: (i % 3 - 1) * 2 + (column - 4.5) * .7, vy: 3 + (i * 7 % 5) * 1.6, vz: 5 + i % 4, size: .27, life: 1, color: new THREE.Color(BLOCK_COLORS[kind - 1]).multiplyScalar(1.3),
-            });
-          });
-        }
         if (left >= gone) leaving = [];
         moving = true;
       }
@@ -517,15 +511,6 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         beat *= Math.exp(-seconds * 6);
         edge.material.opacity = Math.min(.9, heat * (.8 + .2 * Math.sin(clock * (4 + combo * .7))) + beat * heat * .5);
         edge.scale.setScalar(1 + (reducedMotion ? 0 : beat * .035));
-        moving = true;
-      }
-      if (washed) {
-        washed = Math.max(0, washed - passed / 900);
-        const high = (1 - washed) ** 1.4 * (ROWS + 7), low = Math.max(0, high - 7), upper = Math.min(ROWS, high);
-        wave.position.set(area.x, area.y - ROWS / 2 + (low + upper) / 2, .5);
-        wave.scale.y = Math.max(.01, (upper - low) / 7);
-        wave.material.opacity = Math.min(1, washed * 4);
-        wave.visible = washed > 0;
         moving = true;
       }
       if (whirl) {

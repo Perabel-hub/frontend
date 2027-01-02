@@ -170,7 +170,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
     layout = next;
     cabinet = frames[theme](scene, next, words, skin, effects);
     createSign(theme, cabinet, next, effects);
-    tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut });
+    tiles = createTiles(scene, cabinet, next, { reducedMotion, blocks: skin.blocks, detailed: effects, theme, crowd, screen, project, onCut: around.cut, ground: room.base });
     choice = createMenu(cabinet.face, next, skin, words, () => { choice?.draw(last.menu); invalidate(); });
     choice.draw(last.menu);
     tiles.update(last.blocks, null, null);

@@ -132,7 +132,7 @@ export function createFilm(scene: THREE.Object3D, face: THREE.Object3D, fluid: F
       for (let i = 0; i < fluid.count; i++) {
         const fast = Math.hypot(speed[i * 3], speed[i * 3 + 1], speed[i * 3 + 2]);
         // It is still jelly at first, then clear water, and full of air where it falls fast or breaks on the sand.
-        const jelly = Math.max(0, 1 - age[i] / .16), foam = Math.min(1, Math.max(0, fast - 16) / 34 * (.3 + i % 4 * .4) + (wet[i] ? .6 : 0)) * (1 - jelly);
+        const jelly = Math.max(0, 1 - age[i] / .16), foam = Math.min(1, Math.max(0, fast - 20) / 44 * (.15 + i % 4 * .35) + (wet[i] ? .6 : 0)) * (1 - jelly);
         const strongest = Math.max(color[i * 3], color[i * 3 + 1], color[i * 3 + 2], .01);
         for (let axis = 0; axis < 3; axis++) tone.array[i * 4 + axis] = (CLEAR[axis] + (color[i * 3 + axis] / strongest - CLEAR[axis]) * jelly) * (1 + foam);
         tone.array[i * 4 + 3] = age[i] < 0 ? 0 : Math.min(1, .6 + age[i] * 8) * Math.min(1, (DRAIN - wet[i]) * 4, (LIFE - age[i]) * 5) * (i % 8 ? .85 + i % 5 * .1 : .5);
