@@ -80,7 +80,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   useEffect(holdPainted, []);
@@ -101,7 +101,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />
+            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, hushed, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />
         </div>
         {show}
         {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}

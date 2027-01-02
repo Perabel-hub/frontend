@@ -28,7 +28,7 @@ export function straight(pieces: Piece[]) { for (let suit = 0; suit < 3; suit++)
 export const suitOf = (pieces: Piece[]) => suits(pieces.find(({ kind }) => kind < 27)?.kind ?? 0);
 export const SUITS = ["#ff5a3c", "#4aa6ff", "#4fd07a"];
 /** The tile after the one that was turned over. */
-export const doraOf = (kind: number) => kind < 27 ? Math.floor(kind / 9) * 9 + (kind % 9 + 1) % 9 : kind < 31 ? 27 + (kind - 26) % 4 : 31 + (kind - 30) % 3;
+export { doraOf } from "@/features/perabel/games/mahjong/mahjong-art";
 export const middle = (group: Piece[], to = v3()) => { to.set(0, 0, 0); for (const { here } of group) to.add(here); return to.multiplyScalar(1 / Math.max(1, group.length)); };
 /** One after another, each with its own part of the time. */
 export const turnOf = (u: number, i: number, count: number, long = 0.4) => clamp((u - i / Math.max(1, count) * (1 - long)) / long);

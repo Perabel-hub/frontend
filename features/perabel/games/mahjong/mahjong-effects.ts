@@ -1,5 +1,8 @@
-import { tableReel, type Cast, type Effect } from "@/features/perabel/effects/effect";
+import { tableReel, type Cast, type Effect, type EffectTools } from "@/features/perabel/effects/effect";
+import { meter } from "@/features/perabel/games/mahjong/effects/engine/meter";
+import { hearAlone, scoreNames, type MahjongScore } from "@/features/perabel/games/mahjong/mahjong-sound";
 import type { Meld, Result } from "@/features/perabel/games/mahjong/mahjong-types";
+import { YAKU } from "@/features/perabel/games/mahjong/yaku";
 
 /** Kinds of tiles: characters, circles and sticks from 1 to 9, then the winds and the dragons. */
 const man = (n: number) => n - 1, pin = (n: number) => n + 8, sou = (n: number) => n + 17;
@@ -163,3 +166,14 @@ export const effects: Effect[] = [
   win("역만", { name: "복합 역만", kinds: [...three(EAST), ...three(WHITE), ...three(GREEN), ...three(RED), WEST, WEST], yaku: [["daisangen", 13], ["tsuuiisou", 13], ["suuankou", 13]], yakuman: 3, points: 144000 }),
   ...YAKU_HANDS.map(([name, yaku, han, kinds, more]) => win("역", { name, kinds, yaku: [[yaku, han]], points: points(han), ...more })),
 ];
+
+/** The sounds that are not named after a yaku, a great hand or the size of a hand. */
+const SOUNDS: Partial<Record<MahjongScore, string>> = {
+  start: "대국 시작", round: "국 시작", south: "남장 시작", shuffle: "패 섞기", deal: "배패", pickUp: "상대가 패를 가져감", ownPickUp: "내가 패를 가져옴", discard: "손에서 버리기", drawnDiscard: "쯔모기리", ownTurn: "내 차례", lastTile: "마지막 패", heart: "남은 패 6장 이하", ready: "텐파이", furiten: "후리텐", dora: "도라 표시패",
+  chi: "치", pon: "퐁", kan: "깡", ankan: "안깡", kakan: "가깡", riichi: "리치", doubleRiichi: "더블 리치", stick: "리치봉", ron: "론", ronAgain: "두 번째 론", tsumo: "쯔모", drawn: "유국", nine: "구종구패", hand: "패 펼치기", tenpai: "텐파이 공개", total: "점수 도장", gains: "점수 이동", lampsOut: "조명 꺼짐", placed: "순위 공개", crowned: "1위 공개",
+};
+const soundName = (id: MahjongScore) => SOUNDS[id] ?? (id.startsWith("yaku_") ? `역: ${YAKU[id.slice(5)]}` : id.startsWith("tier_") ? `등급: ${id.slice(5)}` : id === "counted" ? "역만: 헤아림 역만" : `역만: ${YAKU[id]}`);
+export const tools: EffectTools = {
+  seeded: true, measure: meter.want, read: meter.read, force: (level) => meter.force(level === "most" ? "high" : level),
+  sounds: scoreNames.map((id) => ({ id, name: soundName(id) })), hear: (id) => hearAlone(id as MahjongScore),
+};

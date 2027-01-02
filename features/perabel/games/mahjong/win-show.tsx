@@ -7,22 +7,22 @@ import type { Scene } from "@/features/perabel/games/mahjong/effects/scenes";
 import type { SheetStep } from "@/features/perabel/games/mahjong/effects/wins/sheet";
 import type { Tier } from "@/features/perabel/games/mahjong/effects/wins/tiers";
 import { kindName, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
-import { playYakuman } from "@/features/perabel/games/mahjong/mahjong-sound";
+import { counting, scoreOfTier, scoreOfYaku, type MahjongScore, type MahjongSound } from "@/features/perabel/games/mahjong/mahjong-sound";
 import type { Result, Win } from "@/features/perabel/games/mahjong/mahjong-types";
+import { Running } from "@/features/perabel/games/mahjong/running";
 import { Tiles } from "@/features/perabel/games/mahjong/tiles";
 import { greatHands, limitName, winSteps, type Moment } from "@/features/perabel/games/mahjong/win-steps";
 import { drawYakuman, holdSprites, SHOW } from "@/features/perabel/games/mahjong/yakuman-scenes";
 import { YAKU } from "@/features/perabel/games/mahjong/yaku";
-import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { useSteps } from "@/features/perabel/games/table-game/use-steps";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
 const none: Moment[] = [];
 /** Runs through the end of a hand and asks for the next one when everything has been seen. `key` belongs to one hand. */
-export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mine" | "send" | "game">, key: string, result: Result | null) {
+export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mine" | "send" | "game">, key: string, result: Result | null, sound: MahjongSound) {
   const { game, stage, active } = match, finished = game.phase === "finished", over = !!result && (stage === "roundEnd" || finished);
-  const steps = over ? winSteps(result) : none, sound = useTableSound();
+  const steps = over ? winSteps(result) : none;
   // Whoever comes in late, or wants less motion, begins with the points. A game that had ended before shows its result at once.
   const step = useSteps(over ? key : null, steps.map(({ ms }) => ms), finished ? steps.length : Math.max(0, steps.findIndex(({ at }) => at === "total" || at === "gains")));
   // The large pictures are fetched while the first hand is being played, so that nobody waits for them.
@@ -31,12 +31,12 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
   useEffect(() => {
     if (!now || !result) return;
     const win = result.wins[now.win];
-    if (now.at === "call") { sound.drum(0, 0.7); sound.drum(0.14, 0.8); if (win) sound.play("stamp", 5); }
-    else if (now.at === "yakuman") playYakuman(sound, greatHands(win)[now.index]);
-    else if (now.at === "hand") { for (let i = 0; i < 5; i++) sound.tick(i * 0.05); sound.play("slide"); }
-    else if (now.at === "yaku" || now.at === "tenpai") sound.play("stamp", now.index);
-    else if (now.at === "total") sound.play("total", limitName(win) ? 1 : 0);
-    else sound.play("coins");
+    // The word over the table is heard with the other shows of the table.
+    if (now.at === "call") return;
+    if (now.at === "yakuman") { sound.stop(); sound.table.synth.duck(0.95, 4); sound.play(greatHands(win)[now.index] as MahjongScore); }
+    else if (now.at === "yaku") { const { name, han } = win.score.yaku[now.index], score = name === "dora" || name === "ura" || name === "red" ? counting(han, name) : scoreOfYaku(name); sound.play(score ?? "tenpai"); }
+    else if (now.at === "total") sound.play(scoreOfTier(limitName(win)) ?? "total");
+    else sound.play(now.at);
   }, [key, step]); // eslint-disable-line react-hooks/exhaustive-deps
   // Every player asks once for each hand; whoever does not is not waited for longer than the clock allows.
   const asked = useRef(""), { send } = match;
@@ -46,24 +46,6 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
     void send({ type: "ready" });
   }, [done, active, stage, key, send]);
   return { key, step, now, steps, /** Something is still being shown. */ busy: !!now, over };
-}
-
-/** A number that runs up or down to its new value. */
-function Running({ from, to }: { from: number; to: number }) {
-  const still = useReducedMotion(), [shown, setShown] = useState(from);
-  useEffect(() => {
-    if (still) return;
-    let frame = 0, start = 0;
-    const run = (at: number) => {
-      start ||= at;
-      const k = Math.min(1, (at - start) / 1100);
-      setShown(Math.round((from + (to - from) * (1 - (1 - k) ** 3)) / 100) * 100);
-      if (k < 1) frame = requestAnimationFrame(run); else setShown(to);
-    };
-    frame = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(frame);
-  }, [from, to, still]);
-  return <>{(still ? to : shown).toLocaleString()}</>;
 }
 
 /** The moving picture of one yakuman for a device that cannot show the large ones. */
@@ -90,7 +72,7 @@ function YakumanScene({ name, label, tiles }: { name: string; label: string; til
 
 /** What the large picture shows at this moment. It stays the same picture from the tiles to the points of one winner. */
 function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>, result: Result | null, indicators: number[], label: (name: string) => string, page: () => HTMLElement | null) {
-  const first = steps.findLastIndex(({ at, win }, i) => i <= step && (at === "yakuman" ? i === step : at === "call" || steps[i - 1]?.at === "call" || steps[i - 1]?.at === "yakuman" || win !== steps[i - 1]?.win && at !== "gains")), id = over && now && now.at !== "call" ? `${key}-${first}` : "";
+  const first = steps.findLastIndex(({ at, win }, i) => i <= step && (at === "yakuman" ? i === step : at === "call" || steps[i - 1]?.at === "call" || steps[i - 1]?.at === "yakuman" || win !== steps[i - 1]?.win && at !== "gains")), id = over && steps[first] && now?.at !== "call" ? `${key}-${first}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a picture is told once, when it begins
   return useMemo((): Scene | null => {
     if (!id || !result) return null;
@@ -115,6 +97,9 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
   // The points stay until the next hand is dealt.
   const moment = now ?? steps.at(-1), waiting = over && !now && game.phase === "finished";
   const names = (tiles: number[]) => tiles.map((tile) => t(tileName(tile))).join(" ");
+  /** The place of a seat among everybody, and how many places it has gone up or down with this hand. */
+  const placeOf = (scores: number[], seat: number) => 1 + scores.filter((score, other) => score > scores[seat] || score === scores[seat] && other < seat).length;
+  const moved = (seat: number) => result ? Math.sign(placeOf(game.scores.map((score, other) => score - result.gains[other]), seat) - placeOf(game.scores, seat)) : 0;
   const row = (tiles: number[]) => <Tiles tiles={tiles} name={names(tiles)} />;
   let body: ReactNode = null;
   if (over && result && moment && !waiting) {
@@ -144,8 +129,8 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
       {!win && <ol className="mj-tenpai">{result.tenpai.map((one, i) => (at === "gains" || i <= index) && <li key={one.seat}>
         <strong>{name(one.seat)}</strong><span>{one.waits.length ? `${t("텐파이")} · ${one.waits.map((kind) => t(kindName(kind))).join(", ")}` : ""}</span>{row(one.tiles)}
       </li>)}</ol>}
-      {at === "gains" && <ul className="mj-gains">{seats.map((seat) => { const gain = result.gains[seat]; return <li key={seat} data-seat={seat} data-gain={gain > 0 ? "up" : gain < 0 ? "down" : undefined} style={{ "--seat": seatColor(seat) } as CSSProperties}>
-        <span>{name(seat)}</span><b>{gain > 0 ? "+" : gain < 0 ? "−" : ""}{Math.abs(gain).toLocaleString()}</b><strong><Running from={game.scores[seat] - gain} to={game.scores[seat]} /></strong>
+      {at === "gains" && <ul className="mj-gains">{seats.map((seat) => { const gain = result.gains[seat]; return <li key={seat} data-seat={seat} data-gain={gain > 0 ? "up" : gain < 0 ? "down" : undefined} data-move={moved(seat) || undefined} style={{ "--seat": seatColor(seat) } as CSSProperties}>
+        <span><em>{placeOf(game.scores, seat)}{t("위")}</em>{name(seat)}{!win && result.type === "draw" && <small>{t(result.tenpai.some((one) => one.seat === seat) ? "텐파이" : "노텐")}</small>}</span><b>{gain > 0 ? "+" : gain < 0 ? "−" : ""}{Math.abs(gain).toLocaleString()}</b><strong><Running from={game.scores[seat] - gain} to={game.scores[seat]} /></strong>
       </li>; })}</ul>}
     </div>;
   }

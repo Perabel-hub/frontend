@@ -87,6 +87,14 @@ function paintSign(c: Ctx, tile: number, height: number) {
   } else if (n === 0) peacock(c, middle);
   else for (const place of SPREAD[n]) { const [x, y] = at(place); stalk(c, x, y, n < 3 ? 40 : 26, n < 3 ? 12 : 10.5, red ? FIVE : place[0] === 1 ? CRIMSON : JADE); }
 }
+/** The kind that an indicator makes a dora: the next one in its row. */
+export const doraOf = (kind: number) => kind < 27 ? Math.floor(kind / 9) * 9 + (kind % 9 + 1) % 9 : kind < 31 ? 27 + (kind - 26) % 4 : 31 + (kind - 30) % 3;
+/** A tile that is a dora has a corner of gold, so that nobody takes the indicator for it. */
+function goldCorner(c: Ctx, height: number) {
+  const shine = c.createLinearGradient(0, 0, 34, 34); for (const [at, tone] of [[0, "#b47a22"], [0.4, "#ffe9a8"], [0.62, "#e3a63c"], [1, "#9a631a"]] as const) shine.addColorStop(at, tone);
+  c.save(); rounded(c, 2, 2, 96, height - 4, 11); c.clip(); c.fillStyle = shine; c.beginPath(); c.moveTo(0, 0); c.lineTo(30, 0); c.quadraticCurveTo(13, 13, 0, 30); c.closePath(); c.fill(); c.strokeStyle = "#7d4f14"; c.lineWidth = 1; c.beginPath(); c.moveTo(30, 0); c.quadraticCurveTo(13, 13, 0, 30); c.stroke(); c.restore();
+  rounded(c, 2.5, 2.5, 95, height - 5, 11); c.strokeStyle = "#dca23cc0"; c.lineWidth = 2.6; c.stroke();
+}
 function paintTile(c: Ctx, tile: number, height: number) {
   const red = RED.includes(tile), kind = kindOf(tile);
   cut(c, height, (sign) => paintSign(sign, tile, height), red);
@@ -135,12 +143,13 @@ export const mahjongArt: Art = {
     c.save(); rounded(c, 358, middle - 142, 284, 284, 20); c.clip(); waves(c, 358, middle - 142, 284, 290, 20); const deep = c.createRadialGradient(500, middle, 20, 500, middle, 170); deep.addColorStop(0, "#071214f0"); deep.addColorStop(0.6, "#07121490"); deep.addColorStop(1, "#07121400"); c.fillStyle = deep; c.fillRect(358, middle - 142, 284, 284); c.restore();
     const gold = c.createLinearGradient(358, middle - 142, 642, middle + 142); for (const [at, tone] of [[0, "#f6dc9c"], [0.3, "#a87a34"], [0.55, "#f2d08a"], [0.8, "#8c6228"], [1, "#e8c67e"]] as const) gold.addColorStop(at, tone);
     c.strokeStyle = gold; c.lineWidth = 5; rounded(c, 358, middle - 142, 284, 284, 20); c.stroke(); c.lineWidth = 1.4; rounded(c, 367, middle - 133, 266, 266, 14); c.stroke();
-    for (let i = 0; i < 4; i++) { c.save(); c.translate(500, middle); c.rotate(i * Math.PI / 2); c.strokeStyle = gold; c.lineWidth = 2; c.beginPath(); c.moveTo(-26, 150); c.quadraticCurveTo(0, 166, 26, 150); c.moveTo(-12, 153); c.quadraticCurveTo(0, 176, 12, 153); c.stroke(); c.restore(); }
   },
   face(c, face, height) {
     rounded(c, 1, 1, 98, height - 2, 12);
     if (face === "back") jadeBack(c, height); else bone(c, height);
     rounded(c, 1, 1, 98, height - 2, 12); c.strokeStyle = face === "back" ? "#123f30" : "#c4b48e"; c.lineWidth = 2; c.stroke();
-    if (face !== "back") paintTile(c, Number(face), height);
+    if (face === "back") return;
+    paintTile(c, parseInt(face), height);
+    if (face.endsWith("*")) goldCorner(c, height);
   },
 };

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Cinema } from "@/features/perabel/games/mahjong/effects/engine/cinema";
+import { meter } from "@/features/perabel/games/mahjong/effects/engine/meter";
 import type { Scene } from "@/features/perabel/games/mahjong/effects/scenes";
 import { clock } from "@/features/perabel/shared/effects/clock";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
@@ -8,7 +9,7 @@ import { useView3D } from "@/features/perabel/shared/use-view-3d";
 export const loadCinema = () => Promise.all([import("@/features/perabel/games/mahjong/effects/engine/cinema"), import("@/features/perabel/games/mahjong/effects/scenes")]);
 /** The large picture that lies over the table while a hand is settled. It is fetched with the first result and given back after the last one. */
 export function CinemaView({ scene, onReady }: { /** What is shown now; a new `id` begins a new picture, and the same one hears of each `moment`. */ scene: Scene | null; /** Whether this device can show it at all. */ onReady: (works: boolean) => void }) {
-  const box = useRef<HTMLDivElement>(null), cinema = useRef<Cinema | null>(null), seen = useRef(""), { quality } = useView3D(), [tools, setTools] = useState<Awaited<ReturnType<typeof loadCinema>> | null>(null);
+  const box = useRef<HTMLDivElement>(null), cinema = useRef<Cinema | null>(null), seen = useRef(""), { quality: chosen } = useView3D(), forced = useSyncExternalStore(meter.subscribe, () => meter.forced, () => null), quality = forced ?? chosen, [tools, setTools] = useState<Awaited<ReturnType<typeof loadCinema>> | null>(null);
   useEffect(() => { let open = true; loadCinema().then((made) => { if (open) setTools(made); }, () => { if (open) onReady(false); }); return () => { open = false; }; }, [onReady]);
   useEffect(() => {
     const own = box.current; if (!tools || !own) return;

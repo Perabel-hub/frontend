@@ -53,6 +53,7 @@ export function createTiles(parent: THREE.Object3D, compact: boolean) {
     uniforms,
     /** Paints these before they are needed. */
     ready(list: number[]) { for (const tile of list) cellOf(String(tile)); },
+    get count() { return mesh.count; },
     begin(now: number) { uniforms.time.value = now; mesh.count = 0; },
     /** Draws one tile; without a number only its back is ever seen. */
     draw(tile: number | null, { at, turn, size: wide, glow = 0, alpha = 1, tone: dye, sweep = 0 }: TilePose) {

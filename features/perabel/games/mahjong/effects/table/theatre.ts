@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createBrush } from "@/features/perabel/games/mahjong/effects/engine/brush";
 import { between, burst, col, dust, flash, smoky, v3 } from "@/features/perabel/games/mahjong/effects/engine/kit";
 import { createLotus } from "@/features/perabel/games/mahjong/effects/engine/lotus";
+import { meter } from "@/features/perabel/games/mahjong/effects/engine/meter";
 import { createSparks } from "@/features/perabel/games/mahjong/effects/engine/sparks";
 import { createTiles } from "@/features/perabel/games/mahjong/effects/engine/tiles";
 import { CALLS } from "@/features/perabel/games/mahjong/effects/table/calls";
@@ -29,13 +30,15 @@ export function openTheatre(theatre: Theatre): Play {
   const { stage, whole } = theatre, calm = stage.reducedMotion, level = createLevel(stage.graphics, stage.compact), layer = new THREE.Group(); whole.add(layer);
   const sparks = createSparks(layer, level.rich ? 1800 : 700, { floor: FELT }), strips = createStrips(layer, 2600), sheets = createSheets(layer, 90), brush = createBrush(layer, level.rich ? 300 : 190), tiles = createTiles(layer, stage.compact), lotus = createLotus(layer, { low: "#7a3606", high: "#ffbe52", rim: "#ff9a2c" }), light = createLighting(layer, level.rich, stage.mood), warp = createWarp(calm);
   lotus.group.visible = false;
+  // The renderer is only known while something is drawn.
+  let renderer: THREE.WebGLRenderer | null = null; const probe = new THREE.Mesh(new THREE.PlaneGeometry(0.001, 0.001), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); probe.frustumCulled = false; probe.onBeforeRender = (by) => { renderer = by; }; layer.add(probe);
   layer.traverse((one) => { one.userData.unlit = one.userData.moves = true; });
   if (level.post) stage.bend(distortion, warp.uniforms);
   let cue: MahjongCue | null = null, shows: Running[] = [], before = 0, blow = 0, blown = 0, frozen = 0, flying = 0, warm = 3, thrown: Thrown[] = [], dim: { much: number; at?: THREE.Vector3; wide: number; tone: string } | null = null;
   const moved = new Map<string, { off: THREE.Vector3; turn: THREE.Quaternion; size: number }>(), held = new Set<string>(), eye = v3(), none = new THREE.Quaternion(), view = { x: 0, y: 0, z: 0, scale: 1 };
   const kit: TableKit = {
     theatre, sparks, strips, sheets, brush, tiles, lotus, facing: new THREE.Quaternion(), time: 0, rich: level.rich, cue: () => cue!,
-    much: (full) => level.much(full, Math.max(1, full * 0.4)),
+    much: (full) => Math.max(1, Math.round(level.much(full, Math.max(1, full * 0.4)) * (meter.forced === "low" ? 0.24 : meter.forced === "medium" ? 0.5 : 1))),
     wave: (at, radius, strength) => warp.wave(at, radius, strength * 0.5), pull: (at, radius, strength) => warp.pull(at, radius, strength), split: (strength) => warp.split(strength),
     hit(strength) { blow = strength; blown = kit.time; }, stop(seconds) { frozen = seconds; },
     dark(much, at, wide = 3, tone = "#000") { if (much > (dim?.much ?? 0)) dim = { much, at, wide, tone }; },
@@ -113,8 +116,9 @@ export function openTheatre(theatre: Theatre): Play {
       const since = kit.time - blown, left = calm ? 0 : blow * Math.exp(-since * 8);
       if (left > 0.0008) { view.x = simplex(since * 21, 0.5, 1) * left; view.z = simplex(1.7, since * 21, 7) * left; view.scale = 1 + left * 0.05; busy = true; } else { view.x = view.z = 0; view.scale = 1; }
       sheets.end(); strips.end(); brush.end(); tiles.end(); light.end(); sparks.step(flying);
+      if (meter.wanted) meter.take("table", { particles: sparks.alive, bodies: tiles.count, renderer });
       return busy || sparks.mesh.visible;
     },
-    dispose() { stopAll(); for (const each of [sparks, strips, sheets, brush, tiles, lotus, light]) each.dispose(); layer.removeFromParent(); },
+    dispose() { stopAll(); for (const each of [sparks, strips, sheets, brush, tiles, lotus, light, probe.geometry, probe.material]) each.dispose(); meter.take("table", null); layer.removeFromParent(); },
   };
 }

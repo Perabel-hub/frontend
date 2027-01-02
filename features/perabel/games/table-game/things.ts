@@ -133,6 +133,8 @@ export type TableShape = {
   stacked?: boolean;
   /** Shows of this game alone. They follow the `cue` of the table. */
   theatre?: LoadTheatre;
+  /** Things land without a sound here, because the game plays its own. */
+  hushed?: boolean;
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood into which dice are hurled from the hand, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

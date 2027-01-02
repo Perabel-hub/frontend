@@ -9,6 +9,7 @@ import { createSheets } from "@/features/perabel/games/yacht/effects/core/sheets
 import { createStrips } from "@/features/perabel/games/yacht/effects/core/strips";
 import { fxNoise } from "@/features/perabel/games/yacht/effects/shaders/noise";
 import type { Quality } from "@/features/perabel/games/table/graphics";
+import { meter } from "@/features/perabel/games/mahjong/effects/engine/meter";
 import { clock } from "@/features/perabel/shared/effects/clock";
 
 /** How rich the large pictures are: pieces in the air, pixels, and everything that is done to the finished picture. */
@@ -125,7 +126,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
   }
   function clear() { (ending ?? act)?.end?.(); act = ending = null; for (const thing of kept) thing.dispose(); kept = []; for (const back of backs) { back.removeFromParent(); back.geometry.dispose(); (back.material as THREE.Material).dispose(); } backs = []; sparks.clear(); brush.clear(); camera.position.set(0, 0, HOME); camera.quaternion.identity(); stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); blow = 0; f.edge.value = 0.35; f.bright.value = 0.5; }
   function picture2screen() {
-    renderer.info.reset(); renderer.setRenderTarget(picture); renderer.clear(); renderer.render(scene, camera);
+    if (!meter.wanted) renderer.info.reset(); renderer.setRenderTarget(picture); renderer.clear(); renderer.render(scene, camera);
     let source = picture.texture;
     chain.forEach(([low], i) => { d.map.value = source; d.pixel.value.set(1 / Math.max(2, low.width * 2), 1 / Math.max(2, low.height * 2)); d.first.value = i ? 0 : 1; renderer.setRenderTarget(low); quads.down.render(renderer); source = low.texture; });
     for (let i = chain.length - 2; i >= 0; i--) { u.map.value = i === chain.length - 2 ? chain[i + 1][0].texture : chain[i + 1][1].texture; u.more.value = chain[i][0].texture; u.pixel.value.set(1 / chain[i + 1][0].width, 1 / chain[i + 1][0].height); renderer.setRenderTarget(chain[i][1]); quads.up.render(renderer); }
@@ -145,6 +146,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     const left = blow * Math.exp(-(t - blown) * 7); if (left > 0.001) { camera.position.x += simplex(t * 19, 0.5, 1) * left; camera.position.y += simplex(1.7, t * 19, 7) * left; camera.rotateZ(simplex(t * 15, 3, 2) * left * 0.06); }
     strips.end(); sheets.end(); brush.end(); tiles.end(); camera.updateMatrixWorld(); sparks.step(t);
     picture2screen();
+    if (meter.wanted) meter.take("cinema", { particles: sparks.alive, bodies: tiles.count, renderer });
   }
   camera.position.set(0, 0, HOME);
   return {
@@ -152,9 +154,9 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     /** Begins a show. What was shown before is put away first. */
     play(make: MakeAct, start = clock.now()) { clear(); if (!fit()) return; from = start / 1000; cine.time = 0; sparks.step(0); act = make(cine); before = performance.now(); if (!frame) frame = requestAnimationFrame(render); },
     /** Nothing is shown any more. */
-    rest() { clear(); if (frame) cancelAnimationFrame(frame); frame = 0; renderer.setRenderTarget(null); renderer.clear(); },
+    rest() { clear(); meter.take("cinema", null); if (frame) cancelAnimationFrame(frame); frame = 0; renderer.setRenderTarget(null); renderer.clear(); },
     read: () => ({ particles: sparks.alive, calls: drawn, scale, pixels: canvas.width * canvas.height }),
-    dispose() { closed = true; if (frame) cancelAnimationFrame(frame); clear(); for (const each of [sparks, strips, sheets, brush, tiles, picture, ...chain.flat(), ...Object.values(quads)]) each.dispose(); for (const { material } of Object.values(quads)) (material as THREE.Material).dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { closed = true; meter.take("cinema", null); if (frame) cancelAnimationFrame(frame); clear(); for (const each of [sparks, strips, sheets, brush, tiles, picture, ...chain.flat(), ...Object.values(quads)]) each.dispose(); for (const { material } of Object.values(quads)) (material as THREE.Material).dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 export type Cinema = ReturnType<typeof createCinema>;
