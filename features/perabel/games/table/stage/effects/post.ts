@@ -25,6 +25,8 @@ export type Finish = {
   screen?: Screen["uniforms"];
   /** What is further away than `x` loses brightness and colour over the next `y`, by `z`. */
   calm?: { value: THREE.Vector3 };
+  /** What lies between the distances `x` and `y` is drawn in large dots with few colours, `z` of them in the height of the picture, by `w`. */
+  dots?: { value: THREE.Vector4 };
 };
 
 const BEAM_SCALE = 0.5;
@@ -86,6 +88,11 @@ vec2 bent(vec2 at) {
 #ifdef CALM
 uniform vec3 calm;
 #endif
+#ifdef DOTS
+uniform vec4 dots;
+/** The order in which dots of four by four take the next colour */
+float orderAt(vec2 p) { p = mod(p, 4.0); vec2 a = mod(p, 2.0), b = floor(p * 0.5); return (4.0 * mod(2.0 * a.x + 3.0 * a.y, 4.0) + mod(2.0 * b.x + 3.0 * b.y, 4.0) + 0.5) / 16.0; }
+#endif
 //bend
   uniform vec2 hiddenPixel; uniform vec3 focus, more;
 ${noise} ${placeOf} ${shadeAt} ${blurOf}
@@ -108,6 +115,15 @@ void main() {
   #else
   vec2 at = seat;
   vec3 color = texture2D(picture, at).rgb;
+  #endif
+  #ifdef DOTS
+  float dotted = 0.0, order = 0.0;
+  if (dots.w > 0.0) {
+    vec2 size = vec2(textureSize(picture, 0)), many = vec2(size.x / size.y, 1.0) * dots.z, cell = floor(at * many), to = (cell + 0.5) / many; order = orderAt(cell);
+    float here = -placeOf(depth, unproject, at).z, there = -placeOf(depth, unproject, to).z, front = dots.y - order * 9.0;
+    // A dot is only taken from what lies as far away as the spot itself, so that nothing of the board runs into it.
+    if (here > dots.x && here < front) { dotted = dots.w; if (there > dots.x) { at = to; color = textureLod(picture, at, 0.0).rgb; } if (here > front - 7.0) color *= 1.0 + 1.2 * dots.w; }
+  }
   #endif
   float grain = grainAt(gl_FragCoord.xy);
   if (more.x + more.y > 0.0) {
@@ -154,6 +170,10 @@ void main() {
   made = mix(vec3(dot(made, vec3(0.2126, 0.7152, 0.0722))), made, grade.y);
   vec2 off = at - 0.5;
   made *= 1.0 - grade.z * smoothstep(0.32, 0.95, length(off * vec2(1.05, 1.0)) * 1.25);
+  #ifdef DOTS
+  // Six steps of every colour, with dots of two steps side by side where the colour lies between them
+  if (dotted > 0.0) { float grey2 = dot(made, vec3(0.2126, 0.7152, 0.0722)); vec3 rich = clamp(mix(vec3(grey2), made, 1.28) * 1.1, 0.0, 1.0); made = mix(made, floor(rich * 6.0 + order) / 6.0, dotted); }
+  #endif
   color = pow(max(mix(seen, made, stand * use.y), 0.0), vec3(2.2));
   gl_FragColor = sRGBTransferOETF(vec4(color, 1.0));
   gl_FragColor.rgb += (grain - 0.5) / 255.0;
@@ -162,7 +182,7 @@ void main() {
 const tint = (color: number) => { const { r, g, b } = new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace); return new THREE.Vector3(r, g, b); };
 
 /** Draws the scene as HDR light first, and then turns it into the picture: beams, film curve and colour grade. */
-export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own, screen, calm }: Finish = {}) {
+export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, lamp: THREE.SpotLight, { neutral, bloom = 0.35, shade = { reach: 1.7, touch: 0.45, strength: 0.9, far: undefined }, air: own, screen, calm, dots }: Finish = {}) {
   const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   picture.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const beams = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -175,12 +195,12 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
     },
   });
   const final = new THREE.ShaderMaterial({
-    vertexShader: screenVertex.replaceAll("at", "seat"), fragmentShader: finalShader, defines: { ...(neutral ? { NEUTRAL: "" } : {}), ...(screen ? { SCREEN: "" } : {}), ...(calm ? { CALM: "" } : {}) }, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: screenVertex.replaceAll("at", "seat"), fragmentShader: finalShader, defines: { ...(neutral ? { NEUTRAL: "" } : {}), ...(screen ? { SCREEN: "" } : {}), ...(calm ? { CALM: "" } : {}), ...(dots ? { DOTS: "" } : {}) }, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: {
       picture: { value: picture.texture }, beams: { value: beams.texture },
       beamPixel: { value: new THREE.Vector2() }, use: { value: new THREE.Vector2() }, stand: { value: 0 }, toneMappingExposure: exposure,
       depth: { value: depth }, hidden: { value: null }, soft: { value: null }, shining: { value: null }, unproject: { value: new THREE.Matrix4() }, hiddenPixel: { value: new THREE.Vector2() }, focus: { value: new THREE.Vector3() }, more: { value: new THREE.Vector3() },
-      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) }, ...screen, ...(calm && { calm }),
+      shade: { value: new THREE.Vector3(1, 1, 1) }, light: { value: new THREE.Vector3(1, 1, 1) }, grade: { value: new THREE.Vector3(0, 1, 0) }, ...screen, ...(calm && { calm }), ...(dots && { dots }),
     },
   });
   const glow = graphics.depth ? createGlow(renderer) : null, shading = graphics.depth ? createShading(renderer, depth, shade.reach, shade.touch, shade.far) : null;
