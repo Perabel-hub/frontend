@@ -1,7 +1,6 @@
 "use client";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { BookOpenText, Clapperboard, LogOut, Menu, Settings } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useOpenEffects } from "@/features/perabel/effects/effects-context";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
@@ -11,13 +10,14 @@ import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { RoundMenu } from "@/features/perabel/shared/round-menu";
 import { GameSettings } from "@/features/perabel/shared/game-settings";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { GuideWindow } from "@/features/perabel/guide/guide-window";
+import { playing } from "@/features/perabel/room/warm-game";
+import { useWarm } from "@/features/perabel/shared/warm";
 import { LeaveRoomDialog } from "@/features/perabel/shared/leave-room-dialog";
 import { PlaceSetting } from "@/features/perabel/shared/place-setting";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/shared/match-tools.css";
-
-const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then((module) => module.GameGuide), { ssr: false });
 
 type Props = {
   room: GameRoom;
@@ -31,6 +31,8 @@ type Props = {
 /** The round buttons of a match for chat and menu: on a computer in the corner of the table, on a phone above it. */
 export function MatchTools({ room, players, name, view3d, menu }: Props) {
   const t = useTranslation(), openEffects = useOpenEffects();
+  const type = room.gameType ?? "gomoku";
+  useWarm(useMemo(() => playing(type), [type]));
   const [open, setOpen] = useState(false), [window, setWindow] = useState<"guide" | "settings" | "leave" | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const contents = <>
@@ -65,7 +67,7 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
         {contents}
       </div>
     </RoomDrawer>}
-    {window === "guide" && <GameGuide type={room.gameType ?? "gomoku"} onClose={() => setWindow(null)} />}
+    {window === "guide" && <GuideWindow type={type} onClose={() => setWindow(null)} />}
     {window === "settings" && <GameSettings view3d={view3d} onClose={() => setWindow(null)} />}
     {window === "leave" && <LeaveRoomDialog room={room} onClose={() => setWindow(null)} />}
   </>;

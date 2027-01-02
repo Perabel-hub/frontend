@@ -25,6 +25,7 @@ function harness(fail = false) {
     "@/features/perabel/room/room-lounge": { RoomLounge: stub },
     "@/features/perabel/room/room-options": { RoomOptions: stub }, "@/features/perabel/room/room-chat": { RoomChat: stub }, "@/features/perabel/room/room-roster": { RoomRoster: stub },
     "@/features/perabel/room/room-entrance": { useEntrance: () => ({ phase: null }) },
+    "@/features/perabel/room/warm-game": { screens: {} },
     "@/features/perabel/lobby/lobby.css": {},
     "@/features/auth/use-auth-session": { useAuthSession: () => ({ isAdmin: false }) },
     "@/features/perabel/effects/effects-context": { EffectsContext: { Provider: "effects" } },

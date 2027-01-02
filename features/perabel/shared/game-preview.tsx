@@ -9,7 +9,7 @@ export function GamePreview({ type }: { type: GameType }) {
   const t = useTranslation();
   return (
     <>
-      <Image className={`game-preview-image ${type}`} src={`/textures/game-previews/${type}.webp`} alt="" width={240} height={240} unoptimized />
+      <Image className={`game-preview-image ${type}`} src={`/textures/game-previews/${type}.webp`} alt="" width={240} height={240} unoptimized loading="eager" decoding="sync" />
       <span className="game-preview-caption">
         <strong>{t(gameDetails(type).label)}</strong>
         <small><UsersRound size={13} aria-hidden="true" />{t(gamePlayerCount(type))}</small>

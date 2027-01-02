@@ -81,7 +81,7 @@ export function RoomEntrance({ room, viewerId, phase }: { room: GameRoom; viewer
         <div className="room-entrance-door" aria-hidden="true" />
         <div className="room-entrance-door" aria-hidden="true" />
         <div className="room-entrance-stage">
-          <Image className="room-entrance-game" src={`/textures/game-previews/${type}.webp`} alt="" width={240} height={240} unoptimized />
+          <Image className="room-entrance-game" src={`/textures/game-previews/${type}.webp`} alt="" width={240} height={240} unoptimized loading="eager" decoding="sync" />
           <strong className="room-entrance-title">{t(gameDetails(type).label)}</strong>
           <ul className="room-entrance-players" data-duel={duel}>
             {players.map((id, i) => (

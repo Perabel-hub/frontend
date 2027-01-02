@@ -3,6 +3,7 @@
 @keyframes game-guide-in { from { opacity: 0; transform: translateX(10px); } }
 .game-guide-page figure { margin: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 16px; line-height: 0; }
 .game-guide-page figure > svg { display: block; width: 100%; height: auto; aspect-ratio: 640 / 340; font-family: inherit; }
+.game-guide-next { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .game-guide-page h3 { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--text); font-size: 18px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
 .game-guide-page h3 b { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--action); color: var(--on-action); font-size: 15px; }
 /* As tall as the longest text, so that the buttons stay where they are. */
