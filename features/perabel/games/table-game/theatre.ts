@@ -10,10 +10,10 @@ export type Theatre = {
   lies(id: string): { at: THREE.Vector3; turn: THREE.Quaternion; moving: boolean } | null;
   /** Moves a thing away from where it lies, for the eye only. Without a pose it lies there again. */
   hold(id: string, pose: { off: THREE.Vector3; turn: THREE.Quaternion; size: number } | null): void;
+  /** Leaves a thing here for good. What is still in the air or leans comes down flat. It stays there as long as it is at `rest`. */
+  lay(id: string, pose: { at: THREE.Vector3; turn: THREE.Quaternion }): void;
   /** Where a place on the page beside the table is, or null while the picture has no room for the page. */
   page(x: number, z: number, to: THREE.Vector3): THREE.Vector3 | null;
-  /** The thing that the player points at. */
-  pointed(): string | null;
 };
 export type Play = {
   /** Plain data from the game. What the first one tells of is over already. */

@@ -22,11 +22,11 @@ export const smallStraight: Combination = (kit, { dice }) => {
       [620, () => { for (let i = 0, count = kit.level.much(26, 12); i < count; i++) { const p = kit.particles.send("mote", TRAY.x + between(-3.6, 3.6), between(0.3, 1.4), TRAY.z + between(-0.6, 1)); p.velocity.set(between(-0.4, 0.4), between(0.2, 1.1), 0); p.turbulence = 5; p.drag = 2; p.lifetime = between(0.3, 0.7); p.startScale = between(0.02, 0.04); p.color.set(main); p.twinkle = 9; p.brightness = 2.4; } }],
     ],
     draw(t) {
-      const back = smooth(part(t, 920, 1180)), whole = flash(t, last, 300);
+      const whole = flash(t, last, 300);
       gloom(kit, 0.62 * held(t, 0, 180, last + 120, 1050), "#03070f"); kit.camera.zoom(held(t, 60, last, last + 150, 1000));
-      for (const die of rest) bring(die, aside, smooth(part(t, 0, 200)) * (1 - back), 0.3);
+      for (const die of rest) bring(die, aside, smooth(part(t, 0, 200)), 0.3);
       run.forEach((die, i) => {
-        bring(die, ends[i], smooth(part(t, i * 15, 190 + i * 12)) * (1 - back), 0.35);
+        bring(die, ends[i], smooth(part(t, i * 15, 190 + i * 12)), 0.35);
         const up = part(t, hit(i), hit(i) + 200), lit = t > hit(i);
         die.off.y += Math.sin(Math.PI * easeOut(up, 1.5)) * 0.34 + 0.03 * Math.abs(Math.sin(kit.time * 60)) * held(t, hit(i), hit(i) + 20, last + 60, last + 160);
         die.tone.copy(col(main)); die.rim = Number(lit) * (1.5 * flash(t, hit(i), 200) + 0.7 * (1 - part(t, last + 200, 1050))); die.pips = Number(lit) * (1.5 - part(t, last + 200, 1050) * 1.5); die.sweep = part(t, hit(i), hit(i) + 220);

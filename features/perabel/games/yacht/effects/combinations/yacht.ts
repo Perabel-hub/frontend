@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { around, between, bolt, bring, col, FLOOR, gloom, pickOf, ring, shine, spill, TRAY, v3, wobble, type Combination } from "@/features/perabel/games/yacht/effects/core/kit";
+import { around, between, bolt, bring, col, FLOOR, gloom, pickOf, ring, shine, spill, TRAY, sink, v3, wobble, type Combination } from "@/features/perabel/games/yacht/effects/core/kit";
 import { bounce, easeIn, easeOut, flash, held, part, smooth } from "@/features/perabel/games/yacht/effects/core/effect-timeline";
 import { GOLD, PALETTES } from "@/features/perabel/games/yacht/effects/presets/colors";
 
@@ -38,12 +38,12 @@ export const yacht: Combination = (kit) => {
         const die = dice[i], down = part(t, LAND + n * 70, LAND + 260 + n * 70), flung = before ? 0 : easeOut(part(t, NOVA, NOVA + 260)), r = before ? 2.3 - 0.95 * press : 1.35 + 2.1 * flung;
         // After the blow they hang in the slowed air behind the name, and come down one after the other.
         const place = corner(n, r, before ? spin : spin + 0.35 * part(t, NOVA, LAND)); if (!before) place.y -= 0.75 * flung;
-        bring(die, place, t < LAND + n * 70 ? up : 1 - easeIn(down, 2)); if (down >= 1) die.off.set(0, 0.08 * bounce(part(t, LAND + 260 + n * 70, LAND + 440 + n * 70)), 0);
+        bring(die, sink(place, easeIn(down, 2)), up); if (down >= 1) die.off.y += 0.08 * bounce(part(t, LAND + 260 + n * 70, LAND + 440 + n * 70));
         if (t < RISE) die.off.y += 0.05 * part(t, 180, RISE);
         die.turn.setFromAxisAngle(v3(0, 1, 0), quiet ? 0.5 * 1.9 : t < LAND ? up * part(t, RISE, before ? NOVA : LAND) * 0.95 : 0.95 * (1 - smooth(down))); wobble(die, (0.14 * up + 0.07 * press * Number(!quiet)) * (1 - down), kit.time * (before ? 2 + press * 20 : 1.2), i);
         die.tone.copy(col(main)); die.pips = part(t, 40, 300) * (1.1 + 0.5 * press) * (1 - shut); die.rim = (0.25 * part(t, 120, 340) + 0.75 * up + press * 0.5) * (1 - shut); die.sweep = part(t, 500 + n * 50, 800 + n * 50);
         spill(kit, die.at.x, die.at.z, 1.7, col(main), (0.35 * part(t, 100, 340) + 0.4 * up) * (1 - shut));
-        const wave = part(t, LAND + 260 + n * 70, LAND + 620 + n * 70); if (wave > 0) ring(kit, v3(die.base.x, FLOOR + 0.03, die.base.z), 0.5 + easeOut(wave) * 1.1, 0.1, col(main), (1 - wave) * 1.2, { power: 1.3 });
+        const wave = part(t, LAND + 260 + n * 70, LAND + 620 + n * 70); if (wave > 0) ring(kit, v3(die.at.x, FLOOR + 0.03, die.at.z), 0.5 + easeOut(wave) * 1.1, 0.1, col(main), (1 - wave) * 1.2, { power: 1.3 });
       });
       if (before) {
         const linked = held(t, 560, 820, STILL, NOVA);

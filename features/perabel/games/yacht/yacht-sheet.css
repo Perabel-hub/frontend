@@ -1,20 +1,16 @@
 .room-drawer .yacht-drawer { display: flex; overflow: hidden; padding: 0; }
-.yacht-sheet { display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 0; color: var(--text); }
+.yacht-sheet { position: relative; display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 0; color: var(--text); }
 .yacht-drawer > .yacht-sheet { padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 12px; }
 .yacht-sheet-top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: none; min-height: 34px; }
 .yacht-sheet-top > strong { margin-right: auto; font-size: 18px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .yacht-sheet-top > span { display: flex; gap: 4px; }
 .yacht-sheet-top > b { display: inline-flex; align-items: center; gap: 5px; min-width: 62px; justify-content: flex-end; font-size: 18px; font-variant-numeric: tabular-nums; }
 .yacht-sheet-top > b[data-urgent="true"] { color: #c4483e; }
-.yacht-die { flex: none; width: 20px; height: 20px; }
 .yacht-sheet-top .yacht-die { width: min(32px, 7vw); height: min(32px, 7vw); }
 /* Enough of the dark table stays beside the sheet to press it. */
 #yacht-sheet .room-drawer-surface { width: min(360px, calc(100% - 48px)); }
-.yacht-die rect { fill: #fffaf0; stroke: #b9a888; stroke-width: 1.5; }
 /* Nothing has been thrown yet, or the dice are still rolling. */
 .yacht-die[data-empty="true"] rect { fill: #0000000a; stroke-dasharray: 4 3; }
-.yacht-die circle { fill: #0a0c0e; }
-.yacht-die circle[data-one="true"] { fill: #c01208; }
 
 /* The same colours as the board beside the table of a computer. */
 .yacht-sheet-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 3px solid #2b1610; border-radius: 10px; background: #0b1424; }
@@ -40,6 +36,7 @@
 .yacht-sheet[data-many="true"] :is(td, th[scope="col"]) { padding: 0 1px; font-size: 12px; text-overflow: clip; }
 .yacht-sheet[data-many="true"] tr[data-kind="sum"] td { font-size: 11px; letter-spacing: -.04em; }
 .yacht-sheet tr[data-open="true"] { cursor: pointer; }
+.yacht-sheet tr[data-about="true"] { -webkit-touch-callout: none; user-select: none; }
 .yacht-sheet tr[data-chosen="true"] th[scope="row"] { background: #365489; }
 .yacht-sheet td button { display: block; width: 100%; min-height: 34px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .yacht-sheet td button:focus-visible { outline: 2px solid #14223a; outline-offset: -3px; }
@@ -53,9 +50,7 @@
   #yacht-sheet:has([data-closing="true"])::backdrop { transition-duration: .34s; }
 }
 
-/* What stays on a cell: a border of gold for five alike, champagne for the bonus, and a shade on a line that was given up. */
-.yacht-sheet tr td[data-mark="gold"] { background: linear-gradient(110deg, #fff3c9, #ffdf8c 40%, #fff8e0 65%, #f7cd6a); box-shadow: inset 0 0 0 1.5px #d08a12, inset 0 0 7px 2px #ffb52e99; color: #4a2a00; }
-.yacht-sheet tr:not([data-kind="row"]) td[data-mark="bonus"] { background: linear-gradient(110deg, #fbeecb, #f0d79b 45%, #fff6df 65%, #e5c481); color: #4a2a00; }
+/* What stays on a cell: a shade on a line that was given up. Nothing that has been filled glows. */
 .yacht-sheet tr td[data-mark="zero"] { background: #dcdad4; color: #5d5a54; }
 .yacht-sheet tr td[data-hit] { position: relative; box-shadow: inset 0 0 0 2px var(--glow), inset 0 0 12px var(--glow); }
 .yacht-comet { position: fixed; z-index: 5; top: calc(var(--size) / -2); left: calc(var(--size) / -2); width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle, #fff 12%, var(--color) 42%, transparent 72%); filter: drop-shadow(0 0 7px var(--color)); pointer-events: none; }

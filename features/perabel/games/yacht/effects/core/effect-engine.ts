@@ -55,7 +55,7 @@ export function openTheatre(theatre: Theatre): Play {
   const camera = createCamera(still), light = createLighting(whole, level.rich, stage.mood), warp = createWarp(still), rig = createDiceRig(theatre), titles = createTitles(whole, level.letters);
   if (level.post) stage.bend(distortion, warp.uniforms);
   const kit: Kit = { level, particles, debris, strips, sheets, camera, light, warp, rig, titles, facing: new THREE.Quaternion(), eye: new THREE.Vector3(), time: 0 };
-  let cue: YachtCue | null = null, run: Run | null = null, seen = "", tap: { at: number; category: string; id: string } | null = null, before = 0, warm = 3, hover = "", lifted = "", glow = 0, flying = false;
+  let cue: YachtCue | null = null, run: Run | null = null, seen = "", tap: { at: number; category: string; id: string } | null = null, before = 0, warm = 3, flying = false, pressed = "";
   const falls = Array.from({ length: 5 }, () => ({ high: 0, sinking: false })), ripples: { at: THREE.Vector3; start: number }[] = [];
   /** The cell of a line in somebody's column, seen from the shaken table. */
   function cell(id: string, column: number): Spot | null {
@@ -63,7 +63,7 @@ export function openTheatre(theatre: Theatre): Play {
     return place && theatre.page(place.x, place.z, at) ? { at: at.setY(at.y + 0.05), w: place.w / 2, d: place.d / 2 } : null;
   }
   function begin(show: Run["show"]) {
-    particles.clear(); debris.clear(); lifted = "";
+    particles.clear(); debris.clear();
     camera.begin(show.category);
     rig.numbers(show.dice); rig.begin();
     const { category, points } = show, lead = category === "bonus" ? 0 : LEAD;
@@ -133,28 +133,6 @@ export function openTheatre(theatre: Theatre): Play {
     sheets.draw("ring", place, { size: 0.3 + easeOut(u) * 1.3 * fine, color: col(main), alpha: (1 - u) * 0.9, power: 1.3, more: [0.78, 0.1, 0.2] });
     shine(kit, "flare", place, 1.7 * fine, col(pale), 1 - part(t, at, at + 220));
   }
-  /** While the mouse is over a line, the dice that count for it are lit, and so is the line. */
-  function point(seconds: number) {
-    const id = !run && cue && Object.keys(cue.offers).length ? theatre.pointed()?.replace(/^line-/, "") ?? "" : "", on = cue?.offers[id] !== undefined;
-    if (on) {
-      const points = cue!.offers[id], text = `${id}/${points}`;
-      // The number of the line is lifted from the sheet and becomes a little larger.
-      if (text !== lifted && points && POINTS[id]) titles.write(1, { way: 0, low: "#5a2a00", mid: "#a34f00", high: "#c76a10", aura: paletteOf(id).main, text: String(points) });
-      hover = id; lifted = text;
-    }
-    const last = glow;
-    glow = still ? Number(on) : Math.min(1, Math.max(0, glow + (on ? 1 : -1) * seconds / 0.14));
-    if (!run && (!glow || !cue?.offers[hover])) titles.hide();
-    if (!cue || !glow || !hover) return glow !== last;
-    const much = smooth(glow), won = !!cue.offers[hover], { main, pale } = paletteOf(won ? hover : "zero"), used = usedFor(hover, cue.dice), halves = hover === "fullHouse" && won ? parted(cue.dice) : null, spot = cell(hover, cue.column);
-    if (won) rig.dice.forEach((die, i) => { if (!used[i]) return; const color = col(halves ? halves.three.includes(i) ? THREE_BLUE : PAIR_PINK : main); die.tone.copy(color); die.rim = Math.max(die.rim, much * 0.9); spill(kit, die.at.x, die.at.z, 1.45, color, much * 1.1, 1.3); });
-    if (spot) sheets.draw("frame", spot.at, { size: spot.w, tall: spot.d, color: col(won ? pale : main), alpha: much * 0.9, more: [1, still ? 0 : kit.time * 0.5, 0.22, Number(won) * 0.5] });
-    if (spot && won) {
-      sheets.draw("frame", spot.at, { size: spot.w * 0.94, tall: spot.d * 0.9, color: col("#fff0b8"), alpha: Math.min(1, much * 1.4), more: [0, 0, 1, 0], dark: true });
-      titles.draw(1, kit.facing, { at: v3(spot.at.x, spot.at.y + 0.1, spot.at.z), high: 0.62 + 0.16 * much, shown: 2, gone: 0, glow: 0.1, time: 0 });
-    }
-    return true;
-  }
   /** The line gives way under the finger and a small wave of light runs out from it. */
   function press(now: number) {
     if (!tap) return false;
@@ -192,7 +170,8 @@ export function openTheatre(theatre: Theatre): Play {
       cue = (next ?? null) as YachtCue | null;
       const show = cue?.show ?? null;
       if (cue && !show) rig.numbers(cue.dice);
-      if (cue?.tap && cue.tap.id !== tap?.id) { if (!first) tap = { at: performance.now(), category: cue.tap.category, id: cue.tap.id }; }
+      if (cue?.tap && cue.tap.id !== pressed) { pressed = cue.tap.id; if (!first) tap = { at: performance.now(), category: cue.tap.category, id: cue.tap.id }; }
+      if (run && run.gone === null && show?.id !== run.show.id) rig.settle();
       if (show && show.id !== seen) { seen = show.id; if (!first) begin(show); }
       // The next throw does not wait for the end of a show.
       else if (!show && run && run.gone === null) run.gone = performance.now();
@@ -220,7 +199,6 @@ export function openTheatre(theatre: Theatre): Play {
         }
         if (run) { from.copy(run.made.points.at); if (!run.made.points.high) from.set(TRAY.x, 2, TRAY.z); const { x, y } = warp.see(from); meeting.x = x; meeting.y = 1 - y; meeting.seen = true; }
       }
-      if (point(seconds)) busy = true;
       if (press(now)) busy = true;
       if (touch(now)) busy = true;
       const flow = camera.flow(seconds);

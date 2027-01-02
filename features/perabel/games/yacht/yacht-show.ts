@@ -41,15 +41,15 @@ type Props = { game: TableGameView<YachtView>; /** The dice on the table now, or
  */
 export function useYachtShow({ game: g, now, connected, sound }: Props) {
   const still = !!useReducedMotion(), v = g.view, score = lastScore(g.id, g.log, v), thrown = g.phase === "playing" && now, id = score?.id ?? "";
-  const [seen, setSeen] = useState<{ game: string; id: string; away: boolean; last: Throw | null; run: (Scored & { from: Throw }) | null }>({ game: g.id, id, away: !connected, last: now, run: null });
+  const [seen, setSeen] = useState<{ game: string; id: string; away: boolean; last: Throw | null; run: (Scored & { from: Throw }) | null; /** The dice of the line that was written last. They stay on the table until the next throw. */ left: Throw | null }>({ game: g.id, id, away: !connected, last: now, run: null, left: null });
   const [step, setStep] = useState({ id: "", beat: 0 });
   let here = seen;
   // What happened while nobody was looking is not shown afterwards.
-  if (!connected || here.away || here.game !== g.id) here = here.away === !connected && here.game === g.id && here.id === id ? here : { game: g.id, id, away: !connected, last: now ?? here.last, run: null };
+  if (!connected || here.away || here.game !== g.id) here = here.away === !connected && here.game === g.id && here.id === id ? here : { game: g.id, id, away: !connected, last: now ?? here.last, run: null, left: null };
   else {
     if (id !== here.id) {
       const hidden = typeof document !== "undefined" && document.hidden, from = here.last && here.last.seat === score?.seat ? { ...here.last, dice: score.dice, roll: here.last.dice.join() === score.dice.join() ? here.last.roll : undefined } : { dice: score?.dice ?? [], held: [], seat: score?.seat ?? 0 };
-      here = { ...here, id, run: score && !hidden && !thrown ? { ...score, from } : null };
+      here = { ...here, id, left: score && from, run: score && !hidden && !thrown ? { ...score, from } : null };
     }
     if (thrown && here.run) here = { ...here, run: null };
     if (now && JSON.stringify(now) !== JSON.stringify(here.last)) here = { ...here, last: now };
@@ -57,7 +57,7 @@ export function useYachtShow({ game: g, now, connected, sound }: Props) {
   if (here !== seen) setSeen(here);
 
   const run = here.run, beats = run ? beatsOf(run, still) : [], beat = run && step.id === run.id ? step.beat : 0, on = !!run && beat < beats.length;
-  const table = on ? run.from : now, roll = table?.roll ?? -1, fallen = useLanded(roll, HURL_MS), landed = roll < 0 || fallen, live = on && landed;
+  const table = on ? run.from : now ?? here.left ?? (score && { dice: score.dice, held: [], seat: score.seat }), roll = table?.roll ?? -1, fallen = useLanded(roll, HURL_MS), landed = roll < 0 || fallen, live = on && landed;
   const start = useRef(0), key = live ? run.id : "", second = on && written(run, beat, beats.length).second;
   useEffect(() => { if (key) start.current = performance.now(); }, [key]);
   const until = beats[beat];

@@ -10,6 +10,8 @@ export const fourOfAKind: Combination = (kit, { dice }) => {
   const middle = v3(TRAY.x, 0.85, TRAY.z + 0.15), ground = v3(middle.x, FLOOR + 0.03, middle.z), places = four.map((_, i) => { const a = Math.PI / 4 + i * Math.PI / 2; return v3(middle.x + Math.cos(a) * 1.55, 0.53, middle.z + Math.sin(a) * 1.35); });
   // Each goes to the corner that is nearest to it.
   const ends = four.map(({ die }) => places.splice(places.reduce((best, at, i) => at.distanceTo(die.base) < places[best].distanceTo(die.base) ? i : best, 0), 1)[0]);
+  // The fifth one makes room beside them if it lies among them.
+  const room = rest.map(({ base }) => { const x = base.x - middle.x; return Math.abs(x) < 2.6 && Math.abs(base.z - middle.z) < 2.5 ? v3(middle.x + (x < 0 ? -2.6 : 2.6), 0.53, Math.max(middle.z - 1.4, Math.min(middle.z + 1.4, base.z))) : base.clone(); });
   return {
     points: { at: v3(TRAY.x, 2.3, TRAY.z + 1.45), high: 1.15, from: 820 },
     cues: [
@@ -24,18 +26,19 @@ export const fourOfAKind: Combination = (kit, { dice }) => {
       [840, () => { for (let i = 0, count = kit.level.much(54, 24); i < count; i++) { const p = kit.particles.send(i % 4 ? "mote" : "flake", middle.x + between(-3.6, 3.6), between(0.1, 0.9), middle.z + between(-1.8, 1.8)); p.wait = Math.random() * 0.25; p.velocity.set(between(-0.4, 0.4), between(0.8, 2.4), between(-0.3, 0.3)); p.turbulence = 3.4; p.drag = 1; p.lifetime = between(0.5, 1.1); p.startScale = between(0.02, 0.05); p.color.set(FIRE[1]); p.endColor.set(FIRE[3]); p.twinkle = between(3, 8); p.brightness = 2.6; } }],
     ],
     draw(t) {
-      const press = smooth(part(t, PRESS, BLOW - 40)), before = t < BLOW, on = flash(t, BLOW, 260), after = part(t, BLOW, BLOW + 420), back = smooth(part(t, 980, 1250));
+      const press = smooth(part(t, PRESS, BLOW - 40)), before = t < BLOW, on = flash(t, BLOW, 260), after = part(t, BLOW, BLOW + 420);
       gloom(kit, before ? 0.5 * smooth(part(t, 0, 260)) + 0.16 * press : 0.66 * (1 - smooth(part(t, 800, 1300))));
       kit.camera.zoom(before ? press : 1 - smooth(part(t, 700, 1150))); if (before) kit.camera.hum(press * 0.7);
       four.forEach(({ die }, i) => {
-        // They are drawn in, thrown up by the blow and come down hard.
-        bring(die, ends[i].clone().lerp(middle, 0.3 * press * Number(before)).setY(0.53), smooth(part(t, 0, 240)) * (1 - back), 0.5);
+        // They are drawn in, thrown up by the blow, come down hard and stay there.
+        bring(die, ends[i].clone().lerp(middle, 0.3 * press * Number(before)).setY(0.53), smooth(part(t, 0, 240)), 0.5);
         if (!before) { const fall = part(t, BLOW, 850); die.off.y += fall < 0.6 ? Math.sin(fall / 0.6 * Math.PI) * 0.95 : 0.1 * bounce((fall - 0.6) / 0.4); wobble(die, 0.5 * Math.sin(Math.PI * Math.min(1, fall / 0.62)), 1, i * 2.1); }
         else wobble(die, 0.05 * part(t, 60, PRESS) + 0.07 * press, kit.time * 26, i);
         die.tone.copy(col(before ? main : FIRE[2])); die.rim = before ? 0.4 * part(t, 0, 140) + press : 1.6 * (1 - part(t, 620, 1150)); die.pips = before ? part(t, 0, 160) * (1 + press * 0.5) : 1.5 * (1 - after);
         kit.sheets.draw("orbit", { x: die.at.x, y: FLOOR + 0.02, z: die.at.z }, { size: 1.05, color: col(main), alpha: held(t, 20, 160, BLOW - 60, BLOW), more: [6, 0.8, t / 200 + i], power: 1.3 });
         spill(kit, die.at.x, die.at.z, 1.3, col(main), held(t, 0, 200, BLOW - 30, BLOW) * 0.8);
       });
+      rest.forEach((die, i) => bring(die, room[i], smooth(part(t, 0, 240))));
       for (const die of rest) if (!before) { const u = part(t, BLOW + 30, BLOW + 260); die.off.y += Math.sin(Math.PI * u) * 0.35; }
       if (before && t > 90 && t < BLOW - 60) four.forEach(({ die }, i) => { if (Math.random() < 0.5) bolt(kit, die.at, Math.random() < 0.5 ? four[(i + 1) % 4].die.at : middle, { color: col(main), width: 0.045 + press * 0.03, rough: 0.4, branches: 1 }); });
       if (before) {

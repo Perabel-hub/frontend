@@ -6,10 +6,12 @@ import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-m
 import type { Dial, TableShape, Thing } from "@/features/perabel/games/table-game/things";
 import { usePhotos } from "@/features/perabel/games/table-game/use-photos";
 import { createDesk } from "@/features/perabel/games/table/desk";
+import type { About } from "@/features/perabel/games/table/stage/input";
 import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { LABELS, PAGE, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
 import type { YachtCue } from "@/features/perabel/games/yacht/effects/core/cue";
+import { FloatingHint } from "@/features/perabel/games/yacht/yacht-hint";
 import { yachtPlaces } from "@/features/perabel/games/yacht/yacht-places";
 import { useYachtShow, type Throw } from "@/features/perabel/games/yacht/yacht-show";
 import { YachtSheet } from "@/features/perabel/games/yacht/yacht-sheet";
@@ -115,10 +117,12 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
 
   const canThrow = active && !!v.rollsLeft && landed && !(rolled && held.length === 5);
 
-  // A wide picture shows the score sheet beside the dice. On a phone it lies in a drawer, which only the player opens and closes.
+  // A wide picture shows the score sheet beside the dice. On a phone it lies in a drawer, which opens by itself after the viewer's last throw and is only closed by them.
   const playing = g.phase === "playing", points = may && !v.rollsLeft, photos = usePhotos(seats.map(match.photo));
   const [desk] = useState(createDesk), wide = useSyncExternalStore(desk.subscribe, desk.wide, () => false), narrow = useNarrowScreen();
-  const [sheetUp, openSheet] = useState(false), [tap, setTap] = useState<YachtCue["tap"]>(null);
+  const [sheetUp, openSheet] = useState(false), [tap, setTap] = useState<YachtCue["tap"]>(null), [about, setAbout] = useState<About | null>(null);
+  const due = points && !wide && narrow, [wasDue, setDue] = useState(false);
+  if (due !== wasDue) { setDue(due); if (due) openSheet(true); }
 
   // The kept dice stand in a row below the tray, the highest first.
   const dice = table?.dice ?? [], keeps = table?.held ?? [], row = [...keeps].sort((a, b) => dice[b] - dice[a] || a - b);
@@ -127,12 +131,12 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
     return {
       id: `die-${i}`, kind: "die", face: String(dice[i] ?? i + 1), w: DIE, d: DIE,
       ...(kept ? { x: keptPlace(row.indexOf(i)), z: KEPT.z, turn: 0 } : { x: TRAY.x + x, z: TRAY.z + z, turn }),
-      // A new turn takes the dice back into the tray without a throw.
-      roll: table?.roll, kept: !rolled || v.held.includes(i), loose: !kept, layer: 3,
+      // Once a line has been written the dice stay where its show has left them, until the next player throws them.
+      roll: table?.roll, kept: !rolled || v.held.includes(i), loose: !kept, rest: show.on || !rolled || g.phase !== "playing", layer: 3,
       pick: may && v.rollsLeft ? String(i) : undefined, label: `${t("주사위")} ${dice[i] ?? ""}${kept ? `, ${t("남김")}` : ""}`,
     };
   });
-  const column = show.on && table ? table.seat : playing ? acting : -1, shown = landed ? [...dice].sort((a, b) => a - b) : [];
+  const column = show.on && table ? table.seat : playing ? acting : -1, shown = landed && (show.on || rolled) ? [...dice].sort((a, b) => a - b) : [];
   const rows = sheetRows({
     view: { ...v, cards: show.cards, bonus: show.bonus }, scores: show.scores, seats, names: seats.map(name), active: column, chosen: line, t, offers: rolled && landed ? v.preview : {},
     pick: (category) => may && v.preview[category] !== undefined ? String(LINE + v.categories.indexOf(category)) : undefined,
@@ -184,17 +188,18 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
     else if (line === v.categories[at - LINE]) void record();
     else { press(v.categories[at - LINE]); match.choose([...held, at]); }
   }
-  const offers = may ? v.preview : undefined, cue = useMemo((): YachtCue => ({ dice: v.dice, columns: g.players.length, column: acting, offers: offers ?? {}, tap, show: show.show }), [v.dice, g.players.length, acting, offers, tap, show.show]);
+  const faces = table?.dice ?? v.dice, cue = useMemo((): YachtCue => ({ dice: faces, columns: g.players.length, column: acting, tap, show: show.show }), [faces, g.players.length, acting, tap, show.show]);
   const told = show.cell && show.cell.hit && `${name(show.cell.seat)}, ${show.cell.id === "bonus" ? t("보너스") : said(show.cell.id)} +${show.cell.points}`;
   const status = !mine ? waiting(match) : !rolled ? t("주사위를 굴려 주세요.") : !landed ? t("주사위가 굴러가고 있어요.")
     : t(v.rollsLeft ? "남길 주사위를 고르고 다시 굴리거나, 점수표에 점수를 적으세요." : "점수를 적을 족보를 선택하세요.");
   const page = (title?: string) => <YachtSheet title={title} rows={rows} seats={seats} active={column} dice={shown} chosen={line} cell={show.cell} own={show.cell?.seat === match.seat} desk={desk} t={t} onPick={pick}
     write={may ? { label: toWrite, disabled: !active || !line, onPress: () => void record() } : undefined} />;
   return <>
-    <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
+    <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} onAbout={setAbout} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
       cue={cue} finale={show.on} show={<p className="sr-only" role="status">{told}</p>} ranking={yachtPlaces({ match })} />
+    {about && wide && <FloatingHint about={about} t={t} />}
     {sheetUp && !wide && (narrow
       ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => openSheet(false)}>{page(t("점수표"))}</RoomDrawer>
       : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => openSheet(false)}>{page()}</GameDialog>)}

@@ -51,3 +51,11 @@ test("everybody is listed by points, and the same points share a place", () => {
   assert.deepEqual(places([120, 200, 120, 90]).map(({ seat, place }) => [seat, place]), [[1, 1], [0, 2], [2, 2], [3, 4]]);
   assert.deepEqual(places([57]), [{ seat: 0, score: 57, place: 1 }]);
 });
+
+test("only the six lines below explain themselves, and nothing that has been filled glows", () => {
+  const { sheetRows, scoreBoard } = load("yacht-board.ts"), view = { dice: [6, 6, 6, 6, 6], held: [], rolled: 3, rollsLeft: 0, round: 1, rounds: 12, categories, cards: [{ yacht: 50, ones: 0 }], bonus: [35], preview: {} };
+  const rows = sheetRows({ view, scores: [85], seats: [0], names: ["a"], active: 0, offers: { choice: 30 }, t: (text) => text, pick: (id) => id in view.cards[0] ? undefined : id });
+  assert.deepEqual(rows.flatMap(({ about }) => about ?? []), categories.slice(6));
+  assert.deepEqual(rows.flatMap(({ id, cells }) => cells[0].mark ? [[id, cells[0].mark]] : []), [["ones", "zero"]]);
+  assert.ok(scoreBoard(rows, { seats: [0], active: 0, t: (text) => text }).filter(({ pick }) => pick).every(({ plain }) => plain));
+});

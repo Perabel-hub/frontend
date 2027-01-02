@@ -362,6 +362,12 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "대국이 끝났어요.":["The match is over.","対局が終わりました。"],
 "이번 국의 결과예요.":["The result of this hand.","この局の結果です。"],
 "다음 국을 준비하고 있어요.":["Getting the next hand ready.","次の局を準備しています。"],
+"어떤 눈이든 다섯 개를 모두 더해요.":["Any dice: add up all five.","どんな目でも五つ全部を足します。"],
+"같은 눈이 네 개 이상이면 다섯 개를 모두 더해요.":["Four or more alike: add up all five dice.","同じ目が四つ以上なら、五つ全部を足します。"],
+"같은 눈 세 개와 두 개면 다섯 개를 모두 더해요.":["Three alike and a pair: add up all five dice.","同じ目が三つと二つなら、五つ全部を足します。"],
+"숫자 네 개가 이어지면 15점이에요.":["Four numbers in a row give 15 points.","数字が四つ続けば15点です。"],
+"숫자 다섯 개가 이어지면 30점이에요.":["Five numbers in a row give 30 points.","数字が五つ続けば30点です。"],
+"같은 눈 다섯 개면 50점이에요.":["Five alike give 50 points.","同じ目が五つなら50点です。"],
 // Answers of the game servers
 "잘못된 요청이에요.":["That request is not valid.","正しくないリクエストです。"],
 "지금은 할 수 없는 동작이에요.":["You cannot do that now.","今はできない操作です。"],

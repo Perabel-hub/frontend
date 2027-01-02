@@ -61,6 +61,11 @@ export function gloom(kit: Kit, much: number, color = "#05060c") {
 export function shine({ sheets, facing }: Kit, look: "glow" | "cross" | "rays" | "sun" | "core" | "flare" | "fan" | "bloom", at: THREE.Vector3, size: number, color: THREE.Color, alpha: number, more: [number?, number?, number?, number?] = [], power = 1, dark = false) {
   sheets.draw(look, at, { size, turn: facing, color, alpha, power, more, over: !dark, dark });
 }
+/** A place on its way straight down to the floor of the tray, where a die then lies. */
+export function sink(from: THREE.Vector3, way: number) {
+  const x = Math.max(TRAY.x - 3.7, Math.min(TRAY.x + 3.7, from.x)), z = Math.max(TRAY.z - 2.2, Math.min(TRAY.z + 2.2, from.z));
+  return new THREE.Vector3(x, 0.53, z).lerp(from, 1 - way);
+}
 /** Brings a die on its way to another place, 0 being where it lies and 1 there. */
 export function bring(die: Die, to: THREE.Vector3, way: number, lift = 0) {
   die.off.subVectors(to, die.base).multiplyScalar(way);

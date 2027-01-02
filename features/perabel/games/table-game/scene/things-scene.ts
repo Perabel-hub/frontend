@@ -29,6 +29,8 @@ type Mover = {
   /** The throw it takes part in, and where it came to lie. */
   fall: Fall | null;
   fell: { at: THREE.Vector3; turn: THREE.Quaternion } | null;
+  /** A show has just put it there. */
+  laid?: boolean;
   melt: Melt | null;
   entry: Arrival | null;
   /** When it began to cower, how far it does from 0 to 1, and the last strike of it that was seen. */
@@ -150,7 +152,18 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         lies(id) { const mover = movers.get(id); return mover ? { at: mover.holder.position, turn: mover.holder.quaternion, moving: !!mover.way || !!mover.fall } : null; },
         hold(id, pose) { poses.set(id, pose); },
         page: (x, z, to) => sheet.visible ? to.set((besides + x - whole.position.x) / whole.scale.x, (top.position.y - THICK - whole.position.y) / whole.scale.y, (z - whole.position.z) / whole.scale.z) : null,
-        pointed() { const at = focus.hover ?? focus.cursor; return at === null ? null : state.things[at]?.id ?? null; },
+        lay(id, { at, turn }) {
+          const mover = movers.get(id);
+          if (!mover) return;
+          const { holder, thing } = mover, flat = restingPose({ ...thing, turn: 0 });
+          holder.position.copy(at);
+          holder.quaternion.copy(turn);
+          // Only the turn round the upright axis is kept.
+          const { y, w } = turn.clone().multiply(spun.copy(flat.turn).invert());
+          mover.fell = { at: new THREE.Vector3(at.x, flat.at.y, at.z), turn: new THREE.Quaternion(0, y, 0, w).normalize().multiply(flat.turn) };
+          mover.laid = true;
+          send(mover, thing, mover.fell.at, mover.fell.turn, 0, false);
+        },
       });
       play.update(state.cue, true);
     }, () => {}).finally(done);
@@ -283,13 +296,21 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     }
     return mover.fell = { at: best, turn: pose.turn };
   }
+  /** Where something at rest stays: where it lay or was on its way to. Only another face turns it. */
+  function stay(mover: Mover, old: Thing | null, rest: ReturnType<typeof restingPose>) {
+    const { holder, way, thing } = mover;
+    if (!mover.fell || (!old?.rest && !mover.laid)) mover.fell = { at: (way?.to ?? holder.position).clone().setY(rest.at.y), turn: (way?.turnTo ?? holder.quaternion).clone() };
+    mover.laid = false;
+    if (old && old.face !== thing.face) mover.fell.turn = rest.turn;
+    return mover.fell;
+  }
   function lights() {
     state.things.forEach((thing, index) => {
       const mover = movers.get(thing.id);
       if (!mover) return;
       // The light under a die comes and goes with its lift.
       if (thing.kind === "die") { mover.halo.material = warm; return; }
-      const pointed = isPointed(thing, index);
+      const pointed = isPointed(thing, index) && (!thing.plain || focus.cursor === index);
       mover.halo.visible = pointed || !!thing.glow || !!thing.selected;
       mover.halo.material = pointed || thing.selected ? gold : green;
     });
@@ -356,6 +377,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
           mover.holder.add(mover.melt.mesh);
         }
         const staged = thing.entry && (arrived || !mover.thing.entry) && !first && !reducedMotion ? thing.entry : null;
+        const old = arrived ? null : mover.thing;
         mover.thing = thing;
         if (thing.shy === undefined) mover.cower = null;
         else if (mover.cower === null) { mover.cower = performance.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
@@ -363,7 +385,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
         if (mover.fall) continue;
-        const { at, turn } = thing.loose ? looseAt(mover, rest) : rest;
+        const { at, turn } = thing.rest ? stay(mover, old, rest) : thing.loose ? looseAt(mover, rest) : rest;
         if (staged) {
           mover.entry?.dispose();
           mover.way = null;
@@ -541,6 +563,13 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       let at: THREE.Object3D | null = hit.object;
       while (at && !choices.some(({ holder }) => holder === at)) at = at.parent;
       return choices.find(({ holder }) => holder === at)?.index ?? null;
+    },
+    about({ ray }) {
+      const told = state.things.flatMap(({ id, about }) => { const mover = about ? movers.get(id) : undefined; return mover ? [{ about: about!, holder: mover.holder }] : []; });
+      if (!told.length) return null;
+      let at: THREE.Object3D | null = ray.intersectObjects(told.map(({ holder }) => holder), true)[0]?.object ?? null;
+      while (at && !told.some(({ holder }) => holder === at)) at = at.parent;
+      return told.find(({ holder }) => holder === at)?.about ?? null;
     },
     walk: (from, x, z) => nextPick(state.things, from, x, z),
   };
