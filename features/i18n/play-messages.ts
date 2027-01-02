@@ -1,6 +1,7 @@
 /** Texts of the lobby menu, the solo games and the simulations. */
 export const playMessages: Record<string, readonly [string, string]> = {
 "놀이 방식":["Ways to play","遊び方の種類"],
+"친구와 함께하는 온라인 게임":["Online games with friends","友達と遊べるオンラインゲーム"],
 "혼자하기":["Solo","ひとりで遊ぶ"],
 "같이하기":["Together","みんなで遊ぶ"],
 "시뮬레이션":["Simulation","シミュレーション"],
@@ -142,4 +143,14 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "이긴 쪽으로 변하기":["Switch sides","勝った側に変わる"],
 "사라지기":["Disappear","消える"],
 "종류마다":["Of each","各種類"],
+// Shows for administrators
+"연출 보기":["Animations","演出を見る"],
+"연출 보기 (관리자)":["Animations (admin)","演出を見る（管理者）"],
+"연출 목록":["List of animations","演出の一覧"],
+"다시 보기":["Play again","もう一度見る"],
+"내 화면에서만 보여요.":["Only on your screen.","自分の画面だけに表示されます。"],
+"대국으로 돌아가기":["Back to the game","対局に戻る"],
+"지금 내 차례예요.":["It is your turn now.","今は自分の番です。"],
+"연출 목록을 불러오지 못했어요.":["The animations could not be loaded.","演出の一覧を読み込めませんでした。"],
+"메뉴로 돌아가기":["Back to the menu","メニューに戻る"],
 };

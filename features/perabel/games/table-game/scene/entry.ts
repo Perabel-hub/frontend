@@ -3,12 +3,12 @@ import { NOISE } from "@/features/perabel/games/table-game/scene/cloth";
 import { ENTRY_MS, type Burst, type Entry } from "@/features/perabel/games/table-game/things";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
 
-type Landing = Exclude<Entry, "flag" | "kraken" | "whale">;
+type Landing = Exclude<Entry, "flag" | "abyss" | "kraken" | "whale">;
 /** How long the mark on the cloth is seen after the card has landed, and how wide it can become. */
 const AFTER_MS = 950, WIDE = 6.4;
 /** When the card breaks through the water, as a part of its way. */
 const SURFACE = 0.2;
-const TONES: Record<Landing, [string, string]> = { slam: ["#ff9a2e", "#ffe2a0"], doom: ["#ff2414", "#ffb46a"], splash: ["#1fb6cf", "#effeff"] };
+const TONES: Record<Landing, [string, string]> = { slam: ["#ff9a2e", "#ffe2a0"], splash: ["#1fb6cf", "#effeff"] };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), turned = new THREE.Quaternion();
 const smooth = (t: number) => t * t * (3 - 2 * t), part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
@@ -40,10 +40,10 @@ export type Arrival = {
   shake(now: number): number;
   dispose(): void;
 };
-/** A card that does not just come flying: it is slammed down, leaps out of water, or hangs over the table before it falls. */
+/** A card that does not just come flying: it is slammed down or leaps out of water. */
 export function createEntry(kind: Landing, on: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, turnTo: THREE.Quaternion, start: number, burst: (burst: Omit<Burst, "id">) => void): Arrival {
   const tones = TONES[kind].map((tone) => new THREE.Color(tone));
-  const uniforms = { gather: { value: 0 }, hit: { value: 0 }, force: { value: kind === "doom" ? 1.5 : 0.9 }, deep: { value: tones[0] }, bright: { value: tones[1] } };
+  const uniforms = { gather: { value: 0 }, hit: { value: 0 }, force: { value: 0.9 }, deep: { value: tones[0] }, bright: { value: tones[1] } };
   const material = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: "varying vec2 spot; void main() { spot = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -73,20 +73,19 @@ void main() { vec2 p = (spot - 0.5) * ${WIDE.toFixed(1)}; float r = length(p);${
           if (!wet && t >= SURFACE) { wet = true; drops(1.5); }
         } else {
           // Up and over its place, a moment of rest, and down with all its weight.
-          const lifted = kind === "doom" ? 0.45 : 0.5, rest = kind === "doom" ? 0.8 : 0.68, up = smooth(part(t, 0, lifted)), fall = part(t, rest, 1) ** 2.4, high = kind === "doom" ? 3.3 : 2.9;
+          const up = smooth(part(t, 0, 0.5)), fall = part(t, 0.68, 1) ** 2.4;
           card.position.lerpVectors(from, to, up);
-          card.position.y = THREE.MathUtils.lerp(from.y, to.y + high, up) - high * fall;
-          const shiver = kind === "doom" ? Math.sin(t * 120) * 0.03 * part(t, lifted, rest) * (1 - fall) : 0;
-          card.quaternion.premultiply(turned.setFromAxisAngle(X, (0.55 * up + shiver) * (1 - fall))).multiply(turned.setFromAxisAngle(Y, kind === "doom" ? Math.PI * 2 * (1 - up) : -0.35 * up * (1 - fall)));
-          card.scale.setScalar(1 + (kind === "doom" ? 0.55 : 0.4) * up * (1 - fall));
+          card.position.y = THREE.MathUtils.lerp(from.y, to.y + 2.9, up) - 2.9 * fall;
+          card.quaternion.premultiply(turned.setFromAxisAngle(X, 0.55 * up * (1 - fall))).multiply(turned.setFromAxisAngle(Y, -0.35 * up * (1 - fall)));
+          card.scale.setScalar(1 + 0.4 * up * (1 - fall));
         }
         if (t < 1) return "way";
         landed = true;
         card.scale.setScalar(1);
         if (kind === "splash") drops(0.8);
         else {
-          burst({ x: to.x, z: to.z, look: "smoke", much: kind === "doom" ? 0.9 : 0.5 });
-          burst({ x: to.x, z: to.z, look: "sparks", tone: TONES[kind][0], much: kind === "doom" ? 1.7 : 0.9 });
+          burst({ x: to.x, z: to.z, look: "smoke", much: 0.5 });
+          burst({ x: to.x, z: to.z, look: "sparks", tone: TONES[kind][0], much: 0.9 });
         }
         return "land";
       }
@@ -95,7 +94,7 @@ void main() { vec2 p = (spot - 0.5) * ${WIDE.toFixed(1)}; float r = length(p);${
     },
     shake(now) {
       const t = (now - start - long) / 1000;
-      return !landed || kind === "splash" ? 0 : Math.exp(-t * 8) * Math.cos(t * 62) * (kind === "doom" ? 0.13 : 0.075);
+      return !landed || kind === "splash" ? 0 : Math.exp(-t * 8) * Math.cos(t * 62) * 0.075;
     },
     dispose() { mark.removeFromParent(); mark.geometry.dispose(); material.dispose(); },
   };

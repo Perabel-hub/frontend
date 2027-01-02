@@ -49,11 +49,6 @@ const guide: Guide = {
       text: ["방 설정에서 켤 수 있어요. 크라켄은 그 판을 무효로 만들고, 흰 고래가 나오면 색과 상관없이 가장 큰 숫자가 이겨요. 보물은 낸 사람과 딴 사람이 둘 다 예상을 맞히면 20점씩 줘요.", "The host can add them. The Kraken cancels the trick; with the White Whale the highest number of any colour wins. Loot gives 20 to both its player and the winner of the trick if both guess right.", "部屋の設定で加えられます。クラーケンはその回を無効にし、白クジラが出ると色に関係なく一番大きい数字が勝ちます。宝は、出した人と取った人の両方が予想を当てると20点ずつもらえます。"],
       Picture: function Picture() { const art = useArt(); return <Scene cloth="navy"><Cards x={320} y={170} faces={[KRAKEN, WHALE, LOOT]} art={art} w={150} step={186} /></Scene>; },
     },
-    {
-      title: ["카드 내는 법", "How to play a card", "カードの出し方"],
-      text: ["카드를 누르면 올라오고, 한 번 더 누르거나 위로 끌어 올리면 내요. 가운데 화살표가 누구 차례인지 알려 줘요. 먼저 시작하는 사람은 라운드마다 바뀌어요.", "Tap a card to raise it, then tap again or drag it up to play. The arrow in the middle shows whose turn it is. Another player starts each round.", "カードを押すと上がり、もう一度押すか上へ引くと出せます。中央の矢印が誰の番かを示します。最初に出す人はラウンドごとに変わります。"],
-      Picture: function Picture() { const art = useArt(); return <Scene cloth="navy"><Cards x={320} y={276} faces={[red(7), blue(12), 0, yellow(6), FLAG + 1]} art={art} w={100} step={96} dim={[2]} /><Card x={320} y={200} art={art} face={PIRATE + 2} w={112} glow /><Arrow from={[420, 190]} to={[420, 60]} /><Person x={320} y={56} seat={2} r={34} /></Scene>; },
-    },
   ],
 };
 export default guide;

@@ -12,7 +12,7 @@ export function RoomDrawer({
   children,
   heading,
   bodyClassName = "",
-  hint = true,
+  bare = false,
 }: {
   title: string;
   id: string;
@@ -21,8 +21,8 @@ export function RoomDrawer({
   /** Stands beside the button that closes the drawer, instead of the title and how to close it. */
   heading?: string;
   bodyClassName?: string;
-  /** False to leave out the words on how to close it. */
-  hint?: boolean;
+  /** True to leave out the heading. A swipe or a press beside the drawer closes it. */
+  bare?: boolean;
 }) {
   const t = useTranslation();
   const swipe = useRef<{x: number; y: number; at: number} | null>(null);
@@ -79,16 +79,17 @@ export function RoomDrawer({
     >
       <div className="room-drawer-surface" data-closing={closing}
         onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClose(); }}>
-        <header className="room-drawer-heading" data-named={!!heading}>
+        {bare ? <div className="sr-only"><h2 id={`${id}-title`}>{title}</h2><button type="button" autoFocus onClick={dismiss}>{t("닫기")}</button></div>
+          : <header className="room-drawer-heading" data-named={!!heading}>
           {!heading ? <div className="room-drawer-drag">
-            {hint && <ChevronRight size={18} aria-hidden="true" />}
+            <ChevronRight size={18} aria-hidden="true" />
             <div>
               <h2 id={`${id}-title`}>{title}</h2>
-              {hint && <span>{t("오른쪽으로 밀어 닫기")}</span>}
+              <span>{t("오른쪽으로 밀어 닫기")}</span>
             </div>
           </div> : <><h2 id={`${id}-title`} className="sr-only">{title}</h2><strong className="room-drawer-name" title={heading}>{heading}</strong></>}
           <button type="button" aria-label={`${title} · ${t("닫기")}`} autoFocus onClick={dismiss}><X size={20} /></button>
-        </header>
+        </header>}
         <div className={`room-drawer-body ${bodyClassName}`}>{children}</div>
       </div>
     </dialog>

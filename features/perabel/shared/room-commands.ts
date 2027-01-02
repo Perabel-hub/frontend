@@ -1,4 +1,4 @@
-import type { GameType, MemberProfile, RoomSettingsInput } from "@/features/perabel/shared/types";
+import type { BotLevel, GameType, MemberProfile, RoomSettingsInput } from "@/features/perabel/shared/types";
 
 export function createRoomCommands(
   gameAction: (event: string, payload?: unknown) => Promise<void>,
@@ -39,8 +39,8 @@ export function createRoomCommands(
     /** The host lets two members change places, whether they play or watch. */
     swapMembers: (playerIds: [string, string]) => gameAction("room:swap", { playerIds }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
-    /** Adds one test bot, or as many as the game can use. Only for administrators. */
-    addBots: (fill: boolean, seat?: number) => gameAction("room:bots", { fill, ...(seat ? { seat } : {}) }),
+    /** The host adds a bot to an empty seat. */
+    addBot: (level: BotLevel, seat: number) => gameAction("room:bots", { level, seat }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
     // Everyone here tells the server when their table can be seen, so that the match starts for all at once.

@@ -8,9 +8,11 @@ import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAuthSession } from "@/features/auth/use-auth-session";
+import { EffectsContext } from "@/features/perabel/effects/effects-context";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
-import type { GameType } from "@/features/perabel/shared/types";
+import type { GameRoom, GameType } from "@/features/perabel/shared/types";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 
 function GameLoading() {
@@ -74,6 +76,18 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
   ),
 };
 
+/** Only an administrator ever loads the shows. */
+const EffectsStage = dynamic(() => import("@/features/perabel/effects/effects-stage").then((module) => module.EffectsStage), { ssr: false, loading: GameLoading });
+
+const matchOf = (room: GameRoom | null) => room?.tableGame ?? room?.boardGame ?? room?.gomoku;
+/** The screen of the game that is played in a room. Another `id` starts it afresh. */
+function GameScreen({ room, id = matchOf(room)?.id }: { room: GameRoom; id?: string }) {
+  const TableGame = room.tableGame && tableGames[room.tableGame.type], BoardGame = room.boardGame && boardGames[room.boardGame.type];
+  if (TableGame && room.tableGame) return <TableGame key={id} room={room} game={room.tableGame} />;
+  if (BoardGame && room.boardGame) return <BoardGame key={id} room={room} game={room.boardGame} />;
+  return room.gameType === "gomoku" && room.gomoku ? <GomokuGame key={id} room={room} game={room.gomoku} /> : <GameLoading />;
+}
+
 export function PerabelRoom({
   roomCode,
   game = false,
@@ -109,11 +123,14 @@ export function PerabelRoom({
   const refused = !!error && goneRoom !== roomCode;
   const room = currentRoom?.roomCode === roomCode ? currentRoom : null;
   const returned = room?.returnedIds?.includes(viewerId) ?? false;
-  const BoardGame = room?.boardGame && boardGames[room.boardGame.type];
-  const TableGame = room?.tableGame && tableGames[room.tableGame.type];
   const { phase } = useEntrance();
   // While the doors are in front, the waiting room stays until the page of the game takes its place.
   const playing = room?.status === "playing" && !returned && (game || !phase);
+  const { isAdmin } = useAuthSession(), match = matchOf(room), [staged, setStaged] = useState("");
+  // The shows belong to the match during which they were opened, and end with it.
+  const showing = playing && !!isAdmin && !!match && staged === match.id;
+  const called = !!match && ("turnIds" in match ? match.turnIds.includes(viewerId) : match.turnId === viewerId);
+  const openEffects = playing && isAdmin && match && !room?.loading ? () => setStaged(match.id) : null;
   async function leave() {
     try {
       await client.leave();
@@ -123,6 +140,7 @@ export function PerabelRoom({
   return (
     <main
       className={`pb-page pb-room-page ${playing ? `pb-game-page gm-room-page` : "arena-room"}`}
+      data-effects={showing || undefined}
     >
       {playing && (
         <PerabelHeader
@@ -169,13 +187,9 @@ export function PerabelRoom({
           <Link href="/">{t("방 찾기로")}</Link>
         </section>
       ) : playing ? (
-        <>
-          {TableGame && room.tableGame ? <TableGame key={room.tableGame.id} room={room} game={room.tableGame} /> : BoardGame && room.boardGame ? <BoardGame key={room.boardGame.id} room={room} game={room.boardGame}/> : room.gameType === "gomoku" && room.gomoku ? (
-            <GomokuGame key={room.gomoku.id} room={room} game={room.gomoku} />
-          ) : (
-            <GameLoading />
-          )}
-        </>
+        <EffectsContext.Provider value={openEffects}>
+          {showing ? <EffectsStage room={room} called={called} onClose={() => setStaged("")}>{(shown) => <GameScreen room={shown} id="show" />}</EffectsStage> : <GameScreen room={room} />}
+        </EffectsContext.Provider>
       ) : (
         <RoomLounge
           room={room}

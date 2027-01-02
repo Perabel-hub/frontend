@@ -445,6 +445,37 @@
   padding: 8px 9px;
   overflow-wrap: anywhere;
 }
+.bot-menu { width: min(216px, calc(100vw - 24px)); padding: 10px; }
+.bot-menu:popover-open { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bot-menu > button {
+  justify-content: center;
+  padding: 6px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-weight: 700;
+}
+.member-menu.bot-menu > button:hover:not(:disabled) { background: var(--action); color: var(--on-action, #fff); }
+.bot-menu > button:disabled { opacity: .45; }
+.seat-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--action-soft);
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .seat-bot { padding: 4px 8px; }
+  .seat-bot svg { display: none; }
+}
 .seat-join {
   font-size: 14px;
   padding: 11px 16px;

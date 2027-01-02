@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { books, shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { shade } from "@/features/perabel/games/table/stage/places/kit";
+import { group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { body, dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { fuzz } from "@/features/perabel/solo/blocks/arcade/props";
@@ -70,15 +70,10 @@ export function livingRoom({ house, stuff, random, detailed, floor, back, brass,
   }
   put(house, rod(.34, 58, .34, 16), oak, [-7, 27.8, back + 3.4], { z: Math.PI / 2 }); for (const x of [-36.4, 22.4]) put(house, new THREE.SphereGeometry(.8, 20, 14), brass, [x, 27.8, back + 3.4]);
   for (let i = 0; i < 16; i++) { const left = i < 8; put(house, new THREE.TorusGeometry(.5, .09, 8, 20).rotateY(Math.PI / 2), brass, [(left ? -35 : 15.2) + i % 8 * .86, 27.7, back + 3.4]); }
-  // Beside the chimney: shelves with books, a globe and a small ship
-  const shelf = group(house, [-42.5, floor, -12], Math.PI / 2);
-  put(shelf, box(22, 34, .8), oak, [0, 17, -2.6]); for (const x of [-11, 0, 11]) put(shelf, box(.8, 34, 5.6), oak, [x, 17, 0]); for (let i = 0; i < 5; i++) put(shelf, box(22.6, .7, 5.8), oak, [0, .8 + i * 8.2, 0]);
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) if ((i + s) % 3) books(group(shelf, [s * 5.5, 1.2 + i * 8.2, 0]), 9.4, 1, 7.4, [0x8c2f2c, 0x2f5f4c, 0x31506e, 0xc79a4a, 0x5a3a55], i * 3 + s + 4);
   // Pictures on the logs, in frames of wood
   const view = (at_: Place3, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, turn = 0) => { const root = group(house, at_, turn); put(root, slab(w + 1.3, h + 1.3, .6, .2, .12).rotateX(Math.PI / 2), oak, [0, 0, 0]); put(root, new THREE.PlaneGeometry(w, h), paper(picture(Math.round(w * 40), Math.round(h * 40), draw)), [0, 0, .1]); };
   const sheetOf = (c: CanvasRenderingContext2D) => [c.canvas.width, c.canvas.height] as const;
   view([26.4, 21, back + 2.6], 7.4, 9.4, c => { const [w, h] = sheetOf(c), sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#22406a"); sky.addColorStop(.7, "#f0a878"); c.fillStyle = sky; c.fillRect(0, 0, w, h); for (const [y, ink, k] of [[.5, "#8fa3c8", 3], [.62, "#4f6a92", 5], [.76, "#24364f", 9]] as const) { c.fillStyle = ink; c.beginPath(); c.moveTo(0, h); for (let i = 0; i <= 40; i++) c.lineTo(i / 40 * w, h * (y - .13 * Math.abs(Math.sin(i / 40 * k + y * 9)))); c.lineTo(w, h); c.fill(); } c.fillStyle = "#fff6dc"; c.beginPath(); c.arc(w * .7, h * .2, w * .07, 0, 7); c.fill(); });
-  view([-46.1, 12, 14], 10, 7.6, c => { const [w, h] = sheetOf(c); c.fillStyle = "#dfe9ee"; c.fillRect(0, 0, w, h); c.fillStyle = "#f7fbff"; c.fillRect(0, h * .6, w, h * .4); for (let i = 0; i < 11; i++) { const x = (i * 37 % 100) / 100 * w, s = 30 + i % 4 * 18; c.fillStyle = i % 2 ? "#2f5a44" : "#3f6f55"; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x, h * .64 - s * 2 + k * s * .5); c.lineTo(x + s * (.4 + k * .16), h * .64 - s + k * s * .5); c.lineTo(x - s * (.4 + k * .16), h * .64 - s + k * s * .5); c.fill(); } } c.fillStyle = "#8c3a2a"; c.fillRect(w * .56, h * .52, w * .16, h * .15); c.fillStyle = "#4a2418"; c.beginPath(); c.moveTo(w * .54, h * .53); c.lineTo(w * .64, h * .42); c.lineTo(w * .74, h * .53); c.fill(); }, Math.PI / 2);
   const skis = group(house, [-7, 30.4, back + 3.4]);
   for (const s of [-1, 1]) {
     put(skis, stem([[-13, 0, 0], [0, 0, 0], [12, 0, 0], [13.6, .15, .7], [14.6, .3, 1.7]], (t, a) => (Math.abs(Math.cos(a)) * .75 + .1) * (t > .94 ? Math.sqrt(Math.max(0, (1 - t) / .06)) : 1), 40, 16), s < 0 ? red : green, [0, 0, s * .3], { z: s * .16 + (s < 0 ? Math.PI : 0) });

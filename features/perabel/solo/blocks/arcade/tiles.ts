@@ -19,7 +19,7 @@ import { createShout } from "@/features/perabel/solo/blocks/arcade/shout";
 import type { Skin } from "@/features/perabel/solo/blocks/arcade/skins";
 import { createWater } from "@/features/perabel/solo/blocks/arcade/water";
 import { createWobble } from "@/features/perabel/solo/blocks/arcade/wobble";
-import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
+import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
 
 export type Blocks = {
   board: readonly number[];

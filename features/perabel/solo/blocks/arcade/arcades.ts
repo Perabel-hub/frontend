@@ -4,7 +4,7 @@ import { loadView } from "@/features/perabel/solo/blocks/arcade/panorama";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
-import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
+import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
 
 type Options = ArcadeOptions & {
   graphics: Graphics;

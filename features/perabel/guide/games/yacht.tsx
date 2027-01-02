@@ -6,7 +6,7 @@ const Line = ({ y, dice, name, points, faint }: { y: number; dice: number[]; nam
 const guide: Guide = { pages: [
   {
     title: ["주사위 다섯 개를 굴려요", "Roll five dice", "サイコロを五つ振る"],
-    text: ["한 차례에 세 번까지 굴려요(방 설정에 따라 두 번이나 네 번). 마음에 들면 더 굴리지 않아도 돼요.", "You may roll up to three times a turn (two or four, if the host chose so). Stop whenever you like the result.", "一回の番に三回まで振れます（部屋の設定で二回か四回）。気に入ったらそこでやめても大丈夫です。"],
+    text: ["한 차례에 세 번까지 굴려요. 마음에 들면 더 굴리지 않아도 돼요.", "You may roll up to three times a turn. Stop whenever you like the result.", "一回の番に三回まで振れます。気に入ったらそこでやめても大丈夫です。"],
     Picture: () => <Scene cloth="green"><Die x={130} y={130} n={6} size={82} turn={-14} /><Die x={236} y={200} n={3} size={82} turn={18} /><Die x={330} y={110} n={6} size={82} turn={8} /><Die x={430} y={204} n={1} size={82} turn={-22} /><Die x={526} y={122} n={4} size={82} turn={12} />{[1, 2, 3].map((n) => <Tag key={n} x={236 + n * 42} y={302} say={String(n)} tone={n === 1 ? "gold" : "dark"} />)}</Scene>,
   },
   {
@@ -26,12 +26,12 @@ const guide: Guide = { pages: [
   },
   {
     title: ["노려 볼 만한 족보", "Combinations to aim for", "狙いたい役"],
-    text: ["기본 규칙의 점수예요. 포 카인드와 풀 하우스는 눈의 합, 초이스는 아무 눈이나 모두 더한 점수예요. 같은 눈 다섯 개가 야추예요.", "These are the points of the standard rules. Four of a kind, full house and choice score the sum of all dice. Five alike is a Yacht.", "基本ルールの点数です。フォーカードとフルハウスは目の合計、チョイスはどんな目でも全部の合計です。同じ目が五つでヨットです。"],
+    text: ["포 카인드와 풀 하우스는 눈의 합, 초이스는 아무 눈이나 모두 더한 점수예요. 같은 눈 다섯 개가 야추예요.", "Four of a kind, full house and choice score the sum of all dice. Five alike is a Yacht.", "フォーカードとフルハウスは目の合計、チョイスはどんな目でも全部の合計です。同じ目が五つでヨットです。"],
     Picture: () => <Scene cloth="green"><Line y={46} dice={[4, 4, 4, 4, 2]} name={["포 카인드", "Four of a kind", "フォーカード"]} points="18" /><Line y={108} dice={[3, 3, 3, 5, 5]} name={["풀 하우스", "Full house", "フルハウス"]} points="19" /><Line y={170} dice={[1, 2, 3, 4, 6]} faint={[4]} name={["스몰 스트레이트", "Small straight", "Sストレート"]} points="15" /><Line y={232} dice={[2, 3, 4, 5, 6]} name={["라지 스트레이트", "Large straight", "Lストレート"]} points="30" /><Line y={294} dice={[6, 6, 6, 6, 6]} name={["야추", "Yacht", "ヨット"]} points="50" /></Scene>,
   },
   {
-    title: ["총점이 가장 높으면 승리", "Highest total wins", "合計が一番高い人の勝ち"],
-    text: ["모두가 점수표를 다 채우면 끝나요. 방 설정에서 야찌 규칙을 고르면 트리플 칸이 생기고 풀 하우스와 스트레이트 점수가 달라져요.", "The game ends when every sheet is full. With the Yahtzee rules there is also three of a kind, and full house and straights score differently.", "全員の点数表が埋まったら終わりです。部屋の設定でヤッツィーを選ぶと、スリーカードが加わり、フルハウスとストレートの点数が変わります。"],
+    title: ["총점이 높은 순서로 순위 정하기", "Ranked by total", "合計の高い順に順位が決まる"],
+    text: ["모두가 점수표를 다 채우면 끝나고, 총점이 높은 순서로 보여 줘요. 혼자서도 할 수 있어요.", "The game ends when every sheet is full, and everybody is listed from the highest total to the lowest. You can also play alone.", "全員の点数表が埋まったら終わりで、合計の高い順に並びます。一人でも遊べます。"],
     Picture: () => <Scene cloth="green">{[[150, 168, 0], [320, 212, 1], [490, 141, 2]].map(([x, points, seat]) => <g key={seat}><rect x={x - 62} y={310 - points} width={124} height={points} rx={12} fill={seat === 1 ? "#ffd257" : "#fffaf0"} /><Tag x={x} y={342 - points} say={String(points)} size={28} /></g>)}<path d="M292 76l-7-34 20 13 15-27 15 27 20-13-7 34z" fill="#ffd257" stroke="#8a5a10" strokeWidth={3} strokeLinejoin="round" /></Scene>,
   },
 ] };

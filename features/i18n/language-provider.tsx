@@ -1,15 +1,26 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { type Locale, localeCookie, isLocale, resolveBrowserLocale } from "@/features/i18n/locale";
+import { usePathname, useRouter } from "next/navigation";
+import { type Locale, addressLocale, homeAddress, localeCookie, isLocale, resolveBrowserLocale } from "@/features/i18n/locale";
 import { translate } from "@/features/i18n/messages";
+import { PageTitle } from "@/features/i18n/page-title";
 
-const LanguageContext = createContext<{ locale: Locale; setLocale: (lang: Locale) => void }>({locale:"ko",setLocale:()=>{}});
+const LanguageContext = createContext<{
+  locale: Locale;
+  /** Changes the language and remembers it. */
+  setLocale: (lang: Locale) => void;
+  /** Changes the language for this visit only. */
+  showLocale: (lang: Locale) => void;
+}>({locale:"ko",setLocale:()=>{},showLocale:()=>{}});
 function subscribeToLanguage(onChange: () => void) {
   window.addEventListener("languagechange", onChange);
   return () => window.removeEventListener("languagechange", onChange);
 }
 
 function getBrowserLocale(): Locale {
+  // Search engines read shared addresses in the language they are served in.
+  // The other languages have addresses of their own for them.
+  if (/bot|crawl|spider|yeti/i.test(navigator.userAgent)) return "ko";
   let cookie = "";
   try { cookie = document.cookie; } catch { /* Cookies may be disabled. */ }
   return resolveBrowserLocale(cookie, navigator.languages.length ? navigator.languages : [navigator.language]);
@@ -33,7 +44,21 @@ export function LanguageProvider({ initialLocale, children }: { initialLocale?: 
       document.cookie = localeCookie + "=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
     } catch { /* Keep the selection for this visit when cookies are disabled. */ }
   }
-  return <LanguageContext.Provider value={{locale,setLocale}}>{children}</LanguageContext.Provider>;
+  return <LanguageContext.Provider value={{locale,setLocale,showLocale:update}}><PageTitle locale={locale} />{children}</LanguageContext.Provider>;
+}
+/** Shows an address that belongs to one language in that language, whatever the browser prefers. */
+export function AddressLanguage({ children }: { children: ReactNode }) {
+  const language = useLanguage();
+  const { showLocale, setLocale } = language;
+  const own = addressLocale(usePathname());
+  const router = useRouter();
+  // The pages visited from here stay in the same language.
+  useEffect(() => { if (own) showLocale(own); }, [own, showLocale]);
+  function leaveFor(lang: Locale) {
+    setLocale(lang);
+    if (lang !== own) router.replace(homeAddress.ko, { scroll: false });
+  }
+  return <LanguageContext.Provider value={own ? { locale: own, setLocale: leaveFor, showLocale } : language}>{children}</LanguageContext.Provider>;
 }
 export const useLanguage = () => useContext(LanguageContext);
 export function useTranslation() {

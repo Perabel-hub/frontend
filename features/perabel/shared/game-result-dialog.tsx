@@ -10,6 +10,8 @@ import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { memberName, type GameRoom } from "@/features/perabel/shared/types";
 import "@/features/perabel/shared/game-result-dialog.css";
 
+/** The places of everybody in a game without winners and losers, which take the place of the usual result. */
+export type Ranking = { title: string; body: ReactNode; scenery?: ReactNode; /** The name of its own look, or gold as for a win. */ look?: "gold" };
 type Outcome = "win" | "loss" | "draw" | "spectator";
 /** How many pieces fall behind the card: gold paper for a win, a few leaves for a loss. */
 const FALLING: Record<Outcome, number> = { win: 44, spectator: 22, loss: 12, draw: 0 };
@@ -47,7 +49,7 @@ function laurel() {
 
 export function GameResultDialog({
   gameId, finished, players, winnerIds, result, room, viewerId,
-  canReturn, onReturn, playedMs, moves, scores, notes, children,
+  canReturn, onReturn, playedMs, moves, scores, notes, ranking, children,
 }: {
   gameId: string;
   finished: boolean;
@@ -64,6 +66,7 @@ export function GameResultDialog({
   scores?: number[];
   /** What each player played, for example the colour of their stones. */
   notes?: string[];
+  ranking?: Ranking;
   children?: ReactNode;
 }) {
   const t = useTranslation();
@@ -92,6 +95,20 @@ export function GameResultDialog({
   if (players.length > 2) order.sort((a, b) => best(b) - best(a) || score(b) - score(a));
   const place = (i: number) => 1 + order.filter((other) => best(other) > best(i) || (best(other) === best(i) && score(other) > score(i))).length;
 
+  const facts = (playedMs != null || moves !== undefined) && <dl className="game-result-facts">
+    {playedMs != null && <div><dt>{t("플레이 시간")}</dt><dd>{formatGomokuElapsed(playedMs)}</dd></div>}
+    {moves !== undefined && <div><dt>{t("진행 수")}</dt><dd>{moves}</dd></div>}
+  </dl>;
+  const actions = <div className="dialog-actions">
+    <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 보기")}</button>
+    <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로")}</button>
+  </div>;
+  if (ranking) return (
+    <GameDialog title={t(ranking.title)} className={`game-result is-${ranking.look ?? "ranked"}`} onClose={() => setDismissedId(gameId)} scenery={ranking.scenery ?? scenery("win")}>
+      <div className="game-result-content">{ranking.body}<div className="game-result-details">{facts}{actions}</div></div>
+    </GameDialog>
+  );
+
   return (
     <GameDialog title={t("게임 결과")} className={`game-result is-${outcome}`} onClose={() => setDismissedId(gameId)} scenery={scenery(outcome)}>
       <div className="game-result-content">
@@ -117,14 +134,8 @@ export function GameResultDialog({
             ))}
           </ol>
           {children}
-          {(playedMs != null || moves !== undefined) && <dl className="game-result-facts">
-            {playedMs != null && <div><dt>{t("플레이 시간")}</dt><dd>{formatGomokuElapsed(playedMs)}</dd></div>}
-            {moves !== undefined && <div><dt>{t("진행 수")}</dt><dd>{moves}</dd></div>}
-          </dl>}
-          <div className="dialog-actions">
-            <button type="button" className="secondary-button" onClick={() => setDismissedId(gameId)}>{t("판 보기")}</button>
-            <button type="button" className="primary-button" disabled={!canReturn} onClick={() => void onReturn().catch(() => {})}>{t("대기실로")}</button>
-          </div>
+          {facts}
+          {actions}
         </div>
       </div>
     </GameDialog>

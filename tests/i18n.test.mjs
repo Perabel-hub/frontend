@@ -33,3 +33,9 @@ test('translations preserve Korean fallback and translate core menu and game nam
  assert.equal(translate('ko','초 단위'),'초');
  assert.equal(translate('en','toString'),'toString');
 });
+test('only the addresses of other languages decide the language',()=>{
+ const {addressLocale,homeAddress}=load('../features/i18n/locale.ts');
+ assert.equal(addressLocale(homeAddress.en),'en');
+ assert.equal(addressLocale(homeAddress.ja),'ja');
+ for(const path of ['/','/solo','/enter','/en/solo','/rooms/ABC123']) assert.equal(addressLocale(path),undefined,path);
+});

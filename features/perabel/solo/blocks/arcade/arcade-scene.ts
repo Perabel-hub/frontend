@@ -12,7 +12,7 @@ import { createSurfaceMaps, createSurfaces } from "@/features/perabel/games/tabl
 import { clear } from "@/features/perabel/games/table/stage/surroundings";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
-import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
+import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
 import { createCabinet, LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import { COUNTER, createBistro } from "@/features/perabel/solo/blocks/arcade/bistro";
 import { BED, createDeep } from "@/features/perabel/solo/blocks/arcade/deep";

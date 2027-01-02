@@ -1,6 +1,6 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
-import { ClipboardList, Table2 } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { felt, rounded, type Art } from "@/features/perabel/games/table-game/paint";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
 import type { Dial, TableShape, Thing } from "@/features/perabel/games/table-game/things";
@@ -9,6 +9,8 @@ import { createDesk } from "@/features/perabel/games/table/desk";
 import { HURL_MS, useLanded } from "@/features/perabel/games/table-game/use-landed";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { LABELS, buttonTone, paintButton, paintConsole, paintMedal, paintRolls, paintRow, paintSay, paintTurn, pips, scoreBoard, sheetRows, type ButtonFace, type SayFace, type TurnFace, type YachtView } from "@/features/perabel/games/yacht/yacht-board";
+import { yachtPlaces } from "@/features/perabel/games/yacht/yacht-places";
+import { useYachtShow } from "@/features/perabel/games/yacht/yacht-show";
 import { YachtSheet } from "@/features/perabel/games/yacht/yacht-sheet";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
@@ -114,6 +116,8 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   const [desk] = useState(createDesk), wide = useSyncExternalStore(desk.subscribe, desk.wide, () => false), narrow = useNarrowScreen();
   const [sheetUp, show] = useState(false);
 
+  const { bursts, sign } = useYachtShow({ id: `${g.id}/${v.round}/${acting}`, dice: rolled && landed ? v.dice : [], open: v.preview, wide, t });
+
   // The kept dice stand in a row below the tray, the highest first.
   const row = [...held].sort((a, b) => v.dice[b] - v.dice[a] || a - b);
   const things: Thing[] = Array.from({ length: 5 }, (_, i): Thing => {
@@ -128,7 +132,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   });
   const column = playing ? acting : -1, shown = rolled && landed ? [...v.dice].sort((a, b) => a - b) : [];
   const rows = sheetRows({
-    view: v, scores: g.scores, seats, names: seats.map(name), active: column, chosen: line, bonus: !!g.options.bonus, t, offers: rolled && landed ? v.preview : {}, dice: shown,
+    view: v, scores: g.scores, seats, names: seats.map(name), active: column, chosen: line, t, offers: rolled && landed ? v.preview : {},
     pick: (category) => may && v.preview[category] !== undefined ? String(LINE + v.categories.indexOf(category)) : undefined,
   });
   if (wide) things.push(...scoreBoard(rows, { seats, active: column, chosen: line, t, place: PAGE }));
@@ -175,15 +179,15 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
   }
   const status = !mine ? waiting(match) : !rolled ? t("주사위를 굴려 주세요.") : !landed ? t("주사위가 굴러가고 있어요.")
     : t(v.rollsLeft ? "남길 주사위를 고르고 다시 굴리거나, 점수표에 점수를 적으세요." : "점수를 적을 족보를 선택하세요.");
-  const page = <YachtSheet rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
+  const page = (title?: string) => <YachtSheet title={title} rows={rows} seats={seats} active={column} dice={shown} chosen={line} desk={desk} t={t} onPick={pick}
     write={may ? { label: toWrite, disabled: !active || !line, onPress: () => void record() } : undefined} />;
   return <>
     <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
-      menu={wide && <button type="button" onClick={() => show(true)}><Table2 size={21} aria-hidden="true" /><span>{t("점수표")}</span></button>} />
-    {sheetUp && (narrow
-      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" hint={false} onClose={() => show(false)}>{page}</RoomDrawer>
-      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page}</GameDialog>)}
+      bursts={bursts} show={sign} ranking={yachtPlaces({ match })} />
+    {sheetUp && !wide && (narrow
+      ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => show(false)}>{page(t("점수표"))}</RoomDrawer>
+      : <GameDialog photo="yacht" icon={<ClipboardList />} title={t("점수표")} onClose={() => show(false)}>{page()}</GameDialog>)}
   </>;
 }
