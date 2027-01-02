@@ -69,6 +69,22 @@
   .mj-yaku[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mj-show[data-at="gains"] :is(.mj-yaku, .mj-dora) { display: none; }
 }
+/* The word over the table is written by the table itself. */
+.mj-show[data-large][data-at="call"] { pointer-events: none; }
+.mj-show[data-large] .mj-call { opacity: 0; animation: none; }
+/* A new hand flies up to the player with its backs to the front, is turned over, and then put in order. */
+.table-match:has(.mj-dealing) .card-hand .card-hand-card { --slot: 0; animation: mj-deal .95s calc(1.25s + var(--order) * 42ms) cubic-bezier(.3, .8, .3, 1) backwards; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(3n + 1) { --slot: 4; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(3n + 2) { --slot: -3; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(4n) { --slot: 2; }
+.table-match:has(.mj-dealing) .card-hand-card:nth-child(5n) { --slot: -5; }
+@keyframes mj-deal {
+  0% { translate: calc(-50% + var(--x) * .3) calc(var(--card-h) * -2.6); rotate: -24deg; scale: .55; opacity: 0; filter: brightness(.25) sepia(1) hue-rotate(95deg); }
+  14% { opacity: 1; }
+  30% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) var(--y); rotate: 0deg; scale: 1; filter: brightness(.25) sepia(1) hue-rotate(95deg); }
+  36% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) calc(var(--y) - 5px); scale: .1 1; }
+  46%, 58% { translate: calc(-50% + var(--x) + var(--slot) * var(--card-w)) var(--y); scale: 1; filter: none; }
+}
 /* With the large picture behind it the sheet is only its writing: the ground, the tiles and every light are drawn there. */
 .mj-show[data-large]::before { display: none; }
 .mj-show[data-large] > .mj-scene { z-index: 0; }

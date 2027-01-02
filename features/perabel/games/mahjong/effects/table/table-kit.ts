@@ -19,6 +19,8 @@ export type TableKit = Kit & {
   move: (id: string, off: THREE.Vector3, turn?: THREE.Quaternion, size?: number) => void;
   /** Where a thing lies, or where it would be expected. */
   place: (id: string, or: THREE.Vector3) => THREE.Vector3;
+  /** Where it will lie when it has arrived. */
+  goal: (id: string, or: THREE.Vector3) => THREE.Vector3;
 };
 /** Seconds since it began. It ends by itself after `length`, or at once when something newer takes its `kind`. */
 export type TableShow = { length: number; draw: (t: number) => void; kind?: string; end?: () => void };

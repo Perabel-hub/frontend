@@ -1,12 +1,15 @@
 "use client";
+import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { kindName, mahjongArt, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
 import type { Meld, Result } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Tiles } from "@/features/perabel/games/mahjong/tiles";
+import { useTableCue } from "@/features/perabel/games/mahjong/use-table-cue";
 import { useWinShow, WinShow } from "@/features/perabel/games/mahjong/win-show";
 import { YAKU } from "@/features/perabel/games/mahjong/yaku";
 import { TableMatch, waiting } from "@/features/perabel/games/table-game/table-match";
-import type { Thing } from "@/features/perabel/games/table-game/things";
+import type { LoadTheatre } from "@/features/perabel/games/table-game/theatre";
+import type { TableShape, Thing } from "@/features/perabel/games/table-game/things";
 import { useTableGame, type TableGameProps } from "@/features/perabel/games/table-game/use-table-game";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import "@/features/perabel/games/mahjong/mahjong.css";
@@ -20,6 +23,9 @@ type MahjongHand = {
   tiles: number[]; drawn: number | null; waits: number[]; furiten: boolean;
   can: { tsumo?: boolean; ron?: boolean; nine?: boolean; discard?: number[]; riichi?: number[]; kan?: number[]; pon?: number[][]; openKan?: boolean; chi?: number[][] };
 };
+/** The shows come with the table, and only with the table in three dimensions. */
+const loadTheatre: LoadTheatre = () => import("@/features/perabel/games/mahjong/effects/table/theatre");
+const SHAPE: TableShape = { deep: 10, tilt: 0.52, theatre: loadTheatre };
 const WINDS = ["동", "남", "서", "북"];
 const CALL_NAMES = { chi: "치", pon: "퐁", kan: "깡", ankan: "깡", kakan: "깡" };
 
@@ -35,7 +41,17 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
   const windOf = (seat: number) => t(WINDS[(seat - v.dealer + 4) % 4]);
   const between = stage === "roundEnd" || g.phase === "finished";
 
-  const show = useWinShow(match, `${g.id}/${v.wind}/${v.dealer}/${v.honba}/${v.left}/${v.result?.gains.join()}`, v.result);
+  const calm = !!useReducedMotion(), show = useWinShow(match, `${g.id}/${v.wind}/${v.dealer}/${v.honba}/${v.left}/${v.result?.gains.join()}`, v.result);
+
+  const { cue, dealing } = useTableCue(() => {
+    const at = show.now?.at === "call" && v.result ? v.result : null, win = at?.wins[show.now!.win], order = [0, 1, 2, 3].map((place) => seats.find((seat) => rel(seat) === place) ?? 0);
+    return {
+      round: `${g.id}/${v.wind}/${v.dealer}/${v.honba}`, over: between, turn: rel(v.turn), acts: stage === "turn" || stage === "riichi", wind: v.wind, dealer: rel(v.dealer), honba: v.honba, left: v.left, indicators: v.indicators,
+      last: v.last && { seat: rel(v.last.seat), tile: v.last.tile }, seats: order.map((seat) => v.seats[seat]), own: hand && { waits: hand.waits.length, furiten: hand.furiten, drawn: hand.drawn },
+      end: at && { id: `${g.id}/${v.wind}/${v.dealer}/${v.honba}/${show.now!.win}`, kind: win ? win.seat === win.from ? "tsumo" : "ron" : at.type === "nine" ? "nine" : "draw", seat: win ? rel(win.seat) : 0, from: win ? rel(win.from) : 0, tile: win?.tile ?? null, again: show.now!.win },
+      words: { round: `${t(WINDS[v.wind])} ${v.dealer + 1}${t("국")}`, chi: t("치"), pon: t("퐁"), kan: t("깡"), ron: t("론"), tsumo: t("쯔모"), draw: t("유국"), nine: t("구종구패") },
+    };
+  }, [v, hand, g.id, stage, between, show.now, t], calm);
 
   const things: Thing[] = [];
   for (const seat of seats) {
@@ -46,12 +62,12 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       return { x: px, z: pz, turn: (360 - at * 90 + turned) % 360 };
     };
     const { x: hx, z: hz } = put(0, 3.8), inHand = at || !hand;
-    own.discards.forEach(({ tile, riichi: declared, called }, i) => {
+    own.discards.forEach(({ tile, drawn, riichi: declared, called }, i) => {
       if (called) return;
       const row = Math.min(2, Math.floor(i / 6)), column = i - row * 6;
       things.push({
         id: `tile-${tile}`, kind: "tile", face: String(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.78 + row * 0.65, declared ? 90 : 0), from: inHand ? [hx, hz] : [0, 6],
-        glow: v.last?.tile === tile, label: `${name(seat)}: ${t(tileName(tile))}`,
+        glow: v.last?.tile === tile, flight: drawn ? 150 : 220, label: `${name(seat)}: ${t(tileName(tile))}`,
       });
     });
     if (inHand) {
@@ -59,14 +75,14 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       const start = -(own.count - 1) / 2 * 0.4 - own.melds.length * 0.35;
       for (let i = 0; i < own.count; i++) things.push(open?.[i] !== undefined
         ? { id: `tile-${open[i]}`, kind: "tile", face: String(open[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 3.85), label: `${name(seat)}: ${t(tileName(open[i]))}` }
-        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: true, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
+        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: !dealing && i < own.count - 1, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
     }
     let x = inHand ? 4.2 : 4.75;
     for (const meld of own.melds) {
       for (const [k, tile] of [...meld.tiles].reverse().entries()) {
         const hidden = meld.type === "ankan" && (k === 0 || k === 3), size = inHand ? 0.36 : 0.52;
         x -= size + 0.02;
-        things.push({ id: `tile-${tile}`, kind: "tile", face: String(tile), down: hidden, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 3.9 : 4.32), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
+        things.push({ id: `tile-${tile}`, kind: "tile", face: String(tile), down: hidden, flight: 170, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 3.9 : 4.32), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
       }
       x -= 0.12;
     }
@@ -100,10 +116,10 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
     <div className="tg-sheet"><table><tbody>{seats.map((seat) => <tr key={seat} data-strong={result.gains[seat] > 0}><th>{name(seat)}</th><td>{result.gains[seat] > 0 ? "+" : ""}{result.gains[seat].toLocaleString()}</td><td>{g.scores[seat].toLocaleString()}</td></tr>)}</tbody></table></div>
   </div>;
   return <TableMatch match={match} art={mahjongArt} ground="table" things={things} status={status} summary={body}
-    shape={{ deep: 10, tilt: 0.52 }} hand={{ cards: held, kind: "tile", ratio: 0.92 / 0.67, onPick: pick, onThrow: (value) => throwTile(Number(value)) }} onPick={pick}
+    shape={SHAPE} cue={cue} hand={{ cards: held, kind: "tile", lively: true, ratio: 0.92 / 0.67, onPick: pick, onThrow: (value) => throwTile(Number(value)) }} onPick={pick}
     info={[["국", `${t(WINDS[v.wind])} ${v.dealer + 1}`], ["공탁", String(v.sticks)]]}
     note={(seat) => [windOf(seat), seat === v.dealer && t("친"), v.seats[seat].riichi && t("리치")].filter(Boolean).join(" · ")}
-    show={<WinShow match={match} result={result} show={show} indicators={v.indicators} />} finale={g.phase === "finished" && show.busy}
+    show={<>{dealing && <i className="mj-dealing" hidden />}<WinShow match={match} result={result} show={show} indicators={v.indicators} /></>} finale={g.phase === "finished" && show.busy}
     actions={<>
       {call && <>
         {can.ron && <button type="button" className="primary-button" disabled={!active} onClick={() => answer("ron")}>{t("론")}</button>}

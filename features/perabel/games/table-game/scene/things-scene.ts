@@ -83,7 +83,7 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
 
 export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page, stacked, theatre }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, own, onLand, invalidate } = stage;
-  const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
+  const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain(...(art.wood ?? ["#5b3018", "#241006"] as const), 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
   // The table and the page beside it. What lies on the page has its places from the middle of the page.
   const whole = new THREE.Group(), sheet = new THREE.Group(), top = new THREE.Group();
@@ -145,7 +145,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       if (closed) return;
       play = openTheatre({
         stage, whole,
-        lies(id) { const mover = movers.get(id); return mover ? { at: mover.holder.position, turn: mover.holder.quaternion, moving: !!mover.way || !!mover.fall } : null; },
+        lies(id) { const mover = movers.get(id); return mover ? { at: mover.holder.position, turn: mover.holder.quaternion, moving: !!mover.way || !!mover.fall, goal: mover.way?.to ?? mover.holder.position } : null; },
         hold(id, pose) { poses.set(id, pose); },
         page: (x, z, to) => sheet.visible ? to.set((besides + x - whole.position.x) / whole.scale.x, (top.position.y - THICK - whole.position.y) / whole.scale.y, (z - whole.position.z) / whole.scale.z) : null,
         lay(id, { at, turn }) {
@@ -255,7 +255,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     const far = holder.position.distanceTo(at);
     mover.way = {
       from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: clock.now() + delay,
-      length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : thing.kind === "medal" ? thing.w : far > 1 ? Math.min(1.1, far * 0.2) : 0,
+      length: tumble ? TUMBLE_MS : thing.flight ?? MOVE_MS, arc: tumble ? 2.2 : thing.kind === "medal" ? thing.w : far > 1 ? Math.min(1.1, far * 0.2) * Math.min(1, (thing.flight ?? MOVE_MS) / MOVE_MS) : 0,
       // Neighbours tumble differently, but always end on the face that was thrown.
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
     };

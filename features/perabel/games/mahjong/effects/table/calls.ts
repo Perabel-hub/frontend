@@ -5,9 +5,9 @@ import type { TableEvent } from "@/features/perabel/games/mahjong/effects/table/
 
 type Call = Extract<TableEvent, { type: "call" }>;
 /** Where the tiles of a call lie, and the middle between them. */
-function group({ place }: TableKit, { seat, tiles }: Call) { const at = () => tiles.map((tile, i) => place(`tile-${tile}`, spot(seat, 3.4 + i * 0.5, 4))); return { at, middle: () => at().reduce((sum, one) => sum.add(one), v3()).divideScalar(tiles.length).setY(TILE) }; }
+function group({ goal }: TableKit, { seat, tiles }: Call) { const at = () => tiles.map((tile, i) => goal(`tile-${tile}`, spot(seat, 3.4 + i * 0.5, 4))); return { at, middle: () => at().reduce((sum, one) => sum.add(one), v3()).divideScalar(tiles.length).setY(TILE) }; }
 /** The word stands before the seat that called, a little to the middle of the table. */
-const wordAt = (seat: number, y = 1.1) => spot(seat, seat % 2 ? 0 : 0.6, seat % 2 ? 2.7 : 2.3, y);
+const wordAt = (seat: number, y = 1.2) => spot(seat, seat % 2 ? 0 : 0.9, seat % 2 ? 2.9 : 2.5, y);
 
 /** Wind from the tile to its new place: a ribbon of teal, bamboo leaves, and the three tiles click together. */
 export const chi: MakeShow<Call> = (kit, told) => {
@@ -21,7 +21,7 @@ export const chi: MakeShow<Call> = (kit, told) => {
     run(t); kit.dark(held(t, 0, 0.1, 0.35, 0.7) * 0.28, home, 2.4, "#02100e");
     for (let n = 0; n < 3; n++) trail(kit, n, path(n), Math.min(t, 0.4), 0.2, { color: ["#3fe0b8", "#a5ffe6", "#1d9c80"][n], width: [0.17, 0.06, 0.12][n], look: "ribbon", alpha: 1 - part(t, 0.3, 0.52), power: 1.3, steps: 22 });
     tiles.at().forEach((at, i) => { const u = part(t, 0.1 + i * 0.065, 0.24 + i * 0.065); kit.move(`tile-${told.tiles[i]}`, v3(0, (1 - out(u)) * 0.34 + Math.sin(Math.PI * part(t, 0.24 + i * 0.065, 0.36 + i * 0.065)) * 0.04, 0)); kit.sheets.draw("glow", at.setY(TILE + 0.02), { size: 0.5, color: col("#7ff5d6"), alpha: flash(t, 0.2 + i * 0.065, 0.2) * 0.5 }); });
-    kit.brush.draw(kit.cue().words.chi, "teal", { at: word, high: 1.5, turn: kit.facing, lean: -0.06, shown: part(t, 0.06, 0.34), gone: smooth(part(t, 0.55, 0.9)), sweep: part(t, 0.3, 0.6) });
+    kit.brush.draw(kit.cue().words.chi, "teal", { at: word, high: 2.2, turn: kit.facing, lean: -0.06, shown: part(t, 0.06, 0.34), gone: smooth(part(t, 0.55, 0.9)), sweep: part(t, 0.3, 0.6) });
   } };
 };
 
@@ -38,14 +38,14 @@ export const pon: MakeShow<Call> = (kit, told) => {
     run(t); const s = t - HIT, on = flash(t, HIT, 0.28);
     kit.dark(held(t, 0, 0.12, 0.4, 0.8) * 0.34, home, 2.2, "#140602");
     for (const tile of told.tiles) kit.move(`tile-${tile}`, v3(0, s < 0 ? (1 - into(part(t, 0.02, HIT), 2.4)) * 1.05 : Math.sin(Math.PI * part(s, 0, 0.13)) * 0.1 + Math.sin(Math.PI * part(s, 0.13, 0.22)) * 0.03, 0));
-    kit.lamp(home.clone().setY(1.2), "#ff8a2c", on * 26);
+    kit.lamp(home.clone().setY(1.2), "#ff8a2c", on * 10);
     if (s >= 0) {
       const u = part(s, 0, 0.5); kit.wave(home, 0.3 + out(u) * 3, (1 - u) * 0.05); kit.split(on * 0.006);
       for (const [size, n] of [[3.1, 0], [2, 1]] as const) kit.sheets.draw("ring", ground, { size: 0.4 + out(part(s, n * 0.06, 0.45 + n * 0.1)) * size, color: col(n ? "#ffd08a" : "#ff7a1e"), alpha: (1 - part(s, 0.05, 0.5)) * 0.9, power: 1.6, more: [0.8, 0.16, 0.3 + n] });
       kit.sheets.draw("rays", home, { size: 1.9, turn: kit.facing, color: col("#ff9a3c"), alpha: on * 0.9, power: 1.7, more: [9, 0.4, chance(told.tiles[0]), 0.1], over: true });
       kit.sheets.draw("glow", home, { size: 1.5, color: col("#ffb35c"), alpha: on * 0.9, power: 1.3 });
     }
-    const set = part(s, -0.02, 0.12); kit.brush.draw(kit.cue().words.pon, "orange", { at: word, high: 1.65 * (2 - spring(set, 2)), turn: kit.facing, lean: 0.07, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.62, 1)), glow: 0.5 + on, sweep: part(t, 0.3, 0.6) });
+    const set = part(s, -0.02, 0.12); kit.brush.draw(kit.cue().words.pon, "orange", { at: word, high: 2.35 * (2 - spring(set, 2)), turn: kit.facing, lean: 0.07, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.62, 1)), glow: 0.5 + on, sweep: part(t, 0.3, 0.6) });
   } };
 };
 
@@ -65,12 +65,12 @@ export const kan: MakeShow<Call> = (kit, told) => {
     if (s >= 0) {
       const u = part(s, 0, 0.55);
       for (let i = 0; i < 2; i++) bolt(kit, sky.clone().add(v3(i * 1.3 - 0.4, 0, i * 0.6)), at[i * (at.length - 1)], { color: i ? "#ffb72e" : "#fff0b0", width: i ? 0.08 : 0.15, rough: 0.13, alpha: flash(t, HIT + i * 0.09, 0.3), seed: seed + i * 11, branches: 4 });
-      kit.wave(home, 0.3 + out(u) * 3.6, (1 - u) * 0.07); kit.split(on * 0.008); kit.lamp(home.clone().setY(1.6), "#ffd470", on * 48);
+      kit.wave(home, 0.3 + out(u) * 3.6, (1 - u) * 0.07); kit.split(on * 0.008); kit.lamp(home.clone().setY(1.6), "#ffd470", on * 16);
       kit.sheets.draw("ring", ground, { size: 0.4 + out(u) * 3.8, color: col("#ffc83c"), alpha: (1 - u) * 0.9, power: 1.8, more: [0.8, 0.12, 0.7] });
       kit.sheets.draw("cross", home, { size: 2.3, turn: kit.facing, color: col("#ffe28a"), alpha: on, power: 1.5, over: true });
       kit.sheets.draw("embers", ground, { size: 1.7, color: col("#ff9a2a"), alpha: held(s, 0, 0.05, 0.3, 0.9) * 0.9, more: [0, 0, chance(told.tiles[0])] });
     }
-    const set = part(s, 0, 0.14); kit.brush.draw(kit.cue().words.kan, "gold", { at: word, high: 1.8 * (1.7 - 0.7 * out(set)), turn: kit.facing, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.78, 1.15)), glow: 0.5 + on * 1.3, sweep: part(t, 0.35, 0.75) });
+    const set = part(s, 0, 0.14); kit.brush.draw(kit.cue().words.kan, "gold", { at: word, high: 2.6 * (1.7 - 0.7 * out(set)), turn: kit.facing, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.78, 1.15)), glow: 0.5 + on * 1.3, sweep: part(t, 0.35, 0.75) });
   } };
 };
 
@@ -88,15 +88,15 @@ export const ankan: MakeShow<Call> = (kit, told) => {
     kit.sheets.draw("polygon", ground, { size: 1.75 * grow, turn: flat(0, t * 0.9), color: col("#ffbe4a"), alpha: left, power: 1.1 + on, more: [8, shown, 0.1 + on * 0.5] });
     kit.sheets.draw("polygon", ground, { size: 1.3 * grow, turn: flat(0, -t * 1.3), color: col("#c77f22"), alpha: left * 0.8, more: [4, shown, 0] });
     kit.sheets.draw("orbit", ground, { size: 2 * grow, color: col("#ffd98a"), alpha: left * part(t, 0.1, 0.4), more: [24, 1, t * 3] });
-    kit.sheets.draw("glow", ground, { size: 1.9, color: col("#ffb648"), alpha: on * 0.9 }); kit.lamp(home.clone().setY(1.4), "#ffb648", on * 30); if (t > SEAL) kit.wave(home, out(part(t, SEAL, SEAL + 0.5)) * 2.6, (1 - part(t, SEAL, SEAL + 0.5)) * 0.04);
-    kit.brush.draw(kit.cue().words.kan, "gold", { at: word, high: 1.7, turn: kit.facing, shown: part(t, 0.2, SEAL), gone: smooth(part(t, 0.78, 1.15)), glow: 0.4 + on, sweep: part(t, 0.5, 0.9) });
+    kit.sheets.draw("glow", ground, { size: 1.9, color: col("#ffb648"), alpha: on * 0.9 }); kit.lamp(home.clone().setY(1.4), "#ffb648", on * 11); if (t > SEAL) kit.wave(home, out(part(t, SEAL, SEAL + 0.5)) * 2.6, (1 - part(t, SEAL, SEAL + 0.5)) * 0.04);
+    kit.brush.draw(kit.cue().words.kan, "gold", { at: word, high: 2.4, turn: kit.facing, shown: part(t, 0.2, SEAL), gone: smooth(part(t, 0.78, 1.15)), glow: 0.4 + on, sweep: part(t, 0.5, 0.9) });
   } };
 };
 function turnOver(seat: number, angle: number) { const way = spot(seat, 0, 1, 0).normalize(), half = Math.sin(angle / 2); return new THREE.Quaternion(way.x * half, 0, way.z * half, Math.cos(angle / 2)); }
 
 /** The fourth tile comes down on a triplet: a breath of silence, and then a blow that makes the others jump. */
 export const kakan: MakeShow<Call> = (kit, told) => {
-  const HIT = 0.3, tiles = group(kit, told), home = tiles.middle(), word = wordAt(told.seat), fourth = told.tile, ground = kit.place(`tile-${fourth}`, home).setY(FELT + 0.03);
+  const HIT = 0.3, tiles = group(kit, told), home = tiles.middle(), word = wordAt(told.seat), fourth = told.tile, ground = kit.goal(`tile-${fourth}`, home).setY(FELT + 0.03);
   const run = cues([[0, () => kit.sparks.emit(kit.much(36), (one, i) => { const a = chance(i, 4) * TAU; one.x = ground.x + Math.cos(a) * 1.5; one.y = between(0.3, 2); one.z = ground.z + Math.sin(a) * 1.5; one.tx = ground.x; one.ty = 1.3; one.tz = ground.z; one.pull = 1; one.swirl = 0.4; one.size = 0.05; one.end = 0.01; one.color.set("#ff9a4a"); one.power = 2; one.life = between(0.16, 0.27); })], [HIT, () => {
     kit.hit(0.19); kit.stop(0.05);
     burst(kit, ground, 80, [2, 9], (one, i) => { dust(one, i % 3 ? "#ff8a3a" : "#ffe2a8", "#7a1c08", 0.055); one.sprite = i % 2 ? "shard" : "streak"; one.stretch = 0.04; one.vy = between(0.4, 3.6); one.gravity = 7; one.life = between(0.3, 0.75); }, { flat: 0.9, turn: flat() });
@@ -108,11 +108,11 @@ export const kakan: MakeShow<Call> = (kit, told) => {
     told.tiles.forEach((tile, i) => kit.move(`tile-${tile}`, tile === fourth ? v3(0, s < 0 ? mix(1.5, 0, fall) : 0, 0) : v3(0, s > 0 ? Math.abs(Math.sin(s * 26 + i * 0.8)) * 0.17 * Math.exp(-s * 8) : 0, 0)));
     if (s < 0) kit.sheets.draw("shade", ground, { size: mix(0.9, 0.45, fall), color: col("#000"), alpha: 0.3 + fall * 0.5, dark: true, more: [0.4] });
     else {
-      const u = part(s, 0, 0.5); kit.wave(ground, 0.2 + out(u) * 4.2, (1 - u) * 0.1); kit.split(on * 0.012); kit.lamp(ground.clone().setY(1.3), "#ff7a2c", on * 50);
+      const u = part(s, 0, 0.5); kit.wave(ground, 0.2 + out(u) * 4.2, (1 - u) * 0.1); kit.split(on * 0.012); kit.lamp(ground.clone().setY(1.3), "#ff7a2c", on * 16);
       for (let i = 0; i < 3; i++) kit.sheets.draw("ring", ground, { size: 0.3 + out(part(s, i * 0.07, 0.4 + i * 0.1)) * (4.2 - i), color: col(["#ff5a1e", "#ffb45a", "#fff0cc"][i]), alpha: 1 - part(s, i * 0.07, 0.45 + i * 0.08), power: 1.6, more: [0.8, 0.14, i * 0.31] });
       kit.sheets.draw("embers", ground, { size: 2.1, color: col("#ff5a1a"), alpha: held(s, 0, 0.04, 0.3, 0.8), more: [0, 0, 0.4] });
     }
-    const set = part(s, 0, 0.12); kit.brush.draw(kit.cue().words.kan, "red", { at: word, high: 1.8 * (2 - spring(set, 2.2)), turn: kit.facing, lean: -0.05, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.76, 1.1)), glow: 0.5 + on * 1.4, sweep: part(t, 0.4, 0.75) });
+    const set = part(s, 0, 0.12); kit.brush.draw(kit.cue().words.kan, "red", { at: word, high: 2.6 * (2 - spring(set, 2.2)), turn: kit.facing, lean: -0.05, shown: set > 0 ? 2 : 0, alpha: Math.min(1, set * 3), gone: smooth(part(t, 0.76, 1.1)), glow: 0.5 + on * 1.4, sweep: part(t, 0.4, 0.75) });
   } };
 };
 export const CALLS = { chi, pon, kan, ankan, kakan };

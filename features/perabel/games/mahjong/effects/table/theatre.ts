@@ -27,7 +27,7 @@ type Thrown = { id: string; hard: boolean; landed: number; quiet: boolean };
 /** All shows of a hand on the table. They follow the state of the game and never hold it up; whatever is newer ends what is older. */
 export function openTheatre(theatre: Theatre): Play {
   const { stage, whole } = theatre, calm = stage.reducedMotion, level = createLevel(stage.graphics, stage.compact), layer = new THREE.Group(); whole.add(layer);
-  const sparks = createSparks(layer, level.rich ? 1800 : 700, { floor: FELT }), strips = createStrips(layer, 2600), sheets = createSheets(layer, 90), brush = createBrush(layer, level.rich ? 300 : 190), tiles = createTiles(layer, stage.compact), lotus = createLotus(layer), light = createLighting(layer, level.rich, stage.mood), warp = createWarp(calm);
+  const sparks = createSparks(layer, level.rich ? 1800 : 700, { floor: FELT }), strips = createStrips(layer, 2600), sheets = createSheets(layer, 90), brush = createBrush(layer, level.rich ? 300 : 190), tiles = createTiles(layer, stage.compact), lotus = createLotus(layer, { low: "#7a3606", high: "#ffbe52", rim: "#ff9a2c" }), light = createLighting(layer, level.rich, stage.mood), warp = createWarp(calm);
   lotus.group.visible = false;
   layer.traverse((one) => { one.userData.unlit = one.userData.moves = true; });
   if (level.post) stage.bend(distortion, warp.uniforms);
@@ -42,6 +42,7 @@ export function openTheatre(theatre: Theatre): Play {
     lamp(at, tone, strength) { if (strength > light.main.intensity) light.shine(0, at, col(tone), strength); },
     move(id, off, turn = none, size = 1) { const last = moved.get(id); if (last) { last.off.add(off); if (turn !== none) last.turn = turn; last.size *= size; } else moved.set(id, { off: off.clone(), turn, size }); },
     place: (id, or) => { const here = theatre.lies(id); return here ? here.at.clone() : or.clone(); },
+    goal: (id, or) => (theatre.lies(id)?.goal ?? or).clone(),
   };
   function play(made: TableShow, from = clock.now()) {
     if (made.kind) shows = shows.filter((one) => { if (one.kind !== made.kind && !(made.kind === "big" && one.kind === "call")) return true; one.end?.(); return false; });
@@ -49,7 +50,7 @@ export function openTheatre(theatre: Theatre): Play {
   }
   const stopAll = () => { for (const one of shows) one.end?.(); shows = []; thrown = []; };
   function tell(event: TableEvent, last: MahjongCue) {
-    if (event.type === "round") { stopAll(); sparks.clear(); play(begin(kit, event)); play(dora(kit, { index: 0, late: 1.7 })); }
+    if (event.type === "round") { stopAll(); sparks.clear(); play(begin(kit, event)); play(dora(kit, { index: 0, late: 1.9 })); }
     else if (event.type === "discard") thrown.push({ id: `tile-${event.tile}`, hard: !event.drawn, landed: 0, quiet: false });
     else if (event.type === "riichi") { thrown.push({ id: `tile-${event.tile}`, hard: true, landed: 0, quiet: true }); play(riichi(kit, event)); }
     else if (event.type === "call") play(CALLS[event.call](kit, event));

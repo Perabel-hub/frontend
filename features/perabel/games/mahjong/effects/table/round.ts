@@ -6,7 +6,7 @@ import { FELT, flat, spot, TILE, turned, type MakeShow, type TableKit } from "@/
 
 const WINDS = ["東", "南", "西", "北"], MIXED = 30;
 /** When the tiles are mixed, when the first is dealt, how long each one flies, and the gap between two of them. */
-export const DEAL = { mix: 0.5, from: 1.02, fly: 0.24, gap: 0.05, lag: 0.018 };
+export const DEAL = { mix: 0.72, from: 1.25, fly: 0.24, gap: 0.05, lag: 0.018 };
 const half = new THREE.Quaternion(), x = new THREE.Vector3(1, 0, 0);
 /** The lamps over the table go on one after the other, the winds appear, the tiles are mixed and dealt. Nobody has to wait for it: the game goes on below. */
 export const begin: MakeShow<Extract<TableEvent, { type: "round" }>> = (kit, { again, moved, wind }) => {
@@ -16,7 +16,7 @@ export const begin: MakeShow<Extract<TableEvent, { type: "round" }>> = (kit, { a
     [KNOCK, () => { kit.hit(0.06); burst(kit, word, 60, [0.6, 4], (one, i) => goldLeaf(one, i, 0.06), { turn: kit.facing, flat: 0.6 }); burst(kit, word, 30, [0.6, 3], (one, i) => { inkDrop(one, i, 0.15); one.gravity = 1.6; }, { turn: kit.facing, flat: 0.8 }); }],
     [0.1, () => kit.sparks.emit(kit.much(60), (one) => { dust(one, "#ffdf9a", "#a8702a", 0.03); one.x = between(-5, 5); one.y = between(0.4, 3); one.z = between(-4.6, 4.6); one.vy = between(-0.25, 0.05); one.wait = between(0, 0.9); one.life = between(1, 2.2); one.power = 1.1; })],
   ]);
-  return { length: 2.25, kind: "big", draw(t) {
+  return { length: 2.5, kind: "big", draw(t) {
     run(t);
     // Lamps: the table is dark at first and gets its light from the dealer's side round to the last seat.
     kit.dark((1 - smooth(part(t, 0.1, 0.85))) * 0.8, undefined, undefined, "#03070a");
@@ -25,7 +25,7 @@ export const begin: MakeShow<Extract<TableEvent, { type: "round" }>> = (kit, { a
       kit.sheets.draw("spill", at, { size: 3.6, tall: 2.2, turn: flat(seat), color: col("#ffc980"), alpha: on * 0.75, more: [0, 0, n * 0.27] });
       kit.brush.draw(WINDS[n], "gold", { at: spot(seat, 0, 2.55, 0.7), high: 1.15, turn: kit.facing, shown: part(t, 0.12 + n * 0.1, 0.3 + n * 0.1), gone: smooth(part(t, 0.72 + n * 0.04, 1.05)), glow: 0.5 + on, sweep: part(t, 0.3 + n * 0.1, 0.66) });
     }
-    kit.brush.draw(cue.words.round, "ivory", { at: word, high: 1.45, turn: kit.facing, shown: part(t, 0.3, KNOCK + 0.04), gone: smooth(part(t, 1.2, 1.6)), sweep: part(t, KNOCK, 0.95), glow: 0.4 + flash(t, KNOCK, 0.3) });
+    kit.brush.draw(cue.words.round, "ivory", { at: word, high: 1.45, turn: kit.facing, shown: part(t, 0.3, KNOCK + 0.04), gone: smooth(part(t, 0.85, 1.2)), sweep: part(t, KNOCK, 0.95), glow: 0.4 + flash(t, KNOCK, 0.3) });
     if (wind) kit.sheets.draw("spill", v3(0, FELT + 0.01, 0), { size: 7, color: col(cue.wind ? "#ff9a4a" : "#9ac8ff"), alpha: held(t, 0.3, 0.8, 1.3, 2.2) * 0.4, more: [0, 0, 0.5] });
     if (moved !== null) { const u = smooth(part(t, 0.55, 1)), a = v3().copy(spot(moved, 0, 1.6, 0.5)), way = a.applyQuaternion(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), u * ((dealer - moved + 4) % 4) * Math.PI / 2)); kit.brush.draw("親", "gold", { at: way, high: 0.75, turn: kit.facing, shown: part(t, 0.45, 0.6) * 2, gone: smooth(part(t, 1.25, 1.6)), glow: 0.5 }); }
     if (again) kit.sheets.draw("orbit", v3(0, FELT + 0.05, 0), { size: 1.75, turn: flat(0, smooth(part(t, 0.4, 1.3)) * TAU), color: col("#ffd27a"), alpha: held(t, 0.4, 0.55, 1.1, 1.6), more: [16, 1, 0] });

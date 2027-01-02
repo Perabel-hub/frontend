@@ -36,6 +36,9 @@ const calls = ({ seats }: MahjongCue) => seats.reduce((sum, { melds }) => sum + 
 /** Declared with the first tile of a seat while nobody has called anything. */
 export const isDouble = (cue: MahjongCue, seat: number) => cue.seats[seat].discards[0]?.riichi === true && cue.seats[seat].discards.length === 1 && calls(cue) === 0;
 
+/** A hand that nobody has played in yet. One that is joined later is not dealt again. */
+export const isDealt = ({ over, seats }: Pick<MahjongCue, "over" | "seats">) => !over && seats.every(({ discards, melds }) => !discards.length && !melds.length);
+
 /**
  * What has happened between two states of the game, in the order in which it is shown.
  * A fourth tile that is added to a triplet can still be robbed, so that kan is only told of once its indicator has been turned.
@@ -43,7 +46,7 @@ export const isDouble = (cue: MahjongCue, seat: number) => cue.seats[seat].disca
 export function changes(before: MahjongCue, now: MahjongCue): TableEvent[] {
   const list: TableEvent[] = [];
   if (before.round !== now.round) {
-    if (!now.over) list.push({ type: "round", again: now.honba > before.honba && now.dealer === before.dealer, moved: now.dealer === before.dealer ? null : before.dealer, wind: now.wind !== before.wind });
+    if (isDealt(now)) list.push({ type: "round", again: now.honba > before.honba && now.dealer === before.dealer, moved: now.dealer === before.dealer ? null : before.dealer, wind: now.wind !== before.wind });
   } else {
     let quad = false;
     now.seats.forEach((seat, at) => {

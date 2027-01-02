@@ -29,14 +29,14 @@ export const ron: MakeShow<End> = (kit, { seat, from, tile, again }) => {
       for (const [w, tone, power] of [[0.72, "#e01208", 0.9], [0.3, "#ff4a26", 1.5], [0.09, "#fff0dc", 2.8]] as const) kit.strips.draw(points, { look: "line", color: col(tone), width: blade(w * (0.25 + 0.75 * body) * (1 + on * 0.5)), alpha: body, power, seed: 0.3 + again * 0.2 });
     }
     if (s >= 0) {
-      const u = part(s, 0.05, 0.6); kit.split(on * 0.022); kit.wave(mark, out(u) * 5.5, (1 - u) * 0.13); kit.pull(mark, 2.6, -open * 0.06); kit.lamp(mark.clone().setY(1.4), "#ff3a1c", on * 70);
+      const u = part(s, 0.05, 0.6); kit.split(on * 0.022); kit.wave(mark, out(u) * 5.5, (1 - u) * 0.13); kit.pull(mark, 2.6, -open * 0.06); kit.lamp(mark.clone().setY(1.4), "#ff3a1c", on * 20);
       kit.sheets.draw("cross", mark, { size: 3.4, turn: kit.facing, color: col("#ff7a52"), alpha: on * 1.1, power: 2, over: true }); kit.sheets.draw("ring", mark.clone().setY(FELT + 0.03), { size: 0.4 + out(u) * 4.6, color: col("#ff3a1c"), alpha: 1 - u, power: 1.6, more: [0.82, 0.1, 0.5] });
       // Two lines of the torn picture drift apart.
       for (const dir of [1, -1]) kit.strips.draw(Array.from({ length: 20 }, (_, i) => bend(i / 19, 0.05).addScaledVector(side, dir * (0.1 + out(part(s, 0.05, 0.7)) * 0.75))), { look: "line", color: col("#ff8a5a"), width: 0.025, alpha: 1 - part(s, 0.15, 0.7), power: 1.4 });
     }
     if (tile !== null) kit.move(`tile-${tile}`, v3(0, Math.sin(Math.PI * part(t, HIT, HIT + 0.2)) * 0.22, 0).addScaledVector(way, flash(t, HIT + 0.05, 0.12) * 0.09 * Number(s > 0.05)));
     const set = part(t, WORD, WORD + 0.1), stamp = flash(t, WORD + 0.1, 0.25);
-    kit.sheets.draw("glow", word, { size: 4, turn: kit.facing, color: col("#b00e06"), alpha: held(t, WORD, 0.55, 0.9, 1.3) * 0.5, over: true });
+    kit.sheets.draw("spill", word, { size: 4.6, tall: 2.4, turn: kit.facing, color: col("#b00e06"), alpha: held(t, WORD, 0.55, 0.9, 1.3) * 0.55, more: [0, 0, 0.2], over: true });
     kit.brush.draw(text, "red", { at: word, high: 2.9 * (1.7 - 0.7 * out(set)), turn: kit.facing, lean: -0.1, shown: set > 0 ? 0.45 + set * 1.5 : 0, alpha: Math.min(1, set * 2.5), sweep: part(t, 0.58, 0.95), glow: 0.5 + stamp * 1.5, gone: smooth(part(t, 0.95, 1.4)) });
   } };
 };
@@ -66,7 +66,7 @@ export const tsumo: MakeShow<End> = (kit, { seat, tile }) => {
       const open = part(t, BLOOM - 0.06, 1), lotus = kit.lotus; lotus.group.visible = true; lotus.group.position.set(heart.x, FELT + 0.12, heart.z); lotus.group.rotation.y = t * 0.3; lotus.group.scale.setScalar(2.1 * (0.5 + 0.5 * out(open))); lotus.uniforms.glow.value = 0.35 + on * 0.9; lotus.uniforms.gone.value = smooth(part(t, 1.15, 1.7)); lotus.update(t, open);
       kit.sheets.draw("beam", v3(heart.x, 2.9, heart.z), { size: 1.25 + on, tall: 3.1, turn: kit.facing, color: col("#ffd988"), alpha: left * 0.55 * part(t, BLOOM, 0.7), more: [0, 0, 0.3], over: true });
       kit.sheets.draw("rays", heart, { size: 5.4, turn: kit.facing, color: col("#ffcf78"), alpha: held(t, BLOOM, 0.6, 1, 1.6) * 0.42, more: [12, t * 0.1, 0.6, 0.06], over: true });
-      kit.sheets.draw("glow", heart, { size: 2.6, turn: kit.facing, color: col("#ffd27a"), alpha: on * 0.8, over: true }); kit.lamp(heart.clone().setY(2), "#ffcf7a", held(t, BLOOM, 0.55, 1, 1.7) * 24 + on * 20);
+      kit.sheets.draw("glow", heart, { size: 2.6, turn: kit.facing, color: col("#ffd27a"), alpha: on * 0.8, over: true }); kit.lamp(heart.clone().setY(2), "#ffcf7a", held(t, BLOOM, 0.55, 1, 1.7) * 9 + on * 9);
       kit.wave(heart, out(part(t, BLOOM, 1.2)) * 6, (1 - part(t, BLOOM, 1.2)) * 0.035);
     }
     kit.brush.draw(text, "gold", { at: word, high: 2.5, turn: kit.facing, shown: part(t, 0.68, 0.98), gone: smooth(part(t, 1.25, 1.65)), sweep: part(t, 0.95, 1.3), glow: 0.8 });

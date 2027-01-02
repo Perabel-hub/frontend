@@ -12,7 +12,7 @@ export function embers({ sparks, much }: Kit, at: THREE.Vector3, count: number, 
 
 /** The declaration: the light goes, the tile splits the table with red light, and two signs are written over it. */
 export const riichi: MakeShow<Extract<TableEvent, { type: "riichi" }>> = (kit, { seat, tile, double }) => {
-  const LAND = 0.25, WORD = 0.35, HIT = 0.64, home = spot(seat, 0, 4.1, 0.5), rest = kit.place(`tile-${tile}`, spot(seat, 0, 2)).setY(FELT + 0.02), to = spot(seat, 0, 1).setY(0).normalize(), side = v3(-to.z, 0, to.x), word = v3(0, 1.3, -0.1), text = double ? "両立直" : "立直", high = double ? 2.1 : 2.7;
+  const LAND = 0.25, WORD = 0.35, HIT = 0.64, home = spot(seat, 0, 4.1, 0.5), rest = kit.goal(`tile-${tile}`, spot(seat, 0, 2)).setY(FELT + 0.02), to = spot(seat, 0, 1).setY(0).normalize(), side = v3(-to.z, 0, to.x), word = v3(0, 1.3, -0.1), text = double ? "両立直" : "立直", high = double ? 2.1 : 2.7;
   const run = cues([
     [0, () => kit.sparks.emit(kit.much(110), (one, i) => { const a = chance(i, 3) * TAU, far = between(1.6, 4); one.sprite = i % 4 ? "ember" : "streak"; one.stretch = i % 4 ? 0 : 0.03; one.x = home.x + Math.cos(a) * far; one.y = between(0.1, 2.4); one.z = home.z + Math.sin(a) * far * 0.6; one.tx = home.x; one.ty = home.y; one.tz = home.z; one.pull = 1; one.swirl = between(0.2, 0.6); one.size = between(0.03, 0.09); one.end = 0.01; one.color.set(i % 3 ? "#ff3a20" : "#ff9a50"); one.power = 2; one.wait = between(0, 0.07); one.life = between(0.12, 0.2); })],
     [LAND, () => { kit.hit(0.09); for (const way of [1, -1]) kit.sparks.emit(kit.much(60), (one, i) => { const u = chance(i, way + 5); one.sprite = i % 3 ? "ember" : "streak"; one.stretch = 0.04; one.x = rest.x + side.x * way * u * 5; one.z = rest.z + side.z * way * u * 5; one.y = FELT + 0.05; one.wait = u * 0.1; one.vx = side.x * way * between(1, 5) + to.x * between(-1.2, 1.2); one.vz = side.z * way * between(1, 5) + to.z * between(-1.2, 1.2); one.vy = between(0.6, 3); one.gravity = 5; one.size = between(0.03, 0.08); one.end = 0.01; one.color.set(i % 2 ? "#ff3c22" : "#ffc07a"); one.power = 2; one.life = between(0.3, 0.8); one.drag = 1.6; }); }],
@@ -35,12 +35,12 @@ export const riichi: MakeShow<Extract<TableEvent, { type: "riichi" }>> = (kit, {
       const wide = out(part(s, 0, 0.1)) * 6.4, left = 1 - part(s, 0.16, 0.6);
       for (const way of [1, -1]) for (const [w, tone, power] of [[0.34, "#ff2410", 1.1], [0.09, "#ffd9b8", 2]] as const) kit.strips.draw(line(rest.clone().addScaledVector(side, way * wide), rest.clone().addScaledVector(side, -way * 0.1)), { look: "comet", color: col(tone), width: w * (0.4 + 0.6 * left), alpha: left, power });
       kit.sheets.draw("ring", rest, { size: 0.3 + out(part(s, 0, 0.45)) * 3.4, color: col("#ff3a1c"), alpha: 1 - part(s, 0.05, 0.5), power: 1.5, more: [0.8, 0.14, 0.2] });
-      kit.sheets.draw("cross", rest.clone().setY(TILE + 0.1), { size: 1.9, turn: kit.facing, color: col("#ff8a64"), alpha: red, power: 1.5, over: true }); kit.lamp(rest.clone().setY(1.2), "#ff3a1c", red * 40);
+      kit.sheets.draw("cross", rest.clone().setY(TILE + 0.1), { size: 1.9, turn: kit.facing, color: col("#ff8a64"), alpha: red, power: 1.1 }); kit.lamp(rest.clone().setY(1.6), "#ff3a1c", red * 14);
       kit.wave(rest, out(part(s, 0, 0.5)) * 4, (1 - part(s, 0, 0.5)) * 0.06); kit.split(red * 0.007);
     }
     if (t > WORD - 0.05) {
-      const glow = held(t, WORD, 0.62, 0.95, 1.3); kit.sheets.draw("glow", word, { size: 4.2, turn: kit.facing, color: col("#c01408"), alpha: glow * 0.5 + blow * 0.3, over: true });
-      if (t > HIT) { kit.wave(word, out(part(t, HIT, HIT + 0.5)) * 5, (1 - part(t, HIT, HIT + 0.5)) * 0.1); kit.sheets.draw("ring", word, { size: 0.6 + out(part(t, HIT, HIT + 0.45)) * 5, turn: kit.facing, color: col("#ffb36a"), alpha: 1 - part(t, HIT, HIT + 0.45), power: 1.3, more: [0.84, 0.1, 0.6], over: true }); kit.lamp(v3(0, 2, 0), "#ff6a3a", blow * 60); }
+      const glow = held(t, WORD, 0.62, 0.95, 1.3); kit.sheets.draw("spill", word, { size: 4.6, tall: 2.4, turn: kit.facing, color: col("#c01408"), alpha: glow * 0.55 + blow * 0.3, more: [0, 0, 0.4], over: true });
+      if (t > HIT) { kit.wave(word, out(part(t, HIT, HIT + 0.5)) * 5, (1 - part(t, HIT, HIT + 0.5)) * 0.1); kit.sheets.draw("ring", word, { size: 0.6 + out(part(t, HIT, HIT + 0.45)) * 5, turn: kit.facing, color: col("#ffb36a"), alpha: 1 - part(t, HIT, HIT + 0.45), power: 1.3, more: [0.84, 0.1, 0.6], over: true }); kit.lamp(v3(0, 2, 0), "#ff6a3a", blow * 16); }
       kit.brush.draw(text, "red", { at: word, high: high * (1 + blow * 0.09), turn: kit.facing, lean: -0.05, shown: part(t, WORD, HIT), gone: smooth(part(t, 1, 1.42)), sweep: part(t, HIT, 0.98), glow: 0.5 + blow * 1.2 });
     }
   } };
@@ -59,7 +59,7 @@ export const stick: MakeShow<{ seat: number }> = (kit, { seat }) => {
 
 /** An indicator is turned over: it rises, shows its edge with a glint of gold, and lies with its face up. */
 export const dora: MakeShow<{ index: number; late?: number }> = (kit, { index, late = 0 }) => {
-  const EDGE = late + 0.2, LAND = late + 0.4, id = `dora-${index}`, at = kit.place(id, v3(0, FELT, 0)), first = kit.place("dora-0", at).setY(FELT + 0.1);
+  const EDGE = late + 0.2, LAND = late + 0.4, id = `dora-${index}`, at = kit.goal(id, v3(0, FELT, 0)), first = kit.place("dora-0", at).setY(FELT + 0.1);
   const run = cues([[EDGE, () => kit.sparks.emit(kit.much(34), (one, i) => { const a = i / 34 * TAU; goldLeaf(one, i, 0.045); one.x = at.x + Math.cos(a) * 0.34; one.y = 0.3; one.z = at.z + Math.sin(a) * 0.34; one.tx = at.x; one.ty = 1.9; one.tz = at.z; one.pull = 0.9; one.swirl = between(0.5, 1); one.gravity = 0; one.life = between(0.5, 0.95); })], [LAND, () => burst(kit, at.clone().setY(0.06), 16, [0.4, 1.8], (one, i) => dust(one, i % 2 ? "#ffe2a0" : "#ffb648", "#7a4a10", 0.03), { flat: 0.9, turn: flat() })]]);
   return { length: late + 1.05, draw(t) {
     run(t); const u = smooth(part(t, late, LAND)), on = flash(t, EDGE, 0.24), angle = (1 - u) * Math.PI, set = part(t, LAND, LAND + 0.12);
