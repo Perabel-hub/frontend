@@ -10,7 +10,7 @@ import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
 import type { Call } from "@/features/perabel/solo/blocks/block-calls";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
-import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
+import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
 
 type Props = {
   slot: HTMLElement;

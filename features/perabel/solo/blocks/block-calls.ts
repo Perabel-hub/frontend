@@ -1,5 +1,5 @@
 import { LETTERS } from "@/features/perabel/solo/blocks/block-engine";
-import type { Impact } from "@/features/perabel/solo/blocks/use-block-game";
+import type { Impact } from "@/features/perabel/solo/blocks/block-impact";
 
 const COUNTS = ["", "싱글", "더블", "트리플", "페트리스"];
 /** What is called out over the board. */

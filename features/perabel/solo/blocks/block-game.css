@@ -90,7 +90,7 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
 .block-arcade canvas[data-pointing] { cursor: pointer; }
 .block-arcade canvas[data-dragging] { cursor: grabbing; }
 .block-page { pointer-events: none; }
-.block-page > :is(.block-arcade, .block-pads, .block-loading) { pointer-events: auto; }
+.block-page > :is(.block-arcade, .block-pads, .block-loading, .effects-panel) { pointer-events: auto; }
 /* Until the chosen place is there. */
 .block-loading { position: absolute; z-index: 90; inset: 0; display: grid; justify-items: center; align-content: center; gap: 16px; background: radial-gradient(ellipse at 50% 38%, #ffffff12, transparent 60%), var(--well), #0b0f22; transition: opacity .5s ease-in; }
 .block-loading[data-leaving] { opacity: 0; pointer-events: none; }

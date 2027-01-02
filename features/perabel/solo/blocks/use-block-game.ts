@@ -5,23 +5,16 @@ import { beginRanked, finishRanked, type Placed } from "@/features/perabel/solo/
 import { createRecord } from "@/features/perabel/solo/blocks/block-record";
 import { createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { createMusic } from "@/features/perabel/solo/blocks/block-music";
-import { advanceClock, modes, type Mode, fall, fallDelay, isGrounded, isWon, landing, pieceCells, COLUMNS, levelOf, MOST_TURNS, newGame, play, spinOf, type BlockAction, type BlockState, type Piece, type Spin } from "@/features/perabel/solo/blocks/block-engine";
+import { advanceClock, fall, fallDelay, isGrounded, levelOf, modes, MOST_TURNS, newGame, play, type BlockAction, type BlockState, type Mode } from "@/features/perabel/solo/blocks/block-engine";
+import { ending, hearMove, impactOf, type Impact } from "@/features/perabel/solo/blocks/block-impact";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 const deal = (mode: Mode = "marathon") => newGame(crypto.getRandomValues(new Uint32Array(1))[0], mode);
-const ending = (state: BlockState) => (isWon(state) ? "won" : "over");
 /** The last seconds of a game against the clock are heard. */
 const LAST = 5;
 const secondsLeft = ({ mode, elapsed }: BlockState) => Math.ceil(modes[mode].limit - elapsed);
 const busyElsewhere = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
-export type Impact = {
-  end: Piece; distance: number; cleared: number[]; hard: boolean; spin: Spin | null; chained: boolean; combo: number; perfect: boolean;
-  /** Nothing in a race, where points do not count. */
-  points: number;
-  /** What lay in every full row, from the left. */
-  rows: { row: number; cells: number[] }[];
-};
 
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;
@@ -178,23 +171,8 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
     record.add(action, done, before.elapsed);
     game.current = next;
     setState(next);
-    if (next.landed !== before.landed) {
-      const end = landing(before);
-      const cells = pieceCells(end), rows = next.cleared.map(row => ({ row, cells: before.board.slice(row * COLUMNS, (row + 1) * COLUMNS).map((cell, column) => (cells.some(([x, y]) => x === column && y === row) ? end.kind : cell)) }));
-      const column = cells.reduce((sum, [x]) => sum + x / cells.length, 0), at = { cleared: next.cleared.length, theme: place.current, column, distance: end.y - before.piece.y };
-      setImpact({ end, rows, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard: action === "drop", spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect });
-      sound.play(action === "drop" ? "drop" : "land", controls.volume, { ...at, combo: next.combo });
-      if (next.perfect) sound.play("perfect", controls.volume, at);
-      else if (next.combo > 1) sound.play("combo", controls.volume, { ...at, combo: next.combo });
-      if (next.spin) sound.play("spin", controls.volume, at);
-      if (!next.over) {
-        if (levelOf(next) > levelOf(before)) sound.play("level", controls.volume, at);
-        if (next.risen) sound.play("rise", controls.volume, at);
-        else if (!next.cleared.length && next.board.slice(0, 5 * COLUMNS).some(Boolean)) sound.play("danger", controls.volume, at);
-      }
-    } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", controls.volume, { theme: place.current, column: next.piece.x + 1 });
-    else if (action !== "gravity") sound.play(action, controls.volume, { theme: place.current, column: next.piece.x + 1 });
-    if (next.over) sound.play(ending(next), controls.volume, { theme: place.current });
+    if (next.landed !== before.landed) setImpact(impactOf(before, next, action === "drop"));
+    hearMove(sound, before, next, action, controls.volume, place.current);
   }, [controls, sound, syncClock, record]);
 
   // A turn gives a block on the ground more time, so that it can be spun into a gap. Moves to the side do not.

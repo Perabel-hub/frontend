@@ -1,0 +1,73 @@
+"use client";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "@/features/i18n/language-provider";
+import type { AnyGame, Effect, Shot } from "@/features/perabel/effects/effect";
+import { loadEffects } from "@/features/perabel/effects/effects";
+import { EffectsPanel } from "@/features/perabel/effects/effects-panel";
+import { EntranceContext } from "@/features/perabel/room/room-entrance";
+import { GameContext, useGameClient } from "@/features/perabel/shared/room-provider";
+import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
+import type { GameRoom } from "@/features/perabel/shared/types";
+
+const NAMES = ["하나", "두리", "세찬", "다솔", "여름", "이든", "이솔"];
+let runs = 0;
+
+/** A client that shows this state and sends nothing. Leaving the match only ends the show. */
+export function stageClient(client: GameClient, snapshot: GameSnapshot, rest: () => void): GameClient {
+  const quiet = Object.fromEntries(Object.keys(client).map((name) => [name, async () => undefined]));
+  const leave = async () => rest();
+  return { ...quiet, getSnapshot: () => snapshot, getServerSnapshot: () => snapshot, subscribe: () => () => {}, returnToRoom: leave, stopGame: leave } as unknown as GameClient;
+}
+/** The room as the game on the stage sees it: nobody is away, and bots sit beside the viewer. */
+export function stageRoom(room: GameRoom, game: AnyGame, viewerId: string): GameRoom {
+  const own = room.memberProfiles?.[viewerId];
+  return {
+    ...room, hostId: viewerId, players: game.players, spectatorIds: [], maxPlayer: game.players.length, chat: [], disconnected: {}, loading: undefined, returnedIds: [], status: "playing",
+    memberProfiles: { ...(own && { [viewerId]: own }), ...Object.fromEntries(game.players.slice(1).map((id, i) => [id, { name: NAMES[i], photo: "" }])) },
+    gomoku: room.gameType === "gomoku" || !room.gameType ? game as GameRoom["gomoku"] : null,
+    boardGame: "board" in game && "legalMoves" in game ? game : null,
+    tableGame: "view" in game ? game : null,
+  };
+}
+/** Prepares one run. Every run has an id of its own, so that nothing counts as already seen. */
+export function rehearse(effect: Effect, viewerId: string): Shot[] {
+  return effect.shots({ id: `show-${++runs}`, now: Date.now(), players: [viewerId, ...Array.from({ length: effect.players - 1 }, (_, i) => `show:${i + 1}`)] });
+}
+
+type Props = { room: GameRoom; /** The real match waits for the viewer. */ called: boolean; onClose: () => void; children: (room: GameRoom) => ReactNode };
+/** Plays the shows of a game on the viewer's own screen, in place of the real match. */
+export function EffectsStage({ room, called, onClose, children }: Props) {
+  const t = useTranslation(), { client, viewerId } = useGameClient(), type = room.gameType ?? "gomoku";
+  const [effects, setEffects] = useState<Effect[]>([]), [current, setCurrent] = useState<Effect | null>(null), [failed, setFailed] = useState(false);
+  const [run, setRun] = useState<{ shots: Shot[]; at: number } | null>(null), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    loadEffects(type).then((list) => {
+      if (gone) return;
+      setEffects(list);
+      setRun({ shots: rehearse(list[0], viewerId), at: 0 });
+    }, () => { if (!gone) setFailed(true); });
+    return () => { gone = true; };
+  }, [type, viewerId]);
+  useEffect(() => {
+    if (!run || !playing || run.at >= run.shots.length - 1) return;
+    const timer = setTimeout(() => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now), run.shots[run.at].wait);
+    return () => clearTimeout(timer);
+  }, [run, playing]);
+  const game = run?.shots[run.at].game;
+  const stage = useMemo(() => {
+    if (!game) return null;
+    const shown = stageRoom(room, game, viewerId);
+    return { room: shown, client: stageClient(client, { ...client.getSnapshot(), room: shown, status: "connected", pending: false, error: "", chatOutbox: [] }, () => {
+      setPlaying(false);
+      setRun((now) => now && { ...now, at: 0 });
+    }) };
+  }, [game, room, viewerId, client]);
+  const entrance = useMemo(() => ({ phase: null, onReady: setReady }), []);
+  return <>
+    {stage && <GameContext.Provider value={stage.client}><EntranceContext value={entrance}>{children(stage.room)}</EntranceContext></GameContext.Provider>}
+    <EffectsPanel effects={effects} current={current} disabled={!ready} closeLabel={t("대국으로 돌아가기")} onClose={onClose}
+      notice={failed ? t("연출 목록을 불러오지 못했어요.") : called ? t("지금 내 차례예요.") : undefined}
+      onPlay={(effect) => { setCurrent(effect); setRun({ shots: rehearse(effect, viewerId), at: 0 }); setPlaying(true); }} />
+  </>;
+}
