@@ -28,3 +28,27 @@ export function weld(root: THREE.Object3D) {
     root.add(joined);
   }
 }
+
+/** Like `weld`, but what lies far to the left, in the middle, far to the right and beyond stays apart, so that nothing outside the picture has to be drawn. */
+export function weldApart(root: THREE.Object3D, near = 42, far = 200) {
+  root.updateWorldMatrix(true, true);
+  const home = root.matrixWorld.clone().invert(), middle = new THREE.Vector3(), cells = new Map<number, THREE.Mesh[]>();
+  const collect = (object: THREE.Object3D) => {
+    if (object.userData.moves) return;
+    if (object instanceof THREE.Mesh && !(object instanceof THREE.InstancedMesh)) {
+      object.geometry.computeBoundingBox();
+      object.geometry.boundingBox!.getCenter(middle).applyMatrix4(object.matrixWorld).applyMatrix4(home);
+      const cell = Math.sign(middle.x) * (Math.abs(middle.x) < near ? 0 : Math.abs(middle.x) < far ? 1 : 2);
+      cells.set(cell, [...(cells.get(cell) ?? []), object]);
+    }
+    object.children.forEach(collect);
+  };
+  collect(root);
+  for (const meshes of cells.values()) {
+    const cell = new THREE.Group();
+    root.add(cell);
+    for (const mesh of meshes) cell.attach(mesh);
+    weld(cell);
+    cell.userData.moves = true;
+  }
+}

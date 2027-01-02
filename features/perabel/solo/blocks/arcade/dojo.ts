@@ -4,15 +4,16 @@ import { createVista, paintSky, paintView, type Sky } from "@/features/perabel/g
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
+import { armory } from "@/features/perabel/solo/blocks/arcade/armory";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createSamurai } from "@/features/perabel/solo/blocks/arcade/samurai";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { weld } from "@/features/perabel/games/table/stage/weld";
+import { weldApart } from "@/features/perabel/games/table/stage/weld";
 
 /** Height of the floor boards on which the stand and the samurai are. */
 export const BOARDS = -14.6;
-const SIDE = 50, BACK = -46, FRONT = 70, HIGH = 44, OPEN = 33, LINTEL = 35;
+const SIDE = 84, BACK = -46, FRONT = 70, HIGH = 44, OPEN = 33, LINTEL = 35;
 /** The low sun shines through the open doors behind the board. */
 const SUN = new THREE.Vector3(-.34, .2, -.92).normalize();
 const evening: Sky = { high: 0x4a74b4, low: 0xffd9a8, hill: 0x4a4a5c, ground: 0x6d6250, sun: { color: 0xffc070, strength: 26, at: [SUN.x, SUN.y, SUN.z], size: .034 }, clouds: .52, strength: .8 };
@@ -41,7 +42,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   scene.add(createVista(vista, 540));
   const long = FRONT - BACK, middle = (FRONT + BACK) / 2;
   const map = planks(["#8a5630", "#7d4c29", "#945f37", "#865230"], "#2c1709", 12, 2, 1);
-  map.repeat.set(1.6, 2.2);
+  map.repeat.set(2.7, 2.2);
   const floor = put(hall, new THREE.PlaneGeometry(SIDE * 2, long, 1, 1).rotateX(-Math.PI / 2), stuff("wood", 0xffffff, .56, { map }, { fine: .55, depth: .7, mirror: .4 }), [0, 0, middle]);
   floor.userData.moves = true;
   const wall = stuff("paper", 0xe6d3ac, .95, {}, { fine: .4, depth: 1.4 }), beam = stuff("wood", 0x4a2b18, .6, {}, { depth: 1.5 }), post = stuff("wood", 0x5a3620, .55, {}, { upright: true, depth: 1.5 });
@@ -71,8 +72,8 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   const shoji = lattice(4, 7, 110), rows = lattice(3, 2, 0);
   const paper = (map: THREE.Texture, lit: number) => stuff("paper", 0xffffff, .9, { map, emissive: 0xffd2a0, emissiveMap: map, emissiveIntensity: lit }, { depth: .7, scatter: 0xffa050 });
   const door = paper(shoji, .42), high = paper(rows, .4), aside = paper(shoji, .16);
-  for (const side of [-1, 1]) for (let i = 0; i < 2; i++) put(hall, box(14, LINTEL, .7), door, [side * (OPEN + 5.4 + i * 6), LINTEL / 2, BACK + 1.2 - i * 1.2]);
-  for (let i = 0; i < 7; i++) put(hall, box(SIDE * 2 / 7 - .6, HIGH - LINTEL - 2.6, .5), high, [(i - 3) * SIDE * 2 / 7, (HIGH + LINTEL) / 2 + .1, BACK]);
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) put(hall, box(14, LINTEL, .7), door, [side * (OPEN + 5.4 + i * (i < 2 ? 6 : 13.4) - (i < 2 ? 0 : 7)), LINTEL / 2, BACK + 1.2 - (i % 2) * 1.2]);
+  for (let i = 0; i < 11; i++) put(hall, box(SIDE * 2 / 11 - .6, HIGH - LINTEL - 2.6, .5), high, [(i - 5) * SIDE * 2 / 11, (HIGH + LINTEL) / 2 + .1, BACK]);
   for (const side of [-1, 1]) for (let i = 0; i < 5; i++) if (i !== 1) put(hall, box(.6, 18, 18.6), aside, [side * (SIDE - .3), 22.2, BACK + 12.4 + i * 22]);
 
   // Left: swords on a rack under a scroll. Right: a drum and a suit of tatami bundles.
@@ -124,7 +125,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   // The garden behind the porch
   const stone = stuff("rock", 0x97938b, .95, {}, { fine: .8 }), moss = stuff("fur", 0x74863f, 1, {}, { fine: .9, depth: 1.4 }), bark = stuff("bark", 0x5a4032, .95, {}, { upright: true, fine: .7 });
   put(hall, box(SIDE * 2, .8, 13), post, [0, -.2, BACK - 7.4]);
-  for (const x of [-44, -22, 22, 44]) put(hall, rod(1, LINTEL + 6, 1, 16), post, [x, LINTEL / 2, BACK - 12.6]);
+  for (const x of [-66, -44, -22, 22, 44, 66]) put(hall, rod(1, LINTEL + 6, 1, 16), post, [x, LINTEL / 2, BACK - 12.6]);
   const raked = picture(512, 512, c => {
     c.fillStyle = "#d9cdb4"; c.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 512; y += 16) { c.fillStyle = "#a99c82"; c.fillRect(0, y, 512, 4); c.fillStyle = "#efe5cf"; c.fillRect(0, y + 5, 512, 4); }
@@ -182,7 +183,8 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   const banners = createBanners(hall, [[-24.5, "#8f1d25", "#f3e4c4"], [24.5, "#1f2f56", "#f3e4c4"]].map(([x, ground, ink]) => ({
     at: [x as number, 33.5, -40], w: 6, h: 19, bar: beam, wind: { x: 0, y: 0, z: 15 }, cloth: stuff("cloth", 0xffffff, .9, { map: crest(ground as string, ink as string), side: THREE.DoubleSide }, { fine: .6, scatter: 0xffa060 }),
   })));
-  weld(hall);
+  armory({ hall, stuff, random, side: SIDE, back: BACK, gold, black, red, straw, iron, post, beam, glow, stone, bark, leaves });
+  weldApart(hall);
   hall.traverse(object => { object.castShadow = false; });
 
   // Light of the sun on the boards

@@ -3,10 +3,11 @@ import { pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { chair, cup, roundTable, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
-import { weld } from "@/features/perabel/games/table/stage/weld";
+import { weldApart } from "@/features/perabel/games/table/stage/weld";
 import { dent, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { potted } from "@/features/perabel/solo/blocks/arcade/props";
 import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import { salon } from "@/features/perabel/solo/blocks/arcade/salon";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const COUNTER = -13.8;
@@ -122,7 +123,8 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
   for (const [x, y, z] of [[-26, 21, -20], [26, 23, -22], [0, 29, -34], [50, 25, -30], [-56, 24, -16]]) {
     put(room, rod(.1, HIGH - y, .1, 6), black, [x, (HIGH + y) / 2, z]); put(room, lathe([[.4, 3.6], [1, 3.4], [3.8, 0], [3.7, 0], [.8, 3.1]], 36), shadeOf, [x, y, z]); put(room, new THREE.SphereGeometry(1, 18, 14), bulb, [x, y + .7, z]);
   }
-  weld(room);
+  salon({ room, stuff, random, low: LOW, side: SIDE, oak, walnut, china, sage, rose, brass, black, steel, clay, coffee, cream, leaf, soil });
+  weldApart(room);
   room.traverse(object => { object.castShadow = false; });
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0xb58c62, 1.35));
   const day = new THREE.DirectionalLight(0xffe6bd, 1.6);
