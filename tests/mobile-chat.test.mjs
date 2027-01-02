@@ -58,7 +58,7 @@ test("the waiting-room lounge offers desktop chat and a mobile toolbar trigger",
   const stub = () => null;
   const { RoomLounge } = load("../features/perabel/room/room-lounge.tsx", {
     "next/image": { default: "img" },
-    "next/dynamic": { default: () => "game-guide" },
+    "@/features/perabel/guide/guide-window": { GuideWindow: "game-guide" },
     "@/features/perabel/room/warm-game": { waitingFor: () => [] }, "@/features/perabel/shared/warm": { useWarm() {} },
     '@/features/perabel/shared/game-categories': { GameCategories: stub },
     '@/features/perabel/shared/game-catalog': catalog,

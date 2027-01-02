@@ -56,6 +56,13 @@ export function GameGuide({ type, onClose }: { type: GuideType; onClose: () => v
   useEffect(holdPainted, []);
   useEffect(() => type === "skullking" ? holdPictures() : undefined, [type]);
   const pages = guide?.pages ?? [], last = pages.length - 1, shown = pages[page], next = pages[page + 1];
+  // The next picture waits until this one is seen, because painting cards takes a moment.
+  const [rested, setRested] = useState(-1);
+  useEffect(() => {
+    if (!guide) return;
+    const timer = setTimeout(() => setRested(page), 350);
+    return () => clearTimeout(timer);
+  }, [guide, page]);
   const go = (to: number) => setPage(Math.max(0, Math.min(last, to)));
   useEffect(() => {
     const turn = (event: KeyboardEvent) => {
@@ -87,7 +94,7 @@ export function GameGuide({ type, onClose }: { type: GuideType; onClose: () => v
           {page === last && guide?.credit && <small>{say(guide.credit)}</small>}
         </section>
         {/* The next picture is painted already, so that turning the page shows it at once. */}
-        {next && <div className="game-guide-next" key={`next ${page}`} aria-hidden="true"><next.Picture /></div>}
+        {next && rested === page && <div className="game-guide-next" key={`next ${page}`} aria-hidden="true"><next.Picture /></div>}
         <nav className="game-guide-steps" aria-label={t("설명 고르기")}>{pages.map(({ title }, i) => (
           <button key={i} type="button" aria-label={`${i + 1}. ${say(title)}`} title={say(title)} aria-current={i === page ? "step" : undefined} onClick={() => go(i)}><i /></button>
         ))}</nav>

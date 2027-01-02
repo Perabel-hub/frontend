@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthSession } from "@/features/auth/use-auth-session";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
+import { GuideWindow } from "@/features/perabel/guide/guide-window";
 import { guideOf } from "@/features/perabel/room/warm-game";
 import { useWarm } from "@/features/perabel/shared/warm";
 import { useView3D } from "@/features/perabel/shared/use-view-3d";
@@ -31,8 +32,6 @@ import "@/features/perabel/solo/blocks/block-themes.css";
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
 /** Only an administrator ever loads the list of shows. */
 const EffectsPanel = dynamic(() => import("@/features/perabel/effects/effects-panel").then(module => module.EffectsPanel<BlockEffect>), { ssr: false });
-const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then(module => module.GameGuide), { ssr: false });
-
 /** What the menu of the machine opens. */
 const ahead = [guideOf("petris"), ...themes.map(each => `/petris/themes/${each}.webp`)];
 const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: ArrowDownToLine,
@@ -154,7 +153,7 @@ export function BlockGame() {
           })}
         </div>
         {staged && <EffectsPanel effects={blockEffects} current={staged.effect} disabled={loading} closeLabel={t("메뉴로 돌아가기")} onPlay={show} onClose={closeEffects} />}
-        {reading && <GameGuide type="petris" onClose={() => setReading(false)} />}
+        {reading && <GuideWindow type="petris" onClose={() => setReading(false)} />}
         {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} theme={theme} />}
       </main>
     </div>

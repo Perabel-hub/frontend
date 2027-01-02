@@ -1,7 +1,6 @@
 "use client";
 import { GameCategories } from "@/features/perabel/shared/game-categories";
 import { useTranslation } from "@/features/i18n/language-provider";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
@@ -24,6 +23,7 @@ import { RoomChat } from "@/features/perabel/room/room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
 import { useWarm } from "@/features/perabel/shared/warm";
+import { GuideWindow } from "@/features/perabel/guide/guide-window";
 import { waitingFor } from "@/features/perabel/room/warm-game";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { ConnectionDialog } from "@/features/perabel/shared/reconnect-dialog";
@@ -34,8 +34,6 @@ import { GameChoiceIcon } from "@/features/perabel/lobby/game-choice-icon";
 import { gameDetails } from '@/features/perabel/shared/game-catalog';
 import { GamePreview } from '@/features/perabel/shared/game-preview';
 import "@/features/perabel/room/room-lounge.css";
-
-const GameGuide = dynamic(() => import("@/features/perabel/guide/game-guide").then((module) => module.GameGuide), { ssr: false });
 
 function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: GameType }) {
   const t = useTranslation();
@@ -222,7 +220,7 @@ export function RoomLounge({
         {status !== "connected" && <ConnectionDialog status={status} />}
         {host && roomSettings && <RoomOptions room={room} mode="room" open hideTrigger onOpenChange={setRoomSettings} />}
         {settings && <RoomOptions key={gameType} room={room} mode="game" open hideTrigger onOpenChange={setSettings} />}
-        {reading && <GameGuide type={gameType} onClose={() => setReading(false)} />}
+        {reading && <GuideWindow type={gameType} onClose={() => setReading(false)} />}
         {host && selecting && (
           <GameDialog
             icon={<Dices />}
