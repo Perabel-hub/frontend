@@ -22,5 +22,13 @@ export function createFrontier(space: THREE.Object3D, stuff: Stuff, stone: THREE
   // A comet with two tails
   const comet = group(space, [-250, 190, -240]), tail = (long: number, wide: number, color: number, turn: number) => { const made = new THREE.Mesh(new THREE.PlaneGeometry(long, wide).translate(long / 2, 0, 0), new THREE.MeshBasicMaterial({ color, ...added, side: THREE.DoubleSide, map: picture(256, 64, c => { for (let y = 0; y < 64; y++) { const g = c.createLinearGradient(0, 0, 256, 0), k = Math.exp(-(((y - 32) / 13) ** 2)); g.addColorStop(0, `rgba(255,255,255,${k})`); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, y, 256, 1); } }) })); made.rotation.z = turn; made.userData.unlit = true; comet.add(made); }; tail(150, 22, 0x6fb4ff, .5); tail(110, 30, 0xffe0b0, .36); put(comet, new THREE.SphereGeometry(2.6, 20, 14), lamp); comet.userData.moves = true;
   weld(wheel); wheel.userData.moves = true; weld(town); town.userData.moves = true; weld(wreck); wreck.userData.moves = true;
-  return { step(seconds: number) { wheel.rotation.z = seconds * .09; wreck.rotation.y = .5 + Math.sin(seconds * .05) * .2; for (const { it, y, n } of dishes) { it.position.y = y + Math.sin(seconds * .2 + n * 2) * 1.6; it.rotation.y = n * 2 + seconds * .05; it.rotation.x = Math.sin(seconds * .11 + n) * .3; } comet.position.x = -250 - seconds % 400 * .12; } };
+  let flight = Infinity, last = 0;
+  return {
+    /** The comet leaves its place and crosses the whole sky, slowly. */
+    call() { if (flight > 1) flight = 0; },
+    step(seconds: number) { wheel.rotation.z = seconds * .09; wreck.rotation.y = .5 + Math.sin(seconds * .05) * .2; for (const { it, y, n } of dishes) { it.position.y = y + Math.sin(seconds * .2 + n * 2) * 1.6; it.rotation.y = n * 2 + seconds * .05; it.rotation.x = Math.sin(seconds * .11 + n) * .3; } const passed = Math.min(.1, Math.max(0, seconds - last)); last = seconds;
+      if (flight <= 1) { flight += passed / 13; comet.position.set(250 - flight * 520, 30 + 20 * Math.sin(flight * Math.PI), -330); comet.scale.setScalar(.75); comet.rotation.z = -.36 - .12 * Math.cos(flight * Math.PI); }
+      else { comet.position.set(-250 - seconds % 400 * .12, 190, -240); comet.scale.setScalar(1); comet.rotation.z = 0; }
+    },
+  };
 }
