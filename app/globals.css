@@ -171,3 +171,11 @@ body:has(.main-shell, .auth-page, .auth-loading, .pb-connection-ended) {
   background-color: #ffffff;
   color-scheme: light;
 }
+
+/* The served text is Korean until the page knows the visitor's language (features/i18n/first-paint.ts). */
+html[data-language-pending] body,
+html[data-language-pending] body * {
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  text-decoration-color: transparent !important;
+}

@@ -3,6 +3,7 @@ import { paintGround, type Art } from "@/features/perabel/games/table-game/paint
 import { ACROSS, type Cloth } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { leaf } from "@/features/perabel/games/table/stage/shapes";
+import { clock } from "@/features/perabel/shared/effects/clock";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 
 const WASH_MS = 1150;
@@ -65,7 +66,7 @@ export function createCloth({ own, anisotropy, compact, reducedMotion }: Stage, 
     if (next !== null || wanted.name === lies) return;
     const [x, z] = wanted.from ?? [0, 0];
     next = wanted.name;
-    start = performance.now();
+    start = clock.now();
     uniforms.washMap.value = picture(next);
     uniforms.washFrom.value.set(x / ACROSS + 0.5, 0.5 - z / deep);
     uniforms.washFar.value = Math.hypot(ACROSS / 2 + Math.abs(x), deep / 2 + Math.abs(z));

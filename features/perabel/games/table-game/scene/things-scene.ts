@@ -4,15 +4,11 @@ import { faceKey, paintFace, type Art } from "@/features/perabel/games/table-gam
 import { BOARD, createShapes, facing, height } from "@/features/perabel/games/table-game/scene/shapes";
 import { poseAt, tumble, type Tumble } from "@/features/perabel/games/table-game/scene/tumble";
 import { createCloth } from "@/features/perabel/games/table-game/scene/cloth";
-import { createEntry, type Arrival } from "@/features/perabel/games/table-game/scene/entry";
-import { createKraken, createSwallow, createWhale } from "@/features/perabel/games/table-game/scene/beasts";
-import { createAbyss, createSiren } from "@/features/perabel/games/table-game/scene/depths";
-import { createFlag } from "@/features/perabel/games/table-game/scene/flag";
-import { createStrike, type Fight } from "@/features/perabel/games/table-game/scene/strike";
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
-import type { Play, Theatre } from "@/features/perabel/games/table-game/theatre";
+import { clock } from "@/features/perabel/shared/effects/clock";
+import type { Arrival, Fight, Play, Theatre } from "@/features/perabel/games/table-game/theatre";
 import { ACROSS, DEEP, type Burst, type Cloth, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
@@ -217,7 +213,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     const old = mover.holder.children[0];
     dress(mover, thing);
     mover.holder.add(old);
-    mover.swap = { old, start: performance.now(), out: see(old), in: see(mover.holder.children[0]) };
+    mover.swap = { old, start: clock.now(), out: see(old), in: see(mover.holder.children[0]) };
     glide(mover, mover.swap, 0);
   }
   /** The old face goes up and away, and the new one comes from below and settles. */
@@ -258,7 +254,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     }
     const far = holder.position.distanceTo(at);
     mover.way = {
-      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: performance.now() + delay,
+      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: clock.now() + delay,
       length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : thing.kind === "medal" ? thing.w : far > 1 ? Math.min(1.1, far * 0.2) : 0,
       // Neighbours tumble differently, but always end on the face that was thrown.
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
@@ -273,7 +269,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       return { half: wide ? [w / 2, w / 4, d / 2] : [w / 2, w / 2, w / 2], from: holder.position, side: facing({ ...thing, turn: 0 }), wide, above: wide ? w / 4 : 0 };
     }), tray, thrown.reduce((seed, { thing }) => (seed * 7 + Number(thing.face?.length ?? 0) + (Number(thing.face) || 0)) % 9973, thrown[0].thing.roll ?? 1), bumps);
     if (!made) return false;
-    const start = performance.now();
+    const start = clock.now();
     knocks = made.knocks.map((at) => start + at);
     thrown.forEach((mover, one) => {
       mover.way = null;
@@ -373,14 +369,14 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (!thing.was) { mover.melt?.dispose(); mover.melt = null; }
         else if ((arrived || !mover.thing.was) && !first && !reducedMotion) {
           mover.melt?.dispose();
-          mover.melt = createMelt(art, thing, thing.was);
+          mover.melt = createMelt(art, thing, thing.was, clock.now() + delay);
           mover.holder.add(mover.melt.mesh);
         }
         const staged = thing.entry && (arrived || !mover.thing.entry) && !first && !reducedMotion ? thing.entry : null;
         const old = arrived ? null : mover.thing;
         mover.thing = thing;
         if (thing.shy === undefined) mover.cower = null;
-        else if (mover.cower === null) { mover.cower = performance.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
+        else if (mover.cower === null) { mover.cower = clock.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
         if (mover.taken) continue;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
@@ -388,11 +384,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const { at, turn } = thing.rest ? stay(mover, old, rest) : thing.loose ? looseAt(mover, rest) : rest;
         if (staged) {
           mover.entry?.dispose();
-          mover.way = null;
-          const now = performance.now() + delay;
-          mover.entry = staged === "abyss" ? createAbyss(whole, at, turn, now, bursts.burst) : staged === "kraken" ? createKraken(whole, at, turn, now, bursts.burst) : staged === "whale" ? createWhale(whole, at, turn, now, bursts.burst) : staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, now, thing.late ?? 0)
-            : createEntry(staged, whole, mover.holder.position.clone(), at, turn, now, bursts.burst);
-          continue;
+          mover.entry = play?.arrive?.({ thing, holder: mover.holder, from: mover.holder.position.clone(), at, turn, start: clock.now() + delay }) ?? null;
+          if (mover.entry) { mover.way = null; continue; }
         }
         // While its mark is still seen it may already be taken away again, but it is not stopped in the air.
         if (mover.entry && !mover.entry.lies) continue;
@@ -408,16 +401,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const mover = movers.get(id);
         if (!strike || !mover || mover.struck === strike.id) continue;
         mover.struck = strike.id;
-        const prey = strike.on.flatMap((one) => movers.get(one) ?? []), fighter = ({ holder, thing }: Mover) => ({ holder, w: thing.w });
+        const prey = strike.on.flatMap((one) => movers.get(one) ?? []), fighter = ({ holder, thing }: Mover) => ({ holder, w: thing.w, at: restingPose(thing).at });
         if (first || reducedMotion || !prey.length) continue;
         // Nobody is in two fights at once; the newer one counts.
         for (const fight of fights) if ([mover, ...prey].some(({ holder }) => fight.involves(holder))) { fight.dispose(); fights.delete(fight); }
-        if (strike.look === "swallow") {
-          // From here on the cards belong to the kraken, until the next trick takes them off the table.
-          for (const one of [mover, ...prey]) { one.way = null; one.entry?.dispose(); one.entry = null; one.taken = true; }
-          fights.add(createSwallow(whole, [mover, ...prey].map(({ holder }) => holder), strike.to ?? { x: 0, z: 0 }, performance.now() + strike.wait, bursts.burst));
-        } else if (strike.look === "siren") fights.add(createSiren(whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
-        else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+        const made = play?.fight?.(strike, fighter(mover), prey.map(fighter), clock.now() + strike.wait, () => onLand(false));
+        if (!made) continue;
+        // From here on the cards belong to whoever took them.
+        if (strike.gone) for (const one of [mover, ...prey]) { one.way = null; one.entry?.dispose(); one.entry = null; one.taken = true; }
+        fights.add(made);
       }
       for (const [id, mover] of movers) if (!seen.has(id)) {
         for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }
@@ -456,7 +448,6 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         mover.holder.children[0].position.y = -PUSH * mover.push;
         busy = true;
       }
-      let jump = 0;
       for (const mover of movers.values()) {
         const waits = mover.cower !== null && now < mover.cower, to = Number(mover.cower !== null && !waits);
         if (waits) busy = true;
@@ -467,10 +458,10 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       }
       for (const mover of movers.values()) {
         const { holder, fall } = mover;
+        if (mover.melt) { busy = true; if (!mover.melt.step(now)) { mover.melt.dispose(); mover.melt = null; } }
         if (mover.entry) {
           busy = true;
-          const goes = mover.entry.step(now, holder);
-          jump += mover.entry.shake(now);
+          const goes = mover.entry.step(now);
           if (goes === "over") { mover.entry.dispose(); mover.entry = null; }
           else if (goes === "land") {
             onLand(false);
@@ -479,7 +470,6 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
             send(mover, mover.thing, at, turn, 0, false);
           } else if (goes === "way") continue;
         }
-        if (mover.melt) { busy = true; if (!mover.melt.step(now, !mover.way)) { mover.melt.dispose(); mover.melt = null; } }
         if (fall) {
           const ms = now - fall.start;
           poseAt(fall.tumble, fall.one, ms, holder.position, holder.quaternion);
@@ -510,9 +500,8 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (way.arc && now - landed > 70) { landed = now; onLand(mover.thing.kind === "card"); }
       }
       for (const fight of fights) {
-        if (fight.step(now)) { jump += fight.shake(now); busy = true; } else { fight.dispose(); fights.delete(fight); }
+        if (fight.step(now)) busy = true; else { fight.dispose(); fights.delete(fight); }
       }
-      whole.position.y = jump;
       state.things.forEach((thing, index) => {
         const mover = movers.get(thing.id);
         if (mover?.swap) {
@@ -534,7 +523,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (play.step(now)) busy = true;
         pose();
         const { x, y, z, scale } = play.view;
-        whole.position.set(x, y + jump, z);
+        whole.position.set(x, y, z);
         whole.scale.setScalar(scale);
       }
       return busy;
@@ -543,7 +532,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     settle() {},
     press(at) {
       const thing = at === null ? null : state.things[at];
-      if (thing?.kind === "key" && (state.active || thing.free)) pushed = { id: thing.id, held: true, until: performance.now() + TAP_MS };
+      if (thing?.kind === "key" && (state.active || thing.free)) pushed = { id: thing.id, held: true, until: clock.now() + TAP_MS };
       else if (pushed) pushed.held = false;
       invalidate();
     },

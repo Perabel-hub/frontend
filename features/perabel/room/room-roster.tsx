@@ -28,7 +28,7 @@ function SeatLabel({ room, index }: { room: GameRoom; index: number }) {
   return (
     <span className="lounge-seat-label">
       <i data-stone={many ? "seat" : seatTone(room, index)} style={many ? { background: seatColor(index) } : undefined} />
-      {index + 1}번{label && ` · ${t(label)}`}
+      {t(`${index + 1}번 (자리)`)}{label && ` · ${t(label)}`}
     </span>
   );
 }
@@ -162,7 +162,7 @@ function MemberCard({
       <div className="arena-member-name">
         <strong title={name}>{id === room.hostId && <Crown className="arena-host-crown" size={15} role="img" aria-label={t("방장")} />}{name}</strong>
         {awaitingReturn && !room.disconnected?.[id] && (
-          <span className="lounge-return-status" role="status">복귀 대기</span>
+          <span className="lounge-return-status" role="status">{t("복귀 대기")}</span>
         )}
         {room.disconnected?.[id] && (
           <span className="lounge-reconnecting">{t("재접속 대기")}</span>
@@ -172,18 +172,18 @@ function MemberCard({
         <LoaderCircle
           className="member-move-pending loading-icon"
           size={14}
-          aria-label="이동 확인 중"
+          aria-label={t("이동 확인 중")}
         />
       )}
       {showMenu && (
-        <button className="member-settings" aria-label={name + " 설정"} disabled={disabled}
+        <button className="member-settings" aria-label={`${name} ${t("설정")}`} disabled={disabled}
           ref={settingsButton} popoverTarget={menuId}>
           <Settings2 size={17} aria-hidden="true" />
         </button>
       )}
       {showMenu && (
         <div ref={menu} id={menuId} popover="auto" className="member-menu" role="group"
-          aria-label={name + " 설정"}
+          aria-label={`${name} ${t("설정")}`}
           onToggle={(event) => {
             if (event.newState === "closed") setConfirmation(null);
           }}>
@@ -214,7 +214,7 @@ function MemberCard({
             </>
           ) : manage && (
             <>
-              <p>{name}님{confirmation === "transfer" ? "에게 방장을 넘길까요?" : "을 방에서 내보내고 재입장을 제한할까요?"}</p>
+              <p>{t(confirmation === "transfer" ? "{name}님에게 방장을 넘길까요?" : "{name}님을 방에서 내보내고 재입장을 제한할까요?").replace("{name}", () => name)}</p>
               <button onClick={() => setConfirmation(null)}>{t("취소")}</button>
               <button className={confirmation === "kick" ? "member-kick" : "member-confirm"}
                 disabled={disabled || (confirmation === "transfer" && !!room.disconnected?.[id])}
@@ -290,9 +290,9 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
     room.status === "watting" && !displayedRoom.players.includes(viewerId) ? (
       <button className="seat-join" disabled={blocked || status !== "connected"}
         onClick={() => changeRole(viewerId, "player", seat)}>
-        게임 참가
+        {t("게임 참가")}
       </button>
-    ) : "참가 대기";
+    ) : t("참가 대기");
   return (
     <div className="arena-roster" {...guard}>
       <div className="arena-role-board">
@@ -362,7 +362,7 @@ export function RoomRoster({ room, actions, playerFooter, playerChat }: {
         {playerChat}
       </div>
       <span className="sr-only" role="status">
-        {notice}
+        {t(notice)}
       </span>
     </div>
   );

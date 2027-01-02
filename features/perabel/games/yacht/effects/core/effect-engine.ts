@@ -1,3 +1,4 @@
+import { clock } from "@/features/perabel/shared/effects/clock";
 import * as THREE from "three";
 import type { Play, Theatre } from "@/features/perabel/games/table-game/theatre";
 import { bonus, type Spot } from "@/features/perabel/games/yacht/effects/combinations/bonus";
@@ -71,7 +72,7 @@ export function openTheatre(theatre: Theatre): Play {
     if (TITLES[category] && points) titles.write(0, TITLES[category]);
     if (points && POINTS[category]) titles.write(1, { ...POINTS[category], text: `+${points}` });
     const extra = points && !still ? [[lead + leaveAt(category), () => scatter(made.points.at, category)] as [number, () => void]] : [];
-    run = { show, start: performance.now(), made, cues: createTimeline(still ? [] : [...made.cues.map(([at, go]): [number, () => void] => [at + (points ? lead : 0), go]), ...extra]), gone: null, stores: Array.from({ length: 8 }, () => []), landed: false };
+    run = { show, start: clock.now(), made, cues: createTimeline(still ? [] : [...made.cues.map(([at, go]): [number, () => void] => [at + (points ? lead : 0), go]), ...extra]), gone: null, stores: Array.from({ length: 8 }, () => []), landed: false };
   }
   /** Nothing is won: some grey dust falls from the line, and the cell is locked. */
   function nothing({ category, column }: Run["show"]): Run["made"] {
@@ -170,11 +171,11 @@ export function openTheatre(theatre: Theatre): Play {
       cue = (next ?? null) as YachtCue | null;
       const show = cue?.show ?? null;
       if (cue && !show) rig.numbers(cue.dice);
-      if (cue?.tap && cue.tap.id !== pressed) { pressed = cue.tap.id; if (!first) tap = { at: performance.now(), category: cue.tap.category, id: cue.tap.id }; }
+      if (cue?.tap && cue.tap.id !== pressed) { pressed = cue.tap.id; if (!first) tap = { at: clock.now(), category: cue.tap.category, id: cue.tap.id }; }
       if (run && run.gone === null && show?.id !== run.show.id) rig.settle();
       if (show && show.id !== seen) { seen = show.id; if (!first) begin(show); }
       // The next throw does not wait for the end of a show.
-      else if (!show && run && run.gone === null) run.gone = performance.now();
+      else if (!show && run && run.gone === null) run.gone = clock.now();
       stage.invalidate();
     },
     step(now) {

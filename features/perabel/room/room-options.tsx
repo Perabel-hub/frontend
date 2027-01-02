@@ -64,7 +64,7 @@ export function RoomOptions({
     table = maxPlayers(type) > 2,
     gomoku = type === "gomoku";
   const fields = <>
-          {room.status !== "watting" && <p role="status">게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.</p>}
+          {room.status !== "watting" && <p role="status">{t("게임 중에는 설정을 확인할 수 있어요. 변경하려면 대기실로 돌아가 주세요.")}</p>}
           <form
             aria-label={mode === "room" ? t("방 설정") : t("게임 설정")}
             onSubmit={async (e) => {
@@ -183,7 +183,7 @@ export function RoomOptions({
                 <><div className="gomoku-time-card"><TurnTimeSlider name="goTurnSeconds" defaultValue={room.goTurnSeconds ?? 0} /></div><label>{t("바둑판 크기")}<select name="boardSize" defaultValue={room.boardSize === 15 ? 19 : room.boardSize ?? 19}>
                   {[9,13,19].map(size=><option key={size} value={size}>{size} × {size}</option>)}
                 </select></label>
-                <label>{t("접바둑")}<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n ? `${n}점` : t("없음")}</option>)}</select></label>
+                <label>{t("접바둑")}<select name="goHandicap" defaultValue={room.goHandicap ?? 0}>{[0,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{t(n ? `${n}점 (접바둑)` : "없음")}</option>)}</select></label>
                 <label>{t("덤 (집)")}<input name="goKomi" type="number" min={0} max={15} step={0.5} defaultValue={room.goKomi ?? 6.5} required /></label>
 </>
               ) : (

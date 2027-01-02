@@ -9,6 +9,21 @@
 .effects-panel header button { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px; }
 .effects-panel :is(header, li) button:hover:enabled { background: #ffffff1c; }
 .effects-panel > p { flex: none; margin: 0 10px 8px; padding: 8px 10px; border-radius: 10px; background: #ffc94d; color: #2a1a02; font-weight: 700; }
+.effects-tools { display: grid; gap: 6px; padding: 2px 10px 10px; border-bottom: 1px solid #ffffff1f; font-size: 12px; }
+.effects-tools [role="group"] { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: #ffffff12; }
+.effects-tools button { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 30px; padding: 0 4px; border-radius: 8px; white-space: nowrap; }
+.effects-tools button:hover:enabled { background: #ffffff1c; }
+.effects-tools button[aria-pressed="true"] { background: #ffc94d; color: #2a1a02; font-weight: 700; }
+.effects-tools label { display: flex; align-items: center; gap: 7px; min-height: 30px; }
+.effects-tools label > span { flex: 1; }
+.effects-tools label button { flex: none; width: 36px; background: #ffffff1c; }
+body .effects-panel .effects-tools :is(select, input[type="number"]) { min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #ffffff2b; border-radius: 8px; background: #232a33 !important; color: #f4f1ea !important; font: inherit; }
+.effects-tools select { flex: 1; }
+.effects-tools input[type="number"] { width: 76px; }
+.effects-tools input[type="number"]:disabled { opacity: .45; }
+.effects-tools dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.effects-tools dl > div { display: flex; justify-content: space-between; gap: 6px; }
+.effects-tools dt { color: #b9b6ae; } .effects-tools dd { margin: 0; }
 .effects-list { flex: 1; min-height: 0; padding: 0 10px 8px; overflow-y: auto; overscroll-behavior: contain; }
 body .effects-panel .effects-list h3 { margin: 8px 6px 3px; color: #ffc94d !important; font-size: 12px; font-weight: 700; }
 .effects-list ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }

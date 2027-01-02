@@ -1,4 +1,5 @@
 import { gameMessages } from "@/features/i18n/game-messages";
+import { noticeMessages } from "@/features/i18n/notice-messages";
 import { playMessages } from "@/features/i18n/play-messages";
 import type { Locale } from "@/features/i18n/locale";
 
@@ -136,6 +137,7 @@ const messages: Record<string, readonly [string,string]> = {
 "브라우저 설정에서 그래픽 가속을 켜거나, 다른 브라우저나 기기로 접속해 주세요.":["Turn on graphics acceleration in your browser settings, or use another browser or device.","ブラウザの設定でグラフィックアクセラレーションを有効にするか、別のブラウザや端末をご利用ください。"],
 "방향키로 위치를 고르고 Enter로 착수합니다.":["Use the arrow keys to choose a point and Enter to play.","矢印キーで位置を選び、Enterで着手します。"],
 "착수 순서 표시":["Show move numbers","手順を表示"],
+"움직이는 연출":["Animated effects","動きのある演出"],
 "수순 표시":["Move numbers","着手順"],
 "대국 도구":["Match tools","対局ツール"],
 "남은 시간":["Time left","残り時間"],
@@ -371,13 +373,19 @@ const messages: Record<string, readonly [string,string]> = {
 "지금은 패스할 수 없어요.":["You cannot pass right now.","今はパスできません。"],
 };
 /** Where one Korean word means different things, the message id says which one. */
-const korean: Record<string, string> = { "집 (바둑)": "집", "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판", "포 (주사위)": "포" };
-const all = { ...gameMessages, ...playMessages, ...messages };
+const korean: Record<string, string> = { "집 (바둑)": "집", "초 단위": "초", "개 (윷)": "개", "판 (마작)": "판", "포 (주사위)": "포", "{n}번 (자리)": "{n}번", "{n}점 (접바둑)": "{n}점" };
+const all = { ...gameMessages, ...playMessages, ...noticeMessages, ...messages };
 export function translate(locale: Locale, key: string): string {
-  if (locale === "ko") return Object.hasOwn(korean, key) ? korean[key] : key;
-  const at = locale === "en" ? 0 : 1;
-  if (Object.hasOwn(all, key)) return all[key][at];
-  // Texts that only differ in one number share a message with `{n}` in its place.
-  const number = /\d[\d,]*/.exec(key)?.[0], shared = number && key.replace(number, "{n}");
-  return shared && Object.hasOwn(all, shared) ? all[shared][at].replace("{n}", number) : key;
+  const find = (text: string) => locale === "ko" ? Object.hasOwn(korean, text) ? korean[text] : undefined
+    : Object.hasOwn(all, text) ? all[text][locale === "en" ? 0 : 1] : undefined;
+  return find(key) ?? withNumbers(key, find)
+    // The server joins short texts, such as who ran out of time and who wins.
+    ?? (key.includes(" · ") ? key.split(" · ").map(part => find(part) ?? withNumbers(part, find) ?? part).join(" · ") : key);
+}
+/** Texts that only differ in their numbers share a message with `{n}` in the place of each. A list such as "2, 4" counts as one. */
+function withNumbers(key: string, find: (text: string) => string | undefined) {
+  const numbers = key.match(/\d+(?:[.,]\d+)*(?:, \d+)*/g);
+  if (!numbers) return undefined;
+  let next = 0;
+  return find(key.replace(/\d+(?:[.,]\d+)*(?:, \d+)*/g, "{n}"))?.replace(/\{n\}/g, () => numbers[next++]);
 }

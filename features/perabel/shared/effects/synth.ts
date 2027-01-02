@@ -6,7 +6,7 @@ const BUS = .74;
 /** Sounds that are made on the spot: tones that glide and noise through a filter, over one bus that keeps many of them together from being too loud. Only open it from a gesture of the player. */
 export function createSynth() {
   let level = 1;
-  let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, under: GainNode | undefined, echo: ConvolverNode | undefined, shape = "", hiss: AudioBuffer | undefined;
+  let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, stage: GainNode | undefined, under: GainNode | undefined, echo: ConvolverNode | undefined, shape = "", hiss: AudioBuffer | undefined;
   /** A second of noise, made once. */
   function noise(audio: AudioContext) {
     if (!hiss) {
@@ -30,7 +30,7 @@ export function createSynth() {
   }
   function out(audio: AudioContext, gain: AudioNode, side: number, far: number) {
     const last = side && "StereoPannerNode" in window ? gain.connect(new StereoPannerNode(audio, { pan: Math.max(-1, Math.min(1, side)) })) : gain;
-    last.connect(bus!);
+    last.connect(stage!);
     if (far) { const send = audio.createGain(); send.gain.value = far; last.connect(send).connect(hall!); }
   }
   return {
@@ -46,13 +46,15 @@ export function createSynth() {
           const limit = context.createDynamicsCompressor();
           limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = .001; limit.release.value = .08;
           bus.connect(press).connect(limit).connect(context.destination);
+          stage = context.createGain();
+          stage.connect(bus);
           under = context.createGain();
           under.connect(bus);
           echo = context.createConvolver();
           fill(context, .9, 1);
           hall = context.createGain();
           hall.gain.value = .35;
-          hall.connect(echo).connect(bus);
+          hall.connect(echo).connect(stage);
         }
         if (context.state === "suspended") void context.resume().catch(() => {});
       } catch { /* Sound is optional on restricted devices. */ }
@@ -83,6 +85,12 @@ export function createSynth() {
       if (!context || !under) return;
       const at = context.currentTime;
       under.gain.cancelScheduledValues(at); under.gain.setTargetAtTime(1 - depth, at, .03); under.gain.setTargetAtTime(1, at + seconds, .5);
+    },
+    /** Every sound that was made here steps back while a recording speaks. */
+    aside(depth: number, seconds: number) {
+      if (!context || !stage) return;
+      const at = context.currentTime;
+      stage.gain.cancelScheduledValues(at); stage.gain.setTargetAtTime(1 - depth, at, .04); stage.gain.setTargetAtTime(1, at + seconds, .14);
     },
     /** A tone that glides from one pitch to another. `far` is how much of the room is heard. */
     strike(hz: number, end: number, duration: number, strength: number, { type = "sine", delay = 0, side = 0 }: Tone = {}, far = 0) {
@@ -152,6 +160,6 @@ export function createSynth() {
         source.stop(end + 1); tide.stop(end + 1);
       };
     },
-    dispose() { void context?.close(); context = bus = hall = hiss = under = echo = undefined; shape = ""; },
+    dispose() { void context?.close(); context = bus = hall = stage = hiss = under = echo = undefined; shape = ""; },
   };
 }

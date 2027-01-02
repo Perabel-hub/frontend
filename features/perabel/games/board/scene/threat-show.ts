@@ -1,3 +1,4 @@
+import { clock } from "@/features/perabel/shared/effects/clock";
 import * as THREE from "three";
 import type { BoardLayout } from "@/features/perabel/games/board/scene/board-layout";
 import type { SceneState } from "@/features/perabel/games/board/scene/scene-state";
@@ -74,7 +75,7 @@ export function createThreatShow(scene: THREE.Scene, { game, cell, pieces, point
   }
   return {
     show(next: SceneState["threat"], live: boolean) {
-      const same = shown && next && shown.king === next.king && String(shown.attackers) === String(next.attackers), now = performance.now();
+      const same = shown && next && shown.king === next.king && String(shown.attackers) === String(next.attackers), now = clock.now();
       if (!same) start = now;
       if (!same || !shown?.escapes.length) escaped = now;
       shown = next;

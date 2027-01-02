@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
 import { roomDestination } from "@/features/perabel/shared/room-destination";
 import { useRoomProfile } from "@/features/perabel/room/room-profile";
+import { localizeRoom } from "@/features/perabel/shared/localize-room";
 import { createGameClient, type GameClient, type GameSnapshot } from "@/features/perabel/shared/room-socket";
 import { useAuthSession } from '@/features/auth/use-auth-session';
 import { EntranceContext, RoomEntrance, useRoomEntrance } from "@/features/perabel/room/room-entrance";
@@ -90,12 +91,12 @@ export function GameConnection({ children }: { children: ReactNode }) {
       <main className="pb-connection-ended">
         <div role="alert">
           <span>PERABEL / CONNECTION</span>
-          <h1>다른 기기에서 접속했어요</h1>
-          <p>계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.</p>
+          <h1>{t("다른 기기에서 접속했어요")}</h1>
+          <p>{t("계정당 한 곳에서만 플레이할 수 있어 이 기기의 연결을 종료했습니다.")}</p>
           <button className="primary-button" onClick={client.reconnect}>
-            이 기기에서 다시 접속
+            {t("이 기기에서 다시 접속")}
           </button>
-          <small>다시 접속하면 다른 기기의 연결이 종료됩니다.</small>
+          <small>{t("다시 접속하면 다른 기기의 연결이 종료됩니다.")}</small>
         </div>
       </main>
     );
@@ -145,7 +146,8 @@ export function useGameSelector<T>(select: (snapshot: GameSnapshot) => T): T {
 export function useGameClient() {
   const client = useGameActions();
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
-  return { ...state, client };
+  const t = useTranslation();
+  return { ...state, room: state.room && localizeRoom(state.room, t), client };
 }
 
 export function RoomEntry({ roomCode, children }: { roomCode: string; children: ReactNode }) {

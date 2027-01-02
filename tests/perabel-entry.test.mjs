@@ -32,7 +32,7 @@ function entryHarness(initial) {
       useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     },
     "react/jsx-runtime": { jsx: () => null },
-    "@/features/perabel/shared/room-socket": {},
+    "@/features/perabel/shared/localize-room": { localizeRoom: room => room }, "@/features/perabel/shared/room-socket": {},
     "@/features/perabel/room/room-profile": {},
     "@/features/perabel/shared/room-destination": {},
     "motion/react": { useReducedMotion: () => false }, "@/features/perabel/room/room-entrance": {},

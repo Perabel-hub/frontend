@@ -20,7 +20,7 @@ function load(name) {
 const shared = '@/features/perabel/games/table-game/', games = ['yacht', 'skullking', 'tichu', 'mahjong', 'yutnori', 'mighty', 'quoridor'];
 const { ACROSS, CARD_TABLE, heldCards, openCards, seatPlace, trickPlace } = load(`${shared}things`), { handIndex, handLayout } = load(`${shared}hand-places`);
 const { facing } = load(`${shared}scene/shapes`), { nextPick, restingPose } = load(`${shared}scene/things-scene`);
-const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts') });
+const { translate } = loadModule('features/i18n/messages.ts', { '@/features/i18n/game-messages': loadModule('features/i18n/game-messages.ts'), '@/features/i18n/play-messages': loadModule('features/i18n/play-messages.ts'), '@/features/i18n/notice-messages': loadModule('features/i18n/notice-messages.ts') });
 
 test('the hand of the viewer fits into the page, and a finger finds every card', () => {
   for (const room of [320, 374, 470, 720, 1000]) for (const flat of [false, true]) for (const short of [false, true]) for (let count = 1; count <= 14; count++) {
@@ -236,7 +236,7 @@ test('the characters of a trick catch each other as the rules of Skull King say'
   assert.deepEqual(plain(of(pirate, kraken, whale)).shy, [61, 72]);
   assert.deepEqual(plain(of(pirate, whale, kraken)).shy, []);
   assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
-  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'abyss', null, 'kraken', 'whale']);
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'furl', 'burn', 'slam', 'splash', 'abyss', 'number', 'kraken', 'whale']);
   for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
 });
 
