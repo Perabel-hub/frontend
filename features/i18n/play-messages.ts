@@ -1,6 +1,7 @@
 /** Texts of the lobby menu, the solo games and the simulations. */
 export const playMessages: Record<string, readonly [string, string]> = {
 "놀이 방식":["Ways to play","遊び方の種類"],
+"친구와 함께하는 온라인 게임":["Online games with friends","友達と遊べるオンラインゲーム"],
 "혼자하기":["Solo","ひとりで遊ぶ"],
 "같이하기":["Together","みんなで遊ぶ"],
 "시뮬레이션":["Simulation","シミュレーション"],

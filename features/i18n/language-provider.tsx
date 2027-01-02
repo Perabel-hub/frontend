@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { type Locale, localeCookie, isLocale, resolveBrowserLocale } from "@/features/i18n/locale";
 import { translate } from "@/features/i18n/messages";
+import { PageTitle } from "@/features/i18n/page-title";
 
 const LanguageContext = createContext<{ locale: Locale; setLocale: (lang: Locale) => void }>({locale:"ko",setLocale:()=>{}});
 function subscribeToLanguage(onChange: () => void) {
@@ -33,7 +34,7 @@ export function LanguageProvider({ initialLocale, children }: { initialLocale?: 
       document.cookie = localeCookie + "=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
     } catch { /* Keep the selection for this visit when cookies are disabled. */ }
   }
-  return <LanguageContext.Provider value={{locale,setLocale}}>{children}</LanguageContext.Provider>;
+  return <LanguageContext.Provider value={{locale,setLocale}}><PageTitle locale={locale} />{children}</LanguageContext.Provider>;
 }
 export const useLanguage = () => useContext(LanguageContext);
 export function useTranslation() {
