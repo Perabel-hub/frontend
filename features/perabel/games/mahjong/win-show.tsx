@@ -7,7 +7,7 @@ import type { Scene } from "@/features/perabel/games/mahjong/effects/scenes";
 import type { SheetStep } from "@/features/perabel/games/mahjong/effects/wins/sheet";
 import type { Tier } from "@/features/perabel/games/mahjong/effects/wins/tiers";
 import { kindName, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
-import { counting, scoreOfTier, scoreOfYaku, type MahjongScore, type MahjongSound } from "@/features/perabel/games/mahjong/mahjong-sound";
+import { scoreOfTier, type MahjongSound } from "@/features/perabel/games/mahjong/mahjong-sound";
 import type { Result, Win } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Running } from "@/features/perabel/games/mahjong/running";
 import { paintTiles, Tiles } from "@/features/perabel/games/mahjong/tiles";
@@ -35,9 +35,9 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
     if (!now || !result) return;
     const win = result.wins[now.win];
     // The word over the table is heard with the other shows of the table.
-    if (now.at === "call") return;
-    if (now.at === "yakuman") { sound.stop(); sound.table.synth.duck(0.95, now.ms / 1000); sound.play(greatHands(win)[now.index] as MahjongScore); }
-    else if (now.at === "yaku") { const { name, han } = win.score.yaku[now.index], score = name === "dora" || name === "ura" || name === "red" ? counting(han, name) : scoreOfYaku(name); sound.play(score ?? "tenpai"); }
+    if (now.at === "call") { for (const each of result.wins) sound.prepare(greatHands(each), each.score.yaku); return; }
+    if (now.at === "yakuman") { sound.stop(); sound.film(greatHands(win), win.score.yaku, now.ms, (now.late ?? 0) / 1000, now.rate); }
+    else if (now.at === "yaku") { const { name, han } = win.score.yaku[now.index]; sound.yaku(name, han, now.index); }
     else if (now.at === "total") sound.play(scoreOfTier(limitName(win)) ?? "total");
     else sound.play(now.at);
   }, [key, step]); // eslint-disable-line react-hooks/exhaustive-deps

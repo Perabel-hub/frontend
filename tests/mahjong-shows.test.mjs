@@ -12,7 +12,7 @@ function load(name) {
   const exports = {}, file = [".ts", ".tsx", "/index.ts"].map((end) => new URL(name.slice(2) + end, root)).find((url) => existsSync(url));
   cache.set(name, exports);
   if (!file) return exports;
-  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
+  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8").replaceAll("import.meta.url", "undefined"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
   return exports;
 }
 const at = "@/features/perabel/games/mahjong/", { changes } = load(`${at}effects/table/events`), { YAKU } = load(`${at}yaku`), sound = load(`${at}mahjong-sound`), { doraOf } = load(`${at}mahjong-art`), { placed } = load(`${at}mahjong-ranking`), { greatHands } = load(`${at}timeline`);

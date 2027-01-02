@@ -220,6 +220,7 @@ export const gameMessages: Record<string, readonly [string, string]> = {
 "론":["Ron","ロン"],
 "건너뛰기":["Skip","スキップ"],
 "마작 연출":["Mahjong animations","麻雀の演出"],
+"마작 소리":["Mahjong sounds","麻雀の音"],"패 소리":["Tiles","牌の音"],"연출 효과음":["Show effects","演出の効果音"],
 "승리 연출 속도":["Speed of the winning shows","和了演出の速さ"],
 "간소화":["Short","簡略"],
 "간소화하면 역만 장면의 절정만 짧게 보여요.":["Short shows only the height of a yakuman scene.","簡略にすると役満演出の見せ場だけを短く表示します。"],

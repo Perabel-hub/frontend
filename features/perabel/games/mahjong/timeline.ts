@@ -17,6 +17,10 @@ export const TIMES = {
   /** What is left of it for somebody who wants to see only the height of it. */
   brief: 4200,
 } as const;
+/** When the tiles of a show on the table come down, in seconds. What is seen and what is heard both go by these. */
+export const BEATS = { discard: 0.4, drawnDiscard: 0.34, draw: 0.3, chi: [0.36, 0.53, 0.7], pon: [0.38, 0.5, 0.62], kan: [0.4, 0.55, 0.7, 1.05], riichi: { land: 0.45, edge: 0.55, word: 0.85, hit: 1.25 }, stick: 0.5, dora: 0.62, ron: { focus: 0.1, hit: 0.5, trail: 0.7, word: 1.0 }, tsumo: { turn: 0.15, land: 0.75, word: 1.05 } } as const;
+/** So many seconds after the cards have been dealt, or after a quad, an indicator is turned over. */
+export const DEAL_DORA = 1.9, DORA_LATE = 0.9;
 /** How everybody wants to see the shows on their own screen. */
 export const PACES = ["normal", "fast", "brief"] as const;
 export type Pace = (typeof PACES)[number];

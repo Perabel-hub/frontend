@@ -40,10 +40,15 @@
 | `table/theatre.ts`, `calls.ts`, `riichi.ts`, `wins.ts`, `round.ts` | 테이블 위의 연출. 공용 무대(`table-game/theatre.ts`) 안에서 그린다. |
 | `engine/cinema.ts`, `cinema-view.tsx` | 화료 결과를 그리는 큰 화면. 첫 결과 때 만들고, 역만은 부름 연출 동안 미리 준비한다. |
 | `engine/`의 나머지 | 입자(`sparks`), 붓글씨(`brush`), 입체 패(`tiles`), 용·봉황 같은 모델(`beasts`), 측정(`meter`) |
-| `yakuman/`, `wins/` | 역만별 연출과 역별·등급별 연출. 새 역은 `SHOWS`, 새 역만은 `YAKUMAN`과 `mahjong-sound.ts`의 `SCORES`에 같은 이름으로 추가한다. |
+| `table/hand-work.ts` | 손이 패를 들고, 나르고, 내려놓는 움직임(`carry`)과 천의 먼지(`lint`) |
+| `../timeline.ts` | 모든 연출의 길이(`TIMES`)와 패가 닿는 순간(`BEATS`). 화면과 소리가 함께 쓴다. |
+| `../cinematic/scenes/` | 역만별 3D 장면. 새 역만은 `index.ts`의 `FILMS`와 `cinematic/audio/films.ts`에 같은 이름으로 추가한다. 여러 역만은 `composite.ts`가 한 장면으로 묶는다. |
+| `../cinematic/blender/` | 모델을 만드는 Blender 스크립트. 결과는 `public/mahjong/*.bin`이다. |
+| `../sound/` | 소리 계산(`tape`, `recipes`), 믹서와 음량 버스(`mixer`), 일반 소리 악보(`score`), 배경음악(`music`) |
+| `wins/` | 역별·등급별 연출. 새 역은 `SHOWS`에 추가한다. |
 
 - 내 손패의 텐파이와 후리텐만 보여 준다. 상대의 대기나 위험패를 추측해서 그리지 않는다.
-- 소리는 `table-game/score.ts`의 악보로 적고 게임 안에서 합성한다. 음원 파일은 없다.
+- 소리는 게임 안에서 계산해 만든다. 음원 파일은 없다. 모든 녹음의 크기가 같으므로 악보의 dB가 곧 들리는 크기다.
 - 큰 화면에서 손패와 버튼이 시작하는 높이는 `cine.floor`다. 세로 화면의 글자는 그 위에 놓는다.
 - 입자는 `cine.much(n)`이나 `kit.much(n)`으로 뿌려야 그래픽 단계에 맞게 줄어든다.
 

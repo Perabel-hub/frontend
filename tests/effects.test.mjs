@@ -13,7 +13,7 @@ function load(name) {
   const exports = {}, path = name.slice(2), file = [".ts", ".tsx"].map((end) => new URL(path + end, root)).find((url) => existsSync(url));
   cache.set(name, exports);
   if (!file) return exports;
-  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
+  const { outputText } = ts.transpileModule(readFileSync(file, "utf8").replaceAll("import.meta.url", "undefined"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   new Function("exports", "require", outputText)(exports, load);
   return exports;
 }
