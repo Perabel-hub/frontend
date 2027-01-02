@@ -34,6 +34,8 @@ export function written({ points, bonus }: Pick<Scored, "points" | "bonus">, bea
   return { points: part(0, points), bonus: bonus ? part(each, bonus) : null, /** The category is over and the bonus follows. */ second: !!bonus && beat >= each };
 }
 
+/** How long the finished table is seen after the last show, before the result appears. */
+const RESULT_MS = 3000;
 type Props = { game: TableGameView<YachtView>; /** The dice on the table now, or null before they have been thrown. */ now: Throw | null; connected: boolean; sound: TableSound };
 /**
  * The show of a line begins when the server has confirmed it, and never because of a throw. While it goes on the dice and points are
@@ -73,6 +75,14 @@ export function useYachtShow({ game: g, now, connected, sound }: Props) {
     return () => timers.forEach(clearTimeout);
   }, [heard, category, points, sound, still]);
 
+  // The last line stays to be looked at before the result covers it. Somebody who comes back to a finished game does not wait.
+  const finished = g.phase === "finished", [closed, setClosed] = useState(finished ? g.id : ""), finale = finished && closed !== g.id;
+  useEffect(() => {
+    if (!finale || on) return;
+    const timer = setTimeout(() => setClosed(g.id), RESULT_MS);
+    return () => clearTimeout(timer);
+  }, [finale, on, g.id]);
+
   const done = on ? written(run, beat, beats.length) : null;
   let cards = v.cards, bonus = v.bonus, scores = g.scores;
   if (on && done) {
@@ -84,7 +94,7 @@ export function useYachtShow({ game: g, now, connected, sound }: Props) {
   const part = second ? "bonus" : category, show: YachtCue["show"] = live ? { id: heard, category: part, points: second ? run.bonus : run.points, dice: run.dice, column: run.seat } : null;
   return {
     /** A show is going on, or waits for the dice to come to rest. */
-    on, table, landed, cards, bonus, scores, show,
+    on, /** The game is over, but its last line is still being shown or looked at. */ finale, table, landed, cards, bonus, scores, show,
     /** The cell that is written at this moment, and the time until the points leave for it. */
     cell: live ? { id: part, seat: run.seat, points: second ? run.bonus : run.points, hit: (second ? done?.bonus : done?.points) != null, leave: (second ? beats[beats.length / 2] : beats[0]) - (second ? beats[beats.length / 2 - 1] : 0) - FLIGHT } : null,
   };
