@@ -10,16 +10,19 @@ type Looks = NonNullable<Parameters<ReturnType<typeof createStuff>>[3]>;
 type Own = Looks & { color?: number; rough?: number; surface?: Omit<Surface, "kind">; /** Changes `tone` and may set `bumps`, a height in the units of the room, and `gloss`, which is added to the roughness. `p` is the place, `g` the grain of the piece. */ look?: string; head?: string; uniforms?: Record<string, THREE.IUniform>; plain?: boolean };
 
 /** Finishes for the café. The sun from the street falls on all of them, past the houses, the leaves of the trees and the bars of the windows, and so its light lies on the floor, on a cup and on the brass alike. */
-export function createIndoors(outdoors: Outdoors, detailed: boolean) {
-  const stuff = createStuff(detailed);
+export function createIndoors(outdoors: Outdoors, detailed: boolean, hung: readonly Place3[]) {
+  const stuff = createStuff(detailed), warm = { value: 0 }, lampAt = { value: hung.slice(0, 5).map(([x, y, z]) => new THREE.Vector3(x, y - 1, z)) };
+  /** The lamps of the room alone light it when it is evening outside, and glow up for three rows. The board keeps its own light. */
+  const lamplight = /* glsl */ `if (night + warm > 0.0) { float near_ = 0.0; for (int i = 0; i < 5; i++) { vec3 d = lampAt[i] - vPlace; near_ += 1.0 / (1.0 + dot(d, d) * 0.0032); } near_ = min(near_, 1.2); gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.17, 0.17, 0.25) + vec3(0.95, 0.66, 0.38) * near_, night) * (1.0 + vec3(0.9, 0.58, 0.26) * warm * near_ * 0.6); }`;
   const make = (key: string, kind: Kind, { color = 0xffffff, rough = .6, surface, look = "", head = "", uniforms = {}, plain = false, ...looks }: Own = {}) => {
     // Without a baked grain: what has a look of its own needs no other.
     const made = stuff(kind === "plain" ? "bare" as Kind : kind, color, rough, { vertexColors: !plain, ...looks }, surface);
     made.userData.grained = true; made.userData.drawn = !!(looks.map || looks.emissiveMap || uniforms.ring);
     return patched(made, `indoors ${key} ${detailed}`, {
-      uniforms: { ...outdoors.uniforms, ...uniforms },
+      uniforms: { ...outdoors.uniforms, warm, lampAt, ...uniforms },
+      air: looks.emissive ? "gl_FragColor.rgb *= 1.0 + 0.9 * max(night, warm);" : lamplight,
       vertexHead: "attribute vec4 grain; varying vec4 vGrain; varying vec2 vOwnUv;", move: "vGrain = grain; vOwnUv = uv;",
-      head: `varying vec4 vGrain; varying vec2 vOwnUv; ${outdoors.head} ${head} float lookBumps = 0.0, lookGloss = 0.0;`,
+      head: `varying vec4 vGrain; varying vec2 vOwnUv; ${outdoors.head} uniform float warm; uniform vec3 lampAt[5]; ${head} float lookBumps = 0.0, lookGloss = 0.0;`,
       color: look ? `{ vec3 p = vPlace, tone = diffuseColor.rgb; vec4 g = vGrain; float bumps = 0.0, gloss = 0.0, dotSize = length(fwidth(p)); ${look}\n diffuseColor.rgb = max(tone, 0.0); lookBumps = bumps; lookGloss = gloss; }` : "",
       rough: look && detailed ? "roughnessFactor = clamp(roughnessFactor + lookGloss, 0.05, 1.0);" : "",
       normal: look && detailed ? /* glsl */ `{ vec3 n = inverseTransformDirection(normal, viewMatrix), dx = dFdx(vPlace), dy = dFdy(vPlace), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); vec3 bent = abs(det) * n - sign(det) * (dFdx(lookBumps) * r1 + dFdy(lookBumps) * r2); if (dot(bent, bent) > 1e-12) normal = normalize((viewMatrix * vec4(normalize(bent), 0.0)).xyz); }` : "",
@@ -28,7 +31,7 @@ export function createIndoors(outdoors: Outdoors, detailed: boolean) {
     });
   };
   return {
-    make,
+    make, warm,
     /** Bricks that have been plastered, painted and laid bare again over two hundred years */
     brick: make("brick", "plain", { rough: .9, head: brickwork, look: /* glsl */ `
       vec2 q = vec2(p.x + p.z * 0.9, p.y + 0.12 * (noise3(vec3(p.x * 0.06, 1.0, 2.0)) - 0.5)); vec4 b = bricksAt(q, vec2(4.9, 1.72), 0.3); float fine = noise3(p * 2.6), mid = noise3(p * 0.42), broad = noise3(p * 0.055 + 3.0), seen = smoothstep(0.9, 0.3, dotSize);
@@ -77,19 +80,19 @@ export function createIndoors(outdoors: Outdoors, detailed: boolean) {
     soil: make("soil", "rock", { rough: 1, surface: { fine: 3 } }),
     glow: make("glow", "glaze", { color: 0xffdf9a, rough: .3, emissive: 0xffb45e, emissiveIntensity: 2.2, plain: true }),
     /** Glass shows itself by its edges, by what it mirrors, and by what hands have left on it. */
-    glass: glass(outdoors, .1), pane: glass(outdoors, .035),
+    glass: glass(outdoors, .1, lampAt), pane: glass(outdoors, .035, lampAt),
   };
 }
 export type Indoors = ReturnType<typeof createIndoors>;
 
-function glass(outdoors: Outdoors, body: number) {
+function glass(outdoors: Outdoors, body: number, lampAt: { value: THREE.Vector3[] }) {
   const made = new THREE.ShaderMaterial({
-    uniforms: outdoors.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { ...outdoors.uniforms, lampAt }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: "varying vec3 here, up; void main() { vec4 p = modelMatrix * vec4(position, 1.0); here = p.xyz; up = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }",
-    fragmentShader: /* glsl */ `varying vec3 here, up; ${outdoors.head}
+    fragmentShader: /* glsl */ `varying vec3 here, up; uniform vec3 lampAt[5]; ${outdoors.head}
       void main() { vec3 n = normalize(up), eye = normalize(cameraPosition - here); if (dot(n, eye) < 0.0) n = -n; n = normalize(n + (vec3(noise3(here * 0.35), noise3(here * 0.35 + 7.0), noise3(here * 0.35 + 13.0)) - 0.5) * 0.05); float edge = pow(1.0 - max(dot(n, eye), 0.0), 3.0);
         vec3 way = reflect(-eye, n); float bars = smoothstep(0.1, 0.24, abs(fract(way.y * 1.6 + 0.2) - 0.5)) * smoothstep(0.06, 0.16, abs(fract(atan(way.x, way.z) * 1.4) - 0.5)), window_ = smoothstep(-0.1, 0.1, -way.x) * smoothstep(-0.15, 0.0, way.y) * smoothstep(0.75, 0.55, way.y) * bars; float smear = smoothstep(0.52, 0.8, noise3(here * 0.5) * 0.8 + noise3(here * vec3(1.0, 4.0, 1.0)) * 0.3);
-        vec3 light = vec3(0.95, 0.97, 1.0) * window_ * (0.12 + 0.9 * edge) + vec3(0.9, 0.95, 0.94) * edge * 0.42 + sunTone * 0.05 * smear * sunAt(here, 2) + vec3(0.8, 0.86, 0.84) * ${body.toFixed(3)} * 0.5; float cover = clamp(${body.toFixed(3)} + edge * 0.4 + smear * 0.02, 0.0, 0.8); gl_FragColor = vec4(light, cover * 0.45); gl_FragColor.rgb /= max(gl_FragColor.a, 0.12); gl_FragColor.a = max(gl_FragColor.a, 0.02); #include <tonemapping_fragment>
+        vec3 light = vec3(0.95, 0.97, 1.0) * window_ * (0.12 + 0.9 * edge) + vec3(0.9, 0.95, 0.94) * edge * 0.42 + sunTone * 0.05 * smear * sunAt(here, 2) + vec3(0.8, 0.86, 0.84) * ${body.toFixed(3)} * 0.5; light *= 1.0 - 0.72 * night; if (night > 0.0) for (int i = 0; i < 5; i++) { vec3 to = lampAt[i] - here; float along = dot(to, way), miss = length(to - way * along); light += vec3(1.0, 0.64, 0.30) * night * step(0.0, along) * (1.5 * exp(-miss * miss * 0.10) + 0.12 * exp(-miss * miss * 0.006)); } float cover = clamp(${body.toFixed(3)} + edge * 0.4 + smear * 0.02, 0.0, 0.8); gl_FragColor = vec4(light, cover * 0.45); gl_FragColor.rgb /= max(gl_FragColor.a, 0.12); gl_FragColor.a = max(gl_FragColor.a, 0.02); #include <tonemapping_fragment>
       }`.replace("#include", "\n#include"),
   });
   made.userData.own = true;
