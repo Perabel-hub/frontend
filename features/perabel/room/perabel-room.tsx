@@ -80,9 +80,11 @@ const tableGames: Partial<Record<GameType, ComponentType<TableGameProps>>> = {
 /** Only an administrator ever loads the shows. */
 const EffectsStage = dynamic(() => import("@/features/perabel/effects/effects-stage").then((module) => module.EffectsStage), { ssr: false, loading: GameLoading });
 
+/** What a screen belongs to. Taking moves back gives a match of Go another id, and its table shows how the stones are lifted. */
+const keyOf = (room: GameRoom) => (room.boardGame?.type === "go" ? String(room.boardGame.startedAt) : matchOf(room)?.id);
 const matchOf = (room: GameRoom | null) => room?.tableGame ?? room?.boardGame ?? room?.gomoku;
 /** The screen of the game that is played in a room. Another `id` starts it afresh. */
-function GameScreen({ room, id = matchOf(room)?.id }: { room: GameRoom; id?: string }) {
+function GameScreen({ room, id = keyOf(room) }: { room: GameRoom; id?: string }) {
   const TableGame = room.tableGame && tableGames[room.tableGame.type], BoardGame = room.boardGame && boardGames[room.boardGame.type];
   if (TableGame && room.tableGame) return <TableGame key={id} room={room} game={room.tableGame} />;
   if (BoardGame && room.boardGame) return <BoardGame key={id} room={room} game={room.boardGame} />;

@@ -13,10 +13,24 @@ import { BoardView as BoardPlace } from "@/features/perabel/games/board/board-vi
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
-import { BoardCallShow, BoardNotice, GoCountShow } from "@/features/perabel/games/board/board-show";
+import { BoardCallShow, BoardNotice } from "@/features/perabel/games/board/board-show";
 import { useBoardCall } from "@/features/perabel/games/board/use-board-call";
-import { useGoCount } from "@/features/perabel/games/go/use-go-count";
-import { GameResultDialog } from "@/features/perabel/shared/game-result-dialog";
+import type { Board3DProps } from "@/features/perabel/games/board/board-3d";
+import type { BoardView as MatchView } from "@/features/perabel/shared/types";
+import { GameResultDialog, type Ending } from "@/features/perabel/shared/game-result-dialog";
+
+/** A game that brings a table and an end of its own. Without it the board is the one that all board games share. */
+export type OwnTable = {
+  table: (scene: Board3DProps, view3d: ReturnType<typeof useView3D>) => ReactNode;
+  /** What lies over the table while something is told. */
+  shows?: ReactNode;
+  /** The end is still being shown, so the result waits. */
+  waiting: boolean;
+  ending?: Ending;
+  /** The match as the players beside the board tell it. */
+  overview?: MatchView;
+  menuOptions?: ReactNode;
+};
 
 const columns = "ABCDEFGHJKLMNOPQRST";
 
@@ -38,6 +52,7 @@ type Props = {
   passLabel?: string;
   /** Confirms the place that was chosen by touch, with a button on the table. */
   place?: MatchAction;
+  own?: OwnTable;
 };
 
 export function BoardMatch({
@@ -55,6 +70,7 @@ export function BoardMatch({
   scoreNote,
   passLabel = "한 수 쉼",
   place,
+  own,
 }: Props) {
   const t = useTranslation();
   const view3d = useView3D();
@@ -71,7 +87,7 @@ export function BoardMatch({
     canMove,
     move,
   } = match;
-  const called = useBoardCall(g), count = useGoCount(g);
+  const called = useBoardCall(g);
   const [notice, setNotice] = useState(0);
   const { threat } = called;
   const detail = gameDetails(g.type);
@@ -125,11 +141,37 @@ export function BoardMatch({
             : agreement ? "waiting" : g.turnId === viewerId
               ? "mine"
               : "opponent";
+  const scene: Board3DProps = {
+    game: g.type,
+    width: g.width,
+    height: g.height,
+    flipped,
+    columns,
+    label: `${t(detail.label)} ${t("게임판")}`,
+    state: {
+      board: g.board,
+      moves: g.moves.length,
+      last: last?.to,
+      from: last?.from,
+      own: match.ownSide === 0 || match.ownSide === 1 ? match.ownSide : null,
+      canPlace: canMove,
+      selected,
+      hints: !go && canMove ? [...destinations].filter((i) => i !== undefined) : [],
+      check: threat?.king,
+      // A mate that ended the match stays explained on the board.
+      threat: threat && (called.call || g.phase === "finished") ? { king: threat.king, attackers: threat.attackers, escapes: called.call && called.step < 2 ? [] : threat.escapes } : undefined,
+      captures: g.captures,
+      dead: g.deadStones,
+    },
+    describe: (i) => [`${coordinate(i)} ${pieceAt(i)}`, hintAt(i)].filter(Boolean).join(", "),
+    onPick: click,
+    desk,
+  };
   return (
     <MatchRoomShell
       room={room}
       game={g}
-      overview={<GoMatchOverview game={g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} />}
+      overview={<GoMatchOverview game={own?.overview ?? g} room={room} viewerId={viewerId} connected={status === "connected"} labels={labels} flipped={flipped} desk={desk} />}
       canResign={
         player &&
         g.phase !== "finished" &&
@@ -141,6 +183,7 @@ export function BoardMatch({
       view3d={view3d}
       desk={desk}
       actions={player ? offers : []}
+      menuOptions={own?.menuOptions}
     >
       <section
         className="board-match"
@@ -157,41 +200,15 @@ export function BoardMatch({
         </GameDialog>}
         {dialog}
         <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />
-        <GoCountShow game={g} room={room} count={count} />
+        {own?.shows}
         {notice > 0 && <BoardNotice key={notice} onDone={() => setNotice(0)}>{t(g.turnId === viewerId ? "지금은 패스할 수 없어요." : "내 차례에 패스할 수 있어요.")}</BoardNotice>}
         <div className="board-match-main">
-          <BoardPlace view3d={view3d} scene={{
-            game: g.type,
-            width: g.width,
-            height: g.height,
-            flipped,
-            columns,
-            label: `${t(detail.label)} ${t("게임판")}`,
-            state: {
-              board: g.board,
-              moves: g.moves.length,
-              last: last?.to,
-              from: last?.from,
-              own: match.ownSide === 0 || match.ownSide === 1 ? match.ownSide : null,
-              canPlace: canMove,
-              selected,
-              hints: !go && canMove ? [...destinations].filter((i) => i !== undefined) : [],
-              check: threat?.king,
-              // A mate that ended the match stays explained on the board.
-              threat: threat && (called.call || g.phase === "finished") ? { king: threat.king, attackers: threat.attackers, escapes: called.call && called.step < 2 ? [] : threat.escapes } : undefined,
-              captures: g.captures,
-              dead: g.deadStones,
-              ...count.scene,
-            },
-            describe: (i) => [`${coordinate(i)} ${pieceAt(i)}`, hintAt(i)].filter(Boolean).join(", "),
-            onPick: click,
-            desk,
-          }} />
+          {own ? own.table(scene, view3d) : <BoardPlace view3d={view3d} scene={scene} />}
           {(actions || info) && g.phase !== "finished" && <BottomBar>{info}{actions}</BottomBar>}
         </div>
         <GameResultDialog
           gameId={g.id}
-          finished={g.phase === "finished" && !called.call && !count.showing && status === "connected"}
+          finished={g.phase === "finished" && !called.call && !own?.waiting && status === "connected"}
           players={g.players}
           winnerIds={g.winnerId ? [g.winnerId] : []}
           result={g.result}
@@ -202,6 +219,7 @@ export function BoardMatch({
           playedMs={gomokuElapsedMs(g, g.finishedAt ?? 0)}
           moves={g.moves.length}
           scores={g.score}
+          ending={own?.ending}
           notes={labels.map((label) => t(label))}
         >
           {g.score && scoreNote && <small className="game-result-note">{t(scoreNote)}</small>}

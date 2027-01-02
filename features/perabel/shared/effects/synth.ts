@@ -160,6 +160,8 @@ export function createSynth() {
         source.stop(end + 1); tide.stop(end + 1);
       };
     },
+    /** Where something that goes on all the time is connected to, if a game makes it by itself. It is as loud as the player wants and steps back with `duck`. */
+    beneath() { return context && under ? { audio: context, to: under as AudioNode } : null; },
     dispose() { void context?.close(); context = bus = hall = stage = hiss = under = echo = undefined; shape = ""; },
   };
 }

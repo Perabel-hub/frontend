@@ -30,13 +30,15 @@ type Props = {
   actions?: MatchAction[];
   /** Further buttons of the menu. */
   menuActions?: ReactNode;
+  /** Choices of this game alone, above the buttons of the menu. */
+  menuOptions?: ReactNode;
   view3d: View3D;
   desk: Desk;
   /** The game itself shows its players, so the menu does not list them. */
   plain?: boolean;
 };
 
-export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", actions = [], menuActions, view3d, desk, plain }: Props) {
+export function MatchRoomShell({ room, game, children, overview, onResign, canResign = false, resignNote = "기권하면 상대방의 승리로 대국이 종료됩니다.", actions = [], menuActions, menuOptions, view3d, desk, plain }: Props) {
   const t = useTranslation();
   const finished = game.phase === "finished";
   const { client, viewerId, pending, status } = useGameClient();
@@ -57,7 +59,7 @@ export function MatchRoomShell({ room, game, children, overview, onResign, canRe
   }
   const all: MatchAction[] = onResign ? [...actions, { kind: "resign", label: t("기권"), disabled: !canResign, onPress: () => setPanel("resign") }] : actions;
   const menu = (
-    <MatchMenu showReturn={finished || host} canReturn={canReturn}
+    <MatchMenu options={menuOptions} showReturn={finished || host} canReturn={canReturn}
       onReturn={() => { if (finished) void returnToRoom(); else setPanel("return"); }}>
       {menuActions}
       <MenuActions actions={all} />
