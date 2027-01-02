@@ -32,7 +32,7 @@ void main() {
   } else if (look == 6) { vec2 q = abs(at); float far = clamp(dot(q, vec2(0.7071)), 0.0, 0.76), d = length(q - vec2(0.7071) * far), fw = fwidth(d) + 1e-4, rough = (fxNoise(at * 7.0) - 0.5) * 0.07; a = 1.0 - smoothstep(0.13 + rough - fw, 0.13 + rough + fw, d); }
   else if (look == 7) {
     // A half moon that a blade leaves in the air. turn is how far it has been drawn
-    float way = atan(at.y, at.x) / 3.14159, upto = 1.0 - turn * 2.3, thick = 0.24 * pow(max(0.0, cos(way * 1.5708)), 1.5), d = abs(r - 0.78 + thick * 0.3), lit = smoothstep(upto - 0.06, upto + 0.12, -way) * smoothstep(0.98, 0.7, abs(way));
+    float way = atan(at.y, at.x) / 3.14159, upto = 0.62 - turn * 1.45, thick = 0.24 * pow(max(0.0, cos(way * 1.5708)), 1.5), d = abs(r - 0.78 + thick * 0.3), lit = smoothstep(upto - 0.06, upto + 0.12, -way) * smoothstep(0.6, 0.36, abs(way));
     a = (exp(-d * d / (thick * thick * 0.05 + 1e-4)) + 0.4 * exp(-d * d / (thick * thick * 0.5 + 1e-4))) * lit; tint = mix(tint, vec3(1.0, 0.97, 0.9), exp(-d * d / (thick * thick * 0.012 + 1e-4)) * 0.8);
   } else {
     // A drop of ink that runs into the wood: turn sets its shape, line how wide it has become

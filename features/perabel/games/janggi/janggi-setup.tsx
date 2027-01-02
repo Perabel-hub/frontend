@@ -1,8 +1,9 @@
 import { useTranslation } from "@/features/i18n/language-provider";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import type { BoardMatchState } from "@/features/perabel/games/board/use-board-match";
 import { useGomokuNow } from "@/features/perabel/games/gomoku/use-gomoku-clock";
+import { currentJanggiSound } from "@/features/perabel/games/janggi/sound/use-janggi-sound";
 import "@/features/perabel/games/janggi/janggi-setup.css";
 
 function SetupCountdown({ game, paused }: { game: BoardMatchState["game"]; paused: boolean }) {
@@ -26,31 +27,33 @@ function formationPairs(formation: number) {
   ];
 }
 
-function octagon(x: number, y: number, r: number) {
-  const c = r * 0.45;
-  return `M${x - c} ${y - r}H${x + c}L${x + r} ${y - c}V${y + c}L${x + c} ${y + r}H${x - c}L${x - r} ${y + c}V${y - c}Z`;
+/** Where each piece lies in the picture of real pieces, and how wide it is beside the others. */
+const FACES: Record<string, [column: number, wide: number]> = { 將: [0, 11.4], 車: [1, 10.3], [HORSE]: [2, 10], [ELEPHANT]: [3, 10], 士: [4, 8.8] };
+/** One piece of the board, as it looks there. `x` is the middle of a file, in files. */
+function Face({ sign, han, x, row, className = "" }: { sign: string; han: boolean; x: number; row: number; className?: string }) {
+  const [column, wide] = FACES[sign];
+  return <i className={`formation-piece ${className}`} style={{ "--x": x, "--row": row, "--wide": wide, backgroundPosition: `${column * 25}% ${han ? 100 : 0}%` } as CSSProperties} />;
 }
 
-/** The player's two back ranks. Ten units per board point. */
-function FormationPicture({ formation, han }: { formation: number; han: boolean }) {
-  const [left, right] = formationPairs(formation);
-  const rank = ["車", ...left, "士", "", "士", ...right, "車"];
-  const pieces = [
-    { glyph: han ? "漢" : "楚", x: 45, y: 6, r: 5 },
-    ...rank.map((glyph, column) => ({ glyph, x: column * 10 + 5, y: 16, r: glyph === "士" ? 3.7 : 4.6 })),
-  ].filter(piece => piece.glyph);
+/** The player's two back ranks with the chosen order. Its horses and elephants change places on a curve, each round the other. */
+function FormationBoard({ formation, han }: { formation: number; han: boolean }) {
+  const pairs = formationPairs(formation);
   return (
-    <svg className="formation-picture" data-side={han ? "한" : "초"} viewBox="0 0 90 22" aria-hidden="true">
-      <path className="formation-lines" d="M5 6H85M5 16H85M5 0V16M15 0V16M25 0V16M35 0V16M45 0V16M55 0V16M65 0V16M75 0V16M85 0V16M39 0L55 16M51 0L35 16" />
-      {pieces.map(({ glyph, x, y, r }) => (
-        <g key={`${x}:${y}`} data-pair={glyph === HORSE || glyph === ELEPHANT}>
-          <path className="formation-shade" d={octagon(x, y + 0.6, r)} />
-          <path className="formation-piece" d={octagon(x, y, r)} />
-          <text x={x} y={y} fontSize={r * 1.35} textAnchor="middle" dominantBaseline="central">{glyph}</text>
-        </g>
-      ))}
-    </svg>
+    <div className="formation-board" aria-hidden="true">
+      <svg viewBox="0 0 90 24" preserveAspectRatio="none"><path d="M5 6H85M5 18H85M5 0V18M15 0V18M25 0V18M35 0V18M45 0V18M55 0V18M65 0V18M75 0V18M85 0V18M35 18L55 -6M55 18L35 -6" /></svg>
+      <Face sign="將" han={han} x={4.5} row={0} />
+      {[0.5, 8.5].map((x) => <Face key={x} sign="車" han={han} x={x} row={1} />)}
+      {[3.5, 5.5].map((x) => <Face key={x} sign="士" han={han} x={x} row={1} />)}
+      {pairs.map((pair, side) => [HORSE, ELEPHANT].map((sign) => {
+        const place = pair.indexOf(sign);
+        return <Face key={`${side}${sign}`} sign={sign} han={han} x={(side ? 6.5 : 1.5) + place} row={1} className={place ? "goes-over" : "goes-under"} />;
+      }))}
+    </div>
   );
+}
+/** Only what differs between the choices: the two pairs, from left to right. */
+function FormationPairs({ formation, han }: { formation: number; han: boolean }) {
+  return <span className="formation-pairs" aria-hidden="true">{formationPairs(formation).map((pair, side) => <span key={side}>{pair.map((sign) => <Face key={sign} sign={sign} han={han} x={0} row={0} />)}</span>)}</span>;
 }
 
 export function JanggiSetup({ match }: { match: BoardMatchState }) {
@@ -61,6 +64,15 @@ export function JanggiSetup({ match }: { match: BoardMatchState }) {
   const ready = game.setupReady ?? [];
   const choosing = player && !ready.includes(viewerId);
   const offline = paused || status !== "connected";
+  function choose(next: number) {
+    if (next === formation) return;
+    currentJanggiSound()?.play("swap");
+    setFormation(next);
+  }
+  function confirm() {
+    currentJanggiSound()?.play("deal");
+    void move({ action: "setup", formation });
+  }
   const countdown = <SetupCountdown key={`${game.serverNow ?? 0}:${game.pausedAt ?? 0}`} game={game} paused={offline} />;
   if (!choosing) {
     const title = player ? "상대방의 포진 선택을 기다리는 중" : "참가자의 포진 선택을 기다리는 중";
@@ -72,18 +84,19 @@ export function JanggiSetup({ match }: { match: BoardMatchState }) {
   return (
     <GameDialog className="janggi-setup" photo="janggi" title={t("마·상 포진 선택")} dismissible={false} onClose={() => {}}>
       {countdown}
+      <FormationBoard formation={formation} han={ownSide === 1} />
       <div className="formation-choices">
         {FORMATIONS.map(option => (
           <button type="button" key={option} className="formation-choice" disabled={pending || offline}
-            aria-pressed={formation === option} onClick={() => setFormation(option)}>
-            <FormationPicture formation={option} han={ownSide === 1} />
+            aria-pressed={formation === option} onClick={() => choose(option)}>
+            <FormationPairs formation={option} han={ownSide === 1} />
             <span>{formationPairs(option).map(pair => pair.map(piece => t(piece === HORSE ? "마" : "상")).join(" · ")).join(" / ")}</span>
           </button>
         ))}
       </div>
       {(offline || error) && <p className="formation-status" role="status">{offline ? t("재접속을 기다리고 있어요.") : error}</p>}
       <div className="dialog-actions"><button type="button" className="primary-button formation-confirm" disabled={pending || offline}
-        onClick={() => void move({ action: "setup", formation })}>
+        data-settling={pending || undefined} onClick={confirm}>
         {pending ? t("확정 중…") : t("포진 확정")}
       </button></div>
     </GameDialog>

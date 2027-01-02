@@ -154,7 +154,7 @@ export function createPieces(stage: Stage, parent: THREE.Object3D, cell: number,
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = goldHere * 0.72;")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + (vX * wallWay.x + vZ * wallWay.y) * wall * 0.85 * cut);")
       .replace("#include <emissivemap_fragment>", shine)
-      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.95 * letter; material.roughness = mix(material.roughness, 0.95, letter);")
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.95 * letter;\n#endif\nmaterial.roughness = mix(material.roughness, 0.95, letter);")
       // What shines says so to the last pass, which lets only that glow.
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.a += min(0.6, 0.3 * vShow.x * edgeHere + 0.3 * vShow.w);");
   };

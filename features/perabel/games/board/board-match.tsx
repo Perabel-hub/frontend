@@ -27,6 +27,10 @@ export type OwnTable = {
   /** The end is still being shown, so the result waits. */
   waiting: boolean;
   ending?: Ending;
+  /** The table itself tells of an attacked king, so nothing is laid over it. */
+  calls?: boolean;
+  /** What the result adds about the end. */
+  note?: ReactNode;
   /** The match as the players beside the board tell it. */
   overview?: MatchView;
   menuOptions?: ReactNode;
@@ -199,7 +203,7 @@ export function BoardMatch({
           </div>
         </GameDialog>}
         {dialog}
-        <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />
+        {!own?.calls && <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />}
         {own?.shows}
         {notice > 0 && <BoardNotice key={notice} onDone={() => setNotice(0)}>{t(g.turnId === viewerId ? "지금은 패스할 수 없어요." : "내 차례에 패스할 수 있어요.")}</BoardNotice>}
         <div className="board-match-main">
@@ -208,7 +212,7 @@ export function BoardMatch({
         </div>
         <GameResultDialog
           gameId={g.id}
-          finished={g.phase === "finished" && !called.call && !own?.waiting && status === "connected"}
+          finished={g.phase === "finished" && (own?.calls || !called.call) && !own?.waiting && status === "connected"}
           players={g.players}
           winnerIds={g.winnerId ? [g.winnerId] : []}
           result={g.result}
@@ -222,6 +226,7 @@ export function BoardMatch({
           ending={own?.ending}
           notes={labels.map((label) => t(label))}
         >
+          {own?.note}
           {g.score && scoreNote && <small className="game-result-note">{t(scoreNote)}</small>}
         </GameResultDialog>
       </section>

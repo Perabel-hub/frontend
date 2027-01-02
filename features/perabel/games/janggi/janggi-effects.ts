@@ -31,8 +31,14 @@ const ends = (name: string, winner: number | null, result: string): Effect => ({
 } });
 
 export const effects: Effect[] = [
+  { group: "시작", name: "마·상 선택", players: 2, rest: 2600, shots(cast) {
+    const reel = boardReel("janggi", cast, start, { phase: "setup", setupReady: [] });
+    reel.shots[0].wait = 4000;
+    reel.shots.push({ wait: 0, game: { ...reel.game, setupReady: [cast.players[0]] } });
+    return reel.shots;
+  } },
   { group: "시작", name: "기물 배치와 시작", players: 2, rest: 1800, shots(cast) {
-    const reel = boardReel("janggi", cast, start, { phase: "setup", turnId: "", setupReady: [cast.players[0]] }), { game } = reel;
+    const reel = boardReel("janggi", cast, start, { phase: "setup", setupReady: [cast.players[0]] }), { game } = reel;
     reel.shots[0].wait = 2600;
     reel.shots.push({ wait: 1400, game: { ...game, board: chosen } }, { wait: 0, game: { ...game, board: chosen, phase: "playing", turnId: cast.players[0], setupReady: cast.players } });
     return reel.shots;

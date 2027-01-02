@@ -14,7 +14,7 @@ import { createBrush } from "@/features/perabel/games/mahjong/effects/engine/bru
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { clamp, easeOut, part, smooth } from "@/features/perabel/games/yacht/effects/core/effect-timeline";
 
-const CRIMSON = 0xc4402b, IVORY = 0xfff0cf, PREY = 0xffcf78;
+const CRIMSON = 0xc4402b, PREY = 0xffcf78;
 
 /** Janggi on the shared 3D table. Where the pieces stand is always what the server said last; everything else is only shown. */
 export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boolean; columns: string }, sound: JanggiSound, shine: (seat: number) => void): TableScene<JanggiState> {
@@ -28,7 +28,8 @@ export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boole
   const shows = createShows({ stage, sound, shine, fx, signs, strokes, brush, wood, pieces, layout, near: own });
 
   /** The grain of each piece goes with it wherever it is, also beside the board. */
-  let grains: number[] = [], kept: [{ code: string; luck: number }[], { code: string; luck: number }[]] = [[], []];
+  let grains: number[] = [];
+  const kept: [{ code: string; luck: number }[], { code: string; luck: number }[]] = [[], []];
   function follow(before: JanggiState | undefined, next: JanggiState) {
     const what = before ? whatHappened(before, next) : { kind: "other" as const };
     if (what.kind === "played") for (const { from, to, code, taken } of what.steps) { if (taken) kept[sideOf(code)].push({ code: taken, luck: grains[to] }); grains[to] = grains[from]; }
@@ -164,7 +165,7 @@ export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boole
   }
 
   return {
-    frame: { across, deep, tall: top, thick: thickness }, aside: layout.aside, low: true,
+    frame: { across, deep, tall: top, thick: thickness }, aside: layout.aside, spread: layout.spread, low: true,
     update(next) {
       const before = state, now = showClock.now();
       state = next;
