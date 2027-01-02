@@ -15,7 +15,7 @@ import { clock as showClock } from "@/features/perabel/shared/effects/clock";
 
 export type QuoridorPlan = { size: number; goals: readonly Goal[]; starts: readonly number[]; home: number };
 /** What the last step of an animation must not be missed by. */
-const HINT = 0xffcb78, WRONG = 0x9a3a1e;
+const HINT = 0xe2b86e, WRONG = 0x9a3a1e;
 
 /** Quoridor on the shared 3D table. Where everything stands is always what the server said last; the rest is only shown. */
 export function buildQuoridor(stage: Stage, { size, goals, starts, home }: QuoridorPlan, sound: QuoridorSound, onEvent: (name: EventName) => void = () => {}): TableScene<QuoridorState> {
@@ -96,6 +96,8 @@ export function buildQuoridor(stage: Stage, { size, goals, starts, home }: Quori
     const { pawns, walls, last, own, turn, ending, look } = state, seconds = now / 1000 % 600, quiet = look.calm;
     picture.from = picture.to = picture.thought = 1; picture.dim = 0; lights.sweepPower.value = lights.roundPower.value = lights.brassGlow.value = 0;
     signs.begin(); tips.begin(); fx.sheets.begin(seconds);
+    // The table is a step darker round the board, so that the board is what one sees first.
+    signs.draw("shade", 0, 0.012 - THICK, 0, { size: 16, alpha: 0.36, u: 0.62, color: 0x1c0d05 });
     // First how everything stands, then what the shows make of it
     pawns.forEach((pawn, seat) => { const spot = at(pawn.cell); Object.assign(picture.pawns[seat], rest(spot.x, 0, spot.z), { glow: 0, gold: 0, there: opening ? 0 : 1 }); });
     const newest = last?.wall ? layout.built(walls)[walls.length - 1] : -1, raise = much("raise");

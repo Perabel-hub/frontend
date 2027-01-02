@@ -89,6 +89,8 @@ export function createPlates(stage: Stage, parent: THREE.Object3D, rails: readon
       last.visible = !!who && seen > 0.01;
       if (!who || !last.visible) return;
       const shown = Math.round(text * 8) / 8, key = JSON.stringify([who, shown]); if (told !== key) { told = key; paintWinner(paper.c, paper.w, paper.h, who, shown); paper.texture.needsUpdate = true; }
+      // Its shadow would be there before the plate itself.
+      frame.castShadow = seen > 0.6;
       last.position.set(0, high - 0.16 * (1 - seen), 0.15); last.rotation.x = lean; last.scale.setScalar(0.965 + 0.035 * seen); rim.opacity = front.opacity = seen;
     },
     dispose() { for (const one of used) one.dispose(); last.traverse((thing) => { if (thing instanceof THREE.Mesh) thing.geometry.dispose(); }); },
