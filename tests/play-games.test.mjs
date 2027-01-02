@@ -562,8 +562,10 @@ const places = ['arcade', 'sea', 'dojo', 'space', 'retro', 'cafe', 'deep', 'lodg
 test('petris: every place clears rows in its own way, stronger with every row, and is done quickly', () => {
   const full = count => Array.from({ length: count }, (_, i) => ({ row: 17 - i, cells: Array(COLUMNS).fill(1 + i) }));
   const thrown = (place, show, share = 1) => { const all = []; shows.play(place, show, share, spark => all.push(spark)); return all; };
-  const signs = new Set();
+  const signs = new Set(), own = ['space', 'retro', 'deep'];
   for (const place of places) {
+    // These three break their rows with the particles of `arcade/fx/themes`, which petris-shows.test.mjs looks at.
+    if (own.includes(place)) { assert.equal(thrown(place, { kind: 'clear', rows: full(4) }).length, 0, place); continue; }
     const [one, four] = [1, 4].map(count => thrown(place, { kind: 'clear', rows: full(count) }));
     assert.ok(four.length > one.length, place);
     assert.ok(four.length <= 900, `${place}: ${four.length}`);
@@ -575,7 +577,7 @@ test('petris: every place clears rows in its own way, stronger with every row, a
     }
     signs.add([...new Set(four.map(({ look, color }) => look + color))].sort().join());
   }
-  assert.equal(signs.size, places.length);
+  assert.equal(signs.size, places.length - own.length);
   assert.equal(shows.warmth(1), 0);
   assert.ok(shows.warmth(3) < shows.warmth(6));
 });

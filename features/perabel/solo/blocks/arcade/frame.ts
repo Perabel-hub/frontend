@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { solar } from "@/features/perabel/solo/blocks/arcade/hulls";
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { LEAN, type Cabinet, type Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
@@ -91,14 +92,18 @@ export const styles = {
   space: {
     main: stuff => stuff("brushed", 0xc9d2de, .42, { metalness: .55 }, { fine: .5, depth: .3 }), side: stuff => stuff("metal", 0x56657d, .45, { metalness: .6 }, { depth: .3 }), trim: { color: 0x49e3ff, glow: 1.5 }, thick: .6,
     more({ face, stuff, top, half }) {
-      const white = stuff("brushed", 0xe4e9f0, .4, { metalness: .3 }, { depth: .3 }), dark = stuff("metal", 0x263041, .5, { metalness: .6 }), cell = stuff("glaze", 0x16306e, .2, { emissive: 0x0a2050 }), gold = stuff("metal", 0xe0a53f, .3, { metalness: .9 });
+      const white = stuff("brushed", 0xe4e9f0, .4, { metalness: .3 }, { depth: .3 }), dark = stuff("metal", 0x263041, .5, { metalness: .6 }), cell = stuff("glaze", 0xffffff, .16, { map: solar(7, 2), metalness: .3, emissive: 0x04102c }), gold = stuff("metal", 0xe0a53f, .3, { metalness: .9 });
       // A satellite carries the board: a truss behind it, wings that gather the sun, a dish and small engines
       for (const y of [top + .8, -top - .8]) { put(face, box(half * 2 + 1.6, .8, 1.6), white, [0, y, -1.1]); for (let i = -3; i <= 3; i++) put(face, box(.7, .5, .1), dark, [i * half / 3.4, y, -.28]); }
       for (const side of [-1, 1]) {
         put(face, box(1, top * 2 + 2.4, 1.6), white, [side * (half + .7), 0, -1.1]);
         put(face, rod(.25, 3, .25, 12), dark, [side * (half + 2.6), 0, -1.3], { z: Math.PI / 2 });
-        for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) put(face, box(2.6, 2.4, .12), cell, [side * (half + 5.4 + i * 2.8), (k - 1.5) * 2.6, -1.4]);
-        put(face, box(8.8, 10.8, .08), gold, [side * (half + 8.2), 0, -1.5]);
+        for (let k = 0; k < 4; k++) { put(face, box(8.2, 2.4, .1), cell, [side * (half + 8.2), (k - 1.5) * 2.6, -1.4]); put(face, rod(.07, 8.6, .07, 8), gold, [side * (half + 8.2), (k - 1.5) * 2.6 + 1.3, -1.36], { z: Math.PI / 2 }); }
+        // Gold behind the cells, a frame with joints, and a drive that turns the wing to the sun
+        put(face, box(8.6, 10.6, .06), gold, [side * (half + 8.2), 0, -1.52]);
+        for (const x of [3.9, 12.5]) put(face, box(.34, 10.9, .34), white, [side * (half + x), 0, -1.45]);
+        for (const y of [-5.35, 5.35]) put(face, box(8.8, .34, .34), white, [side * (half + 8.2), y, -1.45]);
+        put(face, rod(.62, .9, .62, 24), white, [side * (half + 3.2), 0, -1.35], { z: Math.PI / 2 }); put(face, new THREE.TorusGeometry(.66, .09, 8, 30).rotateY(Math.PI / 2), gold, [side * (half + 3.2), 0, -1.35]);
         put(face, new THREE.ConeGeometry(.7, 1.3, 20, 1, true), dark, [side * (half + .7), -top - 2, -1.1]);
       }
       put(face, new THREE.SphereGeometry(1.7, 28, 12, 0, Math.PI * 2, 0, .95).rotateX(-2.2), white, [half * .55, top + 3, -1.4]);
@@ -191,7 +196,8 @@ export const styles = {
         }
       };
       branch(-half - .3, ground + 1, 3.2, corals[0], .4); branch(half + .5, ground + .8, 3.7, corals[1], -.5); branch(half * .7, top + .9, 1.7, corals[2], .2); branch(-half * .8, top + .9, 1.3, corals[3], 1); branch(-half * .35, -top - .4, 1.1, corals[3], .3);
-      for (const [x, z] of [[-half + 1, 2], [half - 2, 2.6]]) for (let i = 0; i < 5; i++) put(body, new THREE.PlaneGeometry(.5, 3 + i % 3, 1, 6).translate(0, 1.6, 0), weed, [x + i * .5, -13.6, z], { y: i, z: (i - 2) * .16 });
+      // It stands beside the frame, so that it never hides a block.
+      for (const [x, z] of [[-half - 2.6, 1.4], [half + .7, 1.8]]) for (let i = 0; i < 5; i++) put(body, new THREE.PlaneGeometry(.5, 3 + i % 3, 1, 6).translate(0, 1.6, 0), weed, [x + i * .5, -13.6, z], { y: i, z: (i - 2) * .16 });
       const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .4 : 1, a = i * Math.PI / 5; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
       put(face, new THREE.ExtrudeGeometry(star, { depth: .12, bevelSize: .12, bevelThickness: .14, bevelSegments: 3 }), corals[1], [half * .3, top + .7, .1]);
     },

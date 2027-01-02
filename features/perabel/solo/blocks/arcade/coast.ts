@@ -3,16 +3,18 @@ import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, finish, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { thatched } from "@/features/perabel/solo/blocks/arcade/growth";
 import { body, dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { beach, SAND } from "@/features/perabel/solo/blocks/arcade/ocean";
+import type { Woods } from "@/features/perabel/solo/blocks/arcade/woods";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
-type Kit = Record<"sand" | "post" | "white" | "coral" | "iron" | "rock", THREE.Material> & { bush: THREE.Material[]; palm: (at: Place3, high: number, lean: number, seed: number, far?: boolean) => void };
+type Kit = Record<"sand" | "post" | "white" | "coral" | "iron" | "rock", THREE.Material> & { woods: Woods; palm: (at: Place3, high: number, lean: number, seed: number, far?: boolean) => void };
 
 /** The beach to the right and to the left, far from the board: huts on stilts, a net for volleyball, surfboards, a fishing boat and a hammock on one side, striped cabins, rows of parasols and kites on the other,
- *  palms and dunes between them, and green hills with a village behind it all. Everything that stands still is left for the caller to weld. */
-export function createCoast(sea: THREE.Object3D, detailed: boolean, stuff: Stuff, { sand, post, white, coral, iron, rock, bush, palm }: Kit) {
-  const random = seeded(733), plank = stuff("wood", 0xb98a58, .75, {}, { fine: .7 }), grey = stuff("wood", 0xa9967d, .9, {}, { fine: .8 }), straw = stuff("foliage", 0xb8904e, .95, { side: THREE.DoubleSide }, { depth: 1.8, fine: 1.4, scatter: 0xffe0a0 }), teal = finish(0x1f9fae, .5), yellow = finish(0xffc93f, .5), navy = finish(0x2b4f86, .5), dark = stuff("wood", 0x3a2a20, .9), glass = stuff("glaze", 0x9fdcea, .1), grass = stuff("foliage", 0x8fae55, .8, { side: THREE.DoubleSide }), rope = stuff("cloth", 0xe6d6b4, .95, {}, { fine: 2 });
+ *  palms and dunes between them. Everything that stands still is left for the caller to weld. */
+export function createCoast(sea: THREE.Object3D, detailed: boolean, stuff: Stuff, { sand, post, white, coral, iron, rock, woods, palm }: Kit) {
+  const random = seeded(733), plank = stuff("wood", 0xb98a58, .75, {}, { fine: .7 }), grey = stuff("wood", 0xa9967d, .9, {}, { fine: .8 }), straw = thatched(stuff("foliage", 0xb8904e, .95, { side: THREE.DoubleSide }, { depth: 1.8, fine: 1.4 })), teal = finish(0x1f9fae, .5), yellow = finish(0xffc93f, .5), navy = finish(0x2b4f86, .5), dark = stuff("wood", 0x3a2a20, .9), glass = stuff("glaze", 0x9fdcea, .1), grass = stuff("foliage", 0x8fae55, .8, { side: THREE.DoubleSide }), rope = stuff("cloth", 0xe6d6b4, .95, {}, { fine: 2 });
   const tones = [coral, teal, yellow, white, navy], on = (x: number, z: number, up = 0): Place3 => [x, beach(x, z) + up, z];
   const striped = (a: string, b: string, many: number) => stuff("cloth", 0xffffff, .85, { side: THREE.DoubleSide, map: picture(512, 32, c => { for (let i = 0; i < many; i++) { c.fillStyle = i % 2 ? a : b; c.fillRect(i * 512 / many, 0, 512 / many + 1, 32); } }) }, { fine: .8, scatter: 0xffc0a0 });
   const awning = [striped("#ff6b4a", "#fff8ea", 16), striped("#1f9fae", "#fff8ea", 16), striped("#ffc93f", "#fff8ea", 16)];
@@ -74,23 +76,9 @@ export function createCoast(sea: THREE.Object3D, detailed: boolean, stuff: Stuff
   // Stones round a pool at the edge of the water, on either side
   for (const [cx, cz, many] of [[86, -36, 16], [-100, -46, 18], [52, -30, 7], [-64, -36, 8]]) for (let i = 0; i < many; i++) { const a = i * 2.4, d = Math.sqrt(i / many) * (many * .95), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * .5, r = 1.1 + random() * 2.6; put(sea, dent(lump(r, 6), at => 1 + .17 * Math.sin(at.x * 2.6 / r + i) * Math.sin(at.y * 3 / r) + .07 * Math.sin(at.z * 7 / r + i)).scale(1.25, .8, 1), i % 5 ? rock : sand, on(x, z, r * .1), { y: i }); }
   // Dunes with grass and low bushes
-  for (let i = 0; i < (detailed ? 34 : 18); i++) { const s = i % 2 ? 1 : -1, x = s * (58 + random() * 130), z = -22 + random() * 72, wide = 4 + random() * 8; put(sea, dent(new THREE.SphereGeometry(wide, 30, 10, 0, 7, 0, 1.57), at => 1 + .08 * Math.sin(at.x * .6 + i)).scale(1.4, .2, 1), sand, on(x, z, -.3), { y: i }); for (let k = 0; k < 12; k++) { const a = random() * 6.283, d = random() * wide * .7, long = 2 + random() * 2.6, x0 = Math.cos(a) * d, z0 = Math.sin(a) * d; put(sea, stem([[x0, 0, z0], [x0 + Math.cos(a) * long * .2, long * .7, z0 + Math.sin(a) * long * .2], [x0 + Math.cos(a) * long * .6, long * .95, z0 + Math.sin(a) * long * .6]], t => .12 * (1.05 - t), 5, 4), grass, on(x, z, wide * .1)); } if (i % 3 === 0) put(sea, dent(lump(wide * .36, 6), at => 1 + .16 * Math.sin(at.x * 3 + i) * Math.sin(at.y * 3.4) * Math.sin(at.z * 2.7) + .08 * Math.sin(at.x * 8) * Math.sin(at.z * 9)), bush[i % 3], on(x + wide * .5, z - 2, .8)); }
+  for (let i = 0; i < (detailed ? 34 : 18); i++) { const s = i % 2 ? 1 : -1, x = s * (58 + random() * 130), z = -22 + random() * 72, wide = 4 + random() * 8; put(sea, dent(new THREE.SphereGeometry(wide, 30, 10, 0, 7, 0, 1.57), at => 1 + .08 * Math.sin(at.x * .6 + i)).scale(1.4, .2, 1), sand, on(x, z, -.3), { y: i }); for (let k = 0; k < 12; k++) { const a = random() * 6.283, d = random() * wide * .7, long = 2 + random() * 2.6, x0 = Math.cos(a) * d, z0 = Math.sin(a) * d; put(sea, stem([[x0, 0, z0], [x0 + Math.cos(a) * long * .2, long * .7, z0 + Math.sin(a) * long * .2], [x0 + Math.cos(a) * long * .6, long * .95, z0 + Math.sin(a) * long * .6]], t => .12 * (1.05 - t), 5, 4), grass, on(x, z, wide * .1)); } if (i % 3 === 0) woods.plant("bush", x, beach(x, z) + wide * .08, z, wide * .7, 1.2); }
   // A fence of sticks and ropes along the sand
   for (const s of [-1, 1]) for (let i = 0; i < 16; i++) { const x = s * (56 + i * 7), z = 40 - i * .9; put(sea, rod(.24, 4, .2, 7), grey, on(x, z, 1.2), { z: (random() - .5) * .16 }); if (i) put(sea, tube([on(x - s * 7, z + .9, 2.8), on(x - s * 3.5, z + .45, 2.1), on(x, z, 2.8)], .09), rope); }
-
-  // Hills behind the beach, woods on them, and a white village
-  const turf = stuff("foliage", 0x6fa04f, .9, {}, { fine: .07, depth: 1.6 }), wallOf = [stuff("plaster", 0xfff6e8, .9), stuff("plaster", 0xffe2c2, .9), stuff("plaster", 0xdff0f2, .9)], tile = stuff("rock", 0xd8653f, .8);
-  for (const s of [-1, 1]) for (const [x, z, w, h, d] of [[262, -30, 92, 46, 84], [330, 46, 120, 74, 100], [362, -92, 120, 62, 86], [470, -10, 170, 104, 130], [452, -150, 110, 50, 76]]) {
-    const hill = (px: number, pz: number) => h * Math.sqrt(Math.max(0, 1 - px * px - pz * pz));
-    put(sea, dent(new THREE.SphereGeometry(1, 70, 26, 0, 7, 0, 1.62), at => 1 + .07 * Math.sin(at.x * 5 + x) * Math.sin(at.z * 6 + s) + .03 * Math.sin(at.x * 13) * Math.sin(at.y * 11)).scale(w, h, d), turf, [s * x, SAND - 3, z]);
-    const trees = detailed ? 90 : 44;
-    for (let i = 0; i < trees; i++) { const a = i * 2.4 + x, q = Math.sqrt((i + 1) / (trees + 1)) * .93, px = Math.cos(a) * q, pz = Math.sin(a) * q, r = 5 + random() * 7; if (x < 300 && px * s * s < -.28 && i % 4) continue; put(sea, dent(lump(r, 3), at => 1 + .16 * Math.sin(at.x * .9 + i) * Math.sin(at.y * .8) * Math.sin(at.z * .9)).scale(1.15, .8, 1), bush[i % 3], [s * x + px * w, SAND - 3 + hill(px, pz) + r * .2, z + pz * d]); }
-  }
-  for (const s of [-1, 1]) for (let i = 0; i < 17; i++) {
-    const row = Math.floor(i / 6), px = -.84 + row * .2 + random() * .05, pz = -.44 + i % 6 * .17 + row * .04, w = 7 + random() * 4, h = 7 + random() * 5, it = group(sea, [s * (262 + px * 92), SAND - 4 + 46 * Math.sqrt(Math.max(0, 1 - px * px - pz * pz)), -30 + pz * 84], -s * Math.PI / 2 + (random() - .5) * .5);
-    put(it, box(w, h + 8, w * .8), wallOf[i % 3], [0, h / 2 - 4, 0]); put(it, new THREE.CylinderGeometry(.1, w * .78, w * .36, 4).rotateY(Math.PI / 4).scale(1, 1, .84), tile, [0, h + w * .18, 0]); for (const a of [-.25, .25]) put(it, box(1.3, 2.1, .2), i % 2 ? navy : teal, [a * w, h * .58, w * .41]); put(it, box(1.5, 3, .2), dark, [0, 1.4, w * .41]);
-  }
-  const church = group(sea, [217, SAND + 22, -2], -Math.PI / 2); put(church, box(8, 26, 8), wallOf[0], [0, 9, 0]); put(church, new THREE.ConeGeometry(6, 9, 4).rotateY(Math.PI / 4), teal, [0, 26.4, 0]);
 
   // Kites over the left beach
   const kites = ([[-86, 34, -12, 1.3, 0], [-112, 48, -30, 1.6, 1], [102, 42, -16, 1.4, 2]] as const).map(([x, y, z, scale, tone], n) => {

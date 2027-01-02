@@ -153,9 +153,10 @@ export function BlockGame() {
           })}
         </div>
         {staged && <EffectsPanel effects={blockEffects} current={staged.effect} disabled={loading} closeLabel={t("메뉴로 돌아가기")} onPlay={show} onClose={closeEffects} />}
-        {reading && <GuideWindow type="petris" onClose={() => setReading(false)} />}
         {unavailable ? <BlockMissing /> : (loading || shut) && <BlockLoading share={loading ? Math.min(.99, share) : 1} theme={theme} />}
       </main>
+      {/* The page lets every press through to the machine, and a popup in it would do the same. */}
+      {reading && <GuideWindow type="petris" onClose={() => setReading(false)} />}
     </div>
   );
 }

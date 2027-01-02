@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
-import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weldApart } from "@/features/perabel/games/table/stage/weld";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createFrontier } from "@/features/perabel/solo/blocks/arcade/frontier";
+import { added, createHeavens } from "@/features/perabel/solo/blocks/arcade/heavens";
+import { plates, solar } from "@/features/perabel/solo/blocks/arcade/hulls";
+import { createMeteors } from "@/features/perabel/solo/blocks/arcade/meteors";
+import { createWorlds } from "@/features/perabel/solo/blocks/arcade/worlds";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { createOutpost } from "@/features/perabel/solo/blocks/arcade/outpost";
 import { globeMap } from "@/features/perabel/solo/blocks/arcade/panorama";
@@ -34,36 +37,13 @@ vec3 bumped(vec3 n, vec3 at, float high) {
   return normalize(abs(det) * n - slope);
 }`;
 
-/** High over the earth: stars, clouds of gas, a planet with rings, and an astronaut who drifts by on a line. */
-export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: THREE.WebGLRenderer, tell: Tell) {
-  const stuff = createStuff(detailed), space = group(scene, [0, 0, 0]), time = { value: 0 }, sun = { value: SUN }, random = seeded(19);
+/** High over the earth: a sky of stars and gas, other worlds, rocks that tumble, ships that pass, and an astronaut who drifts by on a line. */
+export function createSpace(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell) {
+  const stuff = createStuff(detailed), space = group(scene, [0, 0, 0]), time = { value: 0 }, sun = { value: SUN };
   const shader = (fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ uniforms: { time, sun }, vertexShader: vertex, fragmentShader: `uniform float time; uniform vec3 sun; varying vec3 way, there, up; varying vec2 on; ${noise} ${fragmentShader}`, ...more });
   const include = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
   const earthAt: Place3 = [46, -232, -210], R = 205, maps = { day: { value: globeMap("earth", [30, 60, 110]) }, night: { value: globeMap("earth-night", [0, 0, 0]) }, height: { value: globeMap("earth-height", [0, 0, 0]) }, clouds: { value: globeMap("earth-clouds", [40, 40, 40]) } };
-  const far = put(space, new THREE.SphereGeometry(1400, 48, 32), shader(`
-    // Few stars are bright and most are faint, and each has the colour of its heat.
-    vec3 stars(vec3 w, float size, float many, float strength) {
-      vec3 c = floor(w * size), f = fract(w * size) - 0.5; float h = hash13(c), own = hash13(c + 9.0), warm = hash13(c + 21.0);
-      vec3 tone = mix(vec3(1.0, 0.72, 0.5), vec3(0.62, 0.76, 1.0), smoothstep(0.15, 0.85, warm));
-      return mix(tone, vec3(1.0), 0.35) * step(many, h) * smoothstep(0.3, 0.0, length(f)) * (0.12 + 3.2 * pow(own, 9.0)) * strength * (0.92 + 0.08 * sin(time * 1.3 + h * 900.0));
-    }
-    void main() {
-      vec3 w = normalize(way); float off = dot(w, normalize(vec3(0.42, 0.86, 0.28))), rough = fbm3(w * 5.0);
-      // The Milky Way: a wide pale glow, a bright heart, and lanes of dust that lie before it
-      float band = exp(-pow(off * 3.1 + (rough - 0.5) * 0.35, 2.0)), heart = exp(-pow(length(w - normalize(vec3(0.5, 0.1, -1.0))) * 1.25, 2.0));
-      float lanes = smoothstep(0.42, 0.66, fbm3(w * vec3(4.0, 9.0, 4.0) + fbm3(w * 7.0) * 1.3)) * exp(-pow(off * 6.5, 2.0));
-      vec3 glow = mix(vec3(0.016, 0.021, 0.036), vec3(0.055, 0.043, 0.036), heart) * band * (0.1 + 1.5 * rough * rough * 1.6);
-      vec3 color = vec3(0.0016, 0.002, 0.0042) + glow * (1.0 - lanes * 0.86);
-      // Gas that glows red where stars are born, and dust that throws back blue light
-      float gas = smoothstep(0.6, 0.86, fbm3(w * 3.4 + 12.0)) * band;
-      color += gas * mix(vec3(0.07, 0.012, 0.024), vec3(0.012, 0.028, 0.075), smoothstep(0.4, 0.6, fbm3(w * 2.6 + 30.0)));
-      // Clouds of gas to the right and to the left, each with colours of its own
-      float right = exp(-pow(length(w - normalize(vec3(0.95, 0.12, -0.42))) * 1.7, 2.0)), left = exp(-pow(length(w - normalize(vec3(-0.95, 0.16, -0.4))) * 1.7, 2.0));
-      float veil = smoothstep(0.4, 0.8, fbm3(w * 3.1 + fbm3(w * 6.0) * 0.8 + 40.0));
-      color += veil * (right * mix(vec3(0.01, 0.09, 0.12), vec3(0.09, 0.03, 0.15), rough) + left * mix(vec3(0.16, 0.05, 0.02), vec3(0.11, 0.015, 0.09), rough)) * 1.3;
-      color += stars(w, 190.0, 0.975, 1.3) + stars(w, 110.0, 0.992, 2.4) + stars(w, 60.0, 0.997, 3.6) + stars(w, 300.0, 0.9, 0.9) * band * (1.0 - lanes * 0.8);
-      gl_FragColor = vec4(color, 1.0); ${include}
-    }`, { side: THREE.BackSide, depthWrite: false }));
+  const heavens = createHeavens(space, renderer, detailed, time), worlds = createWorlds(space, sun, time, detailed, craters);
   // The earth from real pictures: land and sea by day, towns by night, mountains that throw shade, and clouds over them.
   const earth = put(space, new THREE.SphereGeometry(R, 128, 96), shader(`
     uniform sampler2D day, night, height, clouds;
@@ -96,48 +76,11 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
   const air = put(space, new THREE.SphereGeometry(R * 1.022, 128, 64), shader(`void main() {
       vec3 n = normalize(up), eye = normalize(cameraPosition - there); float edge = clamp(-dot(n, eye) * 4.6, 0.0, 1.0), turn = dot(n, sun);
       vec3 tone = mix(vec3(1.0, 0.36, 0.12), vec3(0.2, 0.5, 1.0), smoothstep(-0.05, 0.28, turn));
-      gl_FragColor = vec4(tone * pow(edge, 2.6) * 1.9 * smoothstep(-0.2, 0.25, turn), 1.0); ${include}
-    }`, { side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), earthAt);
-  // A gas giant with rings, and a grey moon full of craters
-  const giant = group(space, [215, 112, -430]);
-  giant.rotation.set(.16, 0, -.4);
-  put(giant, new THREE.SphereGeometry(44, 64, 48), shader(`void main() {
-      vec3 n = normalize(up), w = way / 44.0, eye = normalize(cameraPosition - there); float at = w.y;
-      // Winds of different pace draw the belts out into whirls.
-      vec3 p = vec3(w.xz * 2.2, at * 9.0); p.z += (fbm3(vec3(w.xz * 3.0, at * 16.0)) - 0.5) * 1.1;
-      float belt = noise3(vec3(0.3, 7.0, p.z * 0.9)), thin = noise3(vec3(w.x * 1.5, w.z * 1.5, p.z * 4.2));
-      vec3 color = mix(vec3(0.52, 0.33, 0.19), vec3(0.95, 0.83, 0.64), smoothstep(0.2, 0.8, belt)); color = mix(color, vec3(0.82, 0.62, 0.42), thin * 0.45) * (0.86 + 0.28 * fbm3(vec3(w.xz * 9.0, at * 60.0)));
-      float day = max(dot(n, sun), 0.0), beam = dot(vec3(way.x, 0.0, way.z), vec3(1.0));
-      gl_FragColor = vec4(color * (0.006 + 1.25 * pow(day, 0.8)) * (0.55 + 0.45 * max(dot(n, eye), 0.0)), 1.0); ${include}
-    }`));
-  put(giant, new THREE.RingGeometry(56, 104, 160, 1).rotateX(-Math.PI / 2), shader(`void main() {
-      float r = length(way.xz), band = noise3(vec3(r * 1.7, 1.0, 1.0)) * 0.35 + noise3(vec3(r * 0.33, 4.0, 1.0)) * 0.45 + noise3(vec3(r * 5.0, 2.0, 8.0)) * 0.2;
-      float gap = (0.08 + 0.92 * smoothstep(0.6, 2.2, abs(r - 87.0))) * smoothstep(56.0, 66.0, r) * smoothstep(104.0, 99.0, r);
-      vec3 to = vec3(way.x, 0.0, way.z); float along = dot(to, sun), dark = along < 0.0 ? smoothstep(41.0, 46.0, length(to - sun * along)) : 1.0;
-      gl_FragColor = vec4(mix(vec3(0.5, 0.42, 0.34), vec3(0.95, 0.86, 0.72), band) * (0.04 + dark) * 0.95, smoothstep(0.1, 0.75, band) * gap * 0.9); ${include}
-    }`, { transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-  const moon = put(space, new THREE.SphereGeometry(17, 72, 48), shader(`${craters} void main() {
-      vec3 w = way / 17.0, n = bumped(normalize(up), there, craterAt(w * 3.0) * 1.9 + craterAt(w * 8.0 + 4.0) * 0.7 + fbm3(w * 10.0) * 0.6);
-      float seas = smoothstep(0.42, 0.62, fbm3(w * 1.9 + 6.0));
-      gl_FragColor = vec4(mix(vec3(0.5, 0.49, 0.47), vec3(0.2, 0.2, 0.21), seas) * (0.75 + 0.5 * fbm3(w * 14.0)) * pow(max(dot(n, sun), 0.0), 0.85) * 1.5, 1.0); ${include}
-    }`), [-196, 112, -330]);
-  for (const each of [far, earth, air, moon]) { each.frustumCulled = false; each.userData.moves = true; }
-  giant.userData.moves = true;
+      gl_FragColor = vec4(tone * pow(edge, 2.6) * 1.9 * smoothstep(-0.2, 0.25, turn), 0.0); ${include}
+    }`, { side: THREE.BackSide, ...added }), earthAt);
+  for (const each of [earth, air]) { each.frustumCulled = false; each.userData.moves = true; }
 
-  // Rocks that tumble, some near and many far
-  const stone = stuff("rock", 0x9a908a, .95, {}, { fine: 1.1, depth: 1.3 }), rocks = Array.from({ length: 16 }, (_, i) => {
-    const size = i < 4 ? 1.6 + random() * 1.8 : 1 + random() * 4, holes = Array.from({ length: 9 }, () => ({ at: new THREE.Vector3(random() - .5, random() - .5, random() - .5).normalize(), wide: .16 + random() ** 2 * .4 })), way = new THREE.Vector3();
-    // A lump that has been hit many times: every crater has a floor and a raised edge.
-    const made = dent(lump(size, i < 10 ? 18 : 10), at => {
-      way.copy(at).normalize();
-      let k = 1 + .26 * Math.sin(way.x * 3.4 + i) * Math.sin(way.y * 4 + i * 2) * Math.sin(way.z * 3.6 + i * 3) + .1 * Math.sin(way.x * 6 + i) * Math.sin(way.z * 7) + .025 * Math.sin(way.x * 21 + i) * Math.sin(way.y * 19) * Math.sin(way.z * 23);
-      for (const { at: hole, wide } of holes) { const far = way.distanceTo(hole) / wide; if (far < 1.5) k += wide * (far < 1 ? -.3 * (1 - far ** 3) + .07 : .07 * (1 - (far - 1) * 2)); }
-      return k;
-    }).scale(1.2, .8, 1);
-    const side = i % 2 ? 1 : -1, rock = put(space, made, stone, [side * (i < 4 ? 28 + i * 5 : 34 + random() * 90), i < 4 ? [-9, 17, -13, 6][i] : (random() - .3) * 80, i < 4 ? -14 - i * 4 : -60 - random() * 110]);
-    rock.userData.moves = true;
-    return rock;
-  });
+  const stone = stuff("rock", 0x9a908a, .95, { vertexColors: true }, { fine: 1.1, depth: 1.3 }), plain = stuff("rock", 0x8f867f, .95, {}, { fine: 1.1, depth: 1.3 }), meteors = createMeteors(space, stone, detailed);
   // An astronaut on a line
   const man = group(space, [-29, 6, -13], .5), suit = stuff("cloth", 0xe9edf2, .8, {}, { fine: 1.2, depth: 1.2 }), orange = stuff("cloth", 0xff7a2c, .7), dark = stuff("plastic", 0x3a4352, .5), visor = new THREE.MeshPhysicalMaterial({ color: 0xc98a24, metalness: .95, roughness: .06, clearcoat: 1 });
   man.userData.moves = true;
@@ -172,17 +115,14 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
   const line = put(space, tube([[-29, 6.5, -14.4], [-24, 1, -17], [-19, 5, -13], [-13, 3, -7]], .1), orange);
   line.userData.moves = true;
   // A station far away
-  const station = group(space, [96, 34, -150], .5), hull = stuff("brushed", 0xdfe5ec, .4, { metalness: .4 }, { fine: .5 }), panel = stuff("glaze", 0xffffff, .22, { map: picture(256, 128, c => {
-    c.fillStyle = "#c9d2de"; c.fillRect(0, 0, 256, 128);
-    for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) { const shine = c.createLinearGradient(x * 32, y * 32, x * 32 + 32, y * 32 + 32); shine.addColorStop(0, "#2b56b4"); shine.addColorStop(.5, "#15307c"); shine.addColorStop(1, "#0d2058"); c.fillStyle = shine; c.fillRect(x * 32 + 1.5, y * 32 + 1.5, 29, 29); c.strokeStyle = "#8fb0ff55"; for (let k = 6; k < 30; k += 6) { c.beginPath(); c.moveTo(x * 32 + k, y * 32 + 2); c.lineTo(x * 32 + k, y * 32 + 30); c.stroke(); } }
-  }), metalness: .3 });
+  const station = group(space, [96, 34, -150], .5), hull = stuff("brushed", 0xe8edf3, .42, { metalness: .4, map: plates(7) }, { fine: .5 }), panel = stuff("glaze", 0xffffff, .18, { map: solar(10, 4), metalness: .35 });
   put(station, rod(3, 26, 3, 24), hull, [0, 0, 0], { z: Math.PI / 2 });
   put(station, rod(2.4, 18, 2.4, 24), hull, [0, 0, 0], { x: Math.PI / 2 });
   put(station, new THREE.TorusGeometry(12, 1.3, 14, 64), hull, [0, 0, 0], { x: .1 });
   for (const s of [-1, 1]) { put(station, box(17, 7, .3), panel, [s * 23, 5, 0]); put(station, box(17, 7, .3), panel, [s * 23, -5, 0]); put(station, lathe([[0, 0], [3, 0], [2, 3], [0, 3]], 20), hull, [s * 13, 0, 0], { z: -s * Math.PI / 2 }); }
-  const frontier = createFrontier(space, stuff, stone, sun);
+  const frontier = createFrontier(space, stuff, plain);
   weldApart(space);
-  const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, stone, detailed), traffic = createTraffic(space, stuff, tell);
+  const ruin = createRuin(space, detailed, SUN, craters), outpost = createOutpost(space, stuff, plain, detailed), traffic = createTraffic(space, stuff, tell);
   space.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0x8fa0c6, 0x3f6fb4, .5));
@@ -202,16 +142,16 @@ export function createSpace(scene: THREE.Scene, detailed: boolean, _renderer: TH
       frontier.step(seconds);
       traffic.step(seconds);
       earth.rotation.y = EAST + seconds * .0012;
-      rocks.forEach((rock, i) => rock.rotation.set(seconds * (.05 + i % 5 * .02) + i, seconds * (.04 + i % 3 * .03) + i * 2, 0));
+      meteors.step(seconds);
+      worlds.step(seconds);
       man.position.y = 6 + Math.sin(seconds * .32) * 1.4;
       man.rotation.set(Math.sin(seconds * .21) * .25, .5 + Math.sin(seconds * .14) * .5, Math.sin(seconds * .17) * .3 + .16);
-      giant.rotation.y = seconds * .01;
     },
     air: {
       light: `uniform float time;
         vec3 lightAt(vec3 here) { float gas = fbm3(here * 0.05 + vec3(time * 0.01, 0.0, 3.0)); return mix(vec3(0.12, 0.3, 0.9), vec3(0.7, 0.2, 0.7), smoothstep(-40.0, 40.0, here.x)) * smoothstep(0.45, 0.8, gas) * smoothstep(-10.0, -50.0, here.z) * 0.35; }`,
       uniforms: {},
     },
-    dispose() { for (const { value } of Object.values(maps)) value.dispose(); },
+    dispose() { for (const { value } of Object.values(maps)) value.dispose(); heavens.dispose(); },
   };
 }

@@ -17,6 +17,9 @@ dialog.game-dialog {
   border: 0;
   border-radius: 22px;
   outline: none;
+  /* A page may let presses through to what lies behind it; its popups never do. */
+  pointer-events: auto;
+  user-select: auto;
   color: var(--text);
   background: var(--surface);
   box-shadow: var(--popup-shadow);

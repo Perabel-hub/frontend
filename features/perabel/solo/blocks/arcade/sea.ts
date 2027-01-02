@@ -7,12 +7,16 @@ import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
-import { hasView, openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import { createSand } from "@/features/perabel/solo/blocks/arcade/sands";
 import { createCoast } from "@/features/perabel/solo/blocks/arcade/coast";
+import { createLand, landAt, steepAt, thick } from "@/features/perabel/solo/blocks/arcade/land";
+import { breezy } from "@/features/perabel/solo/blocks/arcade/growth";
 import { createShore } from "@/features/perabel/solo/blocks/arcade/shore";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { body, dent, dye, fin, frond, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { body, dent, dye, fin, frond, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { createVillage } from "@/features/perabel/solo/blocks/arcade/village";
 import { createWhale } from "@/features/perabel/solo/blocks/arcade/whale";
+import { createWoods, type Woods } from "@/features/perabel/solo/blocks/arcade/woods";
 import { weldApart } from "@/features/perabel/games/table/stage/weld";
 
 const HAZE = 0xbfe6f2;
@@ -40,38 +44,43 @@ function sail(w: number, h: number, belly: number) {
   return made;
 }
 
+/** Woods on the mountains: thick in some places and open in others, pines on dry crests, bushes at the edges, nothing on bare rock or between the houses. */
+function forest(woods: Woods, detailed: boolean) {
+  const random = seeded(91), many = detailed ? 5200 : 1700;
+  for (let i = 0; i < many; i++) {
+    const s = i % 2 ? 1 : -1, u = 168 + random() ** 1.3 * 470, x = s * u, z = -330 + random() * 500, y = landAt(x, z);
+    if (y < WATER + 5 || steepAt(x, z) > .95) continue;
+    const town = u < (s > 0 ? 334 : 306) && z > (s > 0 ? -140 : -100) && z < (s > 0 ? 90 : 58) && u > 205, wild = thick(x, z) + (random() - .5) * .12;
+    if (town ? random() > .2 : wild < .36) { if (random() < (town ? .3 : .6)) woods.plant("bush", x, y - .4, z, 3 + random() * 3.4); continue; }
+    const pine = random() < (y > 50 ? .6 : .3);
+    woods.plant(town ? (random() < .4 ? "cypress" : "bush") : pine ? "pine" : "oak", x, y - .5, z, town ? 5 + random() * 6 : (pine ? 15 : 12) + random() * 8);
+  }
+  for (let i = 0; i < (detailed ? 420 : 160); i++) {
+    const x = -235 + (random() - .5) * 250, z = -330 + (random() - .5) * 120, y = landAt(x, z);
+    if (y > WATER + 7 && steepAt(x, z) < 1) woods.plant(random() < .4 ? "bush" : random() < .4 ? "pine" : "oak", x, y - .5, z, 7 + random() * 10);
+  }
+  for (let i = 0; i < 90; i++) { const x = 150 + (random() - .5) * 170, z = -470 + (random() - .5) * 80, y = landAt(x, z); if (y > WATER + 12 && steepAt(x, z) < .7 && Math.hypot((x - 138) / 1.9, z + 468) > 17) woods.plant(random() < .75 ? "bush" : "pine", x, y - .5, z, 5 + random() * 7); }
+}
+
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
 export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell) {
-  const view = hasView("sea") ? openView(renderer, "sea", "noon") : null;
-  const { time, water, sky, mirror } = createOcean(detailed, view?.texture ?? null), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
+  const { time, water, sky, mirror, dispose } = createOcean(renderer, detailed), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
-  const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 260 : 150, detailed ? 260 : 150).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
+  const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 340 : 180, detailed ? 340 : 180).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
   surface.renderOrder = -1;
   // Most of the net of the surface lies near the player, where its waves are seen.
   const net = surface.geometry.getAttribute("position");
   for (let i = 0; i < net.count; i++) for (const axis of [0, 2]) { const at = net.getComponent(i, axis) / 1300; net.setComponent(i, axis, Math.sign(at) * Math.abs(at) ** 2.2 * 1300); }
   for (const each of [dome, surface]) { each.frustumCulled = false; each.userData.moves = true; }
 
-  // Sand, dark where the waves have been
-  const grains = picture(512, 512, c => {
-    const random = seeded(31);
-    c.fillStyle = "#f3dcaa"; c.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 15000; i++) { c.fillStyle = ["#fff3d255", "#c99d5e44", "#e8c98c66"][i % 3]; c.fillRect(random() * 512, random() * 512, 2, 2); }
-  });
-  grains.wrapS = grains.wrapT = THREE.RepeatWrapping;
-  grains.repeat.set(15, 7);
-  const ground = new THREE.PlaneGeometry(420, 190, 150, 110).rotateX(-Math.PI / 2).translate(0, 0, -35), lie = ground.getAttribute("position"), tint = new Float32Array(lie.count * 3);
-  for (let i = 0; i < lie.count; i++) {
-    const high = beach(lie.getX(i), lie.getZ(i)), damp = THREE.MathUtils.smoothstep(high, WATER + .2, WATER + 1.15);
-    lie.setY(i, high);
-    tint.set([.62 + .38 * damp, .55 + .45 * damp, .46 + .54 * damp], i * 3);
-  }
-  ground.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+  const ground = new THREE.PlaneGeometry(460, 200, 200, 130).rotateX(-Math.PI / 2).translate(0, 0, -35), lie = ground.getAttribute("position");
+  for (let i = 0; i < lie.count; i++) lie.setY(i, beach(lie.getX(i), lie.getZ(i)));
   ground.computeVertexNormals();
-  put(sea, ground, stuff("sand", 0xffffff, .95, { map: grains, vertexColors: true }, { fine: .5 })).userData.moves = true;
-  const sand = stuff("sand", 0xf0d9a4, .95, {}, { fine: .06 }), bark = stuff("wood", 0xa68e72, .9, {}, { fine: 1.4, depth: 3 }), rock = stuff("rock", 0xa39c93, .9, {}, { fine: .5 }), post = stuff("wood", 0x9b6b3d, .5);
-  const bush = [0x3f8f42, 0x579f45, 0x2f7b3e].map(color => stuff("foliage", color, .8, {}, { fine: .12, depth: 1.6 })), nut = stuff("fur", 0x6b4a2c, .85, {}, { fine: 1.6 });
-  const leaves = [0x4aa53f, 0x2f8a3d, 0x6cb648, 0xb08d4a].map(color => stuff("foliage", color, .42, { side: THREE.DoubleSide }, { depth: .5, scatter: 0xa6d64a }));
+  put(sea, ground, createSand(time, detailed)).userData.moves = true;
+  const sand = stuff("sand", 0xf0d9a4, .95, {}, { fine: .06 }), bark = breezy(stuff("wood", 0xa68e72, .9, {}, { fine: 1.4, depth: 3 }), time, SAND, false), rock = stuff("rock", 0xa39c93, .9, {}, { fine: .5 }), post = stuff("wood", 0x9b6b3d, .5);
+  const nut = breezy(stuff("fur", 0x6b4a2c, .85, {}, { fine: 1.6 }), time, SAND, false), woods = createWoods(sea, time, detailed), land = createLand(sea, detailed);
+  water.uniforms.land.value = land.map;
+  const leaves = [0x4aa53f, 0x2f8a3d, 0x6cb648, 0xb08d4a].map(color => breezy(stuff("foliage", color, .42, { side: THREE.DoubleSide }, { depth: .5, scatter: 0xa6d64a }), time, SAND, true));
   palm(sea, [-30, SAND, -20], 33, 7, bark, leaves, nut, 4);
   palm(sea, [-37, SAND, -27], 25, -4, bark, leaves, nut, 9);
   palm(sea, [39, SAND, -25], 30, -8, bark, leaves, nut, 14);
@@ -168,30 +177,9 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
     put(sea, star, stuff("leather", color, .75, {}, { fine: 3, depth: 1.6, scatter: 0xff9060 }), [x, SAND + .16, z], { y: x });
   }
 
-  // An island on the left, a rock with a lighthouse on the right
-  const island = group(sea, [-235, WATER - 6, -330]);
-  put(island, new THREE.SphereGeometry(1, 60, 24).scale(150, 19, 74), sand);
-  for (let i = 0; i < 46; i++) {
-    const x = Math.sin(i * 2.4) * 62 * Math.sqrt(i / 46) - 4, z = Math.cos(i * 2.4) * 22 * Math.sqrt(i / 46) - 16, r = 9 + i * 7 % 5 * 2.2;
-    put(island, dent(lump(r, 5), at => 1 + .16 * Math.sin(at.x * .8 + i) * Math.sin(at.y * .9 + i) * Math.sin(at.z * .8) + .07 * Math.sin(at.x * 2.1) * Math.sin(at.y * 2.3 + i) * Math.sin(at.z * 2)).scale(1, .72, 1), bush[i % 3], [x, 15 + (1 - i / 46) * 9, z]);
-  }
-  for (const [x, z, high, lean] of [[34, 18, 74, 18], [62, 10, 60, 22], [-8, 24, 84, -16], [-52, 26, 66, -20], [90, 4, 48, 14]]) palm(island, [x, 13, z], high, lean, bark, leaves, nut, Math.round(x + 100), true);
-  for (let i = 0; i < 9; i++) put(island, dent(lump(5 + i % 3 * 3, 3), at => 1 + .2 * Math.sin(at.x * .9 + i) * Math.sin(at.y * 1.1) + .1 * Math.sin(at.z * 2)), rock, [-96 + i * 25 + Math.sin(i * 5) * 6, 5, 58 - Math.abs(i - 4) * 5]);
-  const cape = group(sea, [150, WATER - 7, -470]), cliff = stuff("rock", 0xd8cab4, .95, { vertexColors: true }, { fine: .14, depth: 1.4 });
-  // Broken rock, wet and dark at the water, with grass where it is flat
-  for (const [x, z, r, high, own] of [[0, 0, 62, 34, 1], [52, 14, 34, 20, 5], [-52, 10, 36, 17, 9], [18, 34, 26, 12, 14]]) {
-    const made = new THREE.CylinderGeometry(r * .62, r, high, 40, 12), at = made.getAttribute("position"), tone = new Float32Array(at.count * 3);
-    for (let i = 0; i < at.count; i++) {
-      const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), up = py / high + .5, a = Math.atan2(pz, px), step = Math.abs((up * 5 + Math.sin(a * 3 + own)) % 1 - .5);
-      const k = 1 + Math.sin(a * 5 + own) * .1 + Math.sin(a * 11 + own * 2 + up * 5) * .07 + Math.sin(a * 23 + up * 9) * .035 + step * .1;
-      at.setXYZ(i, px * k, py + (up > .95 ? Math.sin(px * .2 + own) * 1.1 : 0), pz * k);
-      const wet = THREE.MathUtils.smoothstep(up, .2, .42), green = up > .95 ? 1 : 0;
-      tone.set(green ? [.52, .72, .34] : [.42 + .58 * wet, .4 + .55 * wet, .38 + .5 * wet], i * 3);
-    }
-    made.setAttribute("color", new THREE.BufferAttribute(tone, 3));
-    made.computeVertexNormals();
-    put(cape, made, cliff, [x, high / 2, z]).userData.moves = true;
-  }
+  // Mountains behind the beach and beyond the bay, an island on the left, and a rock with a lighthouse on the right
+  for (const [x, z, high, lean] of [[-201, -272, 62, 16], [-176, -284, 50, 18], [-243, -268, 70, -14], [-287, -272, 56, -16], [-150, -298, 42, 12], [-262, -262, 46, 9]]) palm(sea, [x, landAt(x, z) - 1, z], high, lean, bark, leaves, nut, Math.round(x + 300), true);
+  const cape = group(sea, [150, WATER - 7, -470]);
   // The lighthouse: a tower that narrows in one line, a gallery with a rail, a lantern behind glass and a dome
   const tower = group(cape, [0, 33, 0]), iron = finish(0x2c3a44, .5), brick = finish(0xffffff, .6, { map: picture(256, 1024, c => {
     const random = seeded(63);
@@ -245,7 +233,10 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }
-  const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock }), coast = createCoast(sea, detailed, stuff, { sand, post, white, coral, iron, rock, bush, palm: (at, high, lean, seed, far) => palm(sea, at, high, lean, bark, leaves, nut, seed, far) });
+  const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock }), coast = createCoast(sea, detailed, stuff, { sand, post, white, coral, iron, rock, woods, palm: (at, high, lean, seed, far) => palm(sea, at, high, lean, bark, leaves, nut, seed, far) });
+  const village = createVillage(sea, detailed, stuff, woods);
+  forest(woods, detailed);
+  woods.close();
   // A flag tells how the wind blows.
   put(sea, rod(.2, 21, .16, 10), white, [-21.5, SAND + 10, -17]);
   const flags = createBanners(sea, [{ at: [-21.4, SAND + 20, -17], w: 6.4, h: 4, flag: true, bar: white, wind: { x: 74, y: 9, z: -14 }, cloth: stuff("cloth", 0xffffff, .85, { map: stripes, side: THREE.DoubleSide }, { scatter: 0xffc8a0 }) }]);
@@ -253,7 +244,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
   sea.traverse(object => { object.castShadow = false; });
 
   scene.add(new THREE.HemisphereLight(0xe6f7ff, 0x7fc0bf, 1.05));
-  const day = new THREE.DirectionalLight(0xfff0d2, 1.5);
+  const day = new THREE.DirectionalLight(0xffe9c0, 2.1);
   day.position.set(-50, 90, 80);
   scene.add(day);
   scene.fog = new THREE.Fog(HAZE, 500, 3200);
@@ -273,14 +264,14 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
       wings[1].rotation.z = flap;
     });
     dolphins.step(seconds);
-    shore.step(seconds); coast.step(seconds);
+    shore.step(seconds); coast.step(seconds); village.step(seconds);
   }
   step(4.2);
   return {
     step, flows: true,
     cleared(rows: number, perfect: boolean) { if (rows > 3 || perfect) whale.call(); },
     move(passed: number) { return whale.step(passed / 1000); },
-    dispose() { view?.dispose(); },
+    dispose() { land.dispose(); dispose(); },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {
       // Gaps between palms and clouds let the sun through in slanting shafts.

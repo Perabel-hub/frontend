@@ -13,8 +13,9 @@ const deal = (mode: Mode = "marathon") => newGame(crypto.getRandomValues(new Uin
 /** The last seconds of a game against the clock are heard. */
 const LAST = 5;
 const secondsLeft = ({ mode, elapsed }: BlockState) => Math.ceil(modes[mode].limit - elapsed);
+/** A popup keeps every key to itself, also while nothing in it has the focus. */
 const busyElsewhere = (target: EventTarget | null) =>
-  target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]");
+  !!document.querySelector("dialog[open]") || (target instanceof Element && !!target.closest("dialog, input, textarea, select, [contenteditable]"));
 
 /** Hears which keys go down and up, for the stick and the buttons of the 3D cabinet. */
 export type Watcher = (action: BlockAction, down: boolean) => void;

@@ -6,14 +6,18 @@ const DENSE = 6.4, STIFF = 7, NEAR = 11, STEP = 1 / 60, FAST = 52, RISE = 1.1, S
 /** Seconds after which a drop is gone, from its beginning and from the ground. */
 export const LIFE = 2.5, DRAIN = 1.1;
 
-export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: readonly [number, number, number]; wait: number };
+export type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  color: readonly [number, number, number]; wait: number;
+  /** For so many seconds it hangs where it is, held together by its own skin, and for so many it may fly upwards. */
+  hold?: number; loft?: number;
+};
 /** Moves a drop out of whatever is solid. `fall` is its pace. Returns true when it has reached the ground. */
 export type Solid = (spot: Float32Array, at: number, fall: number) => boolean;
 
 export function createFluid(most: number, gravity: readonly [number, number, number], solid: Solid) {
   const spot = new Float32Array(most * 3), old = new Float32Array(most * 3), speed = new Float32Array(most * 3), color = new Float32Array(most * 3);
   /** Seconds since the drop appeared (below 0 it still waits), and since it met the ground. */
-  const age = new Float32Array(most), wet = new Float32Array(most);
+  const age = new Float32Array(most), wet = new Float32Array(most), hold = new Float32Array(most), loft = new Float32Array(most);
   const first = new Int32Array(SLOTS), following = new Int32Array(most), home = new Int32Array(most * 3), near = new Int32Array(MOST_NEAR), pull = new Float32Array(MOST_NEAR);
   let count = 0, left = 0;
   const slot = (x: number, y: number, z: number) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & (SLOTS - 1);
@@ -21,20 +25,20 @@ export function createFluid(most: number, gravity: readonly [number, number, num
 
   function copy(from: number, to: number) {
     for (const list of [spot, old, speed, color]) list.copyWithin(to * 3, from * 3, from * 3 + 3);
-    age[to] = age[from];
+    age[to] = age[from]; hold[to] = hold[from]; loft[to] = loft[from];
     wet[to] = wet[from];
   }
   function relax() {
     first.fill(-1);
     for (let i = 0; i < count; i++) {
-      if (age[i] < 0) continue;
+      if (age[i] < hold[i]) continue;
       for (let axis = i * 3; axis < i * 3 + 3; axis++) home[axis] = cell(spot[axis]);
       const at = slot(home[i * 3], home[i * 3 + 1], home[i * 3 + 2]);
       following[i] = first[at];
       first[at] = i;
     }
     for (let i = 0; i < count; i++) {
-      if (age[i] < 0) continue;
+      if (age[i] < hold[i]) continue;
       const x = spot[i * 3], y = spot[i * 3 + 1], z = spot[i * 3 + 2], cx = home[i * 3], cy = home[i * 3 + 1], cz = home[i * 3 + 2];
       let found = 0, dense = 0, tight = 0;
       for (let a = cx - 1; a <= cx + 1; a++) for (let b = cy - 1; b <= cy + 1; b++) for (let c = cz - 1; c <= cz + 1; c++) {
@@ -66,18 +70,18 @@ export function createFluid(most: number, gravity: readonly [number, number, num
       age[i] += STEP;
       for (let axis = i * 3; axis < i * 3 + 3; axis++) {
         old[axis] = spot[axis];
-        if (age[i] < 0) continue;
+        if (age[i] < hold[i]) continue;
         speed[axis] = Math.max(-FAST, Math.min(FAST, speed[axis] + gravity[axis - i * 3] * STEP));
         spot[axis] += speed[axis] * STEP;
       }
     }
     relax();
     for (let i = 0; i < count; i++) {
-      if (age[i] < 0) continue;
+      if (age[i] < hold[i]) continue;
       const fall = Math.hypot(speed[i * 3], speed[i * 3 + 1], speed[i * 3 + 2]), landed = solid(spot, i * 3, fall);
       for (let axis = i * 3; axis < i * 3 + 3; axis++) speed[axis] = (spot[axis] - old[axis]) / STEP;
       // Water is heavy: drops that were pressed together give way to the sides, never upwards.
-      speed[i * 3 + 1] = Math.min(RISE, speed[i * 3 + 1]);
+      if (age[i] > loft[i]) speed[i * 3 + 1] = Math.min(RISE, speed[i * 3 + 1]);
       if (landed && !wet[i]) {
         // The first touch of the ground spreads the drop out; only a few jump a little.
         const turn = i * 2.4, out = fall * (.16 + (i % 5) * .05);
@@ -94,12 +98,12 @@ export function createFluid(most: number, gravity: readonly [number, number, num
     spot, speed, color, age, wet,
     get count() { return count; },
     pour(drops: Iterable<Drop>) {
-      for (const { x, y, z, vx, vy, vz, color: tone, wait } of drops) {
+      for (const { x, y, z, vx, vy, vz, color: tone, wait, hold: held = 0, loft: free = 0 } of drops) {
         if (count === most) return;
         spot.set([x, y, z], count * 3);
         speed.set([vx, vy, vz], count * 3);
         color.set(tone, count * 3);
-        age[count] = -wait;
+        age[count] = -wait; hold[count] = held; loft[count] = free;
         wet[count++] = 0;
       }
     },
