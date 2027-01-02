@@ -1,3 +1,4 @@
+import { clock as showClock } from "@/features/perabel/shared/effects/clock";
 import * as THREE from "three";
 import { boardLayout } from "@/features/perabel/games/board/scene/board-layout";
 import { createSides } from "@/features/perabel/games/board/scene/board-sides";
@@ -180,7 +181,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
     },
     walk: (from) => from,
     /** The opening of a new match. Whoever joins later finds everything in its place. */
-    arrive() { if (state && !state.order.length && !state.ending && !still()) shows.start(performance.now(), startTiming.seats); },
+    arrive() { if (state && !state.order.length && !state.ending && !still()) shows.start(showClock.now(), startTiming.seats); },
     dispose() { wood.dispose(); fx.dispose(); sheet.texture.dispose(); },
   };
 }

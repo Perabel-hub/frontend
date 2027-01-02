@@ -236,7 +236,7 @@ test('the characters of a trick catch each other as the rules of Skull King say'
   assert.deepEqual(plain(of(pirate, kraken, whale)).shy, [61, 72]);
   assert.deepEqual(plain(of(pirate, whale, kraken)).shy, []);
   assert.deepEqual(plain(of(flag, { card: 66, as: 'escape' }, number)), { shy: [], strikes: [], struck: null });
-  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'flag', null, 'slam', 'splash', 'abyss', null, 'kraken', 'whale']);
+  assert.deepEqual([flag, { card: 66, as: 'escape' }, { card: 66, as: 'pirate' }, pirate, mermaid, king, number, kraken, whale].map((card) => entryOf(card) ?? null), ['flag', 'furl', 'burn', 'slam', 'splash', 'abyss', 'number', 'kraken', 'whale']);
   for (let card = 0; card < 74; card++) assert.ok(landing({ card, ...(card === 66 ? { as: 'pirate' } : {}) }) > 0);
 });
 
