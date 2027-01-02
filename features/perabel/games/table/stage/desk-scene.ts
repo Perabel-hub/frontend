@@ -2,14 +2,26 @@ import * as THREE from "three";
 import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
 import { createButton, createClock, createCounter, createNote, createSign, createTimer, createWhose, type MakeFace } from "@/features/perabel/games/table/stage/desk-objects";
 import { deskButtons, deskPlaces, type Aside, type DeskPlaces } from "@/features/perabel/games/table/stage/desk-places";
-import { paintCard } from "@/features/perabel/games/table/stage/desk-paint";
+import { cardSpots, paintCard } from "@/features/perabel/games/table/stage/desk-paint";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { photoAt, photoStore } from "@/features/perabel/games/table/photos";
 import type { Pointer } from "@/features/perabel/games/table/stage/input";
 import { finish, leaf, put } from "@/features/perabel/games/table/stage/shapes";
 import { grain, sheet } from "@/features/perabel/games/table/stage/textures";
 
-const CARD_LEAN = 0.1;
+const CARD_LEAN = 0.1, SHINE_MS = 620;
+/** Gold that runs once round a frame: `went` is how far its head has come, from 0 to 1. */
+const runner = /* glsl */ `
+varying vec2 at; uniform vec2 half_; uniform float went;
+float frame(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+void main() {
+  float d = abs(frame(at, half_ - 0.06, 0.12)), way = fract(atan(at.x / half_.x, at.y / half_.y) / 6.28318 + 1.0), behind = went * 1.35 - way;
+  float lit = smoothstep(-0.015, 0.02, behind) * smoothstep(0.42, 0.0, behind), a = (exp(-d * d * 900.0) + 0.4 * exp(-d * 20.0)) * lit * (1.0 - smoothstep(0.86, 1.0, went));
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(mix(vec3(0.95, 0.55, 0.12), vec3(1.0, 0.9, 0.62), lit * exp(-d * 60.0)), a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 type Options = { scene: THREE.Scene; ground: number; across: number; deep: number; aside: Aside; anisotropy: number; reducedMotion: boolean; invalidate: () => void };
 
 /** What lies on the table beside the game: the players, the clock, the counter and the notebook. */
@@ -21,7 +33,8 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   const brass = finish(0xc99a4a, 0.35, { metalness: 0.75 }), dark = finish(0x1d1713, 0.55);
   const shared = [walnut, brass, dark];
   let state: DeskState | null = null, aspect = 1.6, laid = "";
-  let card: { paint: () => void; look: string } | null = null;
+  let card: { paint: () => void; look: string; paper: THREE.Mesh; w: number; d: number; scale: number; tall: boolean } | null = null;
+  const shining = new Map<number, { mesh: THREE.Mesh; went: { value: number }; since: number }>();
   let things: {
     sign: ReturnType<typeof createSign>; timer: ReturnType<typeof createTimer> | null; clock: ReturnType<typeof createClock>;
     counter: ReturnType<typeof createCounter> | null; note: ReturnType<typeof createNote> | null; whose: ReturnType<typeof createWhose> | null;
@@ -37,6 +50,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
   };
   const arrived = photoStore.subscribe(() => { card?.paint(); invalidate(); });
   function clear() {
+    shining.clear();
     all.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry.dispose();
@@ -61,7 +75,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     const { material, paint } = face(w, d, tall ? 190 : 150, c => { if (state) paintCard(c, state.players, tall, photoAt); });
     const paper = put(all, leaf(w, d, 0.16), material, [x, (0.24 + high) / 2 + 0.09 / Math.cos(CARD_LEAN), z], { x: CARD_LEAN });
     paper.castShadow = false;
-    card = { paint, look: "" };
+    card = { paint, look: "", paper, w, d, scale: tall ? 190 : 150, tall };
   }
   function build() {
     clear();
@@ -70,7 +84,7 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
     if (places.card) stand(places.card);
     const kit = { face, wood: walnut, brass, dark };
     things = {
-      sign: createSign(all, places.sign, kit), timer: places.timer && createTimer(all, places.timer, kit), clock: createClock(all, places.clock, kit),
+      sign: createSign(all, places.sign, kit), timer: places.timer && createTimer(all, places.timer, kit, reducedMotion), clock: createClock(all, places.clock, kit),
       counter: places.counter && createCounter(all, places.counter, kit, reducedMotion), note: places.note && createNote(all, places.note, kit),
       whose: places.whose && createWhose(all, places.whose, kit),
       buttons: reachable().map((spot, i) => createButton(all, spot, kit, state!.buttons[i], reducedMotion)),
@@ -120,8 +134,30 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       for (const button of things?.buttons ?? []) button.hold(button.kind === kind);
       invalidate();
     },
+    /** A light runs once round this player. */
+    shine(seat: number) {
+      if (!card || !state || reducedMotion) return;
+      const { paper, w, d, scale, tall } = card, spot = cardSpots(Math.round(w * scale), Math.round(d * scale), state.players.length, tall)[seat];
+      if (!spot) return;
+      let found = shining.get(seat);
+      if (!found) {
+        const a = spot.wide / scale / 2, b = spot.high / scale / 2, went = { value: 0 };
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(a * 2 + 0.3, b * 2 + 0.3).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+          vertexShader: "varying vec2 at; void main() { at = vec2(position.x, -position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: runner,
+          uniforms: { half_: { value: new THREE.Vector2(a, b) }, went }, transparent: true, depthWrite: false, toneMapped: false,
+        }));
+        mesh.userData.unlit = mesh.userData.moves = true;
+        mesh.renderOrder = 3;
+        mesh.position.set(spot.x / scale + a - w / 2, 0.02, spot.y / scale + b - d / 2);
+        paper.add(mesh);
+        shining.set(seat, found = { mesh, went, since: 0 });
+      }
+      found.since = performance.now();
+      found.mesh.visible = true;
+      invalidate();
+    },
     /** Moves the counter and the buttons, and returns whether anything is still moving. */
-    step: (now: number) => [things?.counter?.step(now), ...things?.buttons.map(button => button.step(now)) ?? []].some(Boolean),
+    step: (now: number) => [...[...shining.values()].map(({ mesh, went, since }) => { went.value = Math.min(1, Math.max(0, (now - since) / SHINE_MS)); const on = mesh.visible; mesh.visible = went.value < 1; return on; }), things?.timer?.step(now), things?.counter?.step(now), ...things?.buttons.map(button => button.step(now)) ?? []].some(Boolean),
     dispose() {
       arrived();
       clear();

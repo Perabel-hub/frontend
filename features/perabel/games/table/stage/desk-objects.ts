@@ -10,7 +10,7 @@ export type Face = { material: THREE.Material; paint: () => void };
 export type MakeFace = (w: number, d: number, scale: number, draw: (c: CanvasRenderingContext2D) => void, glow?: number) => Face;
 type Kit = { face: MakeFace; wood: THREE.Material; brass: THREE.Material; dark: THREE.Material };
 
-const FLIP_MS = 420, DIGITS = 3;
+const FLIP_MS = 420, DIGITS = 3, SPENT_MS = 700;
 /** A button goes down quickly, and rises or sinks slowly when it can be used or not. */
 const PRESS_MS = 90, WAKE_MS = 260;
 /** The buttons are out of use for a moment while each move is sent, which nobody should see. */
@@ -61,14 +61,14 @@ export function createSign(root: THREE.Object3D, { x, z, w, d }: Spot, { face, w
 }
 
 /** The turn timer: a coloured ring that runs out, and a plate that says whose turn it is. */
-export function createTimer(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass, dark }: Kit) {
+export function createTimer(root: THREE.Object3D, { x, z, w, d }: Spot, { face, wood, brass, dark }: Kit, reducedMotion: boolean) {
   const all = group(root, [x, 0.24, z]);
   all.rotation.x = 0.08;
   put(all, new RoundedBoxGeometry(w, 0.4, d, 4, 0.14), wood);
   const r = d / 2 - 0.16, middle = -w / 2 + 0.16 + r;
   put(all, rod(r, 0.16, r, 56), dark, [middle, 0.22, 0]);
   put(all, new THREE.TorusGeometry(r, 0.055, 12, 64), brass, [middle, 0.3, 0], { x: Math.PI / 2 });
-  const dial = face(r * 2, r * 2, 170, c => paintTimer(c, ring.now));
+  const dial = face(r * 2, r * 2, 170, c => paintTimer(c, ring.now, dying));
   put(all, new THREE.CircleGeometry(r - 0.02, 64).rotateX(-Math.PI / 2), dial.material, [middle, 0.306, 0]).castShadow = false;
   const hand = group(all, [middle, 0.34, 0]);
   put(hand, new RoundedBoxGeometry(0.05, 0.03, r * 0.84, 2, 0.012), dark, [0, 0, -r * 0.42]);
@@ -76,12 +76,24 @@ export function createTimer(root: THREE.Object3D, { x, z, w, d }: Spot, { face, 
   const start = middle + r + 0.16, wide = w / 2 - 0.16 - start, high = d - 0.36;
   const plate = face(wide, high, 170, c => paintTurn(c, words.now), 0.22);
   put(all, leaf(wide, high, 0.12), plate.material, [start + wide / 2, 0.206, 0]).castShadow = false;
-  const ring = painted<Pick<DeskState["turn"], "left" | "urgent">>(() => dial.paint()), words = painted<Omit<DeskState["turn"], "left">>(() => plate.paint());
+  let dying = 0, spent: boolean | undefined, since = -Infinity;
+  const ring = painted<Pick<DeskState["turn"], "left" | "urgent" | "tone">>(() => dial.paint()), words = painted<Omit<DeskState["turn"], "left" | "tone" | "spent">>(() => plate.paint());
   return {
-    show({ left, ...rest }: DeskState["turn"]) {
-      ring.show({ left, urgent: rest.urgent });
+    show({ left, tone, spent: over = false, ...rest }: DeskState["turn"]) {
+      if (spent === false && over && !reducedMotion) since = performance.now();
+      spent = over;
+      ring.show({ left, urgent: rest.urgent, tone });
       words.show(rest);
       hand.rotation.y = -left * 2 * Math.PI;
+    },
+    /** What is left of the ring goes out. Returns whether it still does. */
+    step(now: number) {
+      if (since === -Infinity) return false;
+      const t = Math.min(1, Math.max(0, (now - since) / SPENT_MS));
+      dying = 1 - t;
+      if (t === 1) since = -Infinity;
+      dial.paint();
+      return true;
     },
   };
 }

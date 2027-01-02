@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { type Locale, addressLocale, homeAddress, localeCookie, isLocale, resolveBrowserLocale } from "@/features/i18n/locale";
+import { LANGUAGE_PENDING } from "@/features/i18n/first-paint";
 import { translate } from "@/features/i18n/messages";
 import { PageTitle } from "@/features/i18n/page-title";
 
@@ -36,7 +37,11 @@ export function LanguageProvider({ initialLocale, children }: { initialLocale?: 
   );
   const [selectedLocale, update] = useState<Locale | null>(null);
   const locale = selectedLocale ?? detectedLocale;
-  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    // The first pass is still the served Korean when the visitor reads another language.
+    if (locale === (initialLocale ?? getBrowserLocale()) || selectedLocale) document.documentElement.removeAttribute(LANGUAGE_PENDING);
+  }, [locale, initialLocale, selectedLocale]);
   function setLocale(lang: Locale) {
     if (!isLocale(lang)) return;
     update(lang);

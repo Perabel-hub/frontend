@@ -56,7 +56,7 @@ export function GomokuDialogs({
         </GameDialog>
       )}
       {!finished && !spectator && game.undoRequest && game.undoRequest.playerId !== viewerId && (
-        <GameDialog ask icon={<Undo2 />} title={t("상대가 무르기를 요청했어요")} onClose={() => void undo("reject")}>
+        <GameDialog ask className="gm-undo-ask" icon={<Undo2 />} title={t("상대가 무르기를 요청했어요")} onClose={() => void undo("reject")}>
           <p>{t("수락하면 상대의 마지막 수까지 되돌립니다. 요청 중에도 착수 시간은 흐릅니다.")}</p>
           <div className="dialog-actions">
             <button

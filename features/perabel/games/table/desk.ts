@@ -20,6 +20,10 @@ export type DeskTurn = {
   left: number;
   mine: boolean;
   urgent: boolean;
+  /** The colour of the time that is left, for a game that lets it change little by little. */
+  tone?: string;
+  /** The time has run out and ended the match: what was left of the ring goes out. */
+  spent?: boolean;
 };
 /** What a player can ask for or do besides choosing a place on the table. */
 export type ActionKind = "place" | "undo" | "pass" | "draw" | "score" | "resign";
@@ -72,7 +76,7 @@ export function createDesk() {
   };
   const listeners = new Set<() => void>();
   let wide = false;
-  let looks: (() => void) | null = null, act: ((kind: ActionKind) => void) | null = null;
+  let looks: (() => void) | null = null, lamp: ((seat: number) => void) | null = null, act: ((kind: ActionKind) => void) | null = null;
   function change(next: DeskState) {
     if (JSON.stringify(state) === JSON.stringify(next)) return;
     state = next;
@@ -101,6 +105,9 @@ export function createDesk() {
     /** The table says how to return to the player's place; without one there is nothing to return from. */
     seat(reset: (() => void) | null) { looks = reset; },
     resetView() { looks?.(); },
+    light(run: ((seat: number) => void) | null) { lamp = run; },
+    /** Lets a light run once round this player. */
+    shine(seat: number) { lamp?.(seat); },
   };
 }
 export type Desk = ReturnType<typeof createDesk>;

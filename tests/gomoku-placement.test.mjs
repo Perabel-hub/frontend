@@ -75,7 +75,9 @@ function harness(touch = true) {
     "@/features/perabel/shared/use-narrow-screen": { useNarrowScreen: () => touch },
     "@/features/perabel/shared/use-view-3d": { useView3D: () => view3d },
     "@/features/perabel/shared/graphics-setting": { GraphicsSetting: stub },
-    "@/features/perabel/games/board/board-view": { BoardView: "board-view" },
+    "@/features/perabel/games/gomoku/gomoku-table": { GomokuTable: "gomoku-table" },
+    "@/features/perabel/games/gomoku/use-gomoku-sound": { useGomokuSound: () => ({ tick() {} }) },
+    "@/features/perabel/games/gomoku/use-gomoku-shows": { useGomokuMotion: () => false, useGomokuShows: () => true, setGomokuShows() {} },
     "@/features/perabel/games/table/places": { places: ["cafe"], placeNames: { cafe: "카페" } },
     "@/features/perabel/games/table/places.css": {},
     "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
@@ -114,7 +116,7 @@ function harness(touch = true) {
           if (name in dependencies) return dependencies[name];
           if (name.startsWith("@/features/perabel/games/gomoku/")) {
             const basename = name.split("/").at(-1);
-            const filename = basename + (basename.startsWith("use-") || ["gomoku-clock", "gomoku-permissions", "gomoku-forbidden"].includes(basename) ? ".ts" : ".tsx");
+            const filename = basename + (basename.startsWith("use-") || ["gomoku-clock", "gomoku-permissions", "gomoku-forbidden", "gomoku-timing"].includes(basename) ? ".ts" : ".tsx");
             return dependencies[name] = loadModule(filename);
           }
           throw new Error(name);
@@ -124,7 +126,6 @@ function harness(touch = true) {
     return exports;
   }
   dependencies["@/features/perabel/games/table/desk"] = loadModule("../table/desk.ts");
-  dependencies["@/features/perabel/games/board/win-timing"] = loadModule("../board/win-timing.ts");
   const { MenuActions } = dependencies["@/features/perabel/shared/match-actions"] = loadModule("../../shared/match-actions.tsx");
   dependencies["@/features/perabel/games/gomoku/gomoku-format"] = loadModule("gomoku-format.ts");
   dependencies["@/features/perabel/games/gomoku/gomoku-board"] = loadModule("gomoku-board.tsx");
@@ -174,7 +175,7 @@ function harness(touch = true) {
     commands,
     render,
     gameNode: (predicate) => all(parent, predicate)[0],
-    table: () => all(tree, (node) => node.type === "board-view")[0].props.scene,
+    table: () => all(tree, (node) => node.type === "gomoku-table")[0].props.scene,
     pick(index) { this.table().onPick(index); },
     actions: () => all(parent, (node) => node.type === dependencies["@/features/perabel/shared/match-actions"].DeskActions)[0].props.actions,
     place() { return this.actions().find((action) => action.kind === "place"); },

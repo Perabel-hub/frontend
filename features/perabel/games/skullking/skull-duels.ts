@@ -1,19 +1,21 @@
-import { ENTRY_MS, SIREN_HIT, SIREN_MS, STRIKE_HIT, STRIKE_MS, type Entry, type Strike } from "@/features/perabel/games/table-game/things";
+import { ENTRY_MS, SIREN_HIT, SIREN_MS, STRIKE_HIT, STRIKE_MS, type Entry } from "@/features/perabel/games/skullking/effects/timings";
+import type { Strike } from "@/features/perabel/games/table-game/things";
 
 type Card = { card: number; as?: "pirate" | "escape" };
-type Kind = "pirate" | "mermaid" | "king" | "flag" | "loot" | "kraken" | "whale" | null;
+export type Kind = "pirate" | "mermaid" | "king" | "flag" | "loot" | "kraken" | "whale" | null;
 /** Whom each of them catches, and how that looks. */
 const PREY = { pirate: ["mermaid", "net"], king: ["pirate", "claw"], mermaid: ["king", "swirl"] } as const;
-const TIGRESS = 66, FLY_MS = 380, BURN_MS = 1250;
+const TIGRESS = 66;
 
 export const kindOf = ({ card, as }: Card): Kind => card === TIGRESS ? as === "escape" ? "flag" : "pirate" : card < 56 ? null : card < 61 ? "flag" : card < 66 ? "pirate" : card < 69 ? "mermaid" : card === 69 ? "king" : card < 72 ? "loot" : card === 72 ? "kraken" : "whale";
-/** Pirates are slammed down, a mermaid leaps out of the water, the Skull King rises out of a dark sea before he falls, a white flag is waved, a kraken lifts its card out of the sea, and a whale leaps over the table. */
-export function entryOf(play: Card): Entry | undefined {
+/** Pirates are slammed down, a mermaid leaps out of the water, the Skull King rises out of an abyss before he falls, a white flag is waved, a chest opens, a kraken lifts its card out of the sea, and a whale leaps over the table. The Tigress burns until she is what she wants to be. */
+export function entryOf(play: Card): Entry {
   const kind = kindOf(play);
-  return kind === "flag" || kind === "kraken" || kind === "whale" ? kind : kind === "mermaid" ? "splash" : kind === "king" ? "abyss" : kind === "pirate" && play.card !== TIGRESS ? "slam" : undefined;
+  if (play.card === TIGRESS) return kind === "flag" ? "furl" : "burn";
+  return ({ flag: "flag", kraken: "kraken", whale: "whale", mermaid: "splash", king: "abyss", pirate: "slam", loot: "chest", number: "number" } as const)[kind ?? "number"];
 }
 /** How long it takes until a card that was just played lies there as what it is. */
-export const landing = (play: Card) => play.card === TIGRESS ? BURN_MS : ENTRY_MS[entryOf(play)!] ?? FLY_MS;
+export const landing = (play: Card): number => ENTRY_MS[entryOf(play)];
 
 /** The sea beast whose will is done: the one that was played last. */
 export const beastOf = (trick: Card[]) => trick.findLast((play) => kindOf(play) === "kraken" || kindOf(play) === "whale");

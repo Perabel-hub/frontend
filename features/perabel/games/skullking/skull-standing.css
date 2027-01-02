@@ -1,0 +1,21 @@
+/* A page of the ship's book between two rounds. It lies over the middle of the table and leaves the plates free. */
+.skull-standing { position: absolute; z-index: 7; top: 50%; left: 50%; width: min(290px, 62vw); padding: 9px; border: 1.5px solid #c9a04e; border-radius: 14px; background: linear-gradient(#10294bf5, #071528f7); box-shadow: 0 0 0 4px #07152880, 0 18px 44px #000a; translate: -50% -50%; pointer-events: none; animation: skull-standing-in .34s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.skull-standing ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.skull-standing li { position: relative; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 10px 3px 8px; border-radius: 9px; background: #ffffff12; color: #fff3d6; font-size: 14px; }
+.skull-standing li[data-mine="true"] { background: #e2a93c38; box-shadow: inset 0 0 0 1px #e2a93c99; }
+.skull-standing li > b { flex: none; width: 16px; color: #ffd98a; text-align: center; }
+.skull-standing li strong { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.skull-standing li em { flex: none; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
+.skull-standing-face { position: relative; flex: none; width: 25px; height: 25px; }
+.skull-standing-face > :first-child { width: 100%; height: 100%; }
+.skull-standing-face i { position: absolute; top: -9px; left: 6px; display: block; color: #ffcf5c; filter: drop-shadow(0 1px 1px #000a); }
+.skull-standing-face i svg { display: block; fill: currentColor; }
+.skull-standing-laurel { flex: none; width: 21px; height: 21px; fill: #ffcf5c; }
+.skull-standing-laurel path { fill: none; stroke: #ffcf5c; stroke-width: 1.3; }
+/* Whoever climbs draws gold behind them. */
+.skull-standing li[data-up="true"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, #ffcf5c, #ffb02e66 40%, #ffb02e00); opacity: 0; transform-origin: 50% 0; animation: skull-standing-trail .9s ease-out; pointer-events: none; }
+@keyframes skull-standing-in { from { opacity: 0; scale: .92; } }
+@keyframes skull-standing-trail { 0% { opacity: 0; scale: 1 1; } 25% { opacity: .65; scale: 1 2.1; } 100% { opacity: 0; scale: 1 1; } }
+@media (max-width: 720px) { .skull-standing { width: min(230px, 62vw); padding: 7px; } .skull-standing li { min-height: 27px; font-size: 12.5px; } }
+@media (max-height: 520px) { .skull-standing li { min-height: 22px; padding-block: 1px; font-size: 12px; } .skull-standing ol { gap: 2px; } .skull-standing-face { width: 20px; height: 20px; } }
+@media (prefers-reduced-motion: reduce) { .skull-standing, .skull-standing li::after { animation: none; } }

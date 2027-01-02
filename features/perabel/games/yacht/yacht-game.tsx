@@ -198,7 +198,7 @@ export function YachtGame(props: TableGameProps<unknown, unknown>) {
     <TableMatch match={match} shape={SHAPE} art={yachtArt} ground="tray" things={things} status={status} onPick={pick} onAbout={setAbout} roster={false} resign={false} bar={false} desk={desk} dial={CLOCK}
       info={[["라운드", `${Math.min(v.round, v.rounds)} / ${v.rounds}`]]}
       note={(at) => `${Object.keys(v.cards[at]).length} / ${v.categories.length}`}
-      cue={cue} finale={show.on} show={<p className="sr-only" role="status">{told}</p>} ranking={yachtPlaces({ match })} />
+      cue={cue} finale={show.finale} show={<p className="sr-only" role="status">{told}</p>} ranking={yachtPlaces({ match })} />
     {about && wide && <FloatingHint about={about} t={t} />}
     {sheetUp && !wide && (narrow
       ? <RoomDrawer id="yacht-sheet" title={t("점수표")} bodyClassName="yacht-drawer" bare onClose={() => openSheet(false)}>{page(t("점수표"))}</RoomDrawer>

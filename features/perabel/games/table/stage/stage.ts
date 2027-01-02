@@ -7,13 +7,14 @@ import type { Aside, Spot } from "@/features/perabel/games/table/stage/desk-plac
 import { isWide } from "@/features/perabel/games/table/stage/desk-places";
 import { createDeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import { cookie } from "@/features/perabel/games/table/stage/effects/cookies";
-import { createGather } from "@/features/perabel/games/table/stage/effects/gather";
+import { createGather, type Gathering } from "@/features/perabel/games/table/stage/effects/gather";
 import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost } from "@/features/perabel/games/table/stage/effects/post";
 import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
 import { listen, type About, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
 import { createMotion, type Motion } from "@/features/perabel/games/table/stage/motion";
+import { bakePicture } from "@/features/perabel/games/table/stage/effects/bake-picture";
 import { clear, createSurroundings } from "@/features/perabel/games/table/stage/surroundings";
 import { createView, type Frame } from "@/features/perabel/games/table/stage/view";
 
@@ -39,8 +40,14 @@ export type Stage = {
   bend: (shader: string, uniforms: Record<string, THREE.IUniform>) => void;
   /** Hands over finishes of the game: they are thrown away with the scene. */
   own: (materials: Iterable<THREE.Material>) => void;
+  /** Paints a picture once on the graphics card; `fragment` writes `gl_FragColor` from `vUv`. Throw it away with the scene. */
+  bake: (fragment: string, size: number, color?: boolean) => THREE.WebGLRenderTarget;
+  /** Brings the eye closer by this part, 0 being the player's own view. */
+  lean: (amount: number) => void;
   /** Holds back the opening until `ready` is called, for a picture that is still loading. */
   wait: () => () => void;
+  /** Makes every shader of the scene ready, also of what is not seen yet, for pictures that are drawn into `target`. */
+  compile: (target: THREE.WebGLRenderTarget | null) => Promise<unknown>;
   onLand: (light: boolean) => void;
 };
 /** What a game puts on the table. It only draws the state it is given. */
@@ -66,6 +73,8 @@ export type TableScene<State> = {
   about?: (pointer: Pointer) => string | null;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
+  /** The doors open and the player takes a seat. */
+  arrive?: () => void;
   dispose?: () => void;
 };
 export type StageOptions = {
@@ -91,6 +100,8 @@ export type StageOptions = {
 
 /** The largest blur behind the game, as a part of the height of the picture. */
 const LENS = 0.012;
+/** The probes that hold the light in the air of a room. */
+const AIR: Gathering["grid"] = { at: [0, 0, 0], size: [44, 8, 30], count: [4, 2, 3], strength: 1, everywhere: true };
 /** How far a place moves to the right when a game has something large there. */
 const SHIFT = 1.8;
 /** Dust and steam move this often while nothing else does. */
@@ -125,11 +136,25 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     scene, motion, focus, compact, reducedMotion, invalidate, onLand, graphics, canvas, mood,
     camera: () => view.camera,
     bend: (shader, uniforms) => post?.bend(shader, uniforms),
+    bake: (fragment, size, color = false) => bakePicture(renderer, fragment, size, color),
+    lean: (amount) => view.lean(amount),
     anisotropy: renderer.capabilities.getMaxAnisotropy(),
     own(added) { for (const material of added) materials.add(material); },
     wait() {
       waiting++;
       return () => { waiting--; invalidate(); };
+    },
+    compile(target) {
+      // The light of the room is only collected once nothing is waited for, but its probes are part of every shader.
+      if (uncollected && room3) gather?.prepare(AIR);
+      const grids = scene.children.filter((thing): thing is THREE.Object3D & { isLight?: boolean } => "isLightProbeGrid" in thing), before = renderer.getRenderTarget();
+      // They are only counted among the lights if they say that they are some.
+      for (const grid of grids) grid.isLight = true;
+      renderer.setRenderTarget(target);
+      const done = renderer.compileAsync(scene, view.camera);
+      renderer.setRenderTarget(before);
+      for (const grid of grids) delete grid.isLight;
+      return done;
     },
   });
   const desk = createDeskScene({ scene, ground: -game.frame.thick, across: game.frame.across, deep: game.frame.deep, aside: game.aside ?? { reach: 0 }, anisotropy: renderer.capabilities.getMaxAnisotropy(), reducedMotion, invalidate });
@@ -213,7 +238,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
     gather.bake({
       // As bright together as the even light was, but from where it really comes.
       beyond: { cube: around.cube, light: light.mirror + even * .85 / (Math.PI * around.bright), mirror: light.mirror },
-      grid: { at: [0, ground + 4, 0], size: [44, 8, 30], count: [4, 2, 3], strength: 1, everywhere: true },
+      grid: { ...AIR, at: [0, ground + 4, 0] },
       probe: { at: [0, ground + 5, 0], min: [-walls.half, ground, -walls.half], max: [walls.half, ground + walls.high, walls.half] },
       plane: { at: [0, ground + .07, 0], w: 46, d: 32, strength: 1 }, far: 400,
     });
@@ -334,7 +359,9 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       paint();
     },
     /** Shows the way to the player's place. */
-    arrive() { if (view.arrive()) invalidate(); },
+    arrive() { game.arrive?.(); if (view.arrive()) invalidate(); },
+    /** A light runs once round this player on the card. */
+    shine(seat: number) { desk.shine(seat); },
     resetView() { view.reset(); invalidate(); },
     dispose() {
       disposed = true;
