@@ -5,6 +5,4 @@ export type Session = {
   photo?: string | null;
   nickname?: string | null;
   isAdmin?: boolean;
-  /** This server lets the account fill rooms with test bots. */
-  testBots?: boolean;
 };
