@@ -71,8 +71,10 @@ export type Thing = {
   label?: string;
   /** No light around it under the mouse, only for somebody who plays with the keyboard. */
   plain?: boolean;
-  /** Something to tell about it while the mouse is over it or a finger rests on it. The game hears this name. */
+  /** Something to tell about it while the mouse stays over it or a finger rests on it. The game hears this name. */
   about?: string;
+  /** The mouse only asks about this share of it, from its left edge. */
+  aboutPart?: number;
   /** Lies on the page beside the table. */
   page?: boolean;
   /** What a flat sign is about, such as a player. When it changes, the new face glides in while the old one leaves. */

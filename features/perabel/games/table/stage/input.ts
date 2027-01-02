@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ActionKind } from "@/features/perabel/games/table/desk";
+import { HOVER_MS, type ActionKind } from "@/features/perabel/games/table/desk";
 import type { DeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import type { View } from "@/features/perabel/games/table/stage/view";
 
@@ -26,7 +26,7 @@ type Options = {
   /** The place reached from `from` by one arrow key, or the first one when there is none yet. */
   walk: (from: number | null, x: number, z: number) => number | null;
   press?: (at: number | null) => void;
-  about?: (pointer: Pointer) => string | null;
+  about?: (pointer: Pointer, mouse: boolean) => string | null;
   onAbout?: (about: About | null) => void;
   onFocus: () => void;
   onCursor: (at: number) => void;
@@ -57,10 +57,18 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   const hold = (next: ActionKind | null) => { if (held !== next) desk.hold(held = next); };
 
   let told: string | null = null, resting: ReturnType<typeof setTimeout> | undefined, asked = false;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const spot = { x: 0, y: 0 };
   function tell(event: PointerEvent | null) {
-    if (event && about) aim(event);
-    const name = event && about && !desk.at(pointer) ? about(pointer) : null;
-    if (name !== told) { told = name; onAbout?.(event && name ? { name, x: event.clientX, y: event.clientY } : null); }
+    const mouse = event?.pointerType === "mouse";
+    if (event) { spot.x = event.clientX; spot.y = event.clientY; if (about) aim(event); }
+    const name = event && about && !desk.at(pointer) ? about(pointer, mouse) : null;
+    if (name !== told) {
+      told = name;
+      clearTimeout(waiting);
+      if (!name || mouse) onAbout?.(null);
+      if (name) { const say = () => onAbout?.({ name, ...spot }); if (mouse) waiting = setTimeout(say, HOVER_MS); else say(); }
+    }
     return name !== null;
   }
 
