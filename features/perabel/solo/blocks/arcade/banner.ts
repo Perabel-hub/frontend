@@ -6,8 +6,8 @@ type Way = { x: number; y: number; z: number };
 export type Banner = { at: Place3; w: number; h: number; cloth: THREE.Material; bar: THREE.Material; wind: Way; turn?: number;
   /** A flag is held along its left side instead of its upper one. */ flag?: boolean };
 
-/** Cloth that hangs or flies in the wind. Each has a gust of its own. */
-export function createBanners(parent: THREE.Object3D, banners: Banner[]) {
+/** Cloth that hangs or flies in the wind. Each has a gust of its own, unless the place has a wind (`blows`) that all of them share. */
+export function createBanners(parent: THREE.Object3D, banners: Banner[], blows?: (x: number, z: number) => number) {
   const made = banners.map(({ at, w, h, cloth: finish, bar, wind, turn = 0, flag }, i) => {
     const place = group(parent, at, turn);
     place.userData.moves = true;
@@ -20,7 +20,7 @@ export function createBanners(parent: THREE.Object3D, banners: Banner[]) {
     const mesh = put(place, cloth.geometry, finish);
     mesh.castShadow = false;
     mesh.frustumCulled = false;
-    return { cloth, wind, phase: i * 2.3 };
+    return { cloth, wind, at, phase: i * 2.3 };
   });
   let last = 0;
   return {
@@ -28,8 +28,8 @@ export function createBanners(parent: THREE.Object3D, banners: Banner[]) {
     step(seconds: number) {
       const passed = Math.min(.05, Math.max(0, seconds - last));
       last = seconds;
-      for (const { cloth, wind, phase } of made) {
-        const gust = .55 + .45 * Math.sin(seconds * .7 + phase) + .3 * Math.sin(seconds * 1.9 + phase * 2);
+      for (const { cloth, wind, at, phase } of made) {
+        const gust = blows ? blows(at[0], at[2]) * 1.25 : .55 + .45 * Math.sin(seconds * .7 + phase) + .3 * Math.sin(seconds * 1.9 + phase * 2);
         cloth.step(passed, (x, y, z, to) => {
           const flutter = Math.sin(seconds * 5 + x * .8 + y * .5 + phase);
           to.set(wind.x * gust + flutter * Math.abs(wind.z) * .2, wind.y * gust, wind.z * gust * (.6 + .4 * flutter) + flutter * Math.abs(wind.x) * .35);

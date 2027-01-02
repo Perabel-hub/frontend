@@ -41,8 +41,8 @@ export const skins: Record<Theme, Skin> = {
   },
   dojo: {
     well: ["#33202a", "#1d1119", "#120a10"], pane: { clear: .38, ground: "#1c0f12e6", ink: "#ffd98c" }, lamp: { color: 0xffe6c4, intensity: 1250, size: 1.8 },
-    mirror: .5, exposure: 1.05, bloom: .16, polar: -.06, far: 700, blocks: "lacquer", over: 3, under: 3.9,
-    grade: { shadows: 0xfff0ea, lights: 0xfff8ec, contrast: .2, saturation: 1.06, vignette: .36 }, beams: { strength: .0018, rays: 0 },
+    mirror: .5, exposure: 1.05, bloom: .16, polar: -.06, far: 1500, blocks: "lacquer", over: 3, under: 3.9,
+    grade: { shadows: 0xfff0ea, lights: 0xfff8ec, contrast: .2, saturation: 1.06, vignette: .36 }, beams: { strength: .0012, rays: 0 },
     drift: { look: "petal", count: 46, color: 0xe2572e, size: .42, strength: .95 },
   },
   space: {

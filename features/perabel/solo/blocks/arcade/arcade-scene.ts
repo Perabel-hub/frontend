@@ -92,7 +92,7 @@ export type Around = {
   air: Omit<NonNullable<Finish["air"]>, "reach">;
   dispose?(): void;
 };
-const places = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
+const places: Record<Theme, (scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, rich: boolean) => Around> = { arcade: createHall, sea: createSea, dojo: createDojo, space: createSpace, retro: createRetro, cafe: createBistro, deep: createDeep, lodge: createLodge };
 const made = Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, createFrame(style)])) as Record<keyof typeof styles, ReturnType<typeof createFrame>>;
 const frames = { ...made, arcade: createCabinet, sea: createStand, dojo: createRack };
 /** Where dust and petals float: half the width, the height and half the depth, over this ground. */
@@ -122,7 +122,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   const effects = graphics.colorGrade;
   renderer.toneMappingExposure = skin.exposure;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 1, skin.far);
-  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard);
+  const time = { value: 0 }, around: Around = places[theme](scene, graphics.textures, renderer, onHeard, graphics.reflections);
   // Lacquer and blocks mirror the light around them.
   scene.updateMatrixWorld(true);
   const maker = new THREE.PMREMGenerator(renderer), mirror = maker.fromScene(scene, .02, 1, skin.far);
