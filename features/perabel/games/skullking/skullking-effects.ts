@@ -1,4 +1,3 @@
-import dynamic from "next/dynamic";
 import { tableReel, type Effect, type EffectTools } from "@/features/perabel/effects/effect";
 import { ROUND_MS, START_MS } from "@/features/perabel/games/skullking/effects/timings";
 import { forceTier } from "@/features/perabel/games/skullking/effects/core/level";
@@ -138,5 +137,5 @@ export const SOUND_NAMES: Record<Score, string> = {
 };
 export const tools: EffectTools = {
   seeded: true, measure: meter.want, read: meter.read, force: (level) => forceTier(level === "most" ? "ultra" : level),
-  Bench: dynamic(() => import("@/features/perabel/games/skullking/sound/sound-bench").then(({ SoundBench }) => SoundBench)),
+  bench: () => import("@/features/perabel/games/skullking/sound/sound-bench").then(({ SoundBench }) => SoundBench),
 };

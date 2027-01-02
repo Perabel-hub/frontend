@@ -88,7 +88,7 @@ test("administrators can hear every sound, and everything they choose is given b
   const { effects, tools, SOUND_NAMES } = load(`${skull}skullking-effects`);
   assert.deepEqual(Object.keys(SOUND_NAMES).sort(), [...sound.scoreNames].sort());
   assert.equal(new Set(Object.values(SOUND_NAMES)).size, sound.scoreNames.length);
-  assert.ok(tools.Bench);
+  assert.equal(typeof tools.bench, "function");
   for (const group of ["라운드", "숫자", "등장", "대결", "바다 생물", "트릭 승리", "동맹", "게임 끝"]) assert.ok(effects.some((effect) => effect.group === group), group);
   const { createLevel, BUDGET } = load(`${skull}effects/core/level`), level = createLevel({ colorGrade: true, lens: true }, false);
   assert.equal(level.tier, "high");

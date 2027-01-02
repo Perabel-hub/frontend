@@ -23,7 +23,7 @@ export type EffectTools = {
   sounds?: readonly { id: string; name: string }[];
   hear?: (id: string) => void;
   /** More than that: a part of the panel in which a game compares and measures its sounds. */
-  Bench?: ComponentType;
+  bench?: () => Promise<ComponentType>;
 };
 
 /** How long the empty table is seen before something happens. */
