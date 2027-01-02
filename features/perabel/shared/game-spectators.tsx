@@ -30,7 +30,7 @@ export function GameSpectators({ room }: { room: GameRoom }) {
       <button
         className="game-spectators-button"
         type="button"
-        aria-label={`관전자 목록 ${ids.length}명`}
+        aria-label={t(`관전자 목록 ${ids.length}명`)}
         onClick={() => setOpen(true)}
       >
         <span className="game-spectators-label">{t("관전")}</span>
@@ -39,7 +39,7 @@ export function GameSpectators({ room }: { room: GameRoom }) {
       {open && (
         <GameDialog
           icon={<Eye />}
-          title={`관전자 ${ids.length}명`}
+          title={t(`관전자 ${ids.length}명`)}
           className="game-spectators-dialog"
           onClose={() => { setOpen(false); setSelected(null); }}
         >

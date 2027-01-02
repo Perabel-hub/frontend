@@ -82,9 +82,9 @@ export function GameResultDialog({
   const draw = winnerIds.length === 0 || (players.length > 1 && players.every((id) => winnerIds.includes(id)));
   const won = winnerIds.includes(viewerId);
   const outcome: Outcome = draw ? "draw" : spectator ? "spectator" : won ? "win" : "loss";
-  const title = draw ? "무승부" : spectator
-    ? `${winnerIds.map((id) => memberName(room, id)).join(", ")} 승리`
-    : won ? winnerIds.length > 1 ? "공동 승리!" : "승리!" : "패배";
+  const title = draw ? t("무승부") : spectator
+    ? t("{name} 승리").replace("{name}", () => winnerIds.map((id) => memberName(room, id)).join(", "))
+    : t(won ? winnerIds.length > 1 ? "공동 승리!" : "승리!" : "패배");
   // The viewer stands in the middle of their own result; a draw and a watched game show who it is about.
   const heroes = draw ? players.slice(0, 4) : spectator ? winnerIds.slice(0, 4) : [viewerId];
   const face = (id: string) => <RoomAvatar id={id} number={players.indexOf(id) + 1} />;
@@ -119,7 +119,7 @@ export function GameResultDialog({
             {outcome === "spectator" && <Eye className="game-result-watched" />}
             {heroes.map((id) => <span key={id} className="game-result-face">{face(id)}</span>)}
           </div>
-          <h3>{t(title)}</h3>
+          <h3>{title}</h3>
           <p className="game-result-reason">{t(result || (draw ? "팽팽한 한 판이 끝났어요." : "한 판이 끝났어요. 결과를 확인해 주세요."))}</p>
         </div>
         <div className="game-result-details">
