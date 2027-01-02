@@ -3,10 +3,10 @@ import { below, chords, compose, tune } from "../compose.mjs";
 /** Snow outside, a felt piano and a guitar by the fire, strings that come closer, and brushes that keep the evening going. No bells. */
 export default function lodge() {
   const A = "Gmaj9 Em9 Cmaj9 D9sus Gmaj9 Bm7 Cmaj9 D9sus", B = "Cmaj9 Bm7 Am9 D13 Cmaj9 B7b9 Em9 A9", D = "Em9 Cmaj9 Gadd9 D Am9 Em9 Cmaj9 D9sus";
-  const s = compose({ bpm: 90, swing: .2, seed: 8808, room: [1.8, 3200], echo: 3, human: .016 }, [["intro", 4, "Cmaj9 D9sus Gmaj9 D9sus"], ["a", 16, A], ["a2", 16, A], ["b", 16, B], ["rest", 8, "Cmaj9 Gadd9 Am9 D9sus Cmaj9 Gadd9 Am9 D9sus"], ["play", 16, D], ["a3", 16, A]]);
+  const s = compose({ bpm: 96, swing: .18, seed: 8808, room: [1.8, 3200], echo: 3, human: .016 }, [["intro", 4, "Cmaj9 D9sus Gmaj9 D9sus"], ["a", 16, A], ["a2", 16, A], ["b", 16, B], ["rest", 8, "Cmaj9 Gadd9 Am9 D9sus Cmaj9 Gadd9 Am9 D9sus"], ["play", 16, D], ["a3", 16, A]]);
   const guitar = s.voices(57, 4), pad = s.voices(60, 3);
-  const first = tune("d5.4 b4.2 a4.2 g4.4 a4.4 | b4.6 g4.2 e4.8 | -.4 g4.2 a4.2 b4.4 d5.4 | c5.4 b4.2 a4.10 | d5.4 b4.2 a4.2 b4.4 d5.4 | f#5.6 e5.2 d5.8 | e5.4 d5.2 b4.2 g4.4 b4.4 | a4.10 -.6");
-  const second = tune("-.2 b4.2 d5.2 g5.2 f#5.4 d5.4 | e5.4 b4.4 -.8 | -.2 g4.2 b4.2 e5.2 d5.4 b4.4 | a4.8 -.8 | -.2 b4.2 d5.2 g5.2 a5.4 g5.4 | f#5.4 d5.4 -.8 | e5.3 d5.3 b4.2 g4.4 a4.4 | g4.8 -.8");
+  const first = tune("d5.2 b4.2 -.2 d5.2 e5.2 d5.2 b4.4 | g4.2 b4.2 -.2 b4.2 a4.2 g4.2 e4.4 | e4.2 g4.2 -.2 b4.2 d5.2 b4.2 g4.4 | a4.6 g4.2 a4.4 -.4 | d5.2 b4.2 -.2 d5.2 e5.2 d5.2 b4.4 | f#5.2 d5.2 -.2 d5.2 e5.2 d5.2 b4.4 | e5.3 d5.3 b4.2 g4.2 a4.2 b4.4 | a4.6 g4.2 g4.4 -.4");
+  const second = tune("-.2 g4.2 b4.2 d5.2 g5.3 f#5.1 d5.4 | -.2 g4.2 b4.2 e5.2 d5.3 b4.1 g4.4 | -.2 g4.2 b4.2 d5.2 e5.3 d5.1 b4.4 | a4.3 c5.3 d5.2 a4.8 | -.2 g4.2 b4.2 d5.2 g5.3 a5.1 g5.4 | f#5.3 d5.3 b4.2 d5.4 -.4 | e5.2 d5.2 b4.2 g4.2 a4.2 b4.2 g4.4 | g4.8 -.8");
   const song = tune("e5.6 d5.2 b4.8 | d5.6 c5.2 a4.4 f#4.4 | c5.6 b4.2 a4.4 g4.4 | f#4.4 a4.4 b4.8 | e5.6 d5.2 b4.4 g4.4 | d#5.6 c5.2 a4.8 | g4.4 b4.4 e5.4 f#5.4 | e5.6 c#5.2 a4.8");
   const walk = tune("-.2 g4.2 b4.2 d5.2 -.2 b4.2 g4.4 | -.2 e4.2 g4.2 b4.2 -.2 g4.2 e4.4 | -.2 d4.2 g4.2 b4.2 -.2 a4.2 g4.4 | f#4.4 a4.4 -.8 | -.2 e4.2 a4.2 c5.2 -.2 b4.2 a4.4 | -.2 g4.2 b4.2 e5.2 -.2 d5.2 b4.4 | -.2 e4.2 g4.2 b4.2 d5.4 b4.4 | a4.8 -.8");
   const bow = tune("b4.12 -.4 | g4.8 e4.8 | d5.12 -.4 | a4.8 d5.8 | c5.12 -.4 | b4.8 g4.8 | e5.8 d5.8 | c5.8 a4.8");

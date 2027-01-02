@@ -3,10 +3,10 @@ import { below, chords, compose, tune } from "../compose.mjs";
 /** A hall in the mountains: a plucked zither that leaves room between its notes, low bamboo, wood, and a beat to practise by. */
 export default function dojo() {
   const A = "Dm9 Dm9 A#maj7 Am7 Dm9 Dm9 A#maj7 C", B = "Gm9 Am7 A#maj7 C Gm9 Am7 Dm9 Dm9", D = "A#maj7 C Dm9 F A#maj7 C Am7 Dm9";
-  const s = compose({ bpm: 96, swing: .16, seed: 3303, room: [2.6, 3200], echo: 6, human: .012 }, [["intro", 8, A], ["a", 16, A], ["a2", 16, A], ["b", 16, B], ["rest", 8, "Gm9 Gm9 Dm9 Dm9 A#maj7 C Dm9 Dm9"], ["play", 8, D], ["a3", 16, A]]);
+  const s = compose({ bpm: 102, swing: .14, seed: 3303, room: [2.6, 3200], echo: 6, human: .012 }, [["intro", 8, A], ["a", 16, A], ["a2", 16, A], ["b", 16, B], ["rest", 8, "Gm9 Gm9 Dm9 Dm9 A#maj7 C Dm9 Dm9"], ["play", 8, D], ["a3", 16, A]]);
   const pad = s.voices(55, 3), mid = s.voices(62, 3);
-  const first = tune("d5.4 c5.2 a4.6 -.4 | -.4 g4.2 a4.2 c5.4 a4.4 | f4.6 g4.2 a4.8 | -.8 g4.2 f4.2 e4.4 | d5.4 f5.2 d5.6 -.4 | -.4 c5.2 a4.2 g4.4 a4.4 | f4.4 g4.4 a4.2 c5.6 | g4.10 -.6");
-  const second = tune("-.2 a4.2 d5.4 c5.2 a4.6 | g4.2 a4.2 c5.4 -.8 | -.2 f4.2 a4.4 d5.2 c5.6 | a4.8 -.8 | -.2 a4.2 d5.2 e5.2 f5.4 d5.4 | e5.2 d5.2 a4.4 -.8 | d5.4 c5.2 a4.2 f4.8 | g4.4 a4.4 -.8");
+  const first = tune("d5.3 a4.3 c5.2 d5.2 f5.2 d5.4 | -.2 c5.2 a4.2 g4.2 a4.4 -.4 | d5.3 a4.3 a#4.2 d5.2 f5.2 d5.4 | -.2 c5.2 e5.2 d5.2 c5.4 a4.4 | d5.3 a4.3 c5.2 d5.2 f5.2 d5.4 | -.2 c5.2 a4.2 g4.2 f4.4 -.4 | f4.3 a4.3 a#4.2 d5.2 c5.2 a4.4 | g4.3 c5.3 e5.2 d5.4 c5.4");
+  const second = tune("a4.1 a4.1 d5.2 -.2 a4.1 a4.1 f5.2 d5.2 a4.4 | g4.1 g4.1 a4.2 c5.4 a4.4 -.4 | a#4.1 a#4.1 d5.2 -.2 a#4.1 a#4.1 f5.2 d5.2 a#4.4 | c5.1 c5.1 e5.2 d5.2 c5.2 a4.8 | a4.1 a4.1 d5.2 -.2 a4.1 a4.1 f5.2 d5.2 a4.4 | e5.2 d5.2 a4.4 -.8 | d5.3 c5.3 a4.2 f4.4 a4.4 | g4.4 a4.4 -.8");
   const bow = tune("d5.8 a#4.4 a4.4 | c5.8 a4.8 | d5.6 c5.2 a#4.4 a4.4 | g4.12 -.4 | a#4.8 d5.4 f5.4 | e5.8 c5.8 | d5.12 -.4 | -.16");
   const answer = tune("-.8 d5.2 f5.2 d5.4 | -.8 c5.2 e5.2 c5.4 | -.8 a#4.2 d5.2 f5.4 | e5.2 d5.2 c5.4 -.8 | -.8 g4.2 a#4.2 d5.4 | -.8 a4.2 c5.2 e5.4 | -.4 a4.2 d5.2 f5.4 d5.4 | a4.8 -.8");
   const kata = tune("a#4.2 d5.2 -.4 f5.2 d5.2 -.4 | c5.2 e5.2 -.4 g5.2 e5.2 -.4 | a4.2 d5.2 -.4 f5.2 e5.2 d5.4 | c5.4 a4.4 -.8 | a#4.2 d5.2 -.4 f5.2 d5.2 -.4 | e5.4 d5.2 c5.2 g4.8 | a4.2 c5.2 e5.4 d5.2 c5.2 a4.4 | d5.8 -.8");
