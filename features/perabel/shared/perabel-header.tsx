@@ -105,14 +105,14 @@ export function PerabelHeader({
         {roomCode && (
           <div className="lounge-code">
             <button
-              aria-label={`방 코드 ${roomCode}, 방 링크 복사`}
+              aria-label={`${t("방 코드")} ${roomCode}, ${t("방 링크 복사")}`}
               onClick={() => void copy()}
             >
               <span>{t("방 코드")}</span>
               <strong>{roomCode}</strong>
               <Copy size={21} />
             </button>
-            <span role="status">{copyStatus ?? notice}</span>
+            <span role="status">{copyStatus ?? t(notice)}</span>
           </div>
         )}
         {authenticated ? (

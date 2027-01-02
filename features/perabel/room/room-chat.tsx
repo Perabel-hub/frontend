@@ -1,5 +1,5 @@
 "use client";
-import { useTranslation } from "@/features/i18n/language-provider";
+import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
   onAtBottomChange?: (atBottom: boolean) => void
 }) {
   const t = useTranslation();
+
+  const { locale } = useLanguage();
 
   const client = useGameActions();
 
@@ -85,7 +87,7 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
   }, [room.chat, chatOutbox, scrollPosition, unreadCount, viewerId, onAtBottomChange]);
 
   return (
-    <section className="room-chat" aria-label={chatLabel}>
+    <section className="room-chat" aria-label={t(chatLabel)}>
       <header>
         <MessageCircle size={18} />
         <h2>{t("채팅")}</h2>
@@ -146,7 +148,7 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
                 <span className="room-chat-meta">
                   <span className="room-chat-author">
                     {index < 0
-                      ? "퇴장한 참가자"
+                      ? t("퇴장한 참가자")
                       : memberName(
                         room,
                         message.playerId,
@@ -155,8 +157,8 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
                       )}
                   </span>
                   <span className="room-chat-delivery-slot">
-                    {message.delivery === "sending" ? <span className="room-chat-delivery" role="status" aria-label={t("전송 중")}><LoaderCircle className="room-chat-sending-spinner" size={13} aria-hidden="true" /></span> : message.delivery === "failed" ? <span className="room-chat-failed" role="status" title={message.error}>{t("전송 실패")}</span> : <time dateTime={new Date(message.sentAt).toISOString()}>
-                      {new Date(message.sentAt).toLocaleTimeString("ko-KR", {
+                    {message.delivery === "sending" ? <span className="room-chat-delivery" role="status" aria-label={t("전송 중")}><LoaderCircle className="room-chat-sending-spinner" size={13} aria-hidden="true" /></span> : message.delivery === "failed" ? <span className="room-chat-failed" role="status" title={message.error && t(message.error)}>{t("전송 실패")}</span> : <time dateTime={new Date(message.sentAt).toISOString()}>
+                      {new Date(message.sentAt).toLocaleTimeString(locale, {
                         hour: "numeric",
                         minute: "2-digit",
                       })}
@@ -223,7 +225,7 @@ export const RoomChat = memo(function RoomChat({ room, scrollPosition, unreadCou
           {waiting ? <LoaderCircle className="room-chat-sending-spinner" size={17} aria-hidden="true" /> : <Send size={17} />}
         </Button>
       </form>
-      {waiting && <div className="room-chat-waiting" role="status">{t("메시지")} {ROOM_CHAT_PENDING_LIMIT}개를 전송 중이에요. 잠시만 기다려 주세요.</div>}
+      {waiting && <div className="room-chat-waiting" role="status">{t(`메시지 ${ROOM_CHAT_PENDING_LIMIT}개를 전송 중이에요. 잠시만 기다려 주세요.`)}</div>}
     </section>
   );
 

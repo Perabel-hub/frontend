@@ -34,10 +34,10 @@ export function ReconnectDialog({ room, game, status, name }: {
   if (deadline === null) return null;
   return (<GameDialog title={t("재접속 대기")} className="gm-reconnect-dialog" ask icon={<Unplug />} dismissible={false} onClose={() => { }}>
     <p className="gm-reconnect-description">
-      {`${game.players.filter((id) => room.disconnected?.[id]).map(name).join(", ") || t("참가자")}님의 재접속을 기다리고 있어요.`}
+      {t("{name}님의 재접속을 기다리고 있어요.").replace("{name}", () => game.players.filter((id) => room.disconnected?.[id]).map(name).join(", ") || t("참가자"))}
     </p>
     {paused}
-    <div className="gm-reconnect-countdown" role="timer" aria-label="재접속 남은 시간">
+    <div className="gm-reconnect-countdown" role="timer" aria-label={t("재접속 남은 시간")}>
       <strong>{Math.max(0, Math.ceil((deadline - now) / 1000))}</strong><span>{t("초 단위")}</span>
     </div>
   </GameDialog>);

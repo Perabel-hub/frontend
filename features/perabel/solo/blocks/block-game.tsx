@@ -27,6 +27,7 @@ import { useBlockGame } from "@/features/perabel/solo/blocks/use-block-game";
 import "@/features/perabel/lobby/lobby.css";
 import "@/features/perabel/solo/blocks/block-game.css";
 import "@/features/perabel/solo/blocks/block-themes.css";
+import "@/features/perabel/solo/blocks/block-pads.css";
 
 /** The 3D engine is only needed in the browser. */
 const Arcade3D = dynamic(() => import("@/features/perabel/solo/blocks/arcade/arcade-3d").then(module => module.Arcade3D), { ssr: false, loading: () => null });
@@ -38,6 +39,8 @@ const icons = { left: ArrowLeft, right: ArrowRight, down: ArrowDown, drop: Arrow
   counter: RotateCcw, turn: RotateCw, hold: Repeat2 };
 const padOrder: Exclude<BlockAction, "flip">[] = ["counter", "hold", "turn", "left", "down", "right", "drop"];
 /** Browsers that tell how much memory there is do so in whole GB. */
+/** Nothing lies on the board until it is known which game the server deals: rows from below would change before the eyes of the player. */
+const EMPTY: readonly number[] = SAMPLE.map(() => 0);
 const scarce = () => typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2;
 
 export function BlockGame() {
@@ -104,7 +107,7 @@ export function BlockGame() {
     return [points, rows, { label: t("단계"), value: String(level), color: "#a6ffca" }, most];
   }, [t, target, limit, lines, score, level, time, best]);
   const { board, above, piece, held, canHold, queue, landed, risen, combo, over } = state, instant = preferences.controls.speed >= INSTANT;
-  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : board, above, piece: ready || over || dealing ? null : piece, held, canHold, queue: dealing ? [] : queue, landed, risen, combo, over, won, instant }),
+  const blocks = useMemo((): Blocks => ({ board: ready ? SAMPLE : dealing ? EMPTY : board, above, piece: ready || over || dealing ? null : piece, held, canHold, queue: dealing ? [] : queue, landed, risen, combo, over, won, instant }),
     [won, instant, ready, dealing, board, above, piece, held, canHold, queue, landed, risen, combo, over]);
   const words = useMemo(() => ({ hold: t("홀드"), next: t("다음"), menu: t("메뉴") }), [t]);
 
@@ -141,14 +144,15 @@ export function BlockGame() {
               onPointerDown={event => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
+                event.currentTarget.dataset.down = "";
                 press(String(event.pointerId), action);
               }}
-              onLostPointerCapture={event => release(String(event.pointerId))}
+              onLostPointerCapture={event => { delete event.currentTarget.dataset.down; release(String(event.pointerId)); }}
               onContextMenu={event => event.preventDefault()}
               onClick={event => {
                 if (event.detail === 0) { press("pad", action); release("pad"); }
               }}>
-              <Icon size={21} />
+              <Icon />
             </button>;
           })}
         </div>

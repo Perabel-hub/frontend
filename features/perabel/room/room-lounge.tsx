@@ -22,6 +22,7 @@ import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomChat } from "@/features/perabel/room/room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
+import { turnTimeLabel } from "@/features/perabel/room/turn-time-slider";
 import { useWarm } from "@/features/perabel/shared/warm";
 import { GuideWindow } from "@/features/perabel/guide/guide-window";
 import { waitingFor } from "@/features/perabel/room/warm-game";
@@ -41,19 +42,19 @@ function GameSettingsSummary({ room, gameType }: { room: GameRoom; gameType: Gam
   const own = GAME_OPTIONS[gameType].map((option) => [option.label, optionLabel(option, room.gameOptions)]);
   const tableSeconds = room.gameOptions?.turnSeconds ?? 60;
   const rows = maxPlayers(gameType) > 2 ? [
-    ["제한시간", tableSeconds ? `${tableSeconds}초` : "무제한"],
+    ["제한시간", turnTimeLabel(Number(tableSeconds))],
   ] : gameType === "gomoku" ? [
-    ["제한시간", seconds === 0 ? "무제한" : seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ""}`],
+    ["제한시간", turnTimeLabel(seconds)],
     ["오목판 크기", `${room.boardSize ?? 15} × ${room.boardSize ?? 15}`],
     ["3·3 금수", (room.gomokuForbidDoubleThree ?? true) ? "흑·백 모두 적용" : "미적용"],
     ["무르기", room.gomokuAllowUndo ? "허용" : "미허용"],
   ] : gameType === "go" ? [
     ["바둑판 크기", `${room.boardSize === 15 ? 19 : room.boardSize ?? 19} × ${room.boardSize === 15 ? 19 : room.boardSize ?? 19}`],
-    ["접바둑", room.goHandicap ? `${room.goHandicap}점` : "없음"],
+    ["접바둑", room.goHandicap ? `${room.goHandicap}점 (접바둑)` : "없음"],
     ["덤", room.goKomi === 0 ? "없음" : `${room.goKomi ?? 6.5}집`],
-    ["제한시간", room.goTurnSeconds ? `${room.goTurnSeconds}초` : "무제한"],
+    ["제한시간", turnTimeLabel(room.goTurnSeconds ?? 0)],
   ] : [
-    ["제한시간", (room.boardTurnSeconds ?? 60) ? `${room.boardTurnSeconds ?? 60}초` : "무제한"],
+    ["제한시간", turnTimeLabel(room.boardTurnSeconds ?? 60)],
   ];
   return (
     <>
@@ -157,7 +158,7 @@ export function RoomLounge({
             </button>
           </section>
           <div className="lounge-layout">
-            <section className="lounge-people" aria-label="참가자와 관전자">
+            <section className="lounge-people" aria-label={t("참가자와 관전자")}>
               <RoomRoster
                 room={room}
                 actions={(

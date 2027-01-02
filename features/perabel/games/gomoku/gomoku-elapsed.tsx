@@ -15,7 +15,7 @@ export function GomokuElapsed({ game }: { game: GomokuView }) {
     <div className="gm-elapsed">
       <span>{t("플레이 시간")}</span>
       <time aria-label={t("플레이 시간")} data-syncing={elapsed === null} dateTime={elapsed === null ? undefined : `PT${Math.floor(elapsed / 1000)}S`}>
-        {elapsed === null ? "시간 확인 중" : formatGomokuElapsed(elapsed)}
+        {elapsed === null ? t("시간 확인 중") : formatGomokuElapsed(elapsed)}
       </time>
     </div>
   );

@@ -154,7 +154,7 @@ export function createSound() {
           // Every further clear is one step higher, and the longer the series, the fuller it sounds.
           const hz = voice.chord[0] * .84 * stepUp(combo);
           [1, 1.5, 2, 3].slice(0, combo > 4 ? 4 : 3).forEach((part, at) => bell(hz * part, .05 + at * .05, .8 + at * .1, .95 - at * .18, at % 2 ? .35 : -.35));
-          if (combo > 3) rush(.3, [600, 2400 + combo * 300, 5200], .1, 1.2, { delay: .04 });
+          if (combo > 3) rush(.3, theme === "arcade" ? [400, 1600, 2400] : [600, 2400 + combo * 300, 5200], .1, 1.2, { delay: .04 });
           break;
         }
         case "level":

@@ -23,7 +23,7 @@ function harness() {
     "next/navigation": { usePathname: () => pathname, useRouter: () => router },
     "motion/react": { useReducedMotion: () => false },
     "@/features/perabel/room/room-entrance": { EntranceContext: "entrance", RoomEntrance: "doors", useRoomEntrance: scene => { scenes.push(scene); return { phase }; } },
-    "@/features/perabel/shared/room-destination": destinations, "@/features/perabel/shared/room-socket": {},
+    "@/features/perabel/shared/room-destination": destinations, "@/features/perabel/shared/localize-room": { localizeRoom: room => room }, "@/features/perabel/shared/room-socket": {},
   });
   return {
     redirects, prefetched, scenes,

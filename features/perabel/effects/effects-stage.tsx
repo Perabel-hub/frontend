@@ -10,7 +10,7 @@ import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-so
 import { clock } from "@/features/perabel/shared/effects/clock";
 import type { GameRoom } from "@/features/perabel/shared/types";
 
-const NAMES = ["하나", "두리", "세찬", "다솔", "여름", "이든", "이솔"];
+const NAMES = ["Emma", "Liam", "Olivia", "Noah", "Mia", "Lucas", "Ethan"];
 let runs = 0;
 
 /** A client that shows this state and sends nothing. Leaving the match only ends the show. */

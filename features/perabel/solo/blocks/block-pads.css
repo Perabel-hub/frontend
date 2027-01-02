@@ -1,0 +1,165 @@
+/* The buttons under the board on a phone. Every place has a board of its own, made of what the place is made of; turns, moves, holding and dropping keep their colours on it. */
+.block-pads {
+  --round: 18px;
+  --rim: #050818;
+  --deep: 5px;
+  position: relative;
+  z-index: 5;
+  display: none;
+  border-radius: 24px;
+  background: var(--deck);
+}
+.block-pads::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.block-pads button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--cap);
+  box-shadow: var(--light, inset 0 2px #ffffff40), inset 0 -3px 6px #0003, 0 var(--deep) var(--rim), 0 calc(var(--deep) + 5px) 9px #0007;
+  color: var(--ink);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .07s ease-out, box-shadow .07s ease-out, filter .07s ease-out;
+}
+.block-pads button::before, .block-pads button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.block-pads button svg { position: relative; z-index: 1; width: 25px; height: 25px; stroke-width: 2.6; filter: var(--cut, drop-shadow(0 1px #0005)); }
+.block-pads button[data-action="drop"] svg { width: 28px; height: 28px; }
+.block-pads button:is([data-down], :active):not(:disabled) { transform: translateY(calc(var(--deep) - 1px)); box-shadow: var(--light, inset 0 2px #ffffff40), inset 0 2px 8px #0005, 0 1px var(--rim); filter: brightness(1.18) saturate(1.1); }
+
+/* The arcade: clear plastic over lamps, on a black panel */
+[data-theme="arcade"] .block-pads {
+  --deck: radial-gradient(circle at 3px 3px, #ffffff12 1px, #0000 1.5px) 0 0 / 7px 7px, linear-gradient(#1d2347, #0b0e22);
+  --tint: #7f7bff;
+  --ink: #fff;
+  --round: 999px;
+}
+[data-theme="arcade"] .block-pads::before { border: 1.5px solid #0000; background: linear-gradient(90deg, #ff4fa8, #8a6bff 50%, #35e6ff) border-box; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); box-shadow: 0 0 14px #8a6bff66; }
+[data-theme="arcade"] .block-pads button { --cap: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--tint) 92%, white), color-mix(in srgb, var(--tint) 62%, #0a0d24) 75%); --light: inset 0 0 0 2px color-mix(in srgb, var(--tint) 55%, white), inset 0 0 12px color-mix(in srgb, var(--tint) 70%, white); }
+[data-theme="arcade"] .block-pads button::before { inset: 5px 14% 52%; background: linear-gradient(#ffffff8f, #ffffff14); }
+[data-theme="arcade"] .block-pads button::after { inset: -3px; box-shadow: 0 0 13px color-mix(in srgb, var(--tint) 60%, transparent); }
+[data-theme="arcade"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --tint: #17b9e0; }
+[data-theme="arcade"] .block-pads button[data-action="hold"] { --tint: #f0479c; }
+[data-theme="arcade"] .block-pads button[data-action="drop"] { --tint: #f5a81c; }
+
+/* By the sea: painted boards on bleached planks, and a life belt */
+[data-theme="sea"] .block-pads {
+  --deck: repeating-linear-gradient(#0000 0 24px, #7a5a3b66 24px 25px, #fff5 25px 26px), repeating-linear-gradient(91deg, #b8946512 0 3px, #0000 3px 9px), linear-gradient(#f0dcb8, #d6b98c);
+  --cap: linear-gradient(90deg, #0000 43%, #2fb3cf 43% 46%, #0000 46% 54%, #2fb3cf 54% 57%, #0000 57%), linear-gradient(#fffdf6, #e2f0ee);
+  --ink: #0b5f80; --rim: #6fa6b2; --round: 50% / 60%; --cut: drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #fff);
+  --light: inset 0 2px #fff, inset 0 0 0 1.5px #a9d4da;
+}
+[data-theme="sea"] .block-pads::before { border: 4px solid #0000; background: repeating-linear-gradient(120deg, #f7ecd4 0 6px, #b99764 6px 8px) border-box; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); box-shadow: none; }
+[data-theme="sea"] .block-pads button::before { inset: 4px 12% 60%; background: linear-gradient(#fff, #fff0); }
+[data-theme="sea"] .block-pads button::after { display: none; }
+[data-theme="sea"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --cap: linear-gradient(#35c3dc, #1389ad); --ink: #fff; --rim: #0a5a78; --cut: drop-shadow(0 1px #0645); --light: inset 0 2px #aef1fb, inset 0 0 0 1.5px #7fe0ee; }
+[data-theme="sea"] .block-pads button[data-action="hold"] { --cap: linear-gradient(#ffd977, #f5ae38); --ink: #6b3d07; --rim: #a86a16; --cut: none; --light: inset 0 2px #fff3c4, inset 0 0 0 1.5px #ffe7a1; }
+[data-theme="sea"] .block-pads button[data-action="drop"] { --cap: radial-gradient(ellipse 36% 40%, #fffdf6 97%, #0000), repeating-linear-gradient(100deg, #f2573f 0 17px, #fff8ec 17px 34px); --ink: #d93d28; --rim: #9d3a2a; --round: 999px; --light: inset 0 2px #fff9, inset 0 0 0 1.5px #ffc4b5; --cut: none; }
+
+/* The dojo: plaques of wood with a gold edge on lacquer, and a red seal */
+[data-theme="dojo"] .block-pads {
+  --deck: radial-gradient(circle at 50% 100%, #0000 5px, #e3a84a2e 5px 6px, #0000 6px 9px, #e3a84a2e 9px 10px, #0000 10px) 0 0 / 22px 11px, linear-gradient(#3a1210, #190807);
+  --cap: repeating-linear-gradient(92deg, #6b3b1a1f 0 2px, #0000 2px 7px, #6b3b1a14 7px 8px, #0000 8px 13px), linear-gradient(#e9c48d, #c08f54);
+  --ink: #3b190b; --rim: #5f3616; --round: 7px; --cut: drop-shadow(0 1px #fff5); --light: inset 0 2px #ffe9c3, inset 0 0 0 1px #8b5a2b66;
+  border-radius: 14px;
+}
+[data-theme="dojo"] .block-pads::before { border: 2px solid #c9963f; background: none; mask: none; box-shadow: inset 0 0 0 3px #1a0807, inset 0 0 0 4px #c9963f88; }
+[data-theme="dojo"] .block-pads button::before { inset: 4px; border: 1px solid #7b431e59; border-radius: 4px; background: none; }
+[data-theme="dojo"] .block-pads button::after { inset: 0; box-shadow: none; background: radial-gradient(circle, #ffe7a8, #a8742a 60%, #0000 65%) 8px 50% / 5px 5px no-repeat, radial-gradient(circle, #ffe7a8, #a8742a 60%, #0000 65%) calc(100% - 8px) 50% / 5px 5px no-repeat; }
+[data-theme="dojo"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --cap: linear-gradient(#4a2a22, #221110); --ink: #f3c466; --rim: #0c0504; --light: inset 0 2px #8a5a44, inset 0 0 0 1px #c9963f88; --cut: drop-shadow(0 1px #000); }
+[data-theme="dojo"] .block-pads button[data-action="hold"] { --cap: linear-gradient(#48745c, #24483a); --ink: #f6ecd0; --rim: #10261d; --light: inset 0 2px #8fb99f, inset 0 0 0 1px #c9963f66; --cut: drop-shadow(0 1px #0006); }
+[data-theme="dojo"] .block-pads button[data-action="drop"] { --cap: radial-gradient(ellipse at 30% 20%, #ee5a45, #0000 60%), linear-gradient(#cf3527, #971a1a); --ink: #fff1dc; --rim: #560c0e; --light: inset 0 2px #ffa78f, inset 0 0 0 1px #ffb49f66; --cut: drop-shadow(0 1px #5008); }
+[data-theme="dojo"] .block-pads button[data-action="drop"]::before { border-color: #ffdcc6a6; }
+
+/* In orbit: plates of the hull with cut corners, lit from behind */
+[data-theme="space"] .block-pads {
+  --deck: repeating-linear-gradient(90deg, #ffffff08 0 1px, #0000 1px 3px), linear-gradient(#3e4d76, #18213f);
+  --tint: #6fdcff; --cap: none; --ink: #dff7ff; --round: 0; --deep: 3px;
+  border-radius: 12px;
+}
+[data-theme="space"] .block-pads::before { border: 0; mask: none; box-shadow: inset 0 1px #a9bde8, inset 0 0 0 1px #0007; --bolt: radial-gradient(circle, #c9d6f2 1px, #55658f 1.5px 2.5px, #0006 3px, #0000 3.5px); background: var(--bolt) 2px 2px / 8px 8px no-repeat, var(--bolt) calc(100% - 2px) 2px / 8px 8px no-repeat, var(--bolt) 2px calc(100% - 2px) / 8px 8px no-repeat, var(--bolt) calc(100% - 2px) calc(100% - 2px) / 8px 8px no-repeat; }
+[data-theme="space"] .block-pads button { --cut: drop-shadow(0 0 5px var(--tint)); --corner: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); box-shadow: none; filter: drop-shadow(0 3px 2px #000a); }
+[data-theme="space"] .block-pads button::before { inset: 0; clip-path: var(--corner); background: linear-gradient(120deg, var(--tint), color-mix(in srgb, var(--tint) 35%, #16213f) 45%, var(--tint)); }
+[data-theme="space"] .block-pads button::after { inset: 2px; clip-path: var(--corner); box-shadow: none; background: linear-gradient(var(--tint), var(--tint)) 50% 100% / 34% 3px no-repeat, radial-gradient(ellipse at 50% 115%, color-mix(in srgb, var(--tint) 45%, transparent), #0000 65%), linear-gradient(#2b3a63, #111a36); }
+[data-theme="space"] .block-pads button:is([data-down], :active):not(:disabled) { box-shadow: none; filter: brightness(1.45); }
+[data-theme="space"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --tint: #a594ff; }
+[data-theme="space"] .block-pads button[data-action="hold"] { --tint: #6ff0b4; }
+[data-theme="space"] .block-pads button[data-action="drop"] { --tint: #ff9a4d; }
+[data-theme="space"] .block-pads button[data-action="drop"]::after { background: repeating-linear-gradient(120deg, #ff9a4d 0 7px, #221a24 7px 14px) 50% 100% / 100% 6px no-repeat, radial-gradient(ellipse at 50% 115%, #ff9a4d88, #0000 70%), linear-gradient(#4a3040, #1d1626); }
+
+/* Long ago: the keys of a grey handheld */
+[data-theme="retro"] .block-pads {
+  --deck: linear-gradient(#dcd8ce, #b9b4a8);
+  --cap: linear-gradient(#44424d, #25242c); --ink: #cfcbd8; --rim: #0e0d12; --round: 7px; --cut: none; --light: inset 0 2px #77747f, inset 0 0 0 1px #55525e;
+  border-radius: 14px 14px 30px 14px;
+}
+[data-theme="retro"] .block-pads::before { border: 0; mask: none; box-shadow: inset 0 2px #fffc, inset 0 -3px #8d887b, inset 0 0 0 1px #8d887b88; background: repeating-linear-gradient(115deg, #7f7a6e 0 3px, #0000 3px 8px) calc(100% - 20px) calc(100% - 5px) / 38px 0 no-repeat; }
+[data-theme="retro"] .block-pads button svg { stroke-width: 3.4; stroke-linecap: square; stroke-linejoin: miter; }
+[data-theme="retro"] .block-pads button::before { inset: 5px; border-radius: 5px; background: repeating-linear-gradient(#0000 0 4px, #ffffff0d 4px 5px); }
+[data-theme="retro"] .block-pads button::after { display: none; }
+[data-theme="retro"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --cap: radial-gradient(ellipse at 50% 20%, #c53a74, #8e1c4f 80%); --ink: #ffd9e8; --rim: #4d0c29; --round: 999px; --light: inset 0 2px #f08ab2, inset 0 0 0 1px #6d1039; }
+[data-theme="retro"] .block-pads button[data-action="hold"] { --cap: linear-gradient(#8e8b97, #66636f); --ink: #26242e; --rim: #3b3943; --round: 999px; --light: inset 0 2px #c5c2cd, inset 0 0 0 1px #55525e; }
+[data-theme="retro"] .block-pads button[data-action="drop"] { --cap: linear-gradient(#ee5547, #bb2a28); --ink: #fff3df; --rim: #641212; --light: inset 0 2px #ffa294, inset 0 0 0 1px #8a1c1c; }
+
+/* The café: biscuits on a checked cloth */
+[data-theme="cafe"] .block-pads {
+  --deck: repeating-linear-gradient(#c8553d3d 0 11px, #0000 11px 22px), repeating-linear-gradient(90deg, #c8553d3d 0 11px, #0000 11px 22px), #fdf1dc;
+  --cap: radial-gradient(circle at 18% 30%, #a8682e66 1.5px, #0000 2px), radial-gradient(circle at 84% 64%, #a8682e66 1.5px, #0000 2px), radial-gradient(circle at 76% 22%, #a8682e55 1px, #0000 1.6px), radial-gradient(circle at 26% 76%, #a8682e55 1px, #0000 1.6px), radial-gradient(ellipse at 50% 30%, #f9d99c, #e0a558 80%);
+  --ink: #6d3a16; --rim: #a4662b; --round: 15px; --cut: drop-shadow(0 1px #fff6); --light: inset 0 2px #ffeec6, inset 0 0 0 1px #c07f3a66;
+}
+[data-theme="cafe"] .block-pads::before { border: 2px solid #fff8; mask: none; background: none; box-shadow: inset 0 0 0 2px #b0623f55, 0 2px 8px #0005; }
+[data-theme="cafe"] .block-pads button::before { inset: 5px; border: 2px dotted #a8682e80; border-radius: 11px; background: none; }
+[data-theme="cafe"] .block-pads button::after { display: none; }
+[data-theme="cafe"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --cap: radial-gradient(ellipse at 50% 30%, #8a5433, #54301b 80%); --ink: #ffe9c9; --rim: #2f190c; --cut: drop-shadow(0 1px #0006); --light: inset 0 2px #c08a62, inset 0 0 0 1px #3a1f10; }
+[data-theme="cafe"] .block-pads button:is([data-action="turn"], [data-action="counter"])::before { border-color: #ffe9c952; }
+[data-theme="cafe"] .block-pads button[data-action="hold"] { --cap: radial-gradient(ellipse at 50% 25%, #cfe6bd, #8fb988 85%); --ink: #2f5133; --rim: #5b8258; --light: inset 0 2px #f0fbe4, inset 0 0 0 1px #6f9a6b66; }
+[data-theme="cafe"] .block-pads button[data-action="hold"]::before { border-color: #ffffff8c; }
+[data-theme="cafe"] .block-pads button[data-action="drop"] { --cap: radial-gradient(ellipse at 34% 24%, #ff9d8c, #0000 48%), linear-gradient(#e8503f, #bd2c33); --ink: #fff4e6; --rim: #7b1a20; --cut: drop-shadow(0 1px #6008); --light: inset 0 0 0 5px #efbf74, inset 0 2px #ffe4b0; }
+[data-theme="cafe"] .block-pads button[data-action="drop"]::before { inset: 8px 12px 56%; border: 0; background: linear-gradient(#ffffff80, #fff0); }
+
+/* On the bed of the sea: bubbles over sand */
+[data-theme="deep"] .block-pads {
+  --deck: radial-gradient(ellipse 34% 30px at 14% 100%, #f0d9a2, #0000 98%), radial-gradient(ellipse 46% 24px at 62% 100%, #e6c98a, #0000 98%), radial-gradient(ellipse 26% 34px at 96% 100%, #f0d9a2, #0000 98%), linear-gradient(#0e6f88cc, #06405acc);
+  --tint: #6fe9ee; --ink: #f2ffff; --round: 999px; --deep: 3px; --rim: #04324699;
+}
+[data-theme="deep"] .block-pads button {
+  --cap: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--tint) 75%, transparent), color-mix(in srgb, var(--tint) 22%, #0a5a74) 72%);
+  --light: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 50%, white), inset 0 -6px 12px color-mix(in srgb, var(--tint) 55%, transparent); --cut: drop-shadow(0 1px 2px #02304699);
+}
+[data-theme="deep"] .block-pads::before { border: 1.5px solid #9ff4ee66; mask: none; background: none; box-shadow: inset 0 0 18px #7ff0d433; }
+[data-theme="deep"] .block-pads button::before { inset: 6px auto auto 15%; width: 30%; height: 24%; border-radius: 50%; background: #ffffffb8; transform: rotate(-8deg); filter: blur(.6px); }
+[data-theme="deep"] .block-pads button::after { inset: auto 15% 8px auto; width: 7px; height: 7px; border-radius: 50%; background: #ffffff8c; box-shadow: -10px 3px 0 -2px #ffffff73; }
+[data-theme="deep"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --tint: #b79bff; }
+[data-theme="deep"] .block-pads button[data-action="hold"] { --tint: #ffd36b; }
+[data-theme="deep"] .block-pads button[data-action="drop"] { --tint: #ff8f86; }
+
+/* In the mountains: knitted wool on a log with snow on it */
+[data-theme="lodge"] .block-pads {
+  --deck: repeating-linear-gradient(#0000 0 7px, #3a1c0e40 7px 8px, #0000 8px 19px, #ffdba014 19px 20px), linear-gradient(#8c5433, #57301c);
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='9'%3E%3Cpath d='M0 0 5 5 10 0M0 9 5 14 10 9' stroke='%23000' stroke-opacity='.2' stroke-width='2.4' fill='none'/%3E%3Cpath d='M0-1.5 5 3.500 10-1.500' stroke='%23fff' stroke-opacity='.22' fill='none'/%3E%3C/svg%3E");
+  --cap: var(--stitch), linear-gradient(#f7eddc, #ddcbb0); --ink: #7c2b22; --rim: #97805f; --round: 16px; --cut: drop-shadow(0 0 2px #fff8); --light: inset 0 2px #fff, inset 0 0 0 1px #fff6;
+  margin-top: 6px;
+}
+[data-theme="lodge"] .block-pads::before { inset: -7px 6px auto; height: 15px; border: 0; border-radius: 9px 9px 12px 12px; mask: none; box-shadow: none; background: radial-gradient(ellipse 30px 10px at 14% 62%, #fff 96%, #0000), radial-gradient(ellipse 44px 13px at 42% 50%, #fff 96%, #0000), radial-gradient(ellipse 26px 9px at 68% 66%, #eef5ff 96%, #0000), radial-gradient(ellipse 36px 12px at 88% 52%, #fff 96%, #0000), linear-gradient(#fff, #dcebfb) 0 0 / 100% 9px no-repeat; }
+[data-theme="lodge"] .block-pads button::before { inset: 4px; border: 1.5px dashed #ffffffa6; border-radius: 12px; background: none; }
+[data-theme="lodge"] .block-pads button::after { display: none; }
+[data-theme="lodge"] .block-pads button:is([data-action="turn"], [data-action="counter"]) { --cap: var(--stitch), linear-gradient(#4f7fb3, #2c5484); --ink: #fff; --rim: #18365a; --cut: drop-shadow(0 1px 1px #0007); --light: inset 0 2px #9cc3ea; }
+[data-theme="lodge"] .block-pads button[data-action="hold"] { --cap: var(--stitch), linear-gradient(#4b8a62, #28583c); --ink: #fff; --rim: #143422; --cut: drop-shadow(0 1px 1px #0007); --light: inset 0 2px #93c8a6; }
+[data-theme="lodge"] .block-pads button[data-action="drop"] { --cap: var(--stitch), linear-gradient(#dc4a43, #a3232b); --ink: #fff; --rim: #5f1017; --cut: drop-shadow(0 1px 1px #0008); --light: inset 0 2px #ffa198; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .block-pads { flex: none; display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px 9px; padding: 11px 11px 17px; }
+  .block-pads button { grid-column: span 3; }
+  .block-pads button:nth-child(-n+3) { grid-column: span 4; }
+}
+/* A phone on its side has the buttons beside the board. */
+@media (orientation: landscape) and (max-height: 590px) and (min-width: 540px) {
+  .block-pads { grid-template-columns: repeat(6, 1fr); gap: 11px 8px; }
+  .block-pads button { min-height: 0; }
+  .block-pads button:nth-child(-n+3) { grid-column: span 2; }
+  [data-theme="dojo"] .block-pads button:nth-child(-n+3)::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .block-pads button { transition: none; } }

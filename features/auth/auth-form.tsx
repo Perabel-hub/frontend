@@ -49,7 +49,7 @@ export function AuthForm() {
             transition={{ duration: 0.55 }}
           >
             <aside className="auth-story">
-              <Brand className="auth-brand" />
+              <Brand className="auth-brand" aria-label={t("Perabel 메인 페이지")} />
               <div className="auth-artwork" aria-hidden="true">
                 <Image
                   src="/textures/perabel-login-art.webp"
