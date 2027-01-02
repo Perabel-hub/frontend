@@ -15,7 +15,7 @@ const gong = (synth: Synth, delay: number, strength: number) => {
 const bell = (synth: Synth, hz: number, delay: number, strength: number, long = 0.9) => {
   for (const [times, much] of [[1, 1], [2.01, 0.45], [3.02, 0.2]]) synth.strike(hz * times, hz * times * 0.998, long / Math.sqrt(times), strength * much, { delay }, 0.5);
 };
-/** Janggi is called out with a drum and a gong, chess with bells; counting clicks like stones that are put down. */
+/** Janggi is called out with a drum and a gong, chess with bells. */
 const sounds = {
   "janggi-check": (s: Synth) => { drum(s, 0, 0.6); drum(s, 0.17, 0.75, 128); },
   "janggi-answer": (s: Synth) => { s.strike(620, 560, 0.12, 0.28, { type: "triangle" }, 0.4); s.strike(830, 760, 0.16, 0.3, { type: "triangle", delay: 0.13 }, 0.4); drum(s, 0.13, 0.35, 170); },
@@ -25,11 +25,6 @@ const sounds = {
   "chess-capture": (s: Synth) => { drum(s, 0, 0.7, 120); for (const hz of [147, 220, 294, 370]) bell(s, hz, 0.12, 0.18, 2.2); },
   reason: (s: Synth) => { s.rush(0.26, [500, 2600, 900], 0.16, 1.1); s.strike(190, 90, 0.2, 0.3, { delay: 0.1 }); },
   cross: (s: Synth) => { s.strike(340, 150, 0.12, 0.24, { type: "triangle" }); s.rush(0.06, [1800, 1100, 600], 0.14, 0.9); },
-  sweep: (s: Synth) => { s.rush(0.5, [400, 1400, 700], 0.12, 0.8); [0.3, 0.42, 0.5].forEach(delay => s.strike(1500, 1300, 0.05, 0.1, { delay })); },
-  stone: (s: Synth) => { s.strike(1480, 1300, 0.05, 0.11); s.strike(580, 520, 0.08, 0.1); },
-  add: (s: Synth) => { bell(s, 659, 0, 0.16, 0.5); },
-  lead: (s: Synth) => { drum(s, 0, 0.5, 130); bell(s, 523, 0.05, 0.2); },
-  winner: (s: Synth) => { [523, 659, 784, 1047].forEach((hz, k) => bell(s, hz, k * 0.1, 0.2, 1.6)); gong(s, 0.3, 0.22); },
 };
 export type BoardSound = keyof typeof sounds;
 
