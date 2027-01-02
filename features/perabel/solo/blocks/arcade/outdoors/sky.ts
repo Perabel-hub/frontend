@@ -30,7 +30,7 @@ export function createSky(parent: THREE.Object3D, renderer: THREE.WebGLRenderer,
   const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 24), new THREE.ShaderMaterial({
     uniforms: { ...outdoors.uniforms, discWay: { value: look.sun.way ? new THREE.Vector3(...look.sun.way).normalize() : sunWay.value }, clouds: { value: clouds.texture } }, side: THREE.BackSide, depthWrite: false,
     vertexShader: "varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: /* glsl */ `varying vec3 way; uniform vec3 sunWay, discWay; uniform samplerCube clouds; uniform float time, flare; ${noise}
+    fragmentShader: /* glsl */ `varying vec3 way; uniform vec3 sunWay, discWay; uniform samplerCube clouds; uniform float time, flare, night; ${noise}
       vec4 drifting(vec3 w, float turn) { float c = cos(turn), s = sin(turn); return textureCube(clouds, vec3(w.x * c - w.z * s, w.y, w.x * s + w.z * c)); }
       void main() {
         vec3 w = normalize(way); float up = max(w.y, 0.0), towards = dot(w, discWay), side = 0.5 + 0.5 * dot(normalize(w.xz + 1e-4), normalize(sunWay.xz));
@@ -40,8 +40,14 @@ export function createSky(parent: THREE.Object3D, renderer: THREE.WebGLRenderer,
         float disc = smoothstep(cos(${(look.sun.size * 1.08).toFixed(4)}), cos(${look.sun.size.toFixed(4)}), towards);
         // Two copies of the clouds drift and take turns, so that their light always stays on the side of the sun.
         float t = time / 210.0, a = fract(t), b = fract(t + 0.5), mixed = abs(a * 2.0 - 1.0); vec4 cloud = mix(drifting(w, (a - 0.5) * 0.12), drifting(w, (b - 0.5) * 0.12 + 0.7), smoothstep(0.3, 0.7, mixed));
-        color += ${look.near} * disc * ${look.sun.strength.toFixed(1)} * (1.0 - cloud.a * 0.85); color = color * (1.0 - cloud.a) + cloud.rgb; color += (grainAt(gl_FragCoord.xy) - 0.5) * 0.006;
-        gl_FragColor = vec4(color, 1.0 + disc * (1.0 - cloud.a) * 0.8);
+        color += ${look.near} * disc * ${look.sun.strength.toFixed(1)} * (1.0 - cloud.a * 0.85); color = color * (1.0 - cloud.a) + cloud.rgb;
+        if (night > 0.0) {
+          // The last light lies over the roofs, and the first stars stand above it.
+          vec3 evening = mix(vec3(0.34, 0.17, 0.16), vec3(0.045, 0.075, 0.21), smoothstep(0.0, 0.26, up)); evening = mix(evening, vec3(0.012, 0.022, 0.075), smoothstep(0.2, 0.8, up)) * (1.0 - cloud.a * 0.5) + cloud.rgb * vec3(0.10, 0.07, 0.10);
+          vec3 cell = floor(w * 90.0), to = fract(w * 90.0) - 0.5; float own = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453); evening += vec3(0.85, 0.9, 1.0) * step(0.985, own) * smoothstep(0.32, 0.0, length(to)) * smoothstep(0.1, 0.35, up) * (1.0 - cloud.a) * (0.5 + 0.5 * sin(time * 2.0 + own * 900.0)); color = mix(color, evening, night);
+        }
+        color += (grainAt(gl_FragCoord.xy) - 0.5) * 0.006;
+        gl_FragColor = vec4(color, 1.0 + disc * (1.0 - cloud.a) * 0.8 * (1.0 - night));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

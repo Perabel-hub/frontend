@@ -4,7 +4,7 @@ import { between, burst, clamp, col, cues, dust, flash, goldLeaf, held, part, sm
 import { doraOf, SCENERY, type Draw, type Piece, type Places, type Stage } from "@/features/perabel/games/mahjong/effects/wins/stage";
 import { createTier, type Tier } from "@/features/perabel/games/mahjong/effects/wins/tiers";
 import { SHOWS } from "@/features/perabel/games/mahjong/effects/wins/yaku-shows";
-import type { Shapes } from "@/features/perabel/games/mahjong/effects/yakuman/common";
+import type { Shapes } from "@/features/perabel/games/mahjong/effects/engine/beasts";
 
 export type SheetStep = { at: "hand" | "yaku" | "total" | "gains" | "tenpai"; index: number; /** Seconds since the sheet came, and how long it stays. */ from: number; long: number };
 export type SheetPlan = { /** The tiles of the hand as the page shows them, the one that won being the last. */ tiles: number[]; yaku: { name: string; han: number }[]; steps: SheetStep[]; tier: Tier; times: number; indicators: number[]; ura: number[]; gains: { seat: number; gain: number }[]; places: () => Places };

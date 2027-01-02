@@ -60,7 +60,7 @@ export function YutnoriGame(props: TableGameProps<unknown, unknown>) {
     : moving ? t(chosen === undefined ? "움직일 말을 골라 주세요." : "갈 곳을 선택해 주세요.")
     : stage === "passed" ? t(v.last === 0 ? "윷가락이 판 밖으로 떨어졌어요." : "움직일 수 있는 말이 없어요.") : waiting(match);
   return <TableMatch match={match} status={status} sign usual="hanok" finale={finale}
-    own={(view3d, { label: title, desk }) => <YutTable view3d={view3d} scene={{ count: v.pieces.length, pieces: v.pieces[0]?.length ?? 4, start: t("출발"), label: title, active: state.canThrow || state.canMove, state, describe, desk, sound, onPick: pick }} />}
+    table={({ view3d, label: title, desk }) => <YutTable view3d={view3d} scene={{ count: v.pieces.length, pieces: v.pieces[0]?.length ?? 4, start: t("출발"), label: title, active: state.canThrow || state.canMove, state, describe, desk, sound, onPick: pick }} />}
     note={(at) => `${v.pieces[v.sides[at]].filter((piece) => piece.at !== HOME && piece.at !== DONE).length}${t("개 이동 중")}`}
     actions={finale ? <button type="button" className="secondary-button" onClick={() => setRevealed(g.id)}>{t("결과 보기")}</button> : mine && <>
       {stage === "throw" && <button type="button" className="primary-button yut-throw" data-again={again || undefined} disabled={!active || !landed} onClick={toss}>{t("윷 던지기")}{v.throwsLeft > 1 ? ` (${v.throwsLeft})` : ""}</button>}

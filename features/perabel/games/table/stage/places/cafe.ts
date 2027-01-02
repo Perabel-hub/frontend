@@ -51,8 +51,10 @@ export function cafe(): Setting {
     put(vase, new THREE.SphereGeometry(0.15, 10, 8), finish(0x8d5a21, 0.8), [x, y + 0.1, z]);
   });
   const paper = finish(0xf1e6d2, 0.9);
-  put(table, box(3, 0.03, 4), paper, [-9.4, 0.02, 5.4], { y: 0.35 });
-  put(table, box(2.6, 0.02, 0.5), finish(0x9a5a35, 0.9), [-9.55, 0.045, 4.4], { y: 0.35 });
+  // One thing, so that its stripe does not stay behind when a game needs the room
+  const menu = group(table, [-9.4, 0.02, 5.4], 0.35);
+  put(menu, box(3, 0.03, 4), paper);
+  put(menu, box(2.6, 0.02, 0.5), finish(0x9a5a35, 0.9), [0.2, 0.025, -0.99]);
   // A glass of water that throws the sun on the table, and a bowl of bread under a linen cloth
   const lamp: [number, number, number] = [-11, 24, -5], glass = madeOf(finish(0xf2faf8, 0.04, { transparent: true, opacity: 0.3, clearcoat: 1 }), "glaze", { clear: true });
   cup(table, [-11.2, 0, -3.4], 0.62, 1.7, glass, glass, 0.82, 0.8);

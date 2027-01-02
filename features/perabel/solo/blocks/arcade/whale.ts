@@ -10,7 +10,7 @@ const { smoothstep, lerp } = THREE.MathUtils;
 const BACK = new THREE.Color(0x26323d), FLANK = new THREE.Color(0x41525f), BELLY = new THREE.Color(0xe9ecea), GROOVE = new THREE.Color(0x77838a);
 
 /** A humpback about fourteen long, swimming towards x: pleats from the chin to the navel, knobs on its head, and long white arms. */
-function shape(fine: number) {
+export function whaleShape(fine: number) {
   const skin = body([
     [7, 0, 0, 0, 0], [6.94, 0, .2, .26, .32], [6.5, .02, .44, .68, .78], [5.5, .05, .72, 1.18, 1.14], [4, .1, .98, 1.56, 1.42], [2.4, .12, 1.24, 1.72, 1.6], [.6, .12, 1.36, 1.56, 1.6],
     [-1.4, .1, 1.22, 1.16, 1.3], [-3.4, .08, .88, .72, .8], [-5, .06, .52, .44, .36], [-6.2, .04, .27, .25, .16], [-6.9, .02, .12, .12, .1], [-7.1, 0, 0, 0, 0],
@@ -51,7 +51,7 @@ export function createWhale(parent: THREE.Object3D, level: number, detailed: boo
   const root = group(parent, [0, 0, 0]), narrow = innerWidth < innerHeight, size = narrow ? 3.1 : 5.2, long = 14 * size;
   root.userData.moves = true;
   const skin = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .34, clearcoat: detailed ? .8 : 0, clearcoatRoughness: .2 }), "skin", { scatter: 0x4a6a7c });
-  const { bend, beat } = bends(skin, "whale"), mesh = new THREE.Mesh(shape(detailed ? 1 : .6), skin), lean = new THREE.Group();
+  const { bend, beat } = bends(skin, "whale"), mesh = new THREE.Mesh(whaleShape(detailed ? 1 : .6), skin), lean = new THREE.Group();
   mesh.scale.setScalar(size);
   mesh.frustumCulled = false;
   lean.rotation.order = "YZX";

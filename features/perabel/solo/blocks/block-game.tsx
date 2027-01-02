@@ -74,6 +74,7 @@ export function BlockGame() {
     const timer = setTimeout(() => setShut(false), 600);
     return () => clearTimeout(timer);
   }, [loading]);
+  const away = !round || !!kind || !!staged || loading || unavailable;
   // Nobody can play what is not seen.
   useEffect(() => { if (loading || unavailable) pause(); }, [loading, unavailable, pause]);
   const turned = useRef({ azimuth: 0, polar: 0, zoom: 1 });
@@ -141,7 +142,8 @@ export function BlockGame() {
             {menu ? <BlockMenu menu={menu} ready={!loading} box={box} onActive={setActive} /> : <button type="button" tabIndex={-1} onClick={openMenu}>{t("메뉴")}</button>}
           </div>
         </div>
-        <div className="block-pads">
+        {/* The buttons are only there while there is a block to move. Their place stays free, so that the board does not jump. */}
+        <div className="block-pads" data-away={away ? "" : undefined}>
           {padOrder.map(action => {
             const Icon = icons[action];
             return <button type="button" key={action} aria-label={t(labels[action])} disabled={!running || loading} data-action={action}

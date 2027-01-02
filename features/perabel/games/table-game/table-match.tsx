@@ -11,19 +11,21 @@ import type { TableMatchState } from "@/features/perabel/games/table-game/use-ta
 import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import type { About } from "@/features/perabel/games/table/stage/input";
-import type { Place } from "@/features/perabel/games/table/places";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
+import type { Place } from "@/features/perabel/games/table/places";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog, type Ranking } from "@/features/perabel/shared/game-result-dialog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
-import { useView3D, type View3D } from "@/features/perabel/shared/use-view-3d";
+import { useView3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table-game/table-match.css";
 
-type Props = {
-  /** A game with a table of its own draws it here instead of laying things on the shared one. */
-  own?: (view3d: View3D, more: { label: string; desk: Desk }) => ReactNode;
+/** What is lent to a game that lays a table of its own. */
+export type OwnTable = (lent: { view3d: ReturnType<typeof useView3D>; label: string; desk: Desk }) => ReactNode;
+/** A game of cards, tiles or dice says what lies on the shared table; any other brings its own table. */
+type Laid = { table?: undefined; art: Art; ground: string; things: Thing[] } | { table: OwnTable; art?: undefined; ground?: undefined; things?: undefined };
+type Props = Laid & {
   /** The place for whoever has never chosen one. */
   usual?: Place;
   /** Other proportions than usual, or a view from the side. */
@@ -31,11 +33,8 @@ type Props = {
   /** The viewer's own cards, or those of the player a spectator watches, held in front of the table. */
   hand?: Hand;
   match: TableMatchState;
-  art?: Art;
-  ground?: string;
   /** Another cloth of the same art that covers the table for now, such as one in the colour that was led. */
   cloth?: Cloth;
-  things?: Thing[];
   /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
   dial?: Dial;
   /** False for a game that nobody can give up. */
@@ -84,19 +83,18 @@ type Props = {
   finale?: boolean;
 };
 
-const NO_THINGS: Thing[] = [], NO_ART: Art = { ground() {}, face() {} };
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, art = NO_ART, ground = "", cloth, things = NO_THINGS, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: given, own, usual, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, table, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, usual, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D(usual);
   useEffect(holdPainted, []);
-  const [desk] = useState(() => given ?? createDesk());
+  const [desk] = useState(() => own ?? createDesk());
   const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
   const watching = match.hands && g.phase === "playing";
   const choosing = active || (!!open && ready);
-  const pick = (index: number) => { const chosen = things[index]?.pick; if (chosen !== undefined && (choosing || things[index].free)) onPick?.(chosen); };
+  const pick = (index: number) => { const chosen = things?.[index]?.pick; if (chosen !== undefined && (choosing || things?.[index].free)) onPick?.(chosen); };
   const next = <button type="button" className="primary-button" disabled={!active} onClick={() => void match.send({ type: "ready" })}>{t(match.mine ? "다음 라운드" : "다른 참가자를 기다리는 중")}</button>;
   return (
     <MatchRoomShell room={room} game={g} view3d={view3d} desk={desk}
@@ -106,7 +104,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       menuActions={menu}>
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
-          {own ? own(view3d, { label, desk }) : <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
+          {table ? table({ view3d, label, desk }) : <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
             scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, hushed, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />}
         </div>
         {show}
@@ -122,7 +120,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
             {seats.map((seat) => <button key={seat} type="button" aria-pressed={match.watched === seat} data-turn={match.turn(seat)}
               style={{ "--seat": seatColor(g.teams?.[seat] ?? seat) } as CSSProperties} onClick={() => match.watch(seat)}><span>{match.name(seat)}</span></button>)}
           </div>}
-          {!!hand?.cards.length && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
+          {!!hand?.cards.length && art && <CardHand key={watching ? match.watched : "own"} {...hand} art={art} active={choosing} label={watching ? match.name(match.watched) : t("내 손패")} />}
         </BottomBar>}
         {between && round && seen !== here && <GameDialog title={round.title} className="table-round" photo={g.type} icon={<Award />} onClose={() => setSeen(here)}>
           {round.body}

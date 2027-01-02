@@ -7,6 +7,7 @@ import { createSound } from "@/features/perabel/solo/blocks/block-sound";
 import { createMusic } from "@/features/perabel/solo/blocks/block-music";
 import { beatsBest } from "@/features/perabel/solo/blocks/block-best";
 import { advanceClock, fall, fallDelay, isGrounded, isWon, levelOf, modes, MOST_TURNS, newGame, play, type BlockAction, type BlockState, type Mode } from "@/features/perabel/solo/blocks/block-engine";
+import { createPatience } from "@/features/perabel/solo/blocks/block-patience";
 import { ending, hearMove, impactOf, isNear, isTight, type Impact } from "@/features/perabel/solo/blocks/block-impact";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
@@ -41,6 +42,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   const [music] = useState(createMusic);
   const [sound] = useState(createSound);
   const [input] = useState(createRepeater);
+  const [patience] = useState(createPatience);
   const [countdown, setCountdown] = useState(0);
   const [paused, setPaused] = useState(false);
   /** The server is asked for the blocks of this game, and what the last one was worth there. */
@@ -190,16 +192,15 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
     hearMove(sound, before, next, action, controls.volume, place.current);
   }, [controls, sound, syncClock, record]);
 
-  // A turn gives a block on the ground more time, so that it can be spun into a gap. Moves to the side do not.
+  // A turn gives a block on the ground more time, so that it can be spun into a gap, until its patience is used up. Moves to the side do not.
   const turns = Math.min(state.turns, MOST_TURNS);
   useEffect(() => {
     if (!running) return;
-    const delay = fallDelay(level);
     const timer = setTimeout(() => {
       move(!grounded && input.dropping ? "down" : "gravity");
-    }, grounded ? Math.max(450, delay) : delay);
+    }, patience(game.current, round));
     return () => clearTimeout(timer);
-  }, [round, running, level, grounded, state.piece.y, turns, state.landed, state.held, move, input]);
+  }, [round, running, level, grounded, state.piece.y, turns, state.landed, state.held, move, input, patience]);
 
   const press = useCallback((id: string, action: BlockAction) => {
     if (!running) return;

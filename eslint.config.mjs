@@ -41,6 +41,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The decoder that comes with three.js, as it is
+    "public/mahjong/draco/**",
   ]),
 ]);
 

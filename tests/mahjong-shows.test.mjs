@@ -12,10 +12,10 @@ function load(name) {
   const exports = {}, file = [".ts", ".tsx", "/index.ts"].map((end) => new URL(name.slice(2) + end, root)).find((url) => existsSync(url));
   cache.set(name, exports);
   if (!file) return exports;
-  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
+  new Function("exports", "require", ts.transpileModule(readFileSync(file, "utf8").replaceAll("import.meta.url", "undefined"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, load);
   return exports;
 }
-const at = "@/features/perabel/games/mahjong/", { changes } = load(`${at}effects/table/events`), { YAKU } = load(`${at}yaku`), sound = load(`${at}mahjong-sound`), { doraOf } = load(`${at}mahjong-art`), { placed } = load(`${at}mahjong-ranking`), { greatHands } = load(`${at}win-steps`);
+const at = "@/features/perabel/games/mahjong/", { changes } = load(`${at}effects/table/events`), { YAKU } = load(`${at}yaku`), sound = load(`${at}mahjong-sound`), { doraOf } = load(`${at}mahjong-art`), { placed } = load(`${at}mahjong-ranking`), { greatHands } = load(`${at}timeline`);
 const seat = (more = {}) => ({ discards: [], melds: [], riichi: false, count: 13, ...more });
 const cue = (more = {}) => ({ round: "g/1", over: false, turn: 0, acts: true, wind: 0, dealer: 0, honba: 0, left: 60, indicators: [5], last: null, seats: [seat(), seat(), seat(), seat()], own: null, end: null, words: {}, ...more });
 const withSeat = (index, more, rest = {}) => cue({ ...rest, seats: [0, 1, 2, 3].map((i) => seat(i === index ? more : {})) });
@@ -44,7 +44,7 @@ test("readiness is only ever told of the player's own hand", () => {
   assert.deepEqual(Object.keys(seat()).sort(), ["count", "discards", "melds", "riichi"]);
 });
 test("every yaku and every great hand has a picture and a sound of its own", () => {
-  const great = Object.keys(load(`${at}effects/yakuman`).YAKUMAN), names = new Set(sound.scoreNames);
+  const great = Object.keys(load(`${at}cinematic/scenes`).FILMS), names = new Set(sound.scoreNames);
   for (const name of great) assert.ok(names.has(name), `sound of ${name}`);
   const shows = Object.keys(load(`${at}effects/wins/yaku-shows`).SHOWS);
   for (const name of Object.keys(YAKU).filter((one) => !great.includes(one))) {
@@ -57,4 +57,15 @@ test("an indicator makes the next tile of its row a dora", () => assert.deepEqua
 test("the ranking follows the winner and the points of the server", () => {
   const rows = [100, 300, 300, 200].map((score, i) => ({ id: `p${i}`, seat: i, name: "", score }));
   assert.deepEqual(placed(rows, ["p1"]).map(({ id }) => id), ["p1", "p2", "p3", "p0"]);
+});
+test("the wall on the table follows only the number of tiles that everybody sees", () => {
+  const { diceOf, wallOrder, wallLeft, wallHead, wallSpot } = load(`${at}table/wall`);
+  for (const round of ["g/1", "g/2", "abc/17"]) {
+    const dice = diceOf(round), order = wallOrder({ round, dealer: 2 });
+    assert.ok(dice.every((eyes) => eyes >= 1 && eyes <= 6)); assert.deepEqual(dice, diceOf(round));
+    assert.equal(new Set(order.map(({ seat, at, upper }) => `${seat}/${at}/${upper}`)).size, 136);
+  }
+  const { from, to, gone } = wallLeft({ left: 69, indicators: 1 }); assert.equal(to - from - 14, 69); assert.deepEqual([...gone], [130]);
+  const late = wallLeft({ left: 0, indicators: 5 }); assert.equal(late.to - late.from, 14); assert.equal(late.to, 132);
+  for (const left of [70, 35, 0]) for (const rinshan of [false, true]) assert.ok(Object.values(wallSpot(wallHead({ round: "g/1", dealer: 0, left, indicators: 2 }, rinshan))).every(Number.isFinite));
 });

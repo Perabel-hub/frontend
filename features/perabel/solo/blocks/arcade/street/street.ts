@@ -9,6 +9,8 @@ import { createOutdoors } from "@/features/perabel/solo/blocks/arcade/outdoors/l
 import { createSky } from "@/features/perabel/solo/blocks/arcade/outdoors/sky";
 import { createTrees } from "@/features/perabel/solo/blocks/arcade/outdoors/trees";
 import { sparing } from "@/features/perabel/solo/blocks/arcade/outdoors/thin";
+import { createBulbs } from "@/features/perabel/solo/blocks/arcade/street/bulbs";
+import { createFountains, type Spring } from "@/features/perabel/solo/blocks/arcade/street/fountain";
 import type { Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 import { church, createTownFinishes, lampPost, townHouse, type House, type Town } from "@/features/perabel/solo/blocks/arcade/street/town";
 
@@ -28,6 +30,8 @@ function bicycle(batch: Batch, f: Town, at: Place3, turn: number) {
   batch.at(at, turn, .95); const dark = { tint: 0x26282a }, red = { tint: 0xb8402c }; for (const x of [-7.4, 7.4]) { batch.add(f.iron, new THREE.TorusGeometry(5.7, .32, 8, 34), [x, 6, 0], dark); batch.add(f.iron, new THREE.TorusGeometry(5.3, .13, 5, 30), [x, 6, 0], { tint: 0xc8ccd0 }); batch.add(f.iron, rod(.5, 1.3, .5, 10).rotateX(Math.PI / 2), [x, 6, 0], { tint: 0xc8ccd0 }); for (let i = 0; i < 12; i++) batch.add(f.iron, rod(.05, 10.6, .05, 3), [x, 6, 0], { turn: [0, 0, i * .262], tint: 0xc8ccd0 }); batch.add(f.iron, new THREE.TorusGeometry(6.3, .3, 5, 16, 2.2), [x, 6, 0], { turn: [0, 0, .6], ...red }); }
   for (const line of [[[-7.4, 6, 0], [-3, 14.4, 0]], [[-3, 16, 0], [-.4, 5.6, 0]], [[-7.4, 6, 0], [-.4, 5.6, 0]], [[-.4, 5.6, 0], [5, 14, 0]], [[-2.6, 13.4, 0], [5, 15, 0]], [[7.4, 6, 0], [6.4, 9, 0], [4.8, 17.4, 0]]] as Place3[][]) batch.add(f.iron, tube(line, .36), [0, 0, 0], red); batch.add(f.paint, slab(4.6, 2.2, .9, .8, .3), [-3.2, 16.6, 0], { tint: 0x6a4329 }); batch.add(f.iron, tube([[3.2, 18.4, -3], [5, 18.6, -1.4], [5.2, 18, 0], [5, 18.6, 1.4], [3.2, 18.4, 3]], .26), [0, 0, 0], { tint: 0xc8ccd0 }); batch.add(f.iron, rod(1.7, .3, 1.7, 18).rotateX(Math.PI / 2), [-.4, 5.6, .6], { tint: 0xc8ccd0 }); for (let i = 0; i < 9; i++) batch.add(f.paint, new THREE.TorusGeometry(2.5 - .06 * (9 - i), .24, 4, 18).rotateX(Math.PI / 2), [8.4, 13 + i * .5, 0], { tint: i % 2 ? 0xc2995c : 0xa88048 }); batch.at();
 }
+/** One fountain stands in the line of the street and the church, the other on the square before the windows at the left. */
+const SPRINGS: readonly Spring[] = [{ at: on(118, 0), size: 1 }, { at: [-226, PAVED, -104], size: .84 }];
 /** A small old car with round wings */
 function car(parent: THREE.Object3D, f: Town, tint: number) {
   const place = group(parent, [0, PAVED, 0]), batch = createBatch(place, 48, .0008), chrome = { tint: 0xd8dcde };
@@ -52,7 +56,9 @@ export function createStreet(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       vec3 sett = mix(vec3(0.30, 0.30, 0.32), vec3(0.62, 0.57, 0.50), c.z) * (0.85 + 0.3 * fine); tone = mix(vec3(0.44, 0.42, 0.40), sett * mix(0.36, 1.0, top), seen) * (0.78 + 0.4 * broad); bumps = top * 0.26 * seen;
       float walk = s > 84.0 ? smoothstep(24.0, 24.6, abs(r)) : smoothstep(-96.0, -95.4, p.x) * step(-136.0, p.z); vec2 b = vec2(r * 0.16, s * 0.09 + 0.5 * mod(floor(r * 0.16), 2.0)), g = fract(b); float line = min(min(g.x, 1.0 - g.x) / 0.16, min(g.y, 1.0 - g.y) / 0.09), flag = smoothstep(0.06, 0.28, line); vec3 slabs = mix(vec3(0.50, 0.47, 0.43), vec3(0.72, 0.67, 0.60), hash12(floor(b))) * (0.8 + 0.3 * fine) * mix(0.5, 1.0, flag); tone = mix(tone, slabs, walk); bumps = mix(bumps, flag * 0.14, walk);
       // Moss in the joints, and puddles that the night has left
-      tone = mix(tone, vec3(0.20, 0.25, 0.09), (1.0 - top) * (1.0 - walk) * smoothstep(0.5, 0.7, mid) * seen * 0.7); float pool = smoothstep(0.69, 0.73, mid * 0.6 + broad * 0.45) * (1.0 - walk); wet = pool * 0.95; if (pool > 0.5) { bumps = 0.0; n = normalize(vec3((noise3(vec3(p.xz * 0.5, time * 0.8)) - 0.5) * 0.02, 1.0, 0.0)); } rough = 0.72;`,
+      tone = mix(tone, vec3(0.20, 0.25, 0.09), (1.0 - top) * (1.0 - walk) * smoothstep(0.5, 0.7, mid) * seen * 0.7); float pool = smoothstep(0.69, 0.73, mid * 0.6 + broad * 0.45) * (1.0 - walk); wet = pool * 0.95; if (pool > 0.5) { bumps = 0.0; n = normalize(vec3((noise3(vec3(p.xz * 0.5, time * 0.8)) - 0.5) * 0.02, 1.0, 0.0)); } rough = 0.72;
+      // In the evening every lamp lays a pool of light on the stones, and the fountains colour the ground around them.
+      if (night > 0.0) { float along = mod(s - 104.0 + 66.0, 132.0) - 66.0, gas = exp(-(along * along + pow(abs(r) - 30.0, 2.0)) * 0.0016) * step(60.0, s) + exp(-dot(p.xz - vec2(-146.0, -30.0), p.xz - vec2(-146.0, -30.0)) * 0.0012) + 0.5 * exp(-dot(p.xz - vec2(-92.0, -110.0), p.xz - vec2(-92.0, -110.0)) * 0.0003); glow += (tone + 0.06) * vec3(1.0, 0.62, 0.28) * gas * night * 1.1; ${SPRINGS.map(({ at, size }) => `{ float d = length(p.xz - vec2(${at[0].toFixed(1)}, ${at[2].toFixed(1)})); glow += (tone + 0.05) * (vec3(0.78, 0.60, 0.52) + vec3(0.30, 0.20, 0.36) * cos(vec3(0.0, 2.2, 3.5) + time * 0.55)) * exp(-max(0.0, d - ${(15 * size).toFixed(1)}) * 0.045) * night * 0.9; }`).join(" ")} }`,
   })); ground.position.set(-200, PAVED, -420); ground.userData.moves = true; town.add(ground);
 
   // --- Houses ---
@@ -92,6 +98,8 @@ export function createStreet(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const [x, z, tall, near, tones] of [[-150, -176, 92, 1, turning], [-160, -54, 88, 1, spring], [-196, -128, 84, .8, spring], [-150, 134, 84, .6, turning]] as const) trees.plant("plane", [x, PAVED + 3, z], tall, { near, tones });
   for (const [s1, r] of [[168, 31], [300, -31], [302, 31], [440, -31], [446, 31], [600, -31], [610, 31], [770, -31], [780, 31]]) { others.plant("plane", on(s1, r) as Place3, 58 + random() * 12, { near: s1 < 460 ? .5 : .32, tones: random() < .5 ? spring : turning }); far.add(f.iron, lathe([[3.4, 0], [3.4, .3], [1.4, .3]], 16), on(s1, r, .2), { tint: 0x3a3a38 }); }
   for (const [x, z] of [[-330, -60], [-300, 96], [-236, -190], [-320, 190]]) others.plant("plane", [x, PAVED, z], 70, { near: .4, tones: spring });
+  const fountains = createFountains(batch, town, outdoors, f, SPRINGS, detailed), post: [Place3, Place3] = [on(104, 30, 57), on(104, -34, 57)];
+  const bulbs = createBulbs(batch, town, outdoors, f, [[[-30, 30, -62], post[0]], [post[0], post[1]], [post[1], [-72, 30, -62]], [[-89, 30, -47], [-146, 27, -30]], [[-146, 27, -30], [-89, 30, 8]], [[-89, 30, 8], [-132, 24, 30]]]);
   trees.close(); others.close(); foliage.close(); behind.close(); batch.close(); far.close();
 
   // --- Leaves that come off the trees ---
@@ -111,7 +119,7 @@ export function createStreet(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   town.traverse(object => { object.castShadow = object.receiveShadow = false; });
   let last = -1;
   return {
-    outdoors, town, shaded, f, finishes: f,
+    outdoors, town, shaded, f, finishes: f, fountains, bulbs,
     step(seconds: number) {
       const passed = last < 0 ? .016 : Math.min(.06, Math.max(0, seconds - last)); last = seconds;
       wind.time.value = seconds; wind.step(passed); outdoors.uniforms.flare.value *= Math.exp(-passed * .7); if (outdoors.uniforms.flare.value < .004) outdoors.uniforms.flare.value = 0;

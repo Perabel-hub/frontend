@@ -283,6 +283,37 @@ test('petris: a move after the turn ends the spin, and a square never spins', ()
   const square = { kind: 2, turn: 0, x: 4, y: ROWS - 2 };
   assert.equal(blocks.spinOf(at([], square, { board: moldOf(square, 2, [[4, ROWS - 3], [5, ROWS - 3]]), twist: 1 })), null);
 });
+const { createPatience, PATIENCE } = await import(address(source('../features/perabel/solo/blocks/block-patience.ts')
+  .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
+/** Plays like the page does: the timer starts anew whenever something it watches has changed. Returns the seconds until the block lands. */
+function holdUp(state, moves, every = .1) {
+  const patience = createPatience(), key = (one) => [one.piece.y, Math.min(one.turns, blocks.MOST_TURNS), blocks.isGrounded(one), one.held].join();
+  let due = state.elapsed * 1000 + patience(state, 1), next = state.elapsed + every, at = 0;
+  const begun = state.landed, from = state.elapsed;
+  while (state.landed === begun && state.elapsed - from < 60) {
+    const before = key(state), presses = next * 1000 < due, now = Math.max(state.elapsed, presses ? next : due / 1000);
+    state = { ...state, elapsed: now };
+    if (presses) { state = blocks.play(state, moves[at++ % moves.length]); next += every; } else { state = blocks.fall(state); if (state.landed === begun) due = now * 1000 + patience(state, 1); }
+    if (presses && key(state) !== before) due = now * 1000 + patience(state, 1);
+  }
+  return state.elapsed - from;
+}
+test('petris: no block can be kept from landing by turning it or sliding it about', () => {
+  const bump = Array(COLUMNS * (ROWS - 1)).fill(0).concat([0, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+  for (const board of [Array(COLUMNS * ROWS).fill(0), bump]) for (let kind = 1; kind <= 7; kind++) for (const moves of [['turn'], ['counter'], ['flip'], ['turn', 'counter'], ['left', 'right'], ['turn', 'left', 'turn', 'right']]) for (const every of [.05, .1, .3]) {
+    const state = at([], { kind, turn: 0, x: 3, y: ROWS - 5 }, { board }), seconds = holdUp(state, moves, every);
+    assert.ok(seconds < 8, `piece ${kind} was held up for ${seconds} s by ${moves} every ${every} s`);
+  }
+});
+test('petris: a block that is left alone lands as before, and every block has time of its own', () => {
+  const board = Array(COLUMNS * ROWS).fill(0), low = { ...at([], { kind: 3, turn: 0, x: 3, y: ROWS - 2 }, { board }), elapsed: 10 }, patience = createPatience();
+  assert.equal(patience(low, 1), 800);
+  assert.equal(patience({ ...low, elapsed: 11 }, 1), 800);
+  assert.ok(Math.abs(patience({ ...low, elapsed: 12.2 }, 1) - (PATIENCE - 2200)) < 1e-6);
+  assert.equal(patience({ ...low, elapsed: 14 }, 1), 0);
+  assert.equal(patience({ ...low, elapsed: 14, piece: { ...low.piece, y: ROWS - 4 } }, 1), 0, 'a kick up brings no new time');
+  for (const fresh of [[{ ...low, elapsed: 14, landed: low.landed + 1 }, 1], [{ ...low, elapsed: 14, canHold: !low.canHold }, 1], [{ ...low, elapsed: 14 }, 2]]) assert.equal(patience(...fresh), 800);
+});
 const calls = await import(address(source('../features/perabel/solo/blocks/block-calls.ts')
   .replace('@/features/perabel/solo/blocks/block-engine', address(source('../features/perabel/solo/blocks/block-engine.ts')))));
 test('petris: techniques are called by name', () => {

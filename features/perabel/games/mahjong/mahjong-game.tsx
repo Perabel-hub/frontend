@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { doraOf, kindName, mahjongArt, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
 import { useMahjongSound, useTableScore } from "@/features/perabel/games/mahjong/mahjong-sound";
+import { TIMES } from "@/features/perabel/games/mahjong/timeline";
 import { MahjongRanking, mahjongScenery } from "@/features/perabel/games/mahjong/mahjong-ranking";
 import type { Meld, Result } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Tiles } from "@/features/perabel/games/mahjong/tiles";
@@ -65,34 +66,34 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       const [px, pz] = [[x, z], [z, -x], [-x, -z], [-z, x]][at];
       return { x: px, z: pz, turn: (360 - at * 90 + turned) % 360 };
     };
-    const { x: hx, z: hz } = put(0, 3.8), inHand = at || !hand;
+    const { x: hx, z: hz } = put(0, 4.2), inHand = at || !hand;
     own.discards.forEach(({ tile, drawn, riichi: declared, called }, i) => {
       if (called) return;
       const row = Math.min(2, Math.floor(i / 6)), column = i - row * 6;
       things.push({
-        id: `tile-${tile}`, kind: "tile", face: faceOf(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.78 + row * 0.65, declared ? 90 : 0), from: inHand ? [hx, hz] : [0, 6],
-        glow: v.last?.tile === tile, flight: drawn ? 150 : 220, label: `${name(seat)}: ${labelOf(tile)}`,
+        id: `tile-${tile}`, kind: "tile", face: faceOf(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.83 + row * 0.65, declared ? 90 : 0), from: inHand ? [hx, hz] : [0, 6],
+        flight: drawn ? TIMES.drawnDiscard : TIMES.discard, label: `${name(seat)}: ${labelOf(tile)}`,
       });
     });
     if (inHand) {
       const shown = between ? v.result?.wins.find((win) => win.seat === seat)?.tiles ?? v.result?.tenpai.find((one) => one.seat === seat)?.tiles : undefined, open = shown ?? (match.hands && tilesOf(match.hands[seat]));
-      const start = -(own.count - 1) / 2 * 0.4 - own.melds.length * 0.35;
+      const start = -(own.count - 1) / 2 * 0.4 - own.melds.length * 0.4;
       for (let i = 0; i < own.count; i++) things.push(open?.[i] !== undefined
-        ? { id: `tile-${open[i]}`, kind: "tile", face: faceOf(open[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 3.85), label: `${name(seat)}: ${labelOf(open[i])}` }
-        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: !dealing && i < own.count - 1, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 3.95) });
+        ? { id: `tile-${open[i]}`, kind: "tile", face: faceOf(open[i]), w: 0.4, d: 0.54, ...put(start + i * 0.41, 4.27), label: `${name(seat)}: ${labelOf(open[i])}` }
+        : { id: `hidden-${seat}-${i}`, kind: "tile", face: "back", still: !dealing && i < own.count - 1, lean: 82, w: 0.39, d: 0.53, ...put(start + i * 0.4, 4.3) });
     }
-    let x = inHand ? 4.2 : 4.75;
+    let x = inHand ? 4.5 : 4.8;
     for (const meld of own.melds) {
       for (const [k, tile] of [...meld.tiles].reverse().entries()) {
         const hidden = meld.type === "ankan" && (k === 0 || k === 3), size = inHand ? 0.36 : 0.52;
         x -= size + 0.02;
-        things.push({ id: `tile-${tile}`, kind: "tile", face: faceOf(tile), down: hidden, flight: 170, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 3.9 : 4.32), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
+        things.push({ id: `tile-${tile}`, kind: "tile", face: faceOf(tile), down: hidden, flight: TIMES.meld, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 4.28 : 4.42), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
       }
       x -= 0.12;
     }
     // The four sides of the box in the middle show wind and points.
     things.push({ id: `name-${seat}`, kind: "plate", w: 1.75, d: 0.42, layer: 3, ...put(0, 1.12), text: { title: windOf(seat), value: g.scores[seat].toLocaleString(), tone: seatColor(seat), active: match.turn(seat) || (stage === "riichi" && v.turn === seat) } });
-    if (v.seats[seat].riichi) things.push({ id: `stick-${seat}`, kind: "plate", w: 1.2, d: 0.2, layer: 4, ...put(0, 0.78), text: { title: "●", tone: "#c0291f" } });
+    if (v.seats[seat].riichi) things.push({ id: `stick-${seat}`, kind: "slab", w: 1.2, d: 0.11, layer: 4, ...put(0, 0.79) });
   }
   things.push({ id: "round", kind: "plate", x: 0, z: -0.58, w: 1.6, d: 0.3, layer: 2, text: { title: `${t(WINDS[v.wind])} ${v.dealer + 1}${t("국")} ${v.honba ? `${v.honba}${t("본장")}` : ""}`, bare: true } });
   things.push({ id: "left", kind: "plate", x: 0, z: 0.5, w: 1.6, d: 0.3, layer: 2, text: { title: `${t("남은 패")} ${v.left}`, bare: true } });

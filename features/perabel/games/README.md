@@ -21,6 +21,7 @@
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·리버스는 `stoneMoves`로 착수할 칸을 선택한다.
 - 체스는 `board/scene/` 대신 자기 장면(`chess/scene/`)을 쓴다. SVG 기물(`chess/chess-piece.tsx`)은 게임 방법에만 남아 있다.
 - 장기도 자기 장면(`janggi/scene/`)을 쓴다. 상태 비교는 `janggi-state.ts`, 연출 시간은 `janggi-config.ts`, 재생은 `scene/janggi-shows.ts`, 소리는 `janggi/sound/`가 맡는다. 연출은 서버 상태가 바뀐 뒤에만 나오고 다음 수를 막지 않는다.
+- 쿼리도도 자기 장면(`quoridor/scene/`)을 쓰며 `table-match.tsx`에 `table`로 넘긴다. 판과 거치대의 자리는 `scene/quoridor-layout.ts`, 상태 비교와 이동·점프·우회 구분은 `quoridor-state.ts`, 모든 연출 시간은 `quoridor-config.ts`, 움직임은 `scene/quoridor-motion.ts`, 재생은 `scene/quoridor-shows.ts`, 소리는 `quoridor/sound/`가 맡는다. 놓은 벽은 놓은 사람의 거치대 칸에서 출발한다. 연출은 서버 상태가 바뀐 뒤에만 나오고, 연결이 끊겼다 돌아오거나 여러 수가 한꺼번에 오면 다시 재생하지 않는다.
 - 모든 게임은 3D로만 그린다. 배경, 그래픽 단계와 밝기는 `shared/use-view-3d.ts`의 개인 설정 하나로 모든 게임에 적용된다. 공통 부분은 `table/`, 다섯 보드게임의 판과 기물은 `board/scene/`에 있다.
 
 ## 관리자 연출 보기
@@ -41,10 +42,19 @@
 | `table/theatre.ts`, `calls.ts`, `riichi.ts`, `wins.ts`, `round.ts` | 테이블 위의 연출. 공용 무대(`table-game/theatre.ts`) 안에서 그린다. |
 | `engine/cinema.ts`, `cinema-view.tsx` | 화료 결과를 그리는 큰 화면. 첫 결과 때 만들고, 역만은 부름 연출 동안 미리 준비한다. |
 | `engine/`의 나머지 | 입자(`sparks`), 붓글씨(`brush`), 입체 패(`tiles`), 용·봉황 같은 모델(`beasts`), 측정(`meter`) |
-| `yakuman/`, `wins/` | 역만별 연출과 역별·등급별 연출. 새 역은 `SHOWS`, 새 역만은 `YAKUMAN`과 `mahjong-sound.ts`의 `SCORES`에 같은 이름으로 추가한다. |
+| `table/hand-work.ts` | 손이 패를 들고, 나르고, 내려놓는 움직임(`carry`)과 천의 먼지(`lint`) |
+| `../timeline.ts` | 모든 연출의 길이(`TIMES`)와 패가 닿는 순간(`BEATS`). 화면과 소리가 함께 쓴다. |
+| `../cinematic/scenes/` | 역만별 3D 장면. 새 역만은 `index.ts`의 `FILMS`와 `cinematic/audio/films.ts`에 같은 이름으로 추가한다. 여러 역만은 `composite.ts`가 한 장면으로 묶는다. |
+| `../cinematic/blender/` | 모델을 만드는 Blender 스크립트. 결과는 `public/mahjong/*.bin`이다. |
+| `../table/` | 테이블 위의 물건. 3D 패와 리치봉(`tile-forge`), 나무 테두리·중앙 장치·주사위·패산(`furniture`), 공개된 남은 장수로만 정하는 패산의 자리(`wall`) |
+| `../cinematic/film-bench.tsx` | 관리자의 연출 보기 안에 있는 역만 장면 도구. 시간 이동, 화면 비율, 입자만 보기, 카메라 돌리기, 화질 비교. 게임에서는 불러오지 않는다. |
+| `../sound/` | 소리 계산(`tape`, `recipes`), 믹서와 음량 버스(`mixer`), 일반 소리 악보(`score`), 배경음악(`music`) |
+| `wins/` | 역별·등급별 연출. 새 역은 `SHOWS`에 추가한다. |
 
+- 공용 무대가 `forge`를 돌려주면 그 게임의 물건만 새로 만든 모양으로 바뀐다. 지금은 마작만 쓴다.
+- 주사위와 패산이 갈라진 자리는 국의 번호로 정한 장식이다. 서버의 패 순서와 관계가 없고 아무것도 알려 주지 않는다.
 - 내 손패의 텐파이와 후리텐만 보여 준다. 상대의 대기나 위험패를 추측해서 그리지 않는다.
-- 소리는 `table-game/score.ts`의 악보로 적고 게임 안에서 합성한다. 음원 파일은 없다.
+- 소리는 게임 안에서 계산해 만든다. 음원 파일은 없다. 모든 녹음의 크기가 같으므로 악보의 dB가 곧 들리는 크기다.
 - 큰 화면에서 손패와 버튼이 시작하는 높이는 `cine.floor`다. 세로 화면의 글자는 그 위에 놓는다.
 - 입자는 `cine.much(n)`이나 `kit.much(n)`으로 뿌려야 그래픽 단계에 맞게 줄어든다.
 
@@ -62,6 +72,14 @@
 
 - 끌어서 옮기기는 `TableScene.carry`로 켠다. 다른 게임은 이것이 없으므로 끌면 화면이 돈다.
 - 소리를 고치면 `node tools/chess-sounds/build.mjs <ffmpeg>`로 `pieces.mp3`와 `chess-pieces-map.ts`를 함께 다시 만든다.
+
+## 윷놀이 (`yutnori/`)
+
+- 서버의 `log`(던지기, 이동, 잡기)만이 연출을 시작한다. `yut-state.ts`가 새 사건을 읽고, `yut-queue.ts`가 차례로 보여 준다. 같은 사건은 두 번 보이지 않고, 놓친 사건이 있거나 화면이 숨겨졌다 돌아오면 서버의 현재 상태로 바로 간다.
+- 던지기 궤적 54개는 `tools/yut-throws`가 강체 물리로 미리 계산해 `public/yutnori/throws.bin`에 둔다. 서버 결과와 같은 면으로 끝나는 궤적을 고르므로 화면이 결과를 정하지 않으며, 같은 판의 모든 사람이 같은 궤적을 본다.
+- 시간은 모두 `yut-config.ts`에 있다. 던지기나 이동의 길이를 바꾸면 backend `src/rooms/bot-driver.ts`의 `yutnoriMs`도 함께 바꾼다.
+- 그림은 `scene/`(윷가락, 판, 말, 글자, 용, 입자, 장면별 연출), 소리는 `sound/`가 맡는다. 소리와 음악은 `tools/yutnori-sounds`로 다시 만든다.
+- 글자는 Google Fonts의 Yeon Sung(OFL 1.1)으로 쓴다. 이 글꼴에 없는 일본어 글자는 다음 글꼴로 보인다.
 
 ## 3D 테이블 (`table/`)
 

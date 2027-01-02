@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Cine } from "@/features/perabel/games/mahjong/effects/engine/cinema";
 import { clamp, v3 } from "@/features/perabel/games/mahjong/effects/engine/kit";
-import type { Shapes } from "@/features/perabel/games/mahjong/effects/yakuman/common";
+import type { Shapes } from "@/features/perabel/games/mahjong/effects/engine/beasts";
 
 /** Where the page keeps its places for the tiles and lines of a result. */
 export type Places = { tiles: DOMRect[]; ura: DOMRect[]; rows: DOMRect[]; total: DOMRect | null; gains: { seat: number; box: DOMRect }[] };
