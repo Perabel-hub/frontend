@@ -40,7 +40,20 @@ function blur(from: Float32Array, w: number, h: number, r: number) {
   }
   return a;
 }
+type Painted = { data: Uint8Array<ArrayBuffer>; w: number; h: number; wide: number; tall: number };
+/** The words that were painted last. Painting one takes longer than a frame, so what is known to come is painted while nothing else happens. */
+const painted = new Map<string, Painted>(), queue: [text: string, letter: number, stack: boolean][] = []; let busy = false;
 function paint(text: string, letter: number, stack: boolean) {
+  const key = `${text}/${letter}/${stack}`, word = painted.get(key) ?? paintWord(text, letter, stack);
+  painted.delete(key); painted.set(key, word); if (painted.size > 28) painted.delete(painted.keys().next().value!);
+  return word;
+}
+function paintNext() {
+  const next = queue.shift(); busy = !!next; if (!next) return;
+  if (!painted.has(next.join("/"))) paint(...next);
+  (globalThis.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 60)))(paintNext, { timeout: 1500 });
+}
+function paintWord(text: string, letter: number, stack: boolean): Painted {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d", { willReadFrequently: true })!, signs = [...text], font = `900 ${letter}px ${FONT}`, pad = Math.round(letter * 0.42);
   c.font = font;
   const widths = signs.map((sign) => Math.max(letter * 0.3, c.measureText(sign).width)), across = stack ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0);
@@ -51,16 +64,20 @@ function paint(text: string, letter: number, stack: boolean) {
   const seen = c.getImageData(0, 0, w, h).data, sharp = new Float32Array(w * h), data = new Uint8Array(w * h * 4);
   for (let i = 0; i < sharp.length; i++) sharp[i] = seen[i * 4 + 3] / 255;
   const near = blur(sharp, w, h, Math.round(letter * 0.035)), far = blur(sharp, w, h, Math.round(letter * 0.15));
+  // Which sign a column belongs to, or a row when they stand on each other.
+  const owner = Uint8Array.from({ length: stack ? h : w }, (_, at) => { let n = 0; for (let j = 1; j < boxes.length; j++) if (Math.abs(at - boxes[j][stack ? 1 : 0]) < Math.abs(at - boxes[n][stack ? 1 : 0])) n = j; return n; });
+  const drawn = signs.map((sign) => STROKES[sign]), count = signs.length;
   for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) {
-    const i = y * w + px, o = ((h - 1 - y) * w + px) * 4;
+    const i = y * w + px, o = ((h - 1 - y) * w + px) * 4; if (far[i] < 0.002) continue;
     data[o] = sharp[i] * 255; data[o + 1] = near[i] * 255; data[o + 2] = far[i] * 255;
-    let n = 0, least = 1e9;
-    boxes.forEach(([bx, by], j) => { const d = Math.abs(px - bx) + (stack ? Math.abs(y - by) * 2 : 0); if (d < least) { least = d; n = j; } });
-    const [bx, by, bw] = boxes[n], u = (px - bx) / Math.max(bw, letter * 0.6) + 0.5, v = (y - by) / letter + 0.5, strokes = STROKES[signs[n]];
-    data[o + 3] = Math.max(0, Math.min(1, (n + Math.max(0, Math.min(1, strokes ? timeOf(strokes, u, v) : u * 0.42 + v * 0.58))) / signs.length)) * 255;
+    const n = owner[stack ? y : px], box = boxes[n], u = (px - box[0]) / Math.max(box[2], letter * 0.6) + 0.5, v = (y - box[1]) / letter + 0.5, strokes = drawn[n], own = strokes ? timeOf(strokes, u, v) : u * 0.42 + v * 0.58;
+    data[o + 3] = Math.max(0, Math.min(1, (n + Math.max(0, Math.min(1, own))) / count)) * 255;
   }
+  return { data, w, h, wide: w / letter, tall: h / letter };
+}
+function mapOf({ data, w, h }: Painted) {
   const map = new THREE.DataTexture(data, w, h, THREE.RGBAFormat); map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
-  return { map, wide: w / letter, tall: h / letter };
+  return map;
 }
 const fragment = /* glsl */ `
 varying vec2 at; uniform sampler2D map; uniform vec3 low, high, edge, halo; uniform vec2 box; uniform float metal, shown, gone, sweep, glow, alpha, time, wet; ${fxNoise}
@@ -91,8 +108,8 @@ export function createBrush(parent: THREE.Object3D, letter: number, order = 11) 
   function write(text: string, ink: Ink, { stack = false, wet = 1 } = {}) {
     const key = `${text}/${ink}/${stack}`; let word = made.get(key);
     if (word) return word;
-    const { map, wide, tall } = paint(text, letter, stack), { low, high, edge, halo, metal } = INKS[ink];
-    const u: Record<string, THREE.IUniform> = { map: { value: map }, low: { value: new THREE.Color(low) }, high: { value: new THREE.Color(high) }, edge: { value: new THREE.Color(edge) }, halo: { value: new THREE.Color(halo) }, box: { value: new THREE.Vector2(wide, tall) }, metal: { value: metal }, shown: { value: 0 }, gone: { value: 0 }, sweep: { value: 0 }, glow: { value: 0 }, alpha: { value: 1 }, time, wet: { value: wet } };
+    const sign = paint(text, letter, stack), { wide, tall } = sign, { low, high, edge, halo, metal } = INKS[ink];
+    const u: Record<string, THREE.IUniform> = { map: { value: mapOf(sign) }, low: { value: new THREE.Color(low) }, high: { value: new THREE.Color(high) }, edge: { value: new THREE.Color(edge) }, halo: { value: new THREE.Color(halo) }, box: { value: new THREE.Vector2(wide, tall) }, metal: { value: metal }, shown: { value: 0 }, gone: { value: 0 }, sweep: { value: 0 }, glow: { value: 0 }, alpha: { value: 1 }, time, wet: { value: wet } };
     const material = new THREE.ShaderMaterial({ uniforms: u, vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: fragment, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     const mesh = new THREE.Mesh(plane, material); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = order; mesh.userData.unlit = mesh.userData.moves = true; parent.add(mesh);
     made.set(key, word = { mesh, u, wide, tall, used: false });
@@ -101,6 +118,8 @@ export function createBrush(parent: THREE.Object3D, letter: number, order = 11) 
   return {
     /** Gets a word ready. */
     write(text: string, ink: Ink, more?: { stack?: boolean; wet?: number }) { const { wide, tall } = write(text, ink, more); return { wide, tall }; },
+    /** Paints words that may be needed soon, one at a time while the page is idle. */
+    later(texts: string[], stack = false) { queue.push(...texts.map((text): [string, number, boolean] => [text, letter, stack])); if (!busy) { busy = true; setTimeout(paintNext, 300); } },
     begin(now: number) { time.value = now; for (const word of made.values()) word.used = false; },
     draw(text: string, ink: Ink, { at, high, turn = none, lean: by = 0, shown = 1, gone = 0, sweep = 0, glow = 0.6, alpha = 1, wide = 1 }: Pose, more?: { stack?: boolean; wet?: number }) {
       if (!text || shown <= 0 || gone >= 1 || alpha <= 0.004) return;

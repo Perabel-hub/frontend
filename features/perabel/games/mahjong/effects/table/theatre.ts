@@ -34,7 +34,7 @@ export function openTheatre(theatre: Theatre): Play {
   let renderer: THREE.WebGLRenderer | null = null; const probe = new THREE.Mesh(new THREE.PlaneGeometry(0.001, 0.001), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); probe.frustumCulled = false; probe.onBeforeRender = (by) => { renderer = by; }; layer.add(probe);
   layer.traverse((one) => { one.userData.unlit = one.userData.moves = true; });
   if (level.post) stage.bend(distortion, warp.uniforms);
-  let cue: MahjongCue | null = null, shows: Running[] = [], before = 0, blow = 0, blown = 0, frozen = 0, flying = 0, warm = 3, thrown: Thrown[] = [], dim: { much: number; at?: THREE.Vector3; wide: number; tone: string } | null = null;
+  let told = "", cue: MahjongCue | null = null, shows: Running[] = [], before = 0, blow = 0, blown = 0, frozen = 0, flying = 0, warm = 3, thrown: Thrown[] = [], dim: { much: number; at?: THREE.Vector3; wide: number; tone: string } | null = null;
   const moved = new Map<string, { off: THREE.Vector3; turn: THREE.Quaternion; size: number }>(), held = new Set<string>(), eye = v3(), none = new THREE.Quaternion(), view = { x: 0, y: 0, z: 0, scale: 1 };
   const kit: TableKit = {
     theatre, sparks, strips, sheets, brush, tiles, lotus, facing: new THREE.Quaternion(), time: 0, rich: level.rich, cue: () => cue!,
@@ -102,7 +102,8 @@ export function openTheatre(theatre: Theatre): Play {
       kit.facing.copy(shown.quaternion); eye.copy(shown.position); whole.worldToLocal(eye);
       sparks.step(flying); sheets.begin(kit.time); strips.begin(eye, kit.time); brush.begin(kit.time); tiles.begin(kit.time); light.begin(); warp.begin(shown, whole, kit.time); dim = null; moved.clear();
       let busy = warm > 0;
-      if (warm > 0) { warm--; for (const [text, ink] of [["立直", "red"], ["チー", "teal"], ["ポン", "orange"], ["カン", "gold"], ["東", "gold"]] as const) brush.draw(text, ink, { at: v3(0, -5, 0), high: 0.01 }); tiles.draw(null, { at: v3(0, -5, 0), turn: none, size: 0.01 }); lotus.group.visible = warm > 0; lotus.group.position.y = -20; lotus.update(0, 0.5); for (const more of [{}, { over: true }, { dark: true }, { dark: true, over: true }]) sheets.draw("glow", v3(0, -5, 0), { size: 0.001, color: col("#fff"), ...more }); strips.draw([v3(0, -5, 0), v3(0, -5.01, 0)], { look: "line", color: col("#fff"), width: 0.001 }); stage.invalidate(); }
+      if (warm > 0) { warm--; brush.draw("立直", "red", { at: v3(0, -5, 0), high: 0.01 }); tiles.draw(null, { at: v3(0, -5, 0), turn: none, size: 0.01 }); lotus.group.visible = warm > 0; lotus.group.position.y = -20; lotus.update(0, 0.5); for (const more of [{}, { over: true }, { dark: true }, { dark: true, over: true }]) sheets.draw("glow", v3(0, -5, 0), { size: 0.001, color: col("#fff"), ...more }); strips.draw([v3(0, -5, 0), v3(0, -5.01, 0)], { look: "line", color: col("#fff"), width: 0.001 }); stage.invalidate(); }
+      if (cue && told !== cue.words.chi) { told = cue.words.chi; brush.later(["立直", ...Object.values(cue.words)]); }
       if (cue) {
         if (still(kit, kit.time) && !calm) busy = true;
         cue.seats.forEach((seat, at) => { if (!seat.riichi || cue!.over) return; aura(kit, at, calm ? 0 : kit.time, level.rich && !calm); if (level.rich && !calm) busy = true; });

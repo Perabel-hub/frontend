@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Model } from "@/features/perabel/games/mahjong/effects/engine/beasts";
 import type { Act, Cine } from "@/features/perabel/games/mahjong/effects/engine/cinema";
 import type { Ink } from "@/features/perabel/games/mahjong/effects/engine/brush";
-import { clamp, goldLeaf, burst, held, out, part, smooth, v3 } from "@/features/perabel/games/mahjong/effects/engine/kit";
+import { clamp, col, goldLeaf, burst, held, out, part, smooth, v3 } from "@/features/perabel/games/mahjong/effects/engine/kit";
 import type { Spark } from "@/features/perabel/games/mahjong/effects/engine/sparks";
 
 /** All thirteen keep the same time: an omen, the main part, the name with its blow, the height of it all, and an afterglow. */
@@ -34,17 +34,20 @@ export function stream({ sparks, much }: Cine) {
     const count = Math.floor(one.rest); if (count) { one.rest -= count; sparks.emit(count, make); }
   };
 }
+const NEAR = 1.6;
 /** The name of the hand in three large signs or more, and what it is called in the language of the player. */
 export function createName(cine: Cine, signs: string, label: string, ink: Ink, { small = "ivory" as Ink, y = 0.14, from = NAME_AT, smash = true, leaf = 90 } = {}) {
   const stack = cine.camera.aspect < 0.72, count = [...signs].length; cine.brush.write(signs, ink, { stack }); const { wide } = cine.brush.write(label, small);
   const at = v3(), under = v3(); let blown = false;
   return (t: number) => {
-    const high = stack ? Math.min(cine.wide * 1.15, cine.high * 1.22 / count) : Math.min(cine.high * 0.66, cine.wide * 1.78 / (count + 0.5)), come = part(t, from, from + 0.13), gone = part(t, AFTER + 0.1, SHOW - 0.04);
+    const room = cine.high * 0.94 - cine.floor, high = stack ? Math.min(cine.wide * 1.1, room * 0.9 / (count + 0.45)) : Math.min(cine.high * 0.66, cine.wide * 1.78 / (count + 0.5)), come = part(t, from, from + 0.13), gone = part(t, AFTER + 0.1, SHOW - 0.04);
     if (come <= 0) return;
-    at.set(0, cine.high * y, 0); const size = high * (smash ? 1 + 1.5 * (1 - out(come, 2)) : 1) * (1 + 0.035 * smooth(part(t, from, SHOW)));
+    // A name that stands on its end is so long that somebody would fly through it, so it stands nearer and is made smaller for that.
+    const near = stack ? 1 - NEAR / cine.camera.position.z : 1; at.set(0, (stack ? cine.floor + room * 0.05 + high * (0.45 + count / 2) : cine.high * y) * near, stack ? NEAR : 0); const size = high * near * (smash ? 1 + 1.5 * (1 - out(come, 2)) : 1) * (1 + 0.035 * smooth(part(t, from, SHOW)));
     cine.brush.draw(signs, ink, { at, high: size, shown: smash ? 1 : part(t, from, from + 0.6), sweep: part(t, from + 0.5, from + 1.25), gone, glow: 0.35 + 0.9 * Math.exp(-(t - from) * 4), alpha: come, lean: smash ? 0.05 * (1 - come) : 0 }, { stack });
-    const low = Math.min(high * 0.3, cine.wide * 1.7 / wide, cine.high * 0.2), shown = part(t, from + 0.28, from + 0.62); under.set(0, at.y - (stack ? high * count * 0.54 + low * 0.7 : high * 0.5 + low * 0.95), 0.1);
-    cine.brush.draw(label, small, { at: under, high: low, shown: shown * 1.1, gone, glow: 0.2, alpha: smooth(shown) });
+    const low = Math.min(high * (stack ? 0.36 : 0.3), cine.wide * 1.7 / wide, cine.high * 0.2), shown = part(t, from + 0.28, from + 0.62); under.set(0, at.y - (stack ? high * count * 0.5 + low * 0.5 : high * 0.5 + low * 0.95) * near, at.z + 0.1);
+    if (stack) cine.sheets.draw("shade", at, { size: high * 1.5, tall: high * count * 1.25, color: col("#000000"), alpha: 0.42 * come * (1 - gone), dark: true });
+    cine.brush.draw(label, small, { at: under, high: low * near, shown: shown * 1.1, gone, glow: 0.2, alpha: smooth(shown) });
     if (!blown && come >= 1) { blown = true; if (smash) cine.hit(0.13); if (leaf) { burst(cine, at, leaf, [1.5, 8], (spark, i) => { goldLeaf(spark, i, 0.075); spark.x += (chanceOf(i) - 0.5) * high * count * 0.8; }, { flat: 0.5 }); } }
     const since = t - from - 0.13; if (since > 0 && smash) { cine.wave(at, out(part(since, 0, 0.7)) * cine.wide * 1.5, 0.05 * (1 - part(since, 0, 0.7))); cine.split(1.6 * Math.exp(-since * 9)); }
   };

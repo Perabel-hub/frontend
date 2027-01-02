@@ -77,6 +77,8 @@ export type Cine = Kit & {
   vignette: (strength: number) => void;
   /** Where a place on the page is on the plane where z is 0, and how long one pixel is there. */
   spot: (x: number, y: number, to: THREE.Vector3) => THREE.Vector3; pixel: number;
+  /** Where the hand and the buttons at the bottom of the page begin, on the same plane. */
+  floor: number;
   /** Something that has to be put away with the show. */
   keep: <T extends { dispose(): void }>(thing: T) => T;
 };
@@ -101,7 +103,7 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
   const spot = new THREE.Vector3(), eye = new THREE.Vector3(), HOME = 10;
   const see = (at: THREE.Vector3) => { spot.copy(at).project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5] as const; };
   const cine: Cine = {
-    scene: stage, camera, sparks, strips, sheets, brush, tiles, quality, compact, facing: camera.quaternion, time: 0, wide: 1, high: 1, pixel: 0.01,
+    scene: stage, camera, sparks, strips, sheets, brush, tiles, quality, compact, facing: camera.quaternion, time: 0, wide: 1, high: 1, pixel: 0.01, floor: 0,
     much: (full) => Math.max(1, Math.round(full * level.part * crowd)),
     wave(at, radius, strength) { if (waved >= WAVES || strength <= 0.0005) return; const [x, y] = see(at); f.waves.value[waved++].set(x, y, radius / cine.high / 2, strength); },
     pull(at, radius, strength) { const [x, y] = see(at); f.pull.value.set(x, y, radius / cine.high / 2, strength); },
@@ -117,14 +119,17 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
       return { uniforms, mesh, set(t) { uniforms.t.value = t; uniforms.time.value = cine.time; } };
     },
   };
+  let tall = 0, foot = 0, made: { id: string; act: Act } | null = null;
   function fit() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
     const sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(level.pixels * scale / (w * h))), x = Math.max(8, Math.round(w * sharp)), y = Math.max(8, Math.round(h * sharp));
     if (canvas.width !== x || canvas.height !== y) { renderer.setSize(x, y, false); picture.setSize(x, y); chain.forEach((pair, i) => pair.forEach((each) => each.setSize(Math.max(2, x >> (i + 1)), Math.max(2, y >> (i + 1))))); }
     camera.aspect = f.ratio.value = w / h; camera.updateProjectionMatrix(); cine.high = Math.tan(camera.fov * Math.PI / 360) * HOME; cine.wide = cine.high * camera.aspect; cine.pixel = cine.high * 2 / h;
+    if (h !== tall) { tall = h; foot = parseFloat(getComputedStyle(canvas).getPropertyValue("--foot")) || 0; }
+    cine.floor = Math.min(0, foot * cine.pixel - cine.high);
     return true;
   }
-  function clear() { (ending ?? act)?.end?.(); act = ending = null; for (const thing of kept) thing.dispose(); kept = []; for (const back of backs) { back.removeFromParent(); back.geometry.dispose(); (back.material as THREE.Material).dispose(); } backs = []; sparks.clear(); brush.clear(); camera.position.set(0, 0, HOME); camera.quaternion.identity(); stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); blow = 0; f.edge.value = 0.35; f.bright.value = 0.5; }
+  function clear() { (ending ?? act ?? made?.act)?.end?.(); act = ending = made = null; for (const thing of kept) thing.dispose(); kept = []; for (const back of backs) { back.removeFromParent(); back.geometry.dispose(); (back.material as THREE.Material).dispose(); } backs = []; sparks.clear(); brush.clear(); camera.position.set(0, 0, HOME); camera.quaternion.identity(); stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); blow = 0; f.edge.value = 0.35; f.bright.value = 0.5; }
   function picture2screen() {
     if (!meter.wanted) renderer.info.reset(); renderer.setRenderTarget(picture); renderer.clear(); renderer.render(scene, camera);
     let source = picture.texture;
@@ -148,11 +153,15 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     picture2screen();
     if (meter.wanted) meter.take("cinema", { particles: sparks.alive, bodies: tiles.count, renderer });
   }
+  // Asking every shader for its faults makes the page wait for the graphics card.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   camera.position.set(0, 0, HOME);
   return {
     get failed() { return renderer.getContext().isContextLost(); },
+    /** Builds a show that begins soon while nothing else is shown, so that it can begin without a pause. */
+    ready(id: string, make: MakeAct) { if (act || !fit()) return; clear(); cine.time = 0; sparks.step(0); made = { id, act: make(cine) }; renderer.compileAsync(scene, camera).catch(() => {}); },
     /** Begins a show. What was shown before is put away first. */
-    play(make: MakeAct, start = clock.now()) { clear(); if (!fit()) return; from = start / 1000; cine.time = 0; sparks.step(0); act = make(cine); before = performance.now(); if (!frame) frame = requestAnimationFrame(render); },
+    play(id: string, make: MakeAct, start = clock.now()) { const early = made?.id === id ? made.act : null; if (!early) clear(); made = null; if (!fit()) return; from = start / 1000; if (!early) { cine.time = 0; sparks.step(0); } act = early ?? make(cine); before = performance.now(); if (!frame) frame = requestAnimationFrame(render); },
     /** Nothing is shown any more. */
     rest() { clear(); meter.take("cinema", null); if (frame) cancelAnimationFrame(frame); frame = 0; renderer.setRenderTarget(null); renderer.clear(); },
     read: () => ({ particles: sparks.alive, calls: drawn, scale, pixels: canvas.width * canvas.height }),

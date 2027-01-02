@@ -10,7 +10,7 @@ import { kindName, tileName } from "@/features/perabel/games/mahjong/mahjong-art
 import { counting, scoreOfTier, scoreOfYaku, type MahjongScore, type MahjongSound } from "@/features/perabel/games/mahjong/mahjong-sound";
 import type { Result, Win } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Running } from "@/features/perabel/games/mahjong/running";
-import { Tiles } from "@/features/perabel/games/mahjong/tiles";
+import { paintTiles, Tiles } from "@/features/perabel/games/mahjong/tiles";
 import { greatHands, limitName, winSteps, type Moment } from "@/features/perabel/games/mahjong/win-steps";
 import { drawYakuman, holdSprites, SHOW } from "@/features/perabel/games/mahjong/yakuman-scenes";
 import { YAKU } from "@/features/perabel/games/mahjong/yaku";
@@ -27,6 +27,8 @@ export function useWinShow(match: Pick<TableMatchState, "stage" | "active" | "mi
   const step = useSteps(over ? key : null, steps.map(({ ms }) => ms), finished ? steps.length : Math.max(0, steps.findIndex(({ at }) => at === "total" || at === "gains")));
   // The large pictures are fetched while the first hand is being played, so that nobody waits for them.
   useEffect(() => { const wait = setTimeout(() => void loadCinema().catch(() => {}), 4000); return () => clearTimeout(wait); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each hand
+  useEffect(() => result ? paintTiles([...result.wins.flatMap((win) => [...win.tiles, win.tile, ...win.melds.flatMap(({ tiles }) => tiles)]), ...result.tenpai.flatMap(({ tiles }) => tiles), ...result.ura]) : undefined, [key, !result]);
   const now = steps[step], done = over && step >= steps.length;
   useEffect(() => {
     if (!now || !result) return;
@@ -73,11 +75,15 @@ function YakumanScene({ name, label, tiles }: { name: string; label: string; til
 /** What the large picture shows at this moment. It stays the same picture from the tiles to the points of one winner. */
 function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>, result: Result | null, indicators: number[], label: (name: string) => string, page: () => HTMLElement | null) {
   const first = steps.findLastIndex(({ at, win }, i) => i <= step && (at === "yakuman" ? i === step : at === "call" || steps[i - 1]?.at === "call" || steps[i - 1]?.at === "yakuman" || win !== steps[i - 1]?.win && at !== "gains")), id = over && steps[first] && now?.at !== "call" ? `${key}-${first}` : "";
+  const great = ({ win: at, index }: Moment, id: string): Scene => { const win = result!.wins[at], name = greatHands(win)[index]; return { id, kind: "yakuman", name, hand: { label: label(name), tiles: [...win.tiles, ...win.melds.flatMap(({ tiles }) => tiles), win.tile], yaku: win.score.yaku.map((one) => ({ name: label(one.name), han: one.han })), han: win.score.han } }; };
+  const soon = over && now?.at === "call" && steps[step + 1]?.at === "yakuman" ? `${key}-${step + 1}` : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as below
+  const next = useMemo(() => soon ? great(steps[step + 1], soon) : null, [soon]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a picture is told once, when it begins
-  return useMemo((): Scene | null => {
+  const scene = useMemo((): Scene | null => {
     if (!id || !result) return null;
     const begin = steps[first], win = result.wins[begin.win];
-    if (begin.at === "yakuman") { const name = greatHands(win)[begin.index]; return { id, kind: "yakuman", name, hand: { label: label(name), tiles: [...win.tiles, ...win.melds.flatMap(({ tiles }) => tiles), win.tile], yaku: win.score.yaku.map((one) => ({ name: label(one.name), han: one.han })), han: win.score.han } }; }
+    if (begin.at === "yakuman") return great(begin, id);
     const parts: SheetStep[] = []; let from = 0, late = 0;
     for (let i = first; i < steps.length && steps[i].at !== "call"; i++) { const { at, index, ms } = steps[i]; if (i === step) late = from; if (at !== "call" && at !== "yakuman") parts.push({ at, index, from, long: ms / 1000 }); from += ms / 1000; }
     const boxes = (from: string) => [...page()?.querySelectorAll(from) ?? []].map((one) => one.getBoundingClientRect());
@@ -86,6 +92,7 @@ function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>
       places: () => ({ tiles: boxes(".mj-hand i"), ura: boxes(".mj-ura i"), rows: boxes(".mj-yaku li, .mj-tenpai li"), total: boxes(".mj-total")[0] ?? null, gains: [...page()?.querySelectorAll<HTMLElement>(".mj-gains li") ?? []].map((one) => ({ seat: Number(one.dataset.seat), box: one.getBoundingClientRect() })) }),
     } };
   }, [id]);
+  return [scene, next] as const;
 }
 
 type Match = Pick<TableMatchState, "t" | "name" | "seats" | "game">;
@@ -93,7 +100,7 @@ type Match = Pick<TableMatchState, "t" | "name" | "seats" | "game">;
 export function WinShow({ match: { t, name, seats, game }, result, show, indicators }: { match: Match; result: Result | null; show: ReturnType<typeof useWinShow>; indicators: number[] }) {
   const { now, steps, over } = show, [slot, setSlot] = useState<HTMLSpanElement | null>(null), page = slot?.closest("main"), still = useReducedMotion(), box = useRef<HTMLElement>(null);
   const [works, setWorks] = useState(true), ready = useCallback((fine: boolean) => setWorks(fine), []), large = works && !still;
-  const label = (name: string) => name === "counted" ? t("헤아림 역만") : YAKU[name] ? t(YAKU[name]) : name, scene = useScene(show, result, indicators, label, () => box.current);
+  const label = (name: string) => name === "counted" ? t("헤아림 역만") : YAKU[name] ? t(YAKU[name]) : name, [scene, next] = useScene(show, result, indicators, label, () => box.current);
   // The points stay until the next hand is dealt.
   const moment = now ?? steps.at(-1), waiting = over && !now && game.phase === "finished";
   const names = (tiles: number[]) => tiles.map((tile) => t(tileName(tile))).join(" ");
@@ -134,5 +141,5 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
       </li>; })}</ul>}
     </div>;
   }
-  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} onReady={ready} />}{body}</section>, page)}</span>;
+  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} next={next} onReady={ready} />}{body}</section>, page)}</span>;
 }

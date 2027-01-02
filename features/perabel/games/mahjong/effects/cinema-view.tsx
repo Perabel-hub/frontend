@@ -8,7 +8,7 @@ import { useView3D } from "@/features/perabel/shared/use-view-3d";
 
 export const loadCinema = () => Promise.all([import("@/features/perabel/games/mahjong/effects/engine/cinema"), import("@/features/perabel/games/mahjong/effects/scenes")]);
 /** The large picture that lies over the table while a hand is settled. It is fetched with the first result and given back after the last one. */
-export function CinemaView({ scene, onReady }: { /** What is shown now; a new `id` begins a new picture, and the same one hears of each `moment`. */ scene: Scene | null; /** Whether this device can show it at all. */ onReady: (works: boolean) => void }) {
+export function CinemaView({ scene, next, onReady }: { /** The great hand that follows at once. */ next: Scene | null; /** What is shown now; a new `id` begins a new picture, and the same one hears of each `moment`. */ scene: Scene | null; /** Whether this device can show it at all. */ onReady: (works: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null), cinema = useRef<Cinema | null>(null), seen = useRef(""), { quality: chosen } = useView3D(), forced = useSyncExternalStore(meter.subscribe, () => meter.forced, () => null), quality = forced ?? chosen, [tools, setTools] = useState<Awaited<ReturnType<typeof loadCinema>> | null>(null);
   useEffect(() => { let open = true; loadCinema().then((made) => { if (open) setTools(made); }, () => { if (open) onReady(false); }); return () => { open = false; }; }, [onReady]);
   useEffect(() => {
@@ -21,7 +21,12 @@ export function CinemaView({ scene, onReady }: { /** What is shown now; a new `i
   useEffect(() => {
     const now = cinema.current; if (!now || !tools) return;
     if (!scene) { seen.current = ""; now.rest(); return; }
-    if (seen.current !== scene.id) { seen.current = scene.id; let open = true; const start = clock.now(); void tools[1].prepare(scene).then((make) => { if (open && seen.current === scene.id) now.play(make, start - (scene.late ?? 0) * 1000); }, () => {}); return () => { open = seen.current === scene.id; }; }
+    if (seen.current !== scene.id) { seen.current = scene.id; let open = true; const start = clock.now(); void tools[1].prepare(scene).then((make) => { if (open && seen.current === scene.id) now.play(scene.id, make, start - (scene.late ?? 0) * 1000); }, () => {}); return () => { open = seen.current === scene.id; }; }
   }, [scene, tools]);
+  useEffect(() => {
+    if (!next || !tools || scene) return;
+    let open = true; void tools[1].prepare(next).then((make) => { if (open) cinema.current?.ready(next.id, make); }, () => {});
+    return () => { open = false; };
+  }, [next, scene, tools]);
   return <div ref={box} className="mj-scene" aria-hidden="true" />;
 }
