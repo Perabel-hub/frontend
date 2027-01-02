@@ -16,6 +16,8 @@ export type HandCard = {
   dim?: boolean;
   /** Has just come into the hand. */
   fresh?: boolean;
+  /** Has its place already, but has not been dealt yet. */
+  away?: boolean;
   /** Stands a little apart, such as the tile that was drawn. */
   apart?: boolean;
 };
@@ -27,6 +29,8 @@ export type Hand = {
   onPick: (pick: string) => void;
   /** The card was pulled out of the hand and let go over the table. */
   onThrow?: (pick: string) => void;
+  /** Cards lean with the pointer and shine like lacquer, and a quiet light runs around those that can be played. */
+  lively?: boolean;
 };
 type Press = { id: number; index: number; row: number; x: number; y: number; way: "press" | "browse" | "pull" };
 /** How far a card has to be pulled out of the hand to be played. */
@@ -36,7 +40,7 @@ const OUT = 70;
  * The player's own hand, held in front of the table. A card grows under the mouse or the finger;
  * a tap chooses it, and pulling it up plays it.
  */
-export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label, onPick, onThrow }: Hand & { art: Art; active: boolean; label: string }) {
+export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label, onPick, onThrow, lively }: Hand & { art: Art; active: boolean; label: string }) {
   const root = useRef<HTMLDivElement>(null), press = useRef<Press | null>(null);
   const [room, setRoom] = useState({ width: 0, short: false }), [focus, setFocus] = useState<number | null>(null);
   const [pull, setPull] = useState<{ index: number; x: number; y: number } | null>(null);
@@ -55,13 +59,22 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
     const box = root.current!.getBoundingClientRect();
     return [event.clientX - box.left - box.width / 2, event.clientY - box.top, box.height / layout.tall] as const;
   };
+  /** Turns the card that is looked at to where the pointer is, without drawing the hand anew. */
+  function lean(event: PointerEvent, index: number | null, x: number, y: number) {
+    const own = root.current;
+    if (!lively || !own) return;
+    const place = index === null ? undefined : layout.places[index], held = press.current?.way === "pull", limit = (n: number) => Math.max(-1, Math.min(1, n));
+    const side = !place ? 0 : held ? limit(event.movementX / 9) : limit((x - place.x) / (layout.width * 0.7)), up = !place ? 0 : held ? limit(event.movementY / 9) : limit(((y - layout.tall + layout.height * 0.55) / layout.height) * 1.6);
+    own.style.setProperty("--lean-x", side.toFixed(3));
+    own.style.setProperty("--lean-y", up.toFixed(3));
+  }
   const open = (index: number) => active && cards[index]?.pick !== undefined;
   function stop() {
     press.current = null;
     setPull(null);
   }
   return (
-    <div ref={root} className="card-hand" role="group" aria-label={label} data-kind={kind} data-active={active} data-pulling={!!pull} data-ready={large !== null && open(large)}
+    <div ref={root} className="card-hand" role="group" aria-label={label} data-kind={kind} data-lively={lively} data-active={active} data-pulling={!!pull} data-ready={large !== null && open(large)}
       style={{ "--card-w": `${layout.width}px`, "--card-h": `${layout.height}px`, "--hand-h": `${layout.tall}px` } as CSSProperties}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button) return;
@@ -73,6 +86,7 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
       }}
       onPointerMove={(event) => {
         const now = press.current, [x, y, shown] = inside(event);
+        lean(event, now ? now.index : handIndex(layout, x, y, { shown }), x, y);
         if (!now) {
           if (event.pointerType === "mouse") setFocus(handIndex(layout, x, y, { shown }));
           return;
@@ -111,8 +125,8 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
               ...(pulled ? { "--pull-x": `${pulled.x}px`, "--pull-y": `${pulled.y}px` } : {}),
               backgroundImage: pictureUrl(art, `hand/${faceKey(thing)}`, () => paintFace(art, thing)),
             } as CSSProperties}
-            data-large={large === i && !pull} data-pulled={!!pulled} data-out={!!pulled && -pulled.y > OUT} data-pick={card.pick} data-selected={card.selected} data-dim={card.dim} data-fresh={card.fresh}
-            aria-label={card.label} aria-pressed={card.pick === undefined ? undefined : !!card.selected} aria-disabled={!open(i)}
+            data-large={large === i && !pull} data-pulled={!!pulled} data-out={!!pulled && -pulled.y > OUT} data-pick={card.pick} data-selected={card.selected} data-dim={card.dim} data-fresh={card.fresh} data-away={card.away}
+            aria-label={card.label} aria-hidden={card.away} aria-pressed={card.pick === undefined ? undefined : !!card.selected} aria-disabled={!open(i)}
             onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocus(i); }} onBlur={() => setFocus(null)}
             onClick={(event) => { if (event.detail === 0 && open(i)) onPick(card.pick!); }} />
         );

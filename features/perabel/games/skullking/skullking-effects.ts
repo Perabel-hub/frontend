@@ -1,4 +1,6 @@
 import { tableReel, type Effect } from "@/features/perabel/effects/effect";
+import { ROUND_MS, START_MS } from "@/features/perabel/games/skullking/effects/timings";
+import { dealBeat } from "@/features/perabel/games/skullking/skull-show";
 import { landing } from "@/features/perabel/games/skullking/skull-duels";
 import type { Play, Scored, WonTrick } from "@/features/perabel/games/skullking/skull-show";
 
@@ -37,25 +39,56 @@ function trick(group: string, name: string, cards: Card[], end?: End): Effect {
   } };
 }
 
+/** The beginning of a round: the cards are dealt, everybody bids, and once all have done so the wax breaks. */
+function begin(name: string, round: number, players = 4): Effect {
+  return { group: "라운드", name, players, shots(cast) {
+    const none = cast.players.map(() => 0), closed = cast.players.map(() => null as number | null), bids = cast.players.map((_, i) => (i * 2 + 1) % Math.min(4, round + 1)), own = [...HAND, KING, red(9), blue(2), MERMAID, FLAG, yellow(5)].slice(0, round);
+    const reel = tableReel("skullking", cast, { round: 0, rounds: 10, cards: 0, bids: closed, won: none, bonus: none, counts: none, trick: [] as Play[], lead: 1, taken: null as number | null, tricks: cast.players.map((): WonTrick[] => []), history: [] }, { stage: "deal", hand: { cards: [] as number[], bid: null as number | null, playable: [] as number[] } });
+    const lead = (round === 1 ? START_MS : ROUND_MS) + round * dealBeat(round) + 1500, seats = cast.players.map((_, i) => i);
+    reel.then(lead, { stage: "bid", turn: seats, view: { round, cards: round, counts: cast.players.map(() => round) }, hand: { cards: own, bid: null, playable: [] } });
+    // The viewer bids last, so that the wax of the others is seen closed.
+    for (const seat of seats) reel.then(seat === players - 1 ? 1100 : 520, { turn: [...seats.slice(seat + 2), 0].filter((other) => seat < players - 1 || other !== 0), ...(seat === players - 1 ? { hand: { cards: own, bid: bids[0], playable: [] } } : {}) });
+    return reel.then(0, { stage: "play", turn: [1], view: { bids } }).shots;
+  } };
+}
+
 /** The points of a round: the viewer and one other player were right, the others were not. */
-function score(name: string, hit: boolean, last = false): Effect {
-  return { group: "점수", name, players: 4, shots(cast) {
-    const tricks: WonTrick[][] = [[{ card: black(14), bonus: [{ card: black(14), points: 20 }] }, { card: PIRATE, bonus: [{ card: MERMAID, points: 20 }] }], [{ card: yellow(13), bonus: [] }], [{ card: KING, bonus: [] }, { card: black(9), bonus: [] }], []];
-    const bids = [hit ? 2 : 1, 1, 0, 1], points = [hit ? 80 : -10, 20, -50, -10], won = tricks.map(({ length }) => length), before = [120, 90, 60, 40];
-    const scored: Scored = { round: 5, cards: 5, seats: bids.map((bid, seat) => ({ bid, won: won[seat], points: points[seat], extra: seat || !hit ? 0 : 40, tricks: tricks[seat] })) };
+function score(name: string, hit: boolean, last = false, { zero, tie, players = 4 }: { /** The viewer bid that they would win nothing. */ zero?: boolean; /** Two players end with as many points. */ tie?: boolean; players?: number } = {}): Effect {
+  return { group: last ? "게임 끝" : "라운드", name, players, shots(cast) {
+    const full: WonTrick[][] = [[{ card: black(14), bonus: [{ card: black(14), points: 20 }] }, { card: PIRATE, bonus: [{ card: MERMAID, points: 20 }] }], [{ card: yellow(13), bonus: [] }], [{ card: KING, bonus: [] }, { card: black(9), bonus: [] }], []];
+    const tricks = cast.players.map((_, seat) => zero && !seat ? [] : full[seat] ?? []), won = tricks.map(({ length }) => length), bids = won.map((count, seat) => seat ? [1, 0, 1, 0, 2, 0, 1][seat - 1] : hit ? count : count + 1);
+    const points = bids.map((bid, seat) => bid !== won[seat] ? bid ? -10 * Math.abs(bid - won[seat]) : -50 : bid ? 20 * bid + (seat ? 0 : 40) : 50), scores = cast.players.map((_, seat) => seat ? tie && seat === 1 ? 200 : [130, 110, 90, 70, 60, 40, 20][seat - 1] : 200), before = scores.map((sum, seat) => sum - points[seat]);
+    const scored: Scored = { round: last ? 10 : 5, cards: 5, seats: bids.map((bid, seat) => ({ bid, won: won[seat], points: points[seat], extra: 0, tricks: tricks[seat] })) };
     // How often each bid was right is told beside the final places.
-    const history = Array.from({ length: last ? 10 : 5 }, (_, round) => [8, 6, 5, 4].map((right) => ({ bid: 1, won: Number(round < right), points: 0 })));
-    const view = { round: last ? 10 : 5, rounds: 10, cards: 5, bids, won, bonus: [0, 0, 0, 0], counts: [0, 0, 0, 0], trick: [] as Play[], lead: 0, taken: null as number | null, tricks, scored: undefined as Scored | undefined, history };
+    const history = Array.from({ length: last ? 10 : 5 }, (_, round) => cast.players.map((_, seat) => ({ bid: 1, won: Number(round < 8 - seat), points: 0 })));
+    const none = cast.players.map(() => 0), view = { round: last ? 10 : 5, rounds: 10, cards: 5, bids, won, bonus: none, counts: none, trick: [] as Play[], lead: 0, taken: null as number | null, tricks, scored: undefined as Scored | undefined, history };
     const reel = tableReel("skullking", cast, view, { scores: before, hand: { cards: [], bid: bids[0], playable: [] } as object | null });
-    const scores = before.map((sum, seat) => sum + points[seat]);
-    return last ? reel.end([0], "가장 많은 점수를 얻었어요.", { scores, view: { scored } }).shots : reel.then(0, { stage: "scored", scores, view: { scored } }).shots;
+    return last ? reel.end(tie ? [0, 1] : [0], "가장 많은 점수를 얻었어요.", { scores, view: { scored } }).shots : reel.then(0, { stage: "scored", scores, view: { scored } }).shots;
+  } };
+}
+/** A loot card that somebody else takes, and what becomes of the bond at the end of the round. */
+function bond(name: string, kept: boolean): Effect {
+  return { group: "동맹", name, players: 4, shots(cast) {
+    const plays: Play[] = [{ seat: 1, card: red(5) }, { seat: 2, card: LOOT }, { seat: 3, card: red(2) }, { seat: 0, card: PIRATE }], none = [0, 0, 0, 0], tricks: WonTrick[][] = [[{ card: PIRATE, bonus: [] }], [], [], []], bids = [1, 1, kept ? 0 : 1, 0], won = [1, 0, 0, 0], points = [20, -10, kept ? 10 : -10, 10].map((sum, seat) => sum + (kept && seat % 2 === 0 ? 20 : 0));
+    const reel = tableReel("skullking", cast, { round: 1, rounds: 10, cards: 1, bids, won: none, bonus: none, counts: none, trick: plays.slice(0, 3), lead: 1, taken: null as number | null, tricks: none.map((): WonTrick[] => []), scored: undefined as Scored | undefined, history: [] as Scored["seats"][] }, { scores: [0, 0, 0, 0], hand: { cards: [PIRATE], bid: 1, playable: [PIRATE] } as object | null, turn: [0] });
+    reel.then(1500, { view: { trick: plays }, hand: { cards: [], bid: 1, playable: [] }, turn: [] }).then(6200, { stage: "taken", view: { taken: 0, won, tricks } });
+    return reel.then(0, { stage: "scored", scores: points, view: { trick: [], scored: { round: 1, cards: 1, seats: bids.map((bid, seat) => ({ bid, won: won[seat], points: points[seat], extra: kept && seat % 2 === 0 ? 20 : 0, tricks: tricks[seat] })) } } }).shots;
   } };
 }
 
 /** A new card or fight only needs a line here. How it looks is decided by the game itself. */
 export const effects: Effect[] = [
-  trick("등장", "해적", [PIRATE]),
-  trick("등장", "인어", [MERMAID]),
+  begin("게임 시작과 첫 입찰", 1),
+  begin("라운드 시작, 셔플, 입찰", 5),
+  begin("8장 라운드, 8명", 8, 8),
+  ...([["빨강 7", red(7)], ["파랑 7", blue(7)], ["노랑 7", yellow(7)], ["검정 7", black(7)], ["빨강 14", red(14)], ["파랑 14", blue(14)], ["노랑 14", yellow(14)], ["검정 14", black(14)]] as const).map(([name, card]) => trick("숫자", name, [card])),
+  trick("등장", "해적: 닻", [PIRATE]),
+  trick("등장", "해적: 검", [PIRATE + 1]),
+  trick("등장", "해적: 화약", [PIRATE + 2]),
+  trick("등장", "해적: 저주", [PIRATE + 3]),
+  trick("등장", "해적: 쌍검", [PIRATE + 4]),
+  trick("등장", "인어 (산호빛)", [MERMAID]),
+  trick("등장", "인어 (보랏빛)", [MERMAID + 1]),
   trick("등장", "스컬킹", [KING]),
   trick("등장", "티그리스 (해적)", [[TIGRESS, "pirate"]]),
   trick("등장", "티그리스 (백기)", [[TIGRESS, "escape"]]),
@@ -64,15 +97,29 @@ export const effects: Effect[] = [
   trick("등장", "크라켄", [KRAKEN]),
   trick("등장", "흰 고래", [WHALE]),
   trick("대결", "해적이 인어를 잡음", [MERMAID, PIRATE], { winner: 1, bonus: [{ card: MERMAID, points: 20 }] }),
+  trick("대결", "해적이 인어 둘을 잡음", [MERMAID, MERMAID + 1, PIRATE + 1], { winner: 2, bonus: [{ card: MERMAID, points: 20 }, { card: MERMAID + 1, points: 20 }] }),
   trick("대결", "스컬킹이 해적을 잡음", [PIRATE, KING], { winner: 1, bonus: [{ card: PIRATE, points: 30 }] }),
-  trick("대결", "스컬킹이 해적 둘을 잡음", [PIRATE, PIRATE_2, KING], { winner: 2, bonus: [{ card: PIRATE, points: 30 }, { card: PIRATE_2, points: 30 }] }),
+  trick("대결", "스컬킹이 해적 셋을 잡음", [PIRATE, PIRATE_2, PIRATE + 2, KING], { winner: 3, bonus: [{ card: PIRATE, points: 30 }, { card: PIRATE_2, points: 30 }, { card: PIRATE + 2, points: 30 }] }),
   trick("대결", "인어가 스컬킹을 잡음", [KING, MERMAID], { winner: 1, bonus: [{ card: KING, points: 40 }] }),
-  trick("대결", "해적, 스컬킹, 인어가 모두 나옴", [PIRATE, KING, MERMAID], { winner: 2, bonus: [{ card: KING, points: 40 }] }),
-  trick("판", "숫자로 이김", [red(5), red(9), blue(13), red(12)], { winner: 3 }),
-  trick("판", "검은 14로 이기고 보너스", [yellow(14), yellow(6), black(14), yellow(2)], { winner: 2, bonus: [{ card: yellow(14), points: 10 }, { card: black(14), points: 20 }] }),
-  trick("판", "크라켄이 판을 삼킴", [red(5), PIRATE, KRAKEN, red(12)], { winner: null }),
-  trick("판", "흰 고래가 캐릭터를 쓸어 감", [red(5), PIRATE, WHALE, red(12)], { winner: 3 }),
+  ...([["해적 → 스컬킹 → 인어", [PIRATE, KING, MERMAID]], ["해적 → 인어 → 스컬킹", [PIRATE, MERMAID, KING]], ["스컬킹 → 해적 → 인어", [KING, PIRATE, MERMAID]], ["스컬킹 → 인어 → 해적", [KING, MERMAID, PIRATE]], ["인어 → 해적 → 스컬킹", [MERMAID, PIRATE, KING]], ["인어 → 스컬킹 → 해적", [MERMAID, KING, PIRATE]]] as const).map(([name, cards]) => trick("삼자 대결", name, [...cards], { winner: cards.findIndex((card) => card === MERMAID), bonus: [{ card: KING, points: 40 }] })),
+  trick("바다 생물", "크라켄이 판을 삼킴", [red(5), PIRATE, KRAKEN, red(12)], { winner: null }),
+  trick("바다 생물", "흰 고래가 캐릭터를 무효화", [PIRATE, MERMAID, KING, black(9), red(5), WHALE], { winner: 3 }),
+  trick("바다 생물", "크라켄 다음 흰 고래", [red(5), KRAKEN, WHALE, red(12)], { winner: 3 }),
+  trick("바다 생물", "흰 고래 다음 크라켄", [red(5), WHALE, KRAKEN, red(12)], { winner: null }),
+  trick("트릭 승리", "숫자로 이김", [red(5), red(9), blue(13), red(12)], { winner: 3 }),
+  trick("트릭 승리", "검정이 선두를 빼앗음", [red(9), red(12), black(3), red(2)], { winner: 2 }),
+  trick("트릭 승리", "검정 14로 이기고 보너스", [yellow(14), yellow(6), black(14), yellow(2)], { winner: 2, bonus: [{ card: yellow(14), points: 10 }, { card: black(14), points: 20 }] }),
+  trick("트릭 승리", "해적", [red(5), PIRATE + 1, red(12), blue(3)], { winner: 1 }),
+  trick("트릭 승리", "인어", [red(5), MERMAID, red(12), blue(3)], { winner: 1 }),
+  trick("트릭 승리", "스컬킹", [red(5), KING, red(12), blue(3)], { winner: 1 }),
+  trick("트릭 승리", "백기만 나온 판", [FLAG, FLAG + 1, FLAG + 2, FLAG + 3], { winner: 0 }),
+  trick("트릭 승리", "8명", [red(5), red(9), FLAG, PIRATE, MERMAID, blue(3), red(13), KING], { winner: 4, bonus: [{ card: KING, points: 40 }] }),
+  bond("보물 동맹 성공", true),
+  bond("보물 동맹 실패", false),
   score("예측 적중", true),
+  score("0승 예측 적중", true, false, { zero: true }),
   score("예측 빗나감", false),
-  score("마지막 라운드와 결과", true, true),
+  score("최종 승리", true, true),
+  score("공동 승리", true, true, { tie: true }),
+  score("최종 승리, 8명", true, true, { players: 8 }),
 ];

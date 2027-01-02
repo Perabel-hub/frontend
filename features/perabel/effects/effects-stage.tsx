@@ -7,6 +7,7 @@ import { EffectsPanel } from "@/features/perabel/effects/effects-panel";
 import { EntranceContext } from "@/features/perabel/room/room-entrance";
 import { GameContext, useGameClient } from "@/features/perabel/shared/room-provider";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
+import { clock } from "@/features/perabel/shared/effects/clock";
 import type { GameRoom } from "@/features/perabel/shared/types";
 
 const NAMES = ["하나", "두리", "세찬", "다솔", "여름", "이든", "이솔"];
@@ -52,8 +53,7 @@ export function EffectsStage({ room, called, onClose, children }: Props) {
   useEffect(() => {
     // The first state is seen on a finished table, so that nothing of the show is missed.
     if (!run || !playing || !ready || run.at >= run.shots.length - 1) return;
-    const timer = setTimeout(() => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now), run.shots[run.at].wait);
-    return () => clearTimeout(timer);
+    return clock.after(run.shots[run.at].wait, () => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now));
   }, [run, playing, ready]);
   const game = run?.shots[run.at].game;
   const stage = useMemo(() => {

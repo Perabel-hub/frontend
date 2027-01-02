@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { clock } from "@/features/perabel/shared/effects/clock";
 
 /**
  * Counts through a show that takes place while the table waits, `waits` being the time before each further step.
@@ -11,8 +12,7 @@ export function useSteps(key: string | null, waits: number[], from = waits.lengt
   const step = seen.key === key ? seen.step : still ? from : 0, wait = waits[step];
   useEffect(() => {
     if (key === null || wait === undefined) return;
-    const timer = setTimeout(() => setSeen({ key, step: step + 1 }), wait);
-    return () => clearTimeout(timer);
+    return clock.after(wait, () => setSeen({ key, step: step + 1 }));
   }, [key, step, wait]);
   return key === null ? -1 : step;
 }
