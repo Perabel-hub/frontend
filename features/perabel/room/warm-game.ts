@@ -3,6 +3,7 @@ import { loadGo3D } from "@/features/perabel/games/go/go-table";
 import { loadGomoku3D } from "@/features/perabel/games/gomoku/gomoku-table";
 import { loadJanggi3D } from "@/features/perabel/games/janggi/janggi-table";
 import { loadOthello3D } from "@/features/perabel/games/othello/othello-table";
+import { loadQuoridor3D } from "@/features/perabel/games/quoridor/quoridor-table";
 import { loadThings3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import { loadGuide } from "@/features/perabel/guide/guide-window";
 import { bannerPicture, previewPicture } from "@/features/perabel/shared/game-pictures";
@@ -27,7 +28,7 @@ export const screens = {
   mahjong: () => import("@/features/perabel/games/mahjong/mahjong-game"),
 } satisfies Record<GameType, () => Promise<unknown>>;
 /** The 3D table of each game that has one of its own. */
-const tables: Partial<Record<GameType, Warm>> = { gomoku: loadGomoku3D, go: loadGo3D, janggi: loadJanggi3D, chess: loadChess3D, othello: loadOthello3D };
+const tables: Partial<Record<GameType, Warm>> = { gomoku: loadGomoku3D, go: loadGo3D, janggi: loadJanggi3D, chess: loadChess3D, othello: loadOthello3D, quoridor: loadQuoridor3D };
 
 /** The guide of a game with everything in it. */
 export const guideOf = (type: GameType | "petris"): Warm => () => loadGuide().then(({ warmGuide }) => warmGuide(type));
