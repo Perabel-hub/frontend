@@ -3,6 +3,7 @@ import { box, group, lathe, put, rod, tube } from "@/features/perabel/games/tabl
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { body, dent, dye, fin, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { ruinOf } from "@/features/perabel/solo/blocks/arcade/lagoon/current";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 type Reef = { deep: THREE.Group; stuff: Stuff; random: () => number; high: (x: number, z: number) => number; sway: (material: THREE.Material, strength: number) => THREE.Material; detailed: boolean; rock: THREE.Material; corals: THREE.Material[] };
@@ -10,7 +11,7 @@ type Reef = { deep: THREE.Group; stuff: Stuff; random: () => number; high: (x: n
 /** What else lives and lies on the floor of the sea: a sunken temple, anemones, sea fans, a clam with its pearl, an anchor, a turtle and a ray. */
 export function furnish({ deep, stuff, random, high, sway, detailed, rock, corals }: Reef) {
   // Columns of a temple, some of them broken, with grooves and capitals, and a fallen lintel with the name of its sea
-  const marble = stuff("stone", 0xb9c4b8, .85, {}, { fine: .7, depth: 1.5 }), temple = group(deep, [34, 0, -62], -.3);
+  const marble = ruinOf(stuff("stone", 0xb9c4b8, .85, {}, { fine: .7, depth: 1.5 })), temple = group(deep, [34, 0, -62], -.3);
   const column = ([x, z]: [number, number], tall: number, whole: boolean) => {
     const y = high(34 + x, -62 + z), root = group(temple, [x, y - .6, z]);
     for (const [r, h, at] of [[3.3, 1.1, .5], [2.8, .8, 1.4]]) put(root, rod(r, h, r, 32), marble, [0, at, 0]);
@@ -49,6 +50,7 @@ export function furnish({ deep, stuff, random, high, sway, detailed, rock, coral
     for (let i = 0; i < at.count; i++) at.setZ(i, Math.cos(at.getX(i) / size * 2.6) * size * .12);
     fan.computeVertexNormals();
     const coat = new THREE.MeshStandardMaterial({ color: tone, map: net, alphaTest: .35, side: THREE.DoubleSide, roughness: .7, emissive: tone, emissiveIntensity: .22 });
+    coat.userData.alive = 1;
     const made = put(deep, fan, coat, [x, high(x, z) - .4, z], { y: turn });
     made.userData.moves = true;
   }

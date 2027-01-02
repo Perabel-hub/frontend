@@ -189,3 +189,33 @@ test("the café pours a figure leaf by leaf, and evening falls only for a cleare
   pass(EVENING.until + EVENING.goes); assert.deepEqual([night, dance, run.value.y], [0, 0, 0]); assert.equal(pass(8), false);
   life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(4, () => assert.equal(dance, 0, "no dancing water for those who want no movement")); assert.equal(night, 1);
 });
+
+test("fish steer for themselves: they stay out of the board, apart from each other and clear of a whale", () => {
+  const { createShoals } = (globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: (_, name) => name === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}, set: () => true }) }) }, load(`${blocks}arcade/lagoon/shoals`)), whale = { at: new THREE.Vector3(0, 12, -50), wide: 30, here: false }, shoals = createShoals(new THREE.Group(), () => -13.6, true, [whale]);
+  let now = 0; const pass = (seconds) => { for (let t = 0; t < seconds; t += 1 / 30) { now += 1 / 30; shoals.step(now, 1 / 30); } }, each = (look) => { for (const all of shoals.places) for (let i = 0; i < all.length; i += 3) look(all[i], all[i + 1], all[i + 2]); };
+  pass(20); const before = shoals.places.map((all) => [...all]);
+  each((x, y, z) => { assert.ok([x, y, z].every(Number.isFinite) && y > -14.5 && y < 40 && Math.abs(x) < 120); assert.ok(!(Math.abs(x) < 17 && z > -5), `a fish before the board at ${x}, ${z}`); });
+  for (const all of shoals.places) for (let i = 0; i < all.length; i += 3) for (let j = i + 3; j < all.length; j += 3) assert.ok(Math.hypot(all[i] - all[j], all[i + 1] - all[j + 1], all[i + 2] - all[j + 2]) > .25);
+  pass(3); assert.ok(shoals.places[3].some((at, i) => Math.abs(at - before[3][i]) > 4));
+  const inside = () => { let many = 0; each((x, y, z) => { if (Math.hypot(x * .55, y - 12, z + 50) < 12) many++; }); return many; };
+  pass(10); whale.here = true; pass(3); assert.ok(inside() < 6, `${inside()} fish inside a whale`);
+});
+
+test("the deep sea sends fronts of pressure, lights its corals for a series, and night comes only for a cleared board", () => {
+  const { createDeepShow, NIGHT } = load(`${blocks}arcade/lagoon/show`), { createCurrent } = load(`${blocks}arcade/lagoon/current`), heard = [], call = (name) => (...all) => { heard.push([name, ...all]); return false; };
+  const queue = []; let clock = 0, bubbles = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add() { bubbles++; } } }, current = createCurrent({ value: 0 });
+  const show = createDeepShow({ life, current, shoals: { dodge: call("dodge"), wheel: call("wheel"), part: call("part") }, jellies: { squeeze: call("squeeze"), swarm: call("swarm") }, giants: { whale: call("whale"), ray: call("ray"), step: () => false }, floor: -13.6, narrow: false });
+  const pass = (seconds) => { let busy; for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } busy = show.step(1 / 60); } return busy; };
+  const feel = (kind, more) => { heard.length = 0; show.feel({ kind, level: 1, rows: 0, side: 0, force: 0, combo: 0, ...more }); return heard.map(([name]) => name); };
+  feel("move", { side: -1 }); assert.deepEqual(heard, [["dodge", -1, 1]]); assert.ok(current.push.value < 0);
+  feel("turn", { side: 1 }); assert.ok(bubbles > 10);
+  feel("drop", { force: 1 }); pass(.2); const small = current.surge.value.w; assert.ok(small > 0); pass(6);
+  assert.ok(feel("clear", { level: 3, rows: 3, combo: 1 }).includes("wheel"));
+  pass(6); feel("clear", { level: 4, rows: 4, combo: 1 }); pass(.2); assert.ok(current.surge.value.w > small * 2); const near = current.surge.value.z; pass(1); assert.ok(current.surge.value.z > near + 20); assert.ok(heard.some(([name]) => name === "part") && heard.some(([name]) => name === "squeeze"));
+  pass(40); let last = 0; for (const combo of [2, 3, 4]) { feel("clear", { level: 2, rows: 1, combo }); pass(2); assert.ok(current.bloom.value.z > last); last = current.bloom.value.z; }
+  assert.equal(current.dim.value, 0);
+  feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(4); assert.equal(current.dim.value, 1); assert.ok(heard.some(([name, family]) => name === "whale" && family === false)); const front = current.bloom.value.x; pass(2); assert.ok(current.bloom.value.x > front);
+  pass(NIGHT.until + NIGHT.goes); assert.equal(current.dim.value, 0); assert.equal(pass(150), false); assert.deepEqual([current.surge.value.w, current.push.value, current.plankton.value, current.bloom.value.z], [0, 0, 0, 0]);
+  life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(3); assert.ok(current.dim.value > .9 && current.surge.value.w === 0 && !heard.some(([name]) => name === "whale"));
+});

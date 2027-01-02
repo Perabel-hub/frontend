@@ -3,8 +3,10 @@ import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture } from "@/features/perabel/games/table/stage/textures";
 import { weld } from "@/features/perabel/games/table/stage/weld";
+import { kelp } from "@/features/perabel/solo/blocks/arcade/lagoon/kelp";
 import { ridged } from "@/features/perabel/solo/blocks/arcade/land";
 import { body, dent, fin, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { ruinOf } from "@/features/perabel/solo/blocks/arcade/lagoon/current";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 type Abyss = { deep: THREE.Group; detailed: boolean; stuff: Stuff; random: () => number; high: (x: number, z: number) => number; sway: (material: THREE.Material, strength: number) => THREE.Material; rock: THREE.Material; corals: THREE.Material[]; boulder: (at: Place3, size: number, wide?: number, fine?: number) => void; coral: (kind: number, at: Place3, size: number, made: THREE.Material, far?: boolean) => void };
@@ -12,7 +14,7 @@ type Abyss = { deep: THREE.Group; detailed: boolean; stuff: Stuff; random: () =>
 /** The sea floor at both sides of the reef, which the player sees from the side: a plane that fell, an arch of rock, a forest of kelp and a small submarine at the right;
  *  the bones of a whale, a stone head, steps of a sunken temple and a diver's bell at the left; gardens of coral everywhere, and large animals that pass. */
 export function abyss({ deep, detailed, stuff, random, high, sway, rock, corals, boulder, coral }: Abyss) {
-  const marble = stuff("stone", 0xb9c4b8, .85, {}, { fine: .7, depth: 1.5 }), moss = stuff("foliage", 0x4f8f68, .9, {}, { fine: 1.6, depth: 1.6 }), bone = stuff("shell", 0xe6dfc8, .7, {}, { fine: .8, depth: 1.2 }), rust = stuff("metal", 0x8d5a3e, .8, { metalness: .5, side: THREE.DoubleSide }, { depth: 2 }), brass = stuff("metal", 0xe0ac4d, .35, { metalness: .9, emissive: 0x3a2404 }), iron = stuff("metal", 0x5b6468, .7, { metalness: .5 }), clay = stuff("stone", 0xb0714c, .9, {}, { depth: 1.4 }), lamp = stuff("glaze", 0xfff0bd, .2, { emissive: 0xffe6a0, emissiveIntensity: 2.2 });
+  const marble = ruinOf(stuff("stone", 0xb9c4b8, .85, {}, { fine: .7, depth: 1.5 })), moss = stuff("foliage", 0x4f8f68, .9, {}, { fine: 1.6, depth: 1.6 }), bone = stuff("shell", 0xe6dfc8, .7, {}, { fine: .8, depth: 1.2 }), rust = stuff("metal", 0x8d5a3e, .8, { metalness: .5, side: THREE.DoubleSide }, { depth: 2 }), brass = stuff("metal", 0xe0ac4d, .35, { metalness: .9, emissive: 0x3a2404 }), iron = stuff("metal", 0x5b6468, .7, { metalness: .5 }), clay = stuff("stone", 0xb0714c, .9, {}, { depth: 1.4 }), lamp = stuff("glaze", 0xfff0bd, .2, { emissive: 0xffe6a0, emissiveIntensity: 2.2 });
   const on = (x: number, z: number, turn = 0, up = 0) => group(deep, [x, high(x, z) + up, z], turn);
 
   // Gardens of coral on stones, close together near the board and larger far away
@@ -90,10 +92,10 @@ export function abyss({ deep, detailed, stuff, random, high, sway, rock, corals,
   // Forests of kelp, tall enough to be seen from everywhere
   const veins = picture(32, 128, c => { const g = c.createLinearGradient(0, 0, 32, 0); g.addColorStop(0, "#8a9a58"); g.addColorStop(.5, "#ffffff"); g.addColorStop(1, "#8a9a58"); c.fillStyle = g; c.fillRect(0, 0, 32, 128); });
   const axis = new THREE.Vector3(0, 1, 0), matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), at = new THREE.Vector3();
-  for (const [color, all, long, wide, strength, beds] of [[0x8a8f2e, 130, 30, 1.7, .0016, [[46, -52, 14], [-56, -60, 16], [84, -38, 14], [-84, -38, 12], [112, -30, 16]]], [0x2f9a62, 320, 8, .6, .011, [[52, -2, 16], [-52, -3, 16], [76, 4, 20], [-76, 6, 20], [92, -12, 16], [-92, -8, 16]]], [0xb0567a, 130, 5, .5, .016, [[48, 12, 12], [-49, 12, 12], [66, -20, 14], [-66, -18, 14]]]] as const) {
-    const many = detailed ? all : all >> 1, blade = new THREE.PlaneGeometry(1, long, 4, 24).translate(0, long / 2, 0), p = blade.getAttribute("position");
-    for (let i = 0; i < p.count; i++) { const t = p.getY(i) / long, u = p.getX(i) * 2, half = wide / 2 * Math.min(1, .3 + t * 2.4) * Math.sqrt(Math.max(0, 1 - t ** 3)); p.setX(i, u * half + Math.sin(t * 8) * wide * .4); p.setZ(i, Math.abs(u) * half * .4 + Math.sin(t * 34 + u * 1.5) * wide * .18 * Math.abs(u)); }
-    blade.computeVertexNormals();
+  for (const [color, all, long, wide, strength, beds] of [[0x7a7c36, 84, 30, 2.3, .0016, [[46, -52, 14], [-56, -60, 16], [84, -38, 14], [-84, -38, 12], [112, -30, 16]]], [0x2f9a62, 320, 8, .6, .011, [[52, -2, 16], [-52, -3, 16], [76, 4, 20], [-76, 6, 20], [92, -12, 16], [-92, -8, 16]]], [0xb0567a, 130, 5, .5, .016, [[48, 12, 12], [-49, 12, 12], [66, -20, 14], [-66, -18, 14]]]] as const) {
+    const many = detailed ? all : all >> 1, tall = long > 12, blade = tall ? kelp(long, detailed ? 32 : 16, wide) : new THREE.PlaneGeometry(1, long, 4, 24).translate(0, long / 2, 0), p = blade.getAttribute("position");
+    if (!tall) for (let i = 0; i < p.count; i++) { const t = p.getY(i) / long, u = p.getX(i) * 2, half = wide / 2 * Math.min(1, .3 + t * 2.4) * Math.sqrt(Math.max(0, 1 - t ** 3)); p.setX(i, u * half + Math.sin(t * 8) * wide * .4); p.setZ(i, Math.abs(u) * half * .4 + Math.sin(t * 34 + u * 1.5) * wide * .18 * Math.abs(u)); }
+    if (!tall) blade.computeVertexNormals();
     const weed = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ color, roughness: .55, side: THREE.DoubleSide, map: veins, emissive: color, emissiveIntensity: .14 }), strength), many);
     for (let i = 0; i < many; i++) { const [cx, cz, r] = beds[i % beds.length], a = random() * 6.283, d = Math.sqrt(random()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * .7; weed.setMatrixAt(i, matrix.compose(at.set(x, high(x, z) - .1, z), turn.setFromAxisAngle(axis, random() * 6), size.setScalar(.6 + random() * .7))); }
     weed.frustumCulled = false; weed.userData.moves = true; deep.add(weed);
