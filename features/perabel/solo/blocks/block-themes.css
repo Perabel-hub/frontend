@@ -55,5 +55,3 @@ body.perabel-wood .main-shell .pb-lobby-shell:has(> .block-page[data-theme="lodg
   --metal: linear-gradient(160deg, #6e3f2c, #35190f 72%); --bar: linear-gradient(#34191aef, #34191acf); --bar-line: #ffc26159; --glass: #3a211bde; --menu: #351d18f7;
   --well: radial-gradient(ellipse at 50% 20%, #34496ad9, #1c2a42d9 55%, #111b2ed9); --cover-text: #ffe9cd; --drop: linear-gradient(#e6564e, #ae2530);
 }
-
-.block-page[data-theme="dojo"] .block-pads button[data-action="drop"] { border-color: #ff9a7d; box-shadow: inset 0 2px #ffb9a3, 0 4px #5d1013; color: #fff3e4; }

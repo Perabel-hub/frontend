@@ -64,24 +64,6 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
 .block-stage { flex: 1; min-height: 0; position: relative; }
 .block-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* In front of the machine, whose foot reaches behind it on short phones */
-.block-pads { position: relative; z-index: 5; display: none; }
-.block-pads button {
-  display: grid;
-  place-items: center;
-  min-height: 48px;
-  border: 1px solid var(--line-strong);
-  border-radius: 15px;
-  background: var(--metal);
-  box-shadow: inset 0 1px #ffffff2b, 0 4px #050818, 0 8px 16px #0005;
-  color: var(--text);
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-.block-pads button:active { transform: translateY(3px); box-shadow: inset 0 1px #ffffff2b, 0 1px #050818; filter: brightness(1.25); }
-.block-pads button[data-action=drop] { border-color: #8df6ff; background: var(--drop); box-shadow: inset 0 2px #d6ffff, 0 4px #0e6380; color: var(--on-action); }
-.block-pads button[data-action=hold] { color: #ff9bd6; }
-
 /* The game on a cabinet: the picture lies behind the page. */
 .block-arcade { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
 .block-arcade canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; filter: brightness(var(--shine)); }
@@ -107,20 +89,13 @@ body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page {
   .block-loading-well i { will-change: transform, opacity; animation: block-load 1.9s calc(var(--at) * .16s) infinite both; }
   @keyframes block-load { from { opacity: 0; transform: translateY(-74px); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 22% { opacity: 1; transform: none; } 27% { transform: scaleY(.82) translateY(3px); } 33%, 62% { opacity: 1; transform: none; } 74%, to { opacity: 0; transform: scale(.5); } }
 }
-.block-pads button:disabled { opacity: .9; }
 .block-page::after { content: ""; position: absolute; z-index: 100; inset: 0; background: #000; opacity: var(--shade); pointer-events: none; }
 
 @media (max-width: 760px), (pointer: coarse) {
   body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page { gap: 9px; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); }
-  .block-pads { flex: none; display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px 7px; }
-  .block-pads button { grid-column: span 3; }
-  .block-pads button:nth-child(-n+3) { grid-column: span 4; }
 }
 
 /* A phone on its side has the buttons beside the board. */
 @media (orientation: landscape) and (max-height: 590px) and (min-width: 540px) {
   body.perabel-wood .pb-lobby-shell .pb-page.pb-lobby.block-page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 176px; gap: 7px 12px; min-height: 0; padding: 6px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
-  .block-pads { grid-template-columns: repeat(6, 1fr); }
-  .block-pads button { min-height: 0; }
-  .block-pads button:nth-child(-n+3) { grid-column: span 2; }
 }
