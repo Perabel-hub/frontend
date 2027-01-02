@@ -39,8 +39,8 @@ export function createRoomCommands(
     /** The host lets two members change places, whether they play or watch. */
     swapMembers: (playerIds: [string, string]) => gameAction("room:swap", { playerIds }),
     transferHost: (playerId: string) => gameAction("room:host", { playerId }),
-    /** The host adds one bot, or as many as the game can use. */
-    addBots: (level: BotLevel, fill: boolean, seat?: number) => gameAction("room:bots", { level, fill, ...(seat ? { seat } : {}) }),
+    /** The host adds a bot to an empty seat. */
+    addBot: (level: BotLevel, seat: number) => gameAction("room:bots", { level, seat }),
     kick: (playerId: string) => gameAction("room:kick", { playerId }),
     ready: (ready: boolean) => gameAction("room:ready", { ready }),
     // Everyone here tells the server when their table can be seen, so that the match starts for all at once.
