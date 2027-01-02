@@ -102,7 +102,7 @@ li[data-winner="true"] .game-result-seat { box-shadow: 0 0 0 2px var(--surface),
 /* Behind the card */
 .result-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .result-rays { position: absolute; top: 50%; left: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; border-radius: 50%; mask: radial-gradient(closest-side, #000 8%, #0000 72%); }
-.game-result:is(.is-win, .is-spectator) .result-rays { background: repeating-conic-gradient(color-mix(in srgb, var(--metal) 34%, transparent) 0 7deg, transparent 10deg 17deg, color-mix(in srgb, var(--metal) 34%, transparent) 20deg); }
+.game-result:is(.is-win, .is-gold, .is-spectator) .result-rays { background: repeating-conic-gradient(color-mix(in srgb, var(--metal) 34%, transparent) 0 7deg, transparent 10deg 17deg, color-mix(in srgb, var(--metal) 34%, transparent) 20deg); }
 .game-result:is(.is-loss, .is-draw) .result-rays { background: color-mix(in srgb, var(--metal) 22%, transparent); mask: radial-gradient(closest-side, #000, #0000 46%); }
 .game-result.is-spectator .result-rays { opacity: .6; }
 .result-scene i { position: absolute; top: -40px; left: var(--x); width: 10px; height: 16px; border-radius: 2px; background: linear-gradient(120deg, #fff1bd, #dfa93a 60%, #a87020); opacity: 0; scale: var(--size); }
@@ -155,4 +155,6 @@ li[data-winner="true"] .game-result-seat { box-shadow: 0 0 0 2px var(--surface),
   .game-result-content { display: grid; grid-template-columns: 44% minmax(0, 1fr); }
   .game-result-hero { display: grid; align-content: center; margin: 6px 0 6px 6px; padding: 26px 14px 12px; border-radius: 18px 0 0 18px; }
   .game-result-details { align-self: center; padding: 16px 20px 0; }
+  .is-gold .game-result-hero { grid-row: span 2; }
+  .is-gold .game-result-details { grid-column: 2; }
 }
