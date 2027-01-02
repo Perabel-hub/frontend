@@ -5,6 +5,7 @@ import type { Turned } from "@/features/perabel/solo/blocks/arcade/arcade-scene"
 import { createArcades, type Arcades } from "@/features/perabel/solo/blocks/arcade/arcades";
 import type { Words } from "@/features/perabel/solo/blocks/arcade/cabinet";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import type { Liveliness } from "@/features/perabel/solo/blocks/arcade/life/life";
 import type { Menu } from "@/features/perabel/solo/blocks/arcade/menu";
 import type { Reading } from "@/features/perabel/solo/blocks/arcade/pictures";
 import type { Blocks } from "@/features/perabel/solo/blocks/arcade/tiles";
@@ -35,6 +36,8 @@ type Props = {
   turned: RefObject<Turned>;
   /** Hands over the cabinet while it stands, to press its buttons. */
   onCabinet: (cabinet: Pick<Arcades, "press"> | null) => void;
+  /** How strongly the place answers to the game. */
+  lively: Liveliness;
   onSlide: (at: number, share: number, done: boolean) => void;
   onHeard: Tell;
   /** How much of the chosen place is there, up to 1. */
@@ -46,17 +49,17 @@ type Props = {
 const levels = { ...graphics, low: { ...graphics.low, textures: true } };
 
 /** The game on a machine in the place the player chose. It lies behind the page; load it with `next/dynamic`. */
-export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, onPoint, onPick, onSlide, onHeard, onCabinet, onProgress, onLost }: Props) {
+export function Arcade3D({ slot, quality, theme, all, words, label, blocks, readings, count, impact, call, menu, turned, lively, onPoint, onPick, onSlide, onHeard, onCabinet, onProgress, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLCanvasElement>(null), arcades = useRef<Arcades | null>(null);
-  const latest = useRef({ theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onHeard, onProgress, onLost });
-  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, onPoint, onPick, onSlide, onHeard, onProgress, onLost }; });
+  const latest = useRef({ theme, blocks, readings, count, menu, lively, onPoint, onPick, onSlide, onHeard, onProgress, onLost });
+  useEffect(() => { latest.current = { theme, blocks, readings, count, menu, lively, onPoint, onPick, onSlide, onHeard, onProgress, onLost }; });
   const { hold, next, menu: key } = words;
   useEffect(() => {
     let made: Arcades;
     const { theme, blocks, readings, count, menu } = latest.current;
     try {
       made = createArcades(canvas.current!, veil.current!, {
-        slot, theme, all, turned: turned.current, graphics: levels[quality], words: { hold, next, menu: key },
+        slot, theme, all, turned: turned.current, lively: latest.current.lively, graphics: levels[quality], words: { hold, next, menu: key },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, shown: { blocks, readings, count, menu },
         onProgress: share => latest.current.onProgress(share),
         onLost: () => latest.current.onLost(),
@@ -79,6 +82,7 @@ export function Arcade3D({ slot, quality, theme, all, words, label, blocks, read
     };
   }, [slot, quality, all, hold, next, key, turned, onCabinet]);
   useEffect(() => { arcades.current?.update({ blocks, readings, count, menu }, impact, call); }, [blocks, readings, count, impact, call, menu]);
+  useEffect(() => { arcades.current?.tune(lively); }, [lively]);
   useEffect(() => { arcades.current?.show(theme); }, [theme]);
   return <>
     <canvas ref={canvas} role="img" aria-label={label} />

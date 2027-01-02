@@ -6,7 +6,7 @@ import { realBrightness, shownBrightness, type View3D } from "@/features/perabel
 import { neighbour, type Item, type Menu } from "@/features/perabel/solo/blocks/arcade/menu-page";
 import { useRanks, type Placed } from "@/features/perabel/solo/blocks/block-ranks";
 import type { Bests } from "@/features/perabel/solo/blocks/block-best";
-import { actions, bind, bindable, INSTANT, keyName, labels, sliders, type Binding } from "@/features/perabel/solo/blocks/block-controls";
+import { actions, bind, bindable, defaults, INSTANT, keyName, labels, sliders, type Binding } from "@/features/perabel/solo/blocks/block-controls";
 import { BLOCK_COLORS, isWon, modes, modesOf, type BlockState, type Family, type Mode } from "@/features/perabel/solo/blocks/block-engine";
 import { themeNames, themes, type Theme } from "@/features/perabel/solo/blocks/block-theme";
 import type { useControls } from "@/features/perabel/solo/blocks/use-controls";
@@ -18,12 +18,14 @@ const QUIET = "#8fa3c8", GOLD = "#ffc94d", GREEN = BLOCK_COLORS[5];
 const pages = {
   ranking: { title: "랭킹", back: "main" }, places: { title: "랭킹", back: "ranking" },
   modes: { title: "모드 선택", back: "main" }, sprint: { title: "스프린트", back: "modes" }, blitz: { title: "블리츠", back: "modes" },
-  theme: { title: "테마", back: "main" }, settings: { title: "설정", back: "main" }, view: { title: "그래픽 설정", back: "settings" }, keys: { title: "키 설정", back: "settings" }, sound: { title: "소리", back: "settings" },
+  theme: { title: "테마", back: "main" }, settings: { title: "설정", back: "main" }, view: { title: "그래픽 설정", back: "settings" }, effects: { title: "화면 효과", back: "settings" }, reset: { title: "기본값으로 되돌리기", back: "settings" }, keys: { title: "키 설정", back: "settings" }, sound: { title: "소리", back: "settings" },
 } as const;
 type Page = "main" | keyof typeof pages;
+/** How many small things fly */
+const AMOUNTS = ["적게", "보통", "많이"];
 /** Gold, silver and bronze */
 const MEDALS = ["#ffc94d", "#d3dcea", "#e69a62"];
-const settingTones = { view: BLOCK_COLORS[0], keys: GREEN, sound: BLOCK_COLORS[1] };
+const settingTones = { view: BLOCK_COLORS[0], effects: BLOCK_COLORS[4], keys: GREEN, sound: BLOCK_COLORS[1] };
 
 export const formatTime = (seconds: number) => Math.floor(seconds / 60) + ":" + (seconds % 60).toFixed(2).padStart(5, "0");
 /** After a game the hands are still on the keys, so nothing is chosen for a moment. */
@@ -103,11 +105,11 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
     return { sign: name, name: t(title), tone: tones[name], tall: 2.6, ...(all.length > 1 ? { note: all.map(each => t(modes[each].size)).join(" · "), press: open(name as Page) } : { note: bestOf(all[0]), press: play(all[0]) }) };
   };
   const slider = (name: keyof typeof sliders, tone: string): Item => {
-    const { label: called, min, max, step } = sliders[name], value = controls[name], sounds = name === "ambience" || name === "music" || name === "volume";
+    const { label: called, min, max, step } = sliders[name], value = controls[name], sounds = name === "reaction" || name === "ambience" || name === "music" || name === "volume";
     return { name: t(called), tone, tall: 2.3, note: name === "speed" && value >= INSTANT ? "∞" : `${value} ${sounds ? "%" : name === "speed" ? t("칸/초") : "ms"}`,
       slide: { value, min, max, step, to(next, done) { if (next !== value) save({ ...controls, [name]: next }); if (done && name === "volume") onTry(next); } } };
   };
-  const toggle = (name: "lively", called: string, tone: string): Item => ({ name: t(called), note: t(controls[name] ? "켜짐" : "꺼짐"), tone, tall: 2.1, on: controls[name], press() { onSelect(); save({ ...controls, [name]: !controls[name] }); } });
+  const toggle = (name: "lively" | "shake" | "still", called: string, tone: string): Item => ({ name: t(called), note: t(controls[name] ? "켜짐" : "꺼짐"), tone, tall: 2.1, on: controls[name], press() { onSelect(); save({ ...controls, [name]: !controls[name] }); } });
   const back = (): Item => ({ sign: "back", name: t("뒤로"), tone: QUIET, tall: 1.7, press: open(page === "main" ? "main" : pages[page].back) });
   const item = (name: keyof typeof settingTones, note: string): Item => ({ sign: name, name: t(pages[name].title), note, tone: settingTones[name], tall: 2.6, press: open(name) });
 
@@ -143,7 +145,13 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
         ];
       }
       case "sprint": case "blitz": return [...modesOf(page).map((each): Item => ({ sign: page, name: t(modes[each].size), note: bestOf(each), tone: tones[page], tall: 2.6, press: play(each) })), back()];
-      case "settings": return [item("view", `${t(qualityNames[view3d.quality])} · ${shownBrightness(view3d.bright)}%`), item("keys", t("반응 속도")), item("sound", `${t("배경음악")} · ${t("효과음")} · ${t("환경음")}`), back()];
+      case "settings": return [item("view", `${t(qualityNames[view3d.quality])} · ${shownBrightness(view3d.bright)}%`), item("effects", `${t("배경 반응")} · ${t("파티클")}`), item("keys", t("반응 속도")), item("sound", `${t("배경음악")} · ${t("효과음")} · ${t("환경음")}`), { sign: "again", name: t("기본값으로 되돌리기"), tone: QUIET, tall: 2, press: open("reset") }, back()];
+      case "effects": return [slider("reaction", BLOCK_COLORS[4]),
+        { name: t("파티클"), note: t(AMOUNTS[controls.particles]), tone: BLOCK_COLORS[1], tall: 2.1, press() { onSelect(); save({ ...controls, particles: (controls.particles + 1) % AMOUNTS.length }); } },
+        toggle("shake", "화면 흔들림", BLOCK_COLORS[2]), toggle("still", "배경 움직임 줄이기", GREEN), back()];
+      // Nothing changes before it is confirmed.
+      case "reset": return [{ name: t("조작과 소리와 화면 효과를 처음 값으로 바꿉니다"), tone: QUIET, tall: 2.4 },
+        { name: t("확인"), tone: GOLD, tall: 2.6, of: 2, press() { onSelect(); save(defaults); go("settings"); } }, { name: t("취소"), tone: QUIET, tall: 2.6, of: 2, press: open("settings") }];
       case "theme": return [...themes.map((each): Item => ({ sign: each, picture: `/petris/themes/${each}.webp`, name: t(themeNames[each]), tone: themeTones[each], tall: 3.8, of: 2, on: each === theme, press: () => onTheme(each) })), back()];
       case "view": {
         const shown = shownBrightness(view3d.bright);

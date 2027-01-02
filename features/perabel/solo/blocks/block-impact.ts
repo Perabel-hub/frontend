@@ -19,7 +19,7 @@ export function impactOf(before: BlockState, next: BlockState, hard: boolean): I
   return { end, rows, distance: end.y - before.piece.y, cleared: next.cleared, points: modes[next.mode].target ? 0 : next.score - before.score, hard, spin: next.spin, chained: next.chained, combo: next.combo, perfect: next.perfect };
 }
 /** So many of the highest rows have to be empty, or it gets tight; only when more of them are empty again is the danger over. */
-export const isTight = ({ board }: BlockState, before = false) => board.slice(0, (before ? 8 : 5) * COLUMNS).some(Boolean);
+export const isTight = ({ board }: Pick<BlockState, "board">, before = false) => board.slice(0, (before ? 8 : 5) * COLUMNS).some(Boolean);
 /** The last tenth of a race, and the last seconds against the clock */
 export function isNear({ mode, lines, elapsed, over }: BlockState) {
   const { target, limit } = modes[mode];

@@ -9,16 +9,16 @@ export type Zone = (typeof ZONES)[number];
 /** So many contacts are made of each colour and zone and heard in turn. */
 export const VARIANTS = 8;
 
-type Mode = [hz: number, strength: number, /** Until it has sunk by 40 dB. */ seconds: number];
+export type Mode = [hz: number, strength: number, /** Until it has sunk by 40 dB. */ seconds: number];
 const TAU = Math.PI * 2;
 
 /** Random numbers that are the same each time, so that each sound keeps its character. */
-function dice(seed: number) { let n = seed * 7919 + 13; return () => (n = n * 16807 % 2147483647) / 2147483647; }
+export function dice(seed: number) { let n = seed * 7919 + 13; return () => (n = n * 16807 % 2147483647) / 2147483647; }
 type Dice = ReturnType<typeof dice>;
-const near = (random: Dice, part: number) => 1 + (random() * 2 - 1) * part;
+export const near = (random: Dice, part: number) => 1 + (random() * 2 - 1) * part;
 
 /** One filter of the second order, run over the samples in place. */
-function filter(data: Float32Array, rate: number, type: "low" | "high" | "band", hz: number, q = Math.SQRT1_2) {
+export function filter(data: Float32Array, rate: number, type: "low" | "high" | "band", hz: number, q = Math.SQRT1_2) {
   const w = TAU * Math.min(hz, rate * 0.45) / rate, cos = Math.cos(w), alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
   const [b0, b1, b2] = type === "band" ? [alpha, 0, -alpha] : type === "low" ? [(1 - cos) / 2, 1 - cos, (1 - cos) / 2] : [(1 + cos) / 2, -1 - cos, (1 + cos) / 2];
   let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
@@ -29,13 +29,13 @@ function filter(data: Float32Array, rate: number, type: "low" | "high" | "band",
   return data;
 }
 /** The push that one thing gives another while they touch: the harder both are, the shorter it is. */
-function push(out: Float32Array, rate: number, seconds: number, at = 0, strength = 1) {
+export function push(out: Float32Array, rate: number, seconds: number, at = 0, strength = 1) {
   const from = Math.floor(at * rate), long = Math.max(2, Math.round(seconds * rate));
   for (let i = 0; i < long && from + i < out.length; i++) out[from + i] += strength * (0.5 - 0.5 * Math.cos(TAU * i / long));
   return out;
 }
 /** Adds what rings after this push. Every mode is as loud as it is told to be, however long the push was. */
-function ring(out: Float32Array, blow: Float32Array, rate: number, modes: Mode[], strength: number, pitch: number, long: number, random: Dice) {
+export function ring(out: Float32Array, blow: Float32Array, rate: number, modes: Mode[], strength: number, pitch: number, long: number, random: Dice) {
   const own = new Float32Array(out.length);
   for (const [hz, much, seconds] of modes) {
     const w = TAU * hz * pitch * near(random, 0.007) / rate, r = Math.exp(-4.6 / (seconds * long * near(random, 0.06) * rate)), a = 2 * r * Math.cos(w), b = r * r;
@@ -53,7 +53,7 @@ export function loudnessOf(data: Float32Array, rate: number) {
   return Math.sqrt(most);
 }
 /** Makes a sound seem as loud as all others of its kind, and lets its end fade, so that no cut is heard. */
-function finish(out: Float32Array<ArrayBuffer>, rate: number, loud: number, fade = 0.02) {
+export function finish(out: Float32Array<ArrayBuffer>, rate: number, loud: number, fade = 0.02) {
   const tail = Math.floor(rate * fade), by = loud / loudnessOf(out, rate);
   let most = 0;
   for (let i = 0; i < out.length; i++) { out[i] *= by * Math.min(1, (out.length - 1 - i) / tail); most = Math.max(most, Math.abs(out[i])); }
