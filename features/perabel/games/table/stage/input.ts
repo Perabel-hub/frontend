@@ -73,7 +73,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   }
 
   const pointers = new Map<number, { x: number; y: number }>();
-  let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number; from: { x: number; z: number } } | null = null;
+  let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number } | null = null;
   let pinch: { gap: number; zoom: number } | null = null;
   const gap = () => { const [a, b] = [...pointers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
   const setHover = (next: number | null) => {
@@ -87,9 +87,9 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       if (event.pointerType === "mouse" && event.button !== 0) return;
       canvas.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      const { azimuth, polar, zoom, x, z } = view.angle;
+      const { azimuth, polar, zoom } = view.angle;
       if (pointers.size === 1) {
-        drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar, from: { x, z } };
+        drag = { x: event.clientX, y: event.clientY, moved: false, azimuth, polar };
         const { button, at } = find(event);
         hold(button);
         press?.(at);
@@ -119,8 +119,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         press?.(null);
         canvas.dataset.dragging = "true";
         if (focus.hover !== null) setHover(null);
-        if (view.fixed) view.pan(drag.from, dx, dy);
-        else view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
+        view.turn(drag.azimuth - dx * 0.006, drag.polar - dy * 0.005);
       }
       onTurn();
     },

@@ -140,7 +140,7 @@ export function buildGomoku(stage: Stage, { size, columns }: GomokuFace, sound: 
   }
 
   return {
-    frame: { across, deep, tall: top, thick: thickness, fixed: true },
+    frame: { across, deep, tall: top, thick: thickness },
     aside: beside.aside,
     low: true,
     update(next) {
