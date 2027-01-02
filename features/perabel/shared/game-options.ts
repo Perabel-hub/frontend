@@ -26,12 +26,7 @@ export const GAME_OPTIONS: Record<GameType, GameOption[]> = {
   janggi: [undo, seating],
   chess: [undo, seating],
   othello: [undo, seating],
-  yacht: [
-    pick("rules", "점수 방식", "yacht", [["yacht", "야추"], ["yahtzee", "야찌"]], "야찌는 트리플이 있고 풀하우스와 스트레이트 점수가 고정돼요."),
-    pick("rolls", "굴리는 횟수", 3, [[2, "2번"], [3, "3번"], [4, "4번"]]),
-    flag("bonus", "윗단 보너스", true, "1~6 족보의 합이 63점 이상이면 35점을 더 받아요."),
-    seating,
-  ],
+  yacht: [seating],
   skullking: [
     pick("rounds", "라운드 수", 10, [[5, "5라운드"], [7, "7라운드"], [10, "10라운드"]]),
     flag("expansion", "추가 카드", false, "크라켄, 흰 고래, 보물 카드를 섞어요."),
