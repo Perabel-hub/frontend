@@ -59,10 +59,10 @@
   "pulse": "x...,...x...,.,."
  },
  "dojo": {
-  "bpm": 96,
+  "bpm": 102,
   "bars": 88,
-  "swing": 0.16,
-  "seconds": 220,
+  "swing": 0.14,
+  "seconds": 207.0588,
   "starts": [0, 8, 24, 40, 64, 72],
   "chords": [
    [2, 5, 9, 0, 4],
@@ -142,10 +142,10 @@
   "pulse": "x.x.x.x.x.x.x.x."
  },
  "cafe": {
-  "bpm": 92,
+  "bpm": 98,
   "bars": 96,
-  "swing": 0.24,
-  "seconds": 250.4348,
+  "swing": 0.2,
+  "seconds": 235.102,
   "starts": [0, 4, 20, 36, 60, 76],
   "chords": [
    [7, 10, 2, 5, 9],
@@ -205,10 +205,10 @@
   "pulse": "x.....x.x.....x."
  },
  "lodge": {
-  "bpm": 90,
+  "bpm": 96,
   "bars": 92,
-  "swing": 0.2,
-  "seconds": 245.3333,
+  "swing": 0.18,
+  "seconds": 230,
   "starts": [0, 4, 20, 36, 60, 76],
   "chords": [
    [0, 4, 7, 11, 2],
