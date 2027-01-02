@@ -180,6 +180,7 @@ const SOUNDS: Partial<Record<MahjongScore, string>> = {
 };
 const soundName = (id: MahjongScore) => SOUNDS[id] ?? (id.startsWith("yaku_") ? `역: ${YAKU[id.slice(5)]}` : id.startsWith("tier_") ? `등급: ${id.slice(5)}` : id === "counted" ? "역만: 헤아림 역만" : `역만: ${YAKU[id]}`);
 export const tools: EffectTools = {
-  seeded: true, measure: meter.want, read: meter.read, force: (level) => meter.force(level === "most" ? "high" : level),
+  seeded: true, measure: meter.want, read: meter.read, force: (level) => meter.force(level),
+  bench: () => import("@/features/perabel/games/mahjong/cinematic/film-bench").then(({ FilmBench }) => FilmBench),
   sounds: scoreNames.map((id) => ({ id, name: soundName(id) })), hear: (id) => hearAlone(id as MahjongScore),
 };

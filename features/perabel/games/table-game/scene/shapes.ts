@@ -85,7 +85,10 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
   const solid = (color: string, roughness: number, kind: Kind, more?: Omit<Surface, "kind">) =>
     material(`solid/${color}/${kind}`, () => madeOf(new THREE.MeshStandardMaterial({ color, roughness }), kind, more));
 
+  let forge: ((thing: Thing) => Part[] | null) | null = null;
   function parts(thing: Thing): Part[] {
+    const special = forge?.(thing);
+    if (special) return special;
     const { kind, w, d, tone = "#b5793e" } = thing, size = `${kind}/${w}/${d}`;
     switch (kind) {
       case "card": {
@@ -174,5 +177,5 @@ export function createShapes({ scene, anisotropy, own, compact }: Stage, art: Ar
       store.remove(mesh);
     }
   }
-  return { parts, halo, tidy, material };
+  return { parts, halo, tidy, material, /** From now on a game makes some of its things itself. */ use(made: NonNullable<typeof forge>) { forge = made; } };
 }
