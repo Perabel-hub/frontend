@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { noise, screenVertex } from "@/features/perabel/games/table/stage/effects/noise";
+import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { seeded } from "@/features/perabel/games/table/stage/textures";
+import { paintCube } from "@/features/perabel/solo/blocks/arcade/cube";
 
 const finish = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>";
 /** Light that is added to what lies behind it. The picture keeps in its fourth channel how far something shines beyond its edges, so light without an edge must leave that channel alone: `gl_FragColor.a` is that share, and not how clear the thing is. */
@@ -26,38 +26,18 @@ const gas = (shells: number) => /* glsl */ `
   }`;
 
 /** The whole sky, drawn once into the six sides of a cube: nothing in it moves, and so it can be rich. Stars are not part of it, because they are finer than its dots. */
-function paintHeavens(renderer: THREE.WebGLRenderer, detailed: boolean) {
-  const size = detailed ? 1280 : 512, target = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false });
-  const material = new THREE.ShaderMaterial({
-    uniforms: { ahead: { value: new THREE.Vector3() }, aside: { value: new THREE.Vector3() }, above: { value: new THREE.Vector3() } }, vertexShader: screenVertex, depthTest: false, depthWrite: false, toneMapped: false,
-    fragmentShader: /* glsl */ `varying vec2 at; uniform vec3 ahead, aside, above; ${noise} ${gas(detailed ? 9 : 4)}
-      void main() {
-        vec2 s = at * 2.0 - 1.0; vec3 w = normalize(ahead + aside * s.x + above * s.y);
-        vec3 pole = normalize(vec3(0.42, 0.86, 0.28)), heart = normalize(vec3(0.5, 0.1, -1.0)); float off = dot(w, pole), rough = fbm3(w * 5.0), fine = fbm3(w * 17.0 + rough * 2.0);
-        // The Milky Way: a pale glow of stars too faint to tell apart, a bright heart, and lanes of dust that lie before it
-        float band = exp(-pow(off * 3.0 + (rough - 0.5) * 0.45, 2.0)), core = exp(-pow(length(w - heart) * 1.5, 2.0));
-        float lanes = smoothstep(0.4, 0.66, fbm3(w * vec3(4.0, 10.0, 4.0) + fbm3(w * 7.0) * 1.6)) * exp(-pow(off * 5.5 + (rough - 0.5) * 0.6, 2.0));
-        vec3 glow = mix(vec3(0.020, 0.028, 0.052), vec3(0.15, 0.105, 0.075), core) * band * (0.15 + 2.1 * rough * rough) * (0.55 + 0.9 * fine);
-        vec3 color = vec3(0.0015, 0.0021, 0.0046) + glow * (1.0 - lanes * 0.9) + vec3(0.03, 0.008, 0.002) * lanes * band * core;
-        // Clouds to the left are warm, those to the right are cold, and a small one burns overhead.
-        float a, b, c, d; vec3 left = cloudsAt(w, vec3(-0.78, 0.2, -0.72), 0.62, vec3(0.05, 0.09, 0.3), vec3(0.42, 0.085, 0.27), 3.0, a), right = cloudsAt(w, vec3(0.86, 0.2, -0.66), 0.6, vec3(0.025, 0.10, 0.26), vec3(0.06, 0.34, 0.38), 19.0, b);
-        vec3 red = cloudsAt(w, vec3(-1.0, 0.05, 0.25), 0.55, vec3(0.14, 0.035, 0.03), vec3(0.42, 0.17, 0.05), 41.0, c), over = cloudsAt(w, vec3(0.15, 0.85, -0.6), 0.5, vec3(0.07, 0.05, 0.25), vec3(0.3, 0.11, 0.3), 63.0, d);
-        color = color * (1.0 - 0.7 * max(max(a, b), max(c, d))) + (left + right) * 0.62 + (red + over) * 0.5;
-        gl_FragColor = vec4(color, 1.0);
-      }`,
-  }), quad = new FullScreenQuad(material), before = renderer.getRenderTarget();
-  // The sides of a cube picture, and which way is right and up on each of them
-  const sides = [[[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]]] as const;
-  sides.forEach(([ahead, aside, above], side) => {
-    material.uniforms.ahead.value.set(...ahead); material.uniforms.aside.value.set(...aside); material.uniforms.above.value.set(...above);
-    renderer.setRenderTarget(target, side);
-    quad.render(renderer);
-  });
-  renderer.setRenderTarget(before);
-  material.dispose();
-  quad.dispose();
-  return target;
-}
+const paintHeavens = (renderer: THREE.WebGLRenderer, detailed: boolean) => paintCube(renderer, detailed ? 1280 : 512, `${noise} ${gas(detailed ? 9 : 4)}`, /* glsl */ `
+  vec3 pole = normalize(vec3(0.42, 0.86, 0.28)), heart = normalize(vec3(0.5, 0.1, -1.0)); float off = dot(w, pole), rough = fbm3(w * 5.0), fine = fbm3(w * 17.0 + rough * 2.0);
+  // The Milky Way: a pale glow of stars too faint to tell apart, a bright heart, and lanes of dust that lie before it
+  float band = exp(-pow(off * 3.0 + (rough - 0.5) * 0.45, 2.0)), core = exp(-pow(length(w - heart) * 1.5, 2.0));
+  float lanes = smoothstep(0.4, 0.66, fbm3(w * vec3(4.0, 10.0, 4.0) + fbm3(w * 7.0) * 1.6)) * exp(-pow(off * 5.5 + (rough - 0.5) * 0.6, 2.0));
+  vec3 glow = mix(vec3(0.020, 0.028, 0.052), vec3(0.15, 0.105, 0.075), core) * band * (0.15 + 2.1 * rough * rough) * (0.55 + 0.9 * fine);
+  color = vec3(0.0015, 0.0021, 0.0046) + glow * (1.0 - lanes * 0.9) + vec3(0.03, 0.008, 0.002) * lanes * band * core;
+  // Clouds to the left are warm, those to the right are cold, and a small one burns overhead.
+  float a, b, c, d; vec3 left = cloudsAt(w, vec3(-0.78, 0.2, -0.72), 0.62, vec3(0.05, 0.09, 0.3), vec3(0.42, 0.085, 0.27), 3.0, a), right = cloudsAt(w, vec3(0.86, 0.2, -0.66), 0.6, vec3(0.025, 0.10, 0.26), vec3(0.06, 0.34, 0.38), 19.0, b);
+  vec3 red = cloudsAt(w, vec3(-1.0, 0.05, 0.25), 0.55, vec3(0.14, 0.035, 0.03), vec3(0.42, 0.17, 0.05), 41.0, c), over = cloudsAt(w, vec3(0.15, 0.85, -0.6), 0.5, vec3(0.07, 0.05, 0.25), vec3(0.3, 0.11, 0.3), 63.0, d);
+  color = color * (1.0 - 0.7 * max(max(a, b), max(c, d))) + (left + right) * 0.62 + (red + over) * 0.5;
+`, {}, detailed ? 4 : 2);
 
 /** The sky of space: gas and the Milky Way far away, stars of every heat before them, a galaxy, and dust that drifts past the machine. */
 export function createHeavens(space: THREE.Object3D, renderer: THREE.WebGLRenderer, detailed: boolean, time: { value: number }) {

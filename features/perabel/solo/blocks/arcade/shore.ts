@@ -4,6 +4,7 @@ import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { weld } from "@/features/perabel/games/table/stage/weld";
 import { body, dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { thatched } from "@/features/perabel/solo/blocks/arcade/growth";
 import { beach, SAND, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
@@ -12,7 +13,7 @@ type Kit = Record<"bark" | "sand" | "post" | "white" | "coral" | "iron" | "rock"
 /** What is seen round the beach once the player looks from farther away: a bar, a tower of the lifeguards, a pier, things on the sand, and animals that walk there.
  *  Everything that stands still is left for the caller to weld. */
 export function createShore(sea: THREE.Object3D, stuff: Stuff, { leaves, sand, post, white, coral, iron, rock }: Kit) {
-  const random = seeded(401), straw = stuff("foliage", 0xb8904e, .95, { side: THREE.DoubleSide }, { depth: 1.4, scatter: 0xffe0a0 }), plank = stuff("wood", 0xb98a58, .75, {}, { fine: .7 }), grey = stuff("wood", 0xa9967d, .9, {}, { fine: .8 }), teal = finish(0x1fa8bd, .4), yellow = finish(0xffcf3f, .4);
+  const random = seeded(401), straw = thatched(stuff("foliage", 0xb8904e, .95, { side: THREE.DoubleSide }, { depth: 1.4 })), plank = stuff("wood", 0xb98a58, .75, {}, { fine: .7 }), grey = stuff("wood", 0xa9967d, .9, {}, { fine: .8 }), teal = finish(0x1fa8bd, .4), yellow = finish(0xffcf3f, .4);
   const on = (x: number, z: number, up = 0): Place3 => [x, beach(x, z) + up, z];
 
   // A bar under a roof of straw
