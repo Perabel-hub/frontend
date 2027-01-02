@@ -144,6 +144,7 @@ export function PerabelRoom({
     >
       {playing && (
         <PerabelHeader
+          tucked
           roomName={room?.name}
           roomCode={room?.roomCode}
           copyStatus={copyStatus}

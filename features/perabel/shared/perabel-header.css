@@ -283,3 +283,23 @@ body.perabel-wood .perabel-header.lounge-header {
 @media (max-width: 350px) {
   .profile-language-options { position: static; }
 }
+
+/* During a game the header waits above the window, and the game has its place. `use-tucked-header` calls it. */
+.perabel-header.lounge-header[data-tucked] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(calc(-100% - 12px));
+  transition: transform .22s ease-in;
+}
+.perabel-header.lounge-header[data-tucked][data-shown] { transform: none; transition: transform .2s ease-out; }
+/* What stands at the upper edge gives way to it. */
+.gm-room-page :is(.side-chat, .gm-mobile-toolbar) { transition: translate .2s ease-out, bottom .2s ease-out; }
+.gm-room-page:has(> .perabel-header[data-shown]) :is(.side-chat, .gm-mobile-toolbar) { translate: 0 64px; }
+.gm-room-page:has(> .perabel-header[data-shown]) .gm-game > .side-chat { bottom: calc(var(--foot, 0px) + 64px); }
+/* A finger has no way to call it. */
+@media (hover: none) { .perabel-header.lounge-header[data-tucked] { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .perabel-header.lounge-header[data-tucked], .perabel-header.lounge-header[data-tucked][data-shown], .gm-room-page :is(.side-chat, .gm-mobile-toolbar) { transition: none; }
+}
