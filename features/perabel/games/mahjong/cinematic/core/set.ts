@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { bench } from "@/features/perabel/games/mahjong/cinematic/core/bench";
 import { release } from "@/features/perabel/games/mahjong/cinematic/core/assets";
 import { createShots, type Blow, type Key } from "@/features/perabel/games/mahjong/cinematic/core/shots";
 import { noise3 } from "@/features/perabel/games/mahjong/cinematic/shaders/noise";
@@ -84,8 +85,8 @@ export function createSet(cine: Cine, plan: SetPlan) {
       if (!lit) light(); if (!warm) { warm = true; prepare(); } if (set.before.length) { for (const each of set.before) each(); set.seenBy(camera); }
       if (w !== target.width || h !== target.height) { ({ width: w, height: h } = target); solid.setSize(w, h); const x = Math.ceil(w / tier.air), y = Math.ceil(h / tier.air); mist.setSize(x, y); u.airSize.value.set(x, y); airUniforms.airPixels.value.set(x, y); u.ratio.value = w / h; }
       const { shadowMap } = renderer, on = shadowMap.enabled; shadowMap.enabled = true;
-      renderer.setRenderTarget(solid); renderer.clear(); renderer.render(scene, camera); shadowMap.enabled = on;
-      renderer.setRenderTarget(mist); renderer.clear(); if (air.children.length) renderer.render(air, camera);
+      renderer.setRenderTarget(solid); renderer.clear(); if (bench.layer !== "air") renderer.render(scene, camera); shadowMap.enabled = on;
+      renderer.setRenderTarget(mist); renderer.clear(); if (air.children.length && bench.layer !== "solid") renderer.render(air, camera);
       renderer.setRenderTarget(target); quad.render(renderer);
     },
     /** Builds all shaders while nothing is shown. */

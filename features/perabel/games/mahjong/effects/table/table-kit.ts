@@ -18,6 +18,10 @@ export type TableKit = Kit & {
   move: (id: string, off: THREE.Vector3, turn?: THREE.Quaternion, size?: number) => void;
   /** Takes a thing of the table to this place, whatever it does by itself. The turn comes on top of its own. */
   carry: (id: string, at: THREE.Vector3, turn?: THREE.Quaternion, size?: number) => void;
+  /** Where the last tile was taken from the wall, and before which seat that is. */
+  wall: (rinshan?: boolean) => { seat: number; at: THREE.Vector3 };
+  /** For this picture: how much of the deal is over, and how far the wall has come up out of the table. */
+  deal: (dealt: number, risen: number) => void;
   /** Whether this tile is still on its way to the river. */
   flies: (tile: number) => boolean;
   /** Where a thing is seen now. */

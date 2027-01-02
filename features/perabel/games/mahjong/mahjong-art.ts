@@ -91,15 +91,19 @@ export function paintSign(c: Ctx, tile: number, height: number) {
 /** The kind that an indicator makes a dora: the next one in its row. */
 export const doraOf = (kind: number) => kind < 27 ? Math.floor(kind / 9) * 9 + (kind % 9 + 1) % 9 : kind < 31 ? 27 + (kind - 26) % 4 : 31 + (kind - 30) % 3;
 /** A tile that is a dora has a corner of gold, so that nobody takes the indicator for it. */
-function goldCorner(c: Ctx, height: number) {
+export function goldCorner(c: Ctx, height: number) {
   const shine = c.createLinearGradient(0, 0, 34, 34); for (const [at, tone] of [[0, "#b47a22"], [0.4, "#ffe9a8"], [0.62, "#e3a63c"], [1, "#9a631a"]] as const) shine.addColorStop(at, tone);
   c.save(); rounded(c, 2, 2, 96, height - 4, 11); c.clip(); c.fillStyle = shine; c.beginPath(); c.moveTo(0, 0); c.lineTo(30, 0); c.quadraticCurveTo(13, 13, 0, 30); c.closePath(); c.fill(); c.strokeStyle = "#7d4f14"; c.lineWidth = 1; c.beginPath(); c.moveTo(30, 0); c.quadraticCurveTo(13, 13, 0, 30); c.stroke(); c.restore();
   rounded(c, 2.5, 2.5, 95, height - 5, 11); c.strokeStyle = "#dca23cc0"; c.lineWidth = 2.6; c.stroke();
 }
 function paintTile(c: Ctx, tile: number, height: number) {
-  const red = RED.includes(tile), kind = kindOf(tile);
+  const red = RED.includes(tile);
   cut(c, height, (sign) => paintSign(sign, tile, height), red);
-  // A small number in the corner helps on a phone, where nine circles are hard to count.
+  paintNumber(c, tile);
+}
+/** A small number in the corner helps on a phone, where nine circles are hard to count. */
+export function paintNumber(c: Ctx, tile: number) {
+  const red = RED.includes(tile), kind = kindOf(tile);
   if (kind < 27) write(c, String(kind % 9 + 1), 88, 14.5, 19, { color: red ? FIVE : "#7d7664", weight: 800 });
 }
 /** Bone with its quiet grain, a little darker to its edges. */

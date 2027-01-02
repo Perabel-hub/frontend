@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bench } from "@/features/perabel/games/mahjong/cinematic/core/bench";
 import { clamp } from "@/features/perabel/games/mahjong/effects/engine/kit";
 import { simplex } from "@/features/perabel/games/yacht/effects/core/noise";
 
@@ -9,7 +10,7 @@ export type Blow = { t: number; much: number; long?: number };
 const WIDE = 16 / 9;
 /** The camera walks through these moments without ever standing still in one of them. Every place depends only on the time, so somebody who comes late sees the same picture. */
 export function createShots(keys: Key[], blows: Blow[] = [], drift = 0.018) {
-  const look = new THREE.Vector3(), up = new THREE.Vector3();
+  const look = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
   const rows = (tall: boolean) => keys.map((key) => { const { at, look, fov } = { ...key, ...(tall && key.tall) }; return [...at, ...look, fov, key.roll ?? 0]; }), wide = rows(false), high = rows(true);
   function seen(t: number, list: number[][]) {
     let i = keys.findLastIndex((key) => key.t <= t); i = Math.max(0, i);
@@ -28,6 +29,7 @@ export function createShots(keys: Key[], blows: Blow[] = [], drift = 0.018) {
     let shake = 0; for (const { t: at, much, long = 0.5 } of blows) if (t >= at) shake += much * Math.exp(-(t - at) / long * 3.2);
     up.set(0, 1, 0); camera.up.copy(up); camera.lookAt(look); camera.rotateZ(v[7] + simplex(t * 13, 3, 2) * shake * 0.03);
     camera.rotateX(simplex(t * 15, 0.5, 1) * shake * 0.035); camera.rotateY(simplex(1.7, t * 15, 7) * shake * 0.035);
+    if (bench.turn || bench.rise || bench.near !== 1) { camera.position.sub(look).applyAxisAngle(up, bench.turn).applyAxisAngle(side.set(1, 0, 0).applyQuaternion(camera.quaternion), -bench.rise).multiplyScalar(bench.near).add(look); camera.lookAt(look); }
     // What is seen from side to side stays nearly the same on a narrow screen.
     const half = Math.tan(v[6] * Math.PI / 360), narrow = aspect < WIDE ? (WIDE / aspect) ** (0.55 * (1 - stand)) : 1;
     camera.fov = Math.atan(half * narrow) * 360 / Math.PI; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();

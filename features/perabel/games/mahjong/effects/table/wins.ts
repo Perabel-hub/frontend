@@ -9,7 +9,7 @@ import { BEATS, TIMES } from "@/features/perabel/games/mahjong/timeline";
 type End = NonNullable<MahjongCue["end"]>;
 /** The table grows dark around the thrown tile, a tile is put down beside it, its light goes over to the winner, and the word is written. */
 export const ron: MakeShow<End> = (kit, { seat, from, tile, again }) => {
-  const { focus: FOCUS, hit: HIT, trail: TRAIL, word: WORD } = BEATS.ron, LONG = TIMES.call / 1000, mark = kit.place(`tile-${tile}`, spot(from, 0, 2.2)).setY(TILE + 0.05), home = spot(seat, 0, seat ? 3.9 : 4.5, 0.4), side = home.clone().sub(mark).setY(0).normalize(), across = v3(-side.z, 0, side.x), word = v3(0, 1.45, 0.1), text = kit.cue().words.ron;
+  const { focus: FOCUS, hit: HIT, trail: TRAIL, word: WORD } = BEATS.ron, LONG = TIMES.call / 1000, mark = kit.place(`tile-${tile}`, spot(from, 0, 2.2)).setY(TILE + 0.05), home = spot(seat, 0, seat ? 4.25 : 4.5, 0.4), side = home.clone().sub(mark).setY(0).normalize(), across = v3(-side.z, 0, side.x), word = v3(0, 1.45, 0.1), text = kit.cue().words.ron;
   const way = (u: number, n = 0) => mark.clone().lerp(home, u).addScaledVector(across, Math.sin(Math.PI * u) * (again % 2 ? -0.45 : 0.45) * (1 - n * 0.5)).setY(mix(TILE + 0.06, 0.4, u) + Math.sin(Math.PI * u) * (0.35 + n * 0.12));
   const run = cues([
     [HIT, () => { kit.hit(0.1); kit.stop(0.07); lint(kit, mark, 2.2); burst(kit, mark, 22, [0.5, 3.2], (one, i) => { dust(one, i % 2 ? "#ffd9a8" : "#ff8a5c", "#5a1408", 0.03); one.power = 1.3; one.gravity = 4; one.vy += 0.8; }, { flat: 0.8, turn: flat() }); }],
@@ -31,7 +31,7 @@ export const ron: MakeShow<End> = (kit, { seat, from, tile, again }) => {
 
 /** The last tile is brought to the middle and slowly turned. When its face is seen, warm light goes over the hand it came from. */
 export const tsumo: MakeShow<End> = (kit, { seat, tile }) => {
-  const { turn: TURN, land: LAND, word: WORD } = BEATS.tsumo, LONG = TIMES.call / 1000, text = kit.cue().words.tsumo, start = seat ? spot(seat, 1.8, 3.8, 0.4) : v3(2.6, 0.7, 5), heart = v3(0, 0.95, 0.75), word = v3(0, 1.95, -0.35), home = spot(seat, 0, seat ? 3.95 : 4.55, FELT + 0.02), at = v3(), about = new THREE.Quaternion(), y = v3(0, 1, 0);
+  const { turn: TURN, land: LAND, word: WORD } = BEATS.tsumo, LONG = TIMES.call / 1000, text = kit.cue().words.tsumo, start = seat ? spot(seat, 1.8, 4.2, 0.4) : v3(2.6, 0.7, 5), heart = v3(0, 0.95, 0.75), word = v3(0, 1.95, -0.35), home = spot(seat, 0, seat ? 3.95 : 4.55, FELT + 0.02), at = v3(), about = new THREE.Quaternion(), y = v3(0, 1, 0);
   const run = cues([
     [LAND, () => { kit.hit(0.02); kit.sparks.emit(kit.much(46), (one, i) => { const a = between(0, TAU); dust(one, i % 3 ? "#ffdf9c" : "#fff6de", "#b0782c", 0.032); one.x = heart.x + Math.cos(a) * 0.35; one.y = heart.y + between(-0.3, 0.3); one.z = heart.z + 0.1; one.vx = Math.cos(a) * between(0.1, 0.8); one.vy = between(0.1, 0.7); one.vz = between(-0.1, 0.3); one.power = 1.3; one.life = between(0.7, 1.5); }); }],
     [WORD - 0.15, () => kit.sparks.emit(kit.much(70), (one, i) => { goldLeaf(one, i, 0.042); const along = spot(seat, between(-3.4, 3.4), between(3.5, 4.3)); one.power = 1.05; one.x = along.x; one.y = between(0.1, 0.5); one.z = along.z; one.vx = between(-0.15, 0.15); one.vy = between(0.25, 1); one.vz = between(-0.15, 0.15); one.gravity = between(0.1, 0.4); one.wait = between(0, 0.5); one.life = between(0.8, 1.5); })],

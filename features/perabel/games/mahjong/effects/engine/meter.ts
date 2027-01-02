@@ -2,7 +2,7 @@ import type { WebGLRenderer } from "three";
 
 /** What the shows take of the device right now. Only the viewer of effects for administrators reads it, and may choose how rich they are. */
 export type Reading = { particles: number; bodies: number; calls: number; triangles: number; textures: number; geometries: number };
-export type Force = "low" | "medium" | "high";
+export type Force = "low" | "medium" | "high" | "most";
 let wanted = false, forced: Force | null = null;
 const readings = new Map<"table" | "cinema", Reading>(), listeners = new Set<() => void>();
 export const meter = {

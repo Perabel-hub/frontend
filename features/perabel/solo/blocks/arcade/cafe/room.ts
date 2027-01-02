@@ -35,6 +35,8 @@ function window_(batch: Batch, f: Indoors, w: number, deep: number, seed: number
   // Herbs on the sill
   const pots = [[-.4, 1.75], [-.25, 1.35], [.3, 1.6], [.43, 1.25]] as const; pots.forEach(([t, size], i) => plantPot(batch, f, [t * w, WINDOWS.low + .15, .6 + random() * .8], size, (["basil", "rosemary", "flower", "succulent"] as const)[(i + seed) % 4], seed * 10 + i));
 }
+/** Where the lamps hang. Those over the counter come first. */
+export const LAMPS: readonly Place3[] = [[-24, 24, -24], [25, 25, -24], [1, 31, -36], [52, 25, -32], [-58, 27, 4], [-36, 26, 44], [44, 26, 40], [6, 28, 58]];
 /** The room: bricks behind the counter, lime plaster over a panel of olive wood at the sides, boards of oak, beams, pipes of copper, and three windows that are open to the street. */
 export function createRoom(batch: Batch, parent: THREE.Object3D, f: Indoors, detailed: boolean) {
   const olive = 0x515a3c, dark = 0x3f472f, walnut = 0x74492e, long = FRONT - BACK, mid = (FRONT + BACK) / 2, random = seeded(18);
@@ -62,7 +64,7 @@ export function createRoom(batch: Batch, parent: THREE.Object3D, f: Indoors, det
   if (detailed) { pane(WINDOWS.back.w, [WINDOWS.back.x, MID, BACK - 2.5], 0); for (const { z, w } of WINDOWS.left) pane(w, [-SIDE - 2.5, MID, z], Math.PI / 2); }
 
   // --- Lamps of copper on long cords ---
-  const spots: Place3[] = [[-24, 24, -24], [25, 25, -24], [1, 31, -36], [52, 25, -32], [-58, 27, 4], [-36, 26, 44], [44, 26, 40], [6, 28, 58]], hung = group(parent, [0, 0, 0]), part = (shape: THREE.BufferGeometry, finish: THREE.Material) => { const n = shape.getAttribute("position").count; shape.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const mesh = new THREE.InstancedMesh(shape, finish, spots.length); mesh.userData.moves = true; mesh.frustumCulled = false; hung.add(mesh); return mesh; };
+  const spots = LAMPS, hung = group(parent, [0, 0, 0]), part = (shape: THREE.BufferGeometry, finish: THREE.Material) => { const n = shape.getAttribute("position").count; shape.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const mesh = new THREE.InstancedMesh(shape, finish, spots.length); mesh.userData.moves = true; mesh.frustumCulled = false; hung.add(mesh); return mesh; };
   const copper = f.make("lamp shade", "metal", { color: 0xb5683c, rough: .3, metalness: .95, side: THREE.DoubleSide, surface: { depth: .6 } }), cord = f.make("cord", "cloth", { color: 0x2a241f, rough: .9 }), lit = f.glow;
   const parts = [part(lathe([[.5, 4.6], [.62, 4.5], [.7, 3.9], [1, 3.6], [2, 3.1], [3.5, 1.7], [4.3, 0], [4.46, -.1], [4.3, -.16], [4.16, 0], [3.3, 1.6], [1.8, 2.9], [.4, 3.4]], 44), copper), part(new THREE.SphereGeometry(1, 20, 14).scale(1, 1.25, 1).translate(0, 1.1, 0), lit), part(rod(.1, 1, .1, 6).translate(0, .5, 0), cord)];
   const at = new THREE.Vector3(), turn = new THREE.Quaternion(), e = new THREE.Euler(), size = new THREE.Vector3(1, 1, 1), matrix = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);

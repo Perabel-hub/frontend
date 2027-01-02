@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { Strike, Thing } from "@/features/perabel/games/table-game/things";
+import type { Part } from "@/features/perabel/games/table/stage/models";
 import type { Stage } from "@/features/perabel/games/table/stage/stage";
 
 /** What a show of one game may do with the table. Places are those on the table, also while it is shaken. */
@@ -37,5 +38,7 @@ export type Play = {
   view: { x: number; y: number; z: number; scale: number };
   dispose(): void;
 };
+/** Makes the things of one game in its own way. Without parts a thing looks as it does in every other game. */
+export type Forge = (stage: Stage) => (thing: Thing) => Part[] | null;
 /** Loads the shows of a game together with its table. It has to be the same function all the time. */
-export type LoadTheatre = () => Promise<{ openTheatre: (theatre: Theatre) => Play }>;
+export type LoadTheatre = () => Promise<{ openTheatre: (theatre: Theatre) => Play; forge?: Forge }>;

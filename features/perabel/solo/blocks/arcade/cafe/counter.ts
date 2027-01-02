@@ -1,16 +1,17 @@
 import * as THREE from "three";
 import { box, group, lathe, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
+import { createBrew } from "@/features/perabel/solo/blocks/arcade/cafe/brew";
 import { breadBoard, dome, standShape, strawberryCake, vitrine } from "@/features/perabel/solo/blocks/arcade/cafe/bakery";
 import { cupShape, saucerShape, type Indoors } from "@/features/perabel/solo/blocks/arcade/cafe/finish";
 import type { Shadows } from "@/features/perabel/solo/blocks/arcade/cafe/furniture";
 import { espresso, grinder } from "@/features/perabel/solo/blocks/arcade/cafe/machine";
 import { BACK, COUNTER, LOW } from "@/features/perabel/solo/blocks/arcade/cafe/room";
-import { beanAt, bookPile, bottle, croissant, cupOf, jar, napkin, plantPot, tumbler, vase } from "@/features/perabel/solo/blocks/arcade/cafe/things";
-import type { Batch } from "@/features/perabel/solo/blocks/arcade/outdoors/batch";
+import { beanAt, bookPile, bottle, croissant, cupOf, jar, napkin, plantPot, teaspoon, tumbler, vase } from "@/features/perabel/solo/blocks/arcade/cafe/things";
+import { createBatch, type Batch } from "@/features/perabel/solo/blocks/arcade/outdoors/batch";
 
 /** Where the cup steams that stands beside the board, and where the glass of water does. */
-export const CUP: Place3 = [17.8, COUNTER, 2.8], GLASS: Place3 = [-37, COUNTER, 3.6];
+export const MACHINE: Place3 = [29.6, COUNTER, -9], CUP: Place3 = [17.8, COUNTER, 2.8], GLASS: Place3 = [-37, COUNTER, 3.6];
 const WIDE = 158;
 /** The counter with everything on it, the worktop and shelves behind it, and the board with the menu. */
 export function createCounter(batch: Batch, parent: THREE.Object3D, f: Indoors, shade: Shadows, detailed: boolean, latte: THREE.Material, coffee: THREE.Material) {
@@ -23,8 +24,8 @@ export function createCounter(batch: Batch, parent: THREE.Object3D, f: Indoors, 
   for (let i = 0; i < 11; i++) { const x = (i - 5) * 14, h = H - 7.4, y = LOW + 3.8 + h / 2; batch.add(f.painted, box(11.6, h, .6), [x, y, 7.2], { tint: olive, along: "y" }); for (const e of [-1, 1]) { batch.add(f.painted, box(11.6, .7, .7), [x, y + e * (h / 2 - .1), 7.5], { tint: 0x626c49, along: "x" }); batch.add(f.painted, box(.7, h, .7), [x + e * 5.6, y, 7.5], { tint: 0x626c49, along: "y" }); } batch.add(f.painted, box(8.4, h - 3.4, .6), [x, y, 7.55], { tint: 0x566040, along: "y" }); if (i < 10) { batch.add(f.walnut, box(1.5, H - 3, 1), [x + 7, mid, 7.4], { tint: 0x5f3b25, along: "y" }); batch.add(f.brass, lathe([[.5, 0], [.7, .3], [.4, .6], [.34, 2.6], [0, 2.7]], 14).rotateX(Math.PI / 2), [x + 7, LOW + 7, 7.6], { tint: 0xc09650 }); } } batch.add(f.brass, rod(.5, WIDE - 8, .5, 14).rotateZ(Math.PI / 2), [0, LOW + 7, 10.3], { tint: 0xd0a456 }); shade.add(0, LOW + .1, 4, WIDE + 20, 34, .55);
 
   // --- On the counter, at the right: the machine, the grinder, a cup for the guest ---
-  espresso(batch, f, [29.6, COUNTER, -9], -.26); shade.add(29.6, COUNTER + .05, -9, 30, 20, .62, -.26); grinder(batch, f, [47, COUNTER, -9.5], -.35, detailed); shade.add(47, COUNTER + .05, -9.5, 13, 14, .6);
-  cupOf(batch, f, CUP, 1.28, .3, 0xf6eedf, null); shade.add(CUP[0], COUNTER + .04, CUP[2], 9.4, 8.6, .55); const drink = new THREE.Mesh(new THREE.CircleGeometry(1.36 * 1.28, 48).rotateX(-Math.PI / 2), latte); drink.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(50 * 3).fill(1), 3)); drink.position.set(CUP[0], COUNTER + 1.72 * 1.28, CUP[2]); drink.rotation.y = .5; drink.userData.moves = true; parent.add(drink);
+  espresso(batch, f, MACHINE, -.26); const brew = createBrew(parent, f, MACHINE, -.26), mill = group(parent, [47, COUNTER, -9.5], -.35), hopper = group(mill, [0, 9.5, -.6]), inside = createBatch(hopper); shade.add(29.6, COUNTER + .05, -9, 30, 20, .62, -.26); grinder(batch, inside, f, [47, COUNTER, -9.5], -.35, detailed); inside.close(); shade.add(47, COUNTER + .05, -9.5, 13, 14, .6);
+  cupOf(batch, f, CUP, 1.28, .3, 0xf6eedf, null, false); const spoon = group(parent, [CUP[0] + (-.3 * Math.cos(.3) + 1.9 * Math.sin(.3)) * 1.28, COUNTER + .64, CUP[2] + (1.9 * Math.cos(.3) + .3 * Math.sin(.3)) * 1.28]), silver = createBatch(spoon); teaspoon(silver, f, [0, 0, 0], 1.28, .55); silver.close(); shade.add(CUP[0], COUNTER + .04, CUP[2], 9.4, 8.6, .55); const drink = new THREE.Mesh(new THREE.CircleGeometry(1.36 * 1.28, 48).rotateX(-Math.PI / 2), latte); drink.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(50 * 3).fill(1), 3)); drink.position.set(CUP[0], COUNTER + 1.72 * 1.28, CUP[2]); drink.rotation.y = .5; drink.userData.moves = true; parent.add(drink);
   for (let i = 0; i < 9; i++) beanAt(batch, f, [13.6 + random() * 2.4, COUNTER + .2, 4.4 + random() * 3], .27, random); napkin(batch, f, [25.4, COUNTER, 5], .95, .4, 0xe6d8b8); batch.add(f.china, saucerShape(1.9), [36, COUNTER, 4.4], { tint: 0x6d7a52 }); cupOf(batch, f, [56, COUNTER, 2.6], 1.15, -.5, 0x6d7a52, coffee); shade.add(56, COUNTER + .04, 2.6, 9, 8, .5); vase(batch, f, [60, COUNTER, -8], 1.15, 0xd9cfba, 7); shade.add(60, COUNTER + .04, -8, 5, 5, .6);
   // --- At the left: the cake under its dome, croissants, bread, water, herbs ---
   const C: Place3 = [-26.4, COUNTER, -4]; batch.add(f.china, standShape(7.1, 4), C, { tint: 0xf6efe0 }); shade.add(C[0], COUNTER + .05, C[2], 19, 16, .6); strawberryCake(batch, f, [C[0], COUNTER + 4.05, C[2]], 1, -1.15); batch.add(f.glass, dome(6.35, 8.6), [C[0], COUNTER + 4.3, C[2]]); batch.add(f.brass, lathe([[0, 0], [.5, 0], [.3, .3], [.7, .8], [.5, 1.3], [0, 1.4]], 18), [C[0], COUNTER + 12.9, C[2]], { tint: 0xc9a050 });
@@ -48,4 +49,5 @@ export function createCounter(batch: Batch, parent: THREE.Object3D, f: Indoors, 
     [["Espresso", "3.0"], ["Cappuccino", "4.5"], ["Café latte", "4.5"], ["Lemon tart", "5.0"], ["Croissant", "3.5"]].forEach(([name, cost], i) => { c.textAlign = "left"; c.fillText(name, 86, 166 + i * 47); c.textAlign = "right"; c.fillStyle = "#dcc08a"; c.fillText(cost, 426, 166 + i * 47); c.fillStyle = "#f1e7d0"; });
   }) }), new THREE.PlaneGeometry(27.6, 22.6), [0, 0, .8]); batch.at();
   vitrine(batch, f, [66, LOW, -33], -.62); shade.add(66, LOW + .1, -33, 54, 28, .6, -.62);
+  return { brew, hopper, drink, spoon };
 }
