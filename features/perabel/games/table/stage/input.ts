@@ -3,7 +3,8 @@ import type { ActionKind } from "@/features/perabel/games/table/desk";
 import type { DeskScene } from "@/features/perabel/games/table/stage/desk-scene";
 import type { View } from "@/features/perabel/games/table/stage/view";
 
-const DRAG_THRESHOLD = 7;
+/** A finger that rests this long asks what something is instead of choosing it. */
+const DRAG_THRESHOLD = 7, REST_MS = 350;
 
 /** Where the player points: a line from the eye through the pointer. */
 export type Pointer = {
@@ -13,6 +14,8 @@ export type Pointer = {
 };
 /** The place under the mouse and the one chosen with the keyboard. Places are numbered by the game. */
 export type Focus = { hover: number | null; cursor: number | null };
+/** What the page is asked to tell about, and where the pointer is in the window. */
+export type About = { name: string; x: number; y: number };
 type Options = {
   view: View;
   focus: Focus;
@@ -23,6 +26,8 @@ type Options = {
   /** The place reached from `from` by one arrow key, or the first one when there is none yet. */
   walk: (from: number | null, x: number, z: number) => number | null;
   press?: (at: number | null) => void;
+  about?: (pointer: Pointer) => string | null;
+  onAbout?: (about: About | null) => void;
   onFocus: () => void;
   onCursor: (at: number) => void;
   onPick: (at: number) => void;
@@ -33,7 +38,7 @@ type Options = {
 };
 
 /** A tap plays, a drag turns the table, a wheel or pinch leans in, and the arrow keys walk over the places. The space bar belongs to the page. */
-export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, press, onFocus, onCursor, onPick, onTurn, onPress, desk }: Options) {
+export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, active, pick, walk, press, about, onAbout, onFocus, onCursor, onPick, onTurn, onPress, desk }: Options) {
   const ray = new THREE.Raycaster(), position = new THREE.Vector2(), hit = new THREE.Vector3();
   const level = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const pointer: Pointer = { ray, at(y) { level.constant = -y; return ray.ray.intersectPlane(level, hit); } };
@@ -50,6 +55,14 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   }
   let held: ActionKind | null = null;
   const hold = (next: ActionKind | null) => { if (held !== next) desk.hold(held = next); };
+
+  let told: string | null = null, resting: ReturnType<typeof setTimeout> | undefined, asked = false;
+  function tell(event: PointerEvent | null) {
+    if (event && about) aim(event);
+    const name = event && about && !desk.at(pointer) ? about(pointer) : null;
+    if (name !== told) { told = name; onAbout?.(event && name ? { name, x: event.clientX, y: event.clientY } : null); }
+    return name !== null;
+  }
 
   const pointers = new Map<number, { x: number; y: number }>();
   let drag: { x: number; y: number; moved: boolean; azimuth: number; polar: number } | null = null;
@@ -72,7 +85,9 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         const { button, at } = find(event);
         hold(button);
         press?.(at);
-      } else { hold(null); press?.(null); drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
+        asked = false;
+        if (event.pointerType !== "mouse" && about) resting = setTimeout(() => { if (drag && !drag.moved && pointers.size === 1) asked = tell(event); }, REST_MS);
+      } else { clearTimeout(resting); tell(null); hold(null); press?.(null); drag = null; if (pointers.size === 2) pinch = { gap: gap(), zoom }; }
     },
     pointermove(event: PointerEvent) {
       if (!pointers.has(event.pointerId)) {
@@ -81,6 +96,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         canvas.dataset.over = String(at !== null);
         canvas.toggleAttribute("data-press", button !== null);
         setHover(at);
+        tell(event);
         return;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -89,6 +105,8 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
         drag.moved = true;
+        clearTimeout(resting);
+        tell(null);
         hold(null);
         press?.(null);
         canvas.dataset.dragging = "true";
@@ -98,7 +116,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       onTurn();
     },
     pointerup(event: PointerEvent) {
-      const tapped = drag && !drag.moved && pointers.size === 1 && pointers.has(event.pointerId);
+      const tapped = drag && !drag.moved && !asked && pointers.size === 1 && pointers.has(event.pointerId);
       const pressed = held;
       release(event);
       if (!tapped) return;
@@ -107,7 +125,7 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
       else if (at !== null && !pressed) onPick(at);
     },
     pointercancel: release,
-    pointerleave() { if (!pointers.size) setHover(null); },
+    pointerleave() { if (!pointers.size) { setHover(null); tell(null); } },
     wheel(event: WheelEvent) {
       event.preventDefault();
       view.zoom(view.angle.zoom * Math.exp(-event.deltaY * 0.001));
@@ -129,6 +147,8 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
   };
   function release(event: PointerEvent) {
     pointers.delete(event.pointerId);
+    clearTimeout(resting);
+    if (event.pointerType !== "mouse") tell(null);
     if (pointers.size < 2) pinch = null;
     // Lifting one finger of a pinch must never play a piece or jerk the view.
     drag = null;
@@ -137,5 +157,5 @@ export function listen(canvas: HTMLCanvasElement, { view, focus, keyboard, activ
     if (!pointers.size) delete canvas.dataset.dragging;
   }
   for (const [name, listener] of Object.entries(events)) canvas.addEventListener(name, listener as EventListener, { passive: false });
-  return () => { for (const [name, listener] of Object.entries(events)) canvas.removeEventListener(name, listener as EventListener); };
+  return () => { clearTimeout(resting); tell(null); for (const [name, listener] of Object.entries(events)) canvas.removeEventListener(name, listener as EventListener); };
 }

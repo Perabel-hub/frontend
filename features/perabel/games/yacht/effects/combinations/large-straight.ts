@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { around, between, bring, col, FLOOR, gloom, pickOf, ring, shine, spill, tail, TRAY, v3, wobble, type Combination } from "@/features/perabel/games/yacht/effects/core/kit";
+import { around, between, bring, col, FLOOR, gloom, pickOf, ring, shine, spill, tail, TRAY, sink, v3, wobble, type Combination } from "@/features/perabel/games/yacht/effects/core/kit";
 import { runOf } from "@/features/perabel/games/yacht/effects/combinations/small-straight";
 import { bounce, easeIn, easeOut, flash, held, overshoot, part, smooth } from "@/features/perabel/games/yacht/effects/core/effect-timeline";
 import { PALETTES, PRISM } from "@/features/perabel/games/yacht/effects/presets/colors";
@@ -29,11 +29,11 @@ export const largeStraight: Combination = (kit, { dice }) => {
       run.forEach((die, i) => {
         // Each follows a little later than the one before, goes too far and swings back.
         const go = overshoot(part(t, i * 30, 290 + i * 30), 1.1), down = home(i), color = col(PRISM[i]);
-        bring(die, ends[i], t < LAND ? go : 1 - easeIn(down, 2)); if (down >= 1) die.off.set(0, 0.07 * bounce(part(t, LAND + 250 + i * 55, LAND + 430 + i * 55)), 0);
+        bring(die, sink(ends[i], easeIn(down, 2)), go); if (down >= 1) die.off.y += 0.07 * bounce(part(t, LAND + 250 + i * 55, LAND + 430 + i * 55));
         die.off.y += 0.06 * Math.sin(kit.time * 4 + i) * (1 - down); wobble(die, 0.16 * Math.sin(Math.PI * part(t, i * 30, 330 + i * 30)) + 0.05 * (1 - down), kit.time * 1.7, i);
         const lit = t > reached(i) ? 1 : 0.25 * part(t, 60, 260); die.tone.copy(color); die.rim = (lit * 0.9 + flash(t, reached(i), 180)) * (1 - part(t, 1300, 1700)); die.pips = lit * 1.1 * (1 - part(t, 1300, 1700)); die.sweep = part(t, reached(i) - 30, reached(i) + 200);
         spill(kit, die.at.x, die.at.z, 1.7, color, (0.5 + lit * 0.7) * part(t, 40, 260) * (1 - part(t, 1350, 1700)));
-        const wave = part(t, LAND + 250 + i * 55, LAND + 520 + i * 55); if (wave > 0) ring(kit, v3(die.base.x, FLOOR + 0.03, die.base.z), 0.5 + easeOut(wave) * 0.9, 0.09, color, (1 - wave) * 1.1, { power: 1.3 });
+        const wave = part(t, LAND + 250 + i * 55, LAND + 520 + i * 55); if (wave > 0) ring(kit, v3(ends[i].x, FLOOR + 0.03, ends[i].z), 0.5 + easeOut(wave) * 0.9, 0.09, color, (1 - wave) * 1.1, { power: 1.3 });
       });
       if (t > RUN && t < BURST + 120) PRISM.forEach((name, n) => { const at = tail(kit, rays[n], t, 210, { color: col(name), width: 0.17, alpha: 1 - part(t, BURST, BURST + 120), power: 1.7, steps: 22, seed: n / 5 }, stores[n]); shine(kit, "glow", at, 0.5, col(name), Number(before), [], 1.8); });
       if (!before) {

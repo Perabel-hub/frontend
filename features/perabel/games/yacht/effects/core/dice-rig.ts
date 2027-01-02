@@ -23,7 +23,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const sides = ([[X, 0], [X, -Math.PI / 2], [Z, Math.PI / 2], [Z, -Math.PI / 2], [X, Math.PI / 2], [X, Math.PI]] as const).map(([axis, angle]) => new THREE.Quaternion().setFromAxisAngle(axis, angle).invert());
 
 /** Light around and on the dice, and their movements. The dice themselves stay those of the table. */
-export function createDiceRig({ whole, lies, hold }: Theatre) {
+export function createDiceRig({ whole, lies, hold, lay }: Theatre) {
   const box = new RoundedBoxGeometry(HALF * 2.08, HALF * 2.08, HALF * 2.08, 3, HALF * 0.28), plate = new THREE.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2);
   const dice = Array.from({ length: 5 }, (_, i) => {
     const look = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
@@ -51,6 +51,15 @@ export function createDiceRig({ whole, lies, hold }: Theatre) {
         const here = lies(id);
         if (here) { die.base.copy(here.at); die.lying.copy(here.turn); }
         die.off.set(0, 0, 0); die.turn.identity(); die.size = 1; die.rim = die.sweep = die.fill = die.pips = 0; die.upto = 1;
+      }
+    },
+    /** The dice stay where the show has brought them. */
+    settle() {
+      for (const one of dice) {
+        if (!one.held) continue;
+        lay(one.id, { at: one.die.at, turn: now.copy(one.die.turn).multiply(one.die.lying) });
+        hold(one.id, null);
+        one.held = false;
       }
     },
     end(time: number) {

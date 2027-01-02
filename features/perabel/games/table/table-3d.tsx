@@ -5,6 +5,7 @@ import { graphics } from "@/features/perabel/games/table/graphics";
 import { createStage, type LiveStage, type Stage, type TableScene } from "@/features/perabel/games/table/stage/stage";
 import type { Live3D } from "@/features/perabel/games/table/table-view";
 import type { Desk } from "@/features/perabel/games/table/desk";
+import type { About } from "@/features/perabel/games/table/stage/input";
 import { tap } from "@/features/perabel/games/table/tap";
 
 type Props<State> = Live3D & {
@@ -23,20 +24,22 @@ type Props<State> = Live3D & {
   /** What lies on the table beside the game, instead of the panels of the page. */
   desk: Desk;
   onPick: (at: number) => void;
+  /** Hears what the viewer wants to be told about; null once they have left it. */
+  onAbout?: (about: About | null) => void;
   /** Played when `onLand` of the stage is called. */
   sound?: (audio: AudioContext, light: boolean) => void;
 };
 
 /** Holds the place of the table in the page and draws it behind the whole room. Load it with `next/dynamic`. */
-export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, arriving, sound = tap, onReady, onPick, onUnavailable }: Props<State>) {
+export function Table3D<State>({ build, state, active, label, hint, describe, keyboard = true, desk, place, quality, arriving, sound = tap, onReady, onPick, onAbout, onUnavailable }: Props<State>) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const around = useRef(place);
   const spoken = useRef<HTMLSpanElement>(null);
   const stage = useRef<LiveStage<State> | null>(null);
-  const handlers = useRef({ onPick, onUnavailable, describe, onReady, sound });
-  useEffect(() => { handlers.current = { onPick, onUnavailable, describe, onReady, sound }; });
+  const handlers = useRef({ onPick, onAbout, onUnavailable, describe, onReady, sound });
+  useEffect(() => { handlers.current = { onPick, onAbout, onUnavailable, describe, onReady, sound }; });
   const page = slot?.closest("main");
 
   useEffect(() => {
@@ -55,6 +58,7 @@ export function Table3D<State>({ build, state, active, label, hint, describe, ke
         onReady: () => handlers.current.onReady(),
         onSpread: desk.spread,
         onPick: (at) => handlers.current.onPick(at),
+        onAbout: (about) => handlers.current.onAbout?.(about),
         onPress: (button) => desk.press(button),
         onCursor: (at) => { if (spoken.current) spoken.current.textContent = handlers.current.describe(at); },
         onLand: (light) => { if (audio) handlers.current.sound(audio, light); },

@@ -27,11 +27,11 @@ export const fullHouse: Combination = (kit, { dice }) => {
       }],
     ],
     draw(t) {
-      const near = part(t, 90, MEET), before = t < MEET, on = flash(t, MEET, 260), u = part(t, MEET, MEET + 460), v = part(t, MEET + 20, MEET + 800), back = smooth(part(t, 1120, 1440));
+      const near = part(t, 90, MEET), before = t < MEET, on = flash(t, MEET, 260), u = part(t, MEET, MEET + 460), v = part(t, MEET + 20, MEET + 800), calm = 1 - smooth(part(t, 1120, 1440));
       gloom(kit, 0.68 * held(t, 0, 320, MEET + 60, 1350), "#070512"); kit.camera.zoom(held(t, 100, MEET, MEET + 200, 1250));
       kit.rig.dice.forEach((die, i) => {
-        const side = three.includes(i) ? 0 : 1, group = side ? pair : three, n = group.indexOf(i), go = smooth(part(t, 0, 330)) * (1 - back);
-        bring(die, ends.get(i)!, go, 0.4); die.off.y += 0.12 * go * (1 + Math.sin(kit.time * 5 + i)) * 0.5; wobble(die, 0.06 * go, kit.time * 2, i);
+        const side = three.includes(i) ? 0 : 1, group = side ? pair : three, n = group.indexOf(i), go = smooth(part(t, 0, 330)), afloat = go * calm;
+        bring(die, ends.get(i)!, go, 0.4); die.off.y += 0.12 * afloat * (1 + Math.sin(kit.time * 5 + i)) * 0.5; wobble(die, 0.06 * afloat, kit.time * 2, i);
         die.tone.copy(side ? pink : blue); die.rim = held(t, 0, 140, 1000, 1350) * 1.1; die.pips = held(t, 20, 160, 900, 1300);
         spill(kit, die.at.x, die.at.z, 1.5, side ? pink : blue, held(t, 0, 200, 1000, 1350) * 0.95);
         const next = kit.rig.dice[group[(n + 1) % group.length]];

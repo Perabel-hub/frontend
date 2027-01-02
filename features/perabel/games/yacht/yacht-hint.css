@@ -1,0 +1,13 @@
+.yacht-hint { z-index: 60; box-sizing: border-box; padding: 12px 14px 13px; border: 1px solid #d9ae62; border-radius: 12px; background: #14223a; color: #f6f2e2; box-shadow: 0 10px 28px #0007; pointer-events: none; }
+.yacht-hint strong { display: block; color: #ffe7ab; font-size: 15px; font-weight: 800; }
+.yacht-hint p { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.45; word-break: keep-all; }
+.yacht-hint > span { display: flex; align-items: center; gap: 5px; }
+.yacht-hint .yacht-die { width: 27px; height: 27px; }
+.yacht-hint b { margin-left: auto; color: #ffd257; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.yacht-die { display: inline-block; flex: none; width: 20px; height: 20px; }
+.yacht-die rect { fill: #fffaf0; stroke: #b9a888; stroke-width: 1.5; }
+.yacht-die circle { fill: #0a0c0e; }
+.yacht-die circle[data-one="true"] { fill: #c01208; }
+.yacht-die[data-faint="true"] { opacity: .4; }
+@media (prefers-reduced-motion: no-preference) { .yacht-hint { animation: yacht-hint .12s ease-out; } }
+@keyframes yacht-hint { from { opacity: 0; } }

@@ -3,9 +3,8 @@ export type YachtCue = {
   dice: number[];
   /** How many players there are, which says how wide a column of the score sheet is. */
   columns: number;
-  /** The column of the player whose turn it is, and what each open line would give them. Empty while nobody can choose. */
+  /** The column of the player whose turn it is. */
   column: number;
-  offers: Record<string, number>;
   /** A line that the viewer has just pressed. */
   tap: { id: string; category: string } | null;
   /** A line that has been confirmed. The same `id` is only played once. */

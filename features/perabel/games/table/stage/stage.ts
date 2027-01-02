@@ -11,7 +11,7 @@ import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirr
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost } from "@/features/perabel/games/table/stage/effects/post";
 import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
-import { listen, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
+import { listen, type About, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
 import { createMotion, type Motion } from "@/features/perabel/games/table/stage/motion";
 import { clear, createSurroundings } from "@/features/perabel/games/table/stage/surroundings";
 import { createView, type Frame } from "@/features/perabel/games/table/stage/view";
@@ -61,6 +61,8 @@ export type TableScene<State> = {
   active: () => boolean;
   pick: (pointer: Pointer) => number | null;
   walk: (from: number | null, x: number, z: number) => number | null;
+  /** The name of something under the pointer that the page can tell about. */
+  about?: (pointer: Pointer) => string | null;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
   dispose?: () => void;
@@ -81,6 +83,8 @@ export type StageOptions = {
   /** A button that lies on the table was pressed. */
   onPress: (button: ActionKind) => void;
   onCursor: (at: number) => void;
+  /** The mouse is over something the page can tell about, or a finger rests on it; null once it has gone. */
+  onAbout?: (about: About | null) => void;
   onLand: (light: boolean) => void;
 };
 
@@ -291,7 +295,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
 
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onPress, onCursor,
-    active: game.active, pick: game.pick, walk: game.walk, press: game.press, onFocus: game.refocus, onTurn: invalidate,
+    active: game.active, pick: game.pick, walk: game.walk, press: game.press, about: game.about, onAbout: options.onAbout, onFocus: game.refocus, onTurn: invalidate,
     desk,
   });
   // The slot can move without changing size, for example when a notice appears above it.

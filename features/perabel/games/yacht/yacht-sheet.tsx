@@ -1,20 +1,14 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { PencilLine, Timer } from "lucide-react";
 import type { Desk } from "@/features/perabel/games/table/desk";
 import { meeting } from "@/features/perabel/games/yacht/effects/core/cue";
 import { paletteOf } from "@/features/perabel/games/yacht/effects/presets/colors";
 import { FLIGHT } from "@/features/perabel/games/yacht/effects/presets/timings";
-import { PIPS, type SheetRow } from "@/features/perabel/games/yacht/yacht-board";
+import { type SheetRow } from "@/features/perabel/games/yacht/yacht-board";
+import { Die, LineHint } from "@/features/perabel/games/yacht/yacht-hint";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 import "@/features/perabel/games/yacht/yacht-sheet.css";
-
-function Die({ n }: { n: number }) {
-  return <svg className="yacht-die" data-empty={!n} viewBox="0 0 30 30" aria-hidden="true">
-    <rect x="1" y="1" width="28" height="28" rx="6" />
-    {PIPS[n]?.map((at) => <circle key={at} cx={7.2 + at % 3 * 7.8} cy={7.2 + Math.floor(at / 3) * 7.8} r={n === 1 ? 4.6 : 3} data-one={n === 1} />)}
-  </svg>;
-}
 
 /** The cell that is being written while its show goes on, and how many milliseconds after its start the points leave for it. */
 export type Writing = { id: string; seat: number; points: number; hit: boolean; leave: number };
@@ -33,6 +27,9 @@ function fly(cell: HTMLElement, color: string, pale: string) {
     light.animate(Array.from({ length: 9 }, (_, n) => ({ transform: at(n / 8), opacity: n === 8 ? 0.9 : 1 - i * 0.1 })), { duration: FLIGHT - 40, delay: i * 14, easing: "cubic-bezier(.5,0,.8,.6)", fill: "backwards" }).finished.finally(() => light.remove());
   }
 }
+
+/** A finger that rests this long on a line asks what it is, and does not choose it. */
+const REST_MS = 350;
 
 type Props = {
   /** Stands beside the dice where nothing else names the sheet. */
@@ -69,6 +66,25 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own
     }, leave);
     return () => { clearTimeout(timer); delete root.dataset.aside; };
   }, [key, own, leave, won]);
+  const [hint, setHint] = useState<{ id: string; up: number } | null>(null), finger = useRef({ timer: 0, x: 0, y: 0, asked: false });
+  const explain = (id: string, line: Element) => { const root = page.current?.getBoundingClientRect(); if (root) setHint({ id, up: root.bottom - line.getBoundingClientRect().top + 6 }); };
+  const rest = () => { clearTimeout(finger.current.timer); setHint(null); };
+  useEffect(() => { const now = finger.current; return () => clearTimeout(now.timer); }, []);
+  /** With a mouse the explanation is there as long as it is over the line, with a finger as long as that rests on it. */
+  const asks = (id: string) => ({
+    onPointerEnter(event: PointerEvent) { if (event.pointerType === "mouse") explain(id, event.currentTarget); },
+    onPointerDown(event: PointerEvent) {
+      if (event.pointerType === "mouse") return;
+      const line = event.currentTarget;
+      clearTimeout(finger.current.timer);
+      finger.current = { x: event.clientX, y: event.clientY, asked: false, timer: window.setTimeout(() => { finger.current.asked = true; explain(id, line); }, REST_MS) };
+    },
+    onPointerMove(event: PointerEvent) { if (event.pointerType !== "mouse" && Math.hypot(event.clientX - finger.current.x, event.clientY - finger.current.y) > 12) rest(); },
+    onPointerUp(event: PointerEvent) { if (event.pointerType !== "mouse") rest(); },
+    onPointerCancel: rest, onPointerLeave: rest,
+    onContextMenu(event: { preventDefault: () => void }) { event.preventDefault(); },
+  });
+  const choose = (line: string) => { if (finger.current.asked) finger.current.asked = false; else onPick(line); };
   return <div ref={page} className="yacht-sheet" data-many={seats.length > 4}>
     <div className="yacht-sheet-top">
       {title && <strong aria-hidden="true">{title}</strong>}
@@ -76,8 +92,8 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own
       {time && <b data-urgent={urgent}><Timer size={16} aria-hidden="true" /><span className="sr-only">{t("남은 시간")}</span> {time}</b>}
     </div>
     <div className="yacht-sheet-lines"><table>
-      <tbody>{rows.map(({ id, kind, label, pip, cells, last, pick, say }) => (
-        <tr key={id} data-line={id} data-kind={kind} data-last={last} data-open={!!pick} data-chosen={chosen === id} onClick={pick ? () => onPick(pick) : undefined}>
+      <tbody>{rows.map(({ id, kind, label, pip, cells, last, pick, say, about }) => (
+        <tr key={id} data-line={id} data-kind={kind} data-last={last} data-open={!!pick} data-chosen={chosen === id} data-about={!!about} onClick={pick ? () => choose(pick) : undefined} {...about && asks(about)}>
           <th scope="row">{pip && <Die n={pip} />}<span>{label}</span></th>
           {cells.map(({ text, look, mark }, i) => {
             const style = { "--seat": seatColor(seats[i]) } as CSSProperties;
@@ -89,6 +105,7 @@ export function YachtSheet({ title, rows, seats, active, dice, chosen, cell, own
         </tr>
       ))}</tbody>
     </table></div>
+    {hint && <div className="yacht-hint" role="tooltip" style={{ position: "absolute", right: 12, bottom: hint.up, left: 12 }}><LineHint id={hint.id} t={t} /></div>}
     {write && <button type="button" className="primary-button yacht-sheet-write" disabled={write.disabled} onClick={write.onPress}><PencilLine size={18} aria-hidden="true" /> {write.label}</button>}
   </div>;
 }

@@ -60,6 +60,8 @@ export type Thing = {
   kept?: boolean;
   /** Lies wherever it fell in the tray; its own place is only used when nobody saw it fall. */
   loose?: boolean;
+  /** Stays wherever it is now; its own place is only used when it was not there before. */
+  rest?: boolean;
   /** Part of a pile that never moves on its own. */
   still?: boolean;
   /** Handed to the game when the player chooses it. */
@@ -67,6 +69,10 @@ export type Thing = {
   /** May be chosen at any time and by anyone who watches, such as a button that only shows something. */
   free?: boolean;
   label?: string;
+  /** No light around it under the mouse, only for somebody who plays with the keyboard. */
+  plain?: boolean;
+  /** Something to tell about it while the mouse is over it or a finger rests on it. The game hears this name. */
+  about?: string;
   /** Lies on the page beside the table. */
   page?: boolean;
   /** What a flat sign is about, such as a player. When it changes, the new face glides in while the old one leaves. */

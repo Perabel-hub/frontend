@@ -10,6 +10,7 @@ import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type 
 import type { TableMatchState } from "@/features/perabel/games/table-game/use-table-game";
 import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
+import type { About } from "@/features/perabel/games/table/stage/input";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
@@ -43,6 +44,8 @@ type Props = {
   /** What is happening, or what the viewer should do now. */
   status: string;
   onPick?: (pick: string) => void;
+  /** Hears which thing with an `about` the mouse is over or a finger rests on; null once it has gone. */
+  onAbout?: (about: About | null) => void;
   /** Buttons and choices under the table. */
   actions?: ReactNode;
   note?: (seat: number) => string;
@@ -77,7 +80,7 @@ type Props = {
 };
 
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
   useEffect(holdPainted, []);
@@ -98,7 +101,7 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
           <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, active: choosing, quiet: plain, label, onPick: pick, desk }} />
+            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />
         </div>
         {show}
         {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}
