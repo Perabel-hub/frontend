@@ -13,6 +13,7 @@ import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import type { About } from "@/features/perabel/games/table/stage/input";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
+import type { Place } from "@/features/perabel/games/table/places";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog, type Ranking } from "@/features/perabel/shared/game-result-dialog";
@@ -25,6 +26,8 @@ export type OwnTable = (lent: { view3d: ReturnType<typeof useView3D>; label: str
 /** A game of cards, tiles or dice says what lies on the shared table; any other brings its own table. */
 type Laid = { table?: undefined; art: Art; ground: string; things: Thing[] } | { table: OwnTable; art?: undefined; ground?: undefined; things?: undefined };
 type Props = Laid & {
+  /** The place for whoever has never chosen one. */
+  usual?: Place;
   /** Other proportions than usual, or a view from the side. */
   shape?: TableShape;
   /** The viewer's own cards, or those of the player a spectator watches, held in front of the table. */
@@ -81,9 +84,9 @@ type Props = Laid & {
 };
 
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, table, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, table, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, usual, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
-  const view3d = useView3D();
+  const view3d = useView3D(usual);
   useEffect(holdPainted, []);
   const [desk] = useState(() => own ?? createDesk());
   const [seen, setSeen] = useState("");

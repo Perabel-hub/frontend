@@ -73,6 +73,14 @@
 - 끌어서 옮기기는 `TableScene.carry`로 켠다. 다른 게임은 이것이 없으므로 끌면 화면이 돈다.
 - 소리를 고치면 `node tools/chess-sounds/build.mjs <ffmpeg>`로 `pieces.mp3`와 `chess-pieces-map.ts`를 함께 다시 만든다.
 
+## 윷놀이 (`yutnori/`)
+
+- 서버의 `log`(던지기, 이동, 잡기)만이 연출을 시작한다. `yut-state.ts`가 새 사건을 읽고, `yut-queue.ts`가 차례로 보여 준다. 같은 사건은 두 번 보이지 않고, 놓친 사건이 있거나 화면이 숨겨졌다 돌아오면 서버의 현재 상태로 바로 간다.
+- 던지기 궤적 54개는 `tools/yut-throws`가 강체 물리로 미리 계산해 `public/yutnori/throws.bin`에 둔다. 서버 결과와 같은 면으로 끝나는 궤적을 고르므로 화면이 결과를 정하지 않으며, 같은 판의 모든 사람이 같은 궤적을 본다.
+- 시간은 모두 `yut-config.ts`에 있다. 던지기나 이동의 길이를 바꾸면 backend `src/rooms/bot-driver.ts`의 `yutnoriMs`도 함께 바꾼다.
+- 그림은 `scene/`(윷가락, 판, 말, 글자, 용, 입자, 장면별 연출), 소리는 `sound/`가 맡는다. 소리와 음악은 `tools/yutnori-sounds`로 다시 만든다.
+- 글자는 Google Fonts의 Yeon Sung(OFL 1.1)으로 쓴다. 이 글꼴에 없는 일본어 글자는 다음 글꼴로 보인다.
+
 ## 3D 테이블 (`table/`)
 
 보드·카드·주사위·타일 게임이 함께 쓴다. `table/`은 특정 게임의 코드를 가져오지 않는다(`tests/table-stage.test.mjs`에서 확인).
