@@ -157,7 +157,7 @@ export function createArcade({ canvas, renderer, graphics, maps }: Stage, { slot
   particles?.fill({ drift: skin.drift, steam: [] }, 0, matchMedia("(max-width: 760px)").matches);
 
   const pace = createPace({ wanted: WANTED_MS, slow: SLOW_MS, most: graphics.pixels, least: LEAST, spare: () => !!post && (post.spare("lens") || post.spare("shade")), onPixels: () => fit() });
-  const small = matchMedia("(max-width: 760px)").matches, crowd = { most: graphics.lens ? 1400 : graphics.depth ? 1000 : 600, share: () => (graphics.depth ? small ? .75 : 1 : .6) * pace.crowd };
+  const small = matchMedia("(max-width: 760px)").matches, crowd = { most: graphics.lens ? small ? 2400 : 8000 : graphics.depth ? small ? 1600 : 3000 : 800, share: () => (graphics.depth ? small ? .75 : graphics.lens ? 1.5 : 1 : .6) * pace.crowd };
   const seen = new THREE.Vector3(), project = (x: number, y: number) => {
     if (cabinet) cabinet.face.localToWorld(seen.set(x, y, 0)).project(camera);
     return { x: seen.x / 2 + .5, y: seen.y / 2 + .5 };

@@ -6,7 +6,7 @@ const BUS = .74;
 /** Sounds that are made on the spot: tones that glide and noise through a filter, over one bus that keeps many of them together from being too loud. Only open it from a gesture of the player. */
 export function createSynth() {
   let level = 1;
-  let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, hiss: AudioBuffer | undefined;
+  let context: AudioContext | undefined, bus: GainNode | undefined, hall: GainNode | undefined, under: GainNode | undefined, echo: ConvolverNode | undefined, shape = "", hiss: AudioBuffer | undefined;
   /** A second of noise, made once. */
   function noise(audio: AudioContext) {
     if (!hiss) {
@@ -15,6 +15,18 @@ export function createSynth() {
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
     return hiss;
+  }
+  /** The answer of a room: noise that dies away in so many seconds. `bright` is how much of what is high comes back, from 0 to 1. */
+  function fill(audio: AudioContext, seconds: number, bright: number) {
+    const key = `${seconds} ${bright}`;
+    if (!echo || shape === key) return;
+    shape = key;
+    const long = Math.floor(audio.sampleRate * seconds), room = audio.createBuffer(2, long, audio.sampleRate);
+    for (let side = 0; side < 2; side++) {
+      const data = room.getChannelData(side); let low = 0;
+      for (let i = 0; i < long; i++) { const share = i / long, open = bright * (1 - share * .7); low += (Math.random() * 2 - 1 - low) * open; data[i] = low / Math.sqrt(Math.max(.02, open / (2 - open))) * (1 - share) ** 3; }
+    }
+    echo.buffer = room;
   }
   function out(audio: AudioContext, gain: AudioNode, side: number, far: number) {
     const last = side && "StereoPannerNode" in window ? gain.connect(new StereoPannerNode(audio, { pan: Math.max(-1, Math.min(1, side)) })) : gain;
@@ -30,11 +42,14 @@ export function createSynth() {
           press.threshold.value = -10; press.knee.value = 6; press.ratio.value = 6; press.attack.value = .002; press.release.value = .16;
           bus = context.createGain();
           bus.gain.value = BUS * level;
-          bus.connect(press).connect(context.destination);
-          // A short room: noise that dies away
-          const long = Math.floor(context.sampleRate * .9), room = context.createBuffer(2, long, context.sampleRate), echo = context.createConvolver();
-          for (let side = 0; side < 2; side++) { const data = room.getChannelData(side); for (let i = 0; i < long; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / long) ** 3; }
-          echo.buffer = room;
+          // What is left above the edge is held back at once, so that many sounds together never crackle.
+          const limit = context.createDynamicsCompressor();
+          limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = .001; limit.release.value = .08;
+          bus.connect(press).connect(limit).connect(context.destination);
+          under = context.createGain();
+          under.connect(bus);
+          echo = context.createConvolver();
+          fill(context, .9, 1);
           hall = context.createGain();
           hall.gain.value = .35;
           hall.connect(echo).connect(bus);
@@ -45,6 +60,30 @@ export function createSynth() {
     /** Makes everything louder or softer, also what is heard right now. */
     loud(next: number) { level = next; if (bus) bus.gain.value = BUS * level; },
     get now() { return context && bus ? context.currentTime : null; },
+    get rate() { return context?.sampleRate ?? 48000; },
+    /** Sets how long and how bright the room answers. */
+    room(seconds: number, bright: number) { if (context) fill(context, seconds, bright); },
+    /** A sound of two channels that was worked out elsewhere. */
+    keep(left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, rate: number) {
+      if (!context) return null;
+      const made = context.createBuffer(2, left.length, rate);
+      made.copyToChannel(left, 0); made.copyToChannel(right, 1);
+      return made;
+    },
+    /** Plays such a sound, a little higher or lower if `rate` is not 1. Call the answer to let it fade out early. */
+    show(buffer: AudioBuffer, strength: number, { delay = 0, side = 0, rate = 1, far = 0 }: { delay?: number; side?: number; rate?: number; far?: number } = {}) {
+      if (!context || !bus) return () => {};
+      const audio = context, source = new AudioBufferSourceNode(audio, { buffer, playbackRate: rate }), gain = new GainNode(audio, { gain: strength });
+      out(audio, source.connect(gain), side, far);
+      source.start(audio.currentTime + delay);
+      return () => { if (audio.state !== "closed") { gain.gain.setTargetAtTime(0, audio.currentTime, .06); source.stop(audio.currentTime + .4); } };
+    },
+    /** What goes on quietly all the time steps back for some seconds, so that something great has room. */
+    duck(depth: number, seconds: number) {
+      if (!context || !under) return;
+      const at = context.currentTime;
+      under.gain.cancelScheduledValues(at); under.gain.setTargetAtTime(1 - depth, at, .03); under.gain.setTargetAtTime(1, at + seconds, .5);
+    },
     /** A tone that glides from one pitch to another. `far` is how much of the room is heard. */
     strike(hz: number, end: number, duration: number, strength: number, { type = "sine", delay = 0, side = 0 }: Tone = {}, far = 0) {
       if (!context || !bus) return;
@@ -103,7 +142,7 @@ export function createSynth() {
       tide.connect(reach).connect(swell.gain);
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(strength, at + 1.6);
-      swell.connect(gain).connect(bus);
+      swell.connect(gain).connect(under ?? bus);
       source.start(); tide.start();
       return () => {
         if (audio.state === "closed") return;
@@ -113,6 +152,6 @@ export function createSynth() {
         source.stop(end + 1); tide.stop(end + 1);
       };
     },
-    dispose() { void context?.close(); context = bus = hall = hiss = undefined; },
+    dispose() { void context?.close(); context = bus = hall = hiss = under = echo = undefined; shape = ""; },
   };
 }

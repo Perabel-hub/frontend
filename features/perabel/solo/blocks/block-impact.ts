@@ -22,7 +22,7 @@ export function impactOf(before: BlockState, next: BlockState, hard: boolean): I
 export function hearMove(sound: ReturnType<typeof createSound>, before: BlockState, next: BlockState, action: BlockAction | "gravity", volume: number, theme: Theme) {
   if (next.landed !== before.landed) {
     const end = landing(before), column = pieceCells(end).reduce((sum, [x], _, cells) => sum + x / cells.length, 0), at = { cleared: next.cleared.length, theme, column, distance: end.y - before.piece.y };
-    sound.play(action === "drop" ? "drop" : "land", volume, { ...at, combo: next.combo });
+    sound.play(action === "drop" ? "drop" : "land", volume, { ...at, combo: next.combo, perfect: next.perfect });
     if (next.perfect) sound.play("perfect", volume, at);
     else if (next.combo > 1) sound.play("combo", volume, { ...at, combo: next.combo });
     if (next.spin) sound.play("spin", volume, at);

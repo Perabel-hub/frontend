@@ -22,6 +22,7 @@ export const blockEffects: BlockEffect[] = [
   clear("세 줄", ["#.........", ...rows(well, 3)], LONG),
   clear("네 줄 (페트리스)", [...rest, ...rows(well, 4)], LONG),
   clear("퍼펙트 클리어", rows(gap, 2), SQUARE),
+  clear("페트리스 퍼펙트 클리어", rows(well, 4), LONG),
   { group: "기술", name: "T스핀 더블", start: () => at(["#....#....", "###...####", "####.#####"], { kind: T, turn: 3, x: 3 }), steps: [["down", ROWS], ["counter", 1, 500], ["drop", 1, 700]] },
   { group: "기술", name: "콤보", start: () => at([...rest, ...rows(gap, 8)], SQUARE, { queue: Array<number>(12).fill(O) }), steps: [["drop"], ...Array.from({ length: 3 }, (): Step[] => [["right", 4, 800], ["drop", 1, 200]]).flat()] },
   { group: "기술", name: "페트리스 연속 기술", start: () => at([...rest, ...rows(well, 8)], LONG, { queue: Array<number>(12).fill(I) }), steps: [["drop"], ["turn", 1, 1500], ["right", 4, 100], ["drop", 1, 300]] },

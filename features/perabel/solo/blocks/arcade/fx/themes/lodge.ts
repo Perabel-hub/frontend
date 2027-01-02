@@ -14,11 +14,11 @@ export const lodge: Play = {
     // Fire, as noise that runs upwards and eats itself
     blaze: { light: true, many: 3, order: -1, paint: /* glsl */ `
       vec4 paint(vec2 p) {
-        vec2 q = p * wide * 0.5; float y = p.y * 0.5 + 0.5, high = sin(3.14159 * pow(u, 0.6)), t = age * 2.6; vec2 bend = vec2(cloud2(vec2(q.x * 0.35, q.y * 0.3 - t) + seed * 20.0) - 0.5, 0.0) * (1.0 + 3.0 * y);
-        float n = cloud2(vec2(q.x * 0.62 + bend.x * 2.4, q.y * 0.26 - t * 1.25) + seed * 30.0), fine = cloud2(vec2(q.x * 1.7 + bend.x * 3.0, q.y * 0.7 - t * 2.3)), tongues = 0.55 + 0.75 * blur2(vec2(q.x * 0.55 + seed * 9.0, t * 0.5)), side = smoothstep(1.0, 0.72, abs(p.x));
-        float h = high * tongues * side - y + (n - 0.5) * 0.85 + (fine - 0.5) * 0.3, a = smoothstep(0.0, 0.32, h), hot = smoothstep(0.12, 0.75, h + 0.1 * fine);
+        vec2 q = p * wide * 0.5; float y = p.y * 0.5 + 0.5, n0 = cloud2(q * 0.4 + vec2(seed * 11.0, -age * 3.0)), high = sin(3.14159 * pow(u, 0.6)), t = age * 2.6; vec2 bend = vec2(cloud2(vec2(q.x * 0.35, q.y * 0.3 - t) + seed * 20.0) - 0.5, 0.0) * (1.0 + 3.0 * y);
+        float n = cloud2(vec2(q.x * 0.62 + bend.x * 2.4, q.y * 0.26 - t * 1.25) + seed * 30.0), fine = cloud2(vec2(q.x * 1.7 + bend.x * 3.0, q.y * 0.7 - t * 2.3)), tongues = 0.55 + 0.75 * blur2(vec2(q.x * 0.55 + seed * 9.0, t * 0.5)), side = smoothstep(1.0, 0.45, abs(p.x) + (n0 - 0.5) * 0.3);
+        float h = high * tongues * side - y + (n - 0.5) * 0.85 + (fine - 0.5) * 0.3, a = smoothstep(0.0, 0.32, h), hot = smoothstep(0.1, 1.25, h * (0.55 + 0.9 * fine));
         vec3 color = mix(vec3(0.75, 0.1, 0.015), mix(vec3(1.5, 0.5, 0.06), vec3(1.7, 1.25, 0.5), smoothstep(0.4, 1.0, hot)), smoothstep(0.0, 0.5, hot)); color = mix(color, vec3(0.25, 0.4, 1.2), exp(-y * 14.0) * 0.4);
-        return vec4(color * (0.75 + 0.5 * fine), a * 0.72 * smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.7, 1.0, u)));
+        return vec4(color * (0.3 + 0.95 * fine * fine + 0.25 * n) * mix(0.3, 1.25, smoothstep(0.0, 0.5, y)), a * 0.72 * smoothstep(0.0, 0.2, y + (n0 - 0.5) * 0.12) * smoothstep(0.0, 0.06, y) * (1.0 - smoothstep(0.7, 1.0, u)));
       }` },
     // Warm light that goes out into the room
     warmth: { light: true, many: 2, order: 1, paint: /* glsl */ `vec4 paint(vec2 p) { float r = length(p - vec2(0.0, -0.45)), front = 1.35 * (1.0 - pow(1.0 - u, 1.8)), d = r - front; return vec4(tone * (exp(-d * d * 42.0) * 0.55 + exp(-r * 2.2) * 0.75), 0.6 * (1.0 - smoothstep(0.35, 1.0, u)) * smoothstep(1.0, 0.75, max(abs(p.x), abs(p.y))) * (0.92 + 0.08 * sin(age * 31.0))); }` },

@@ -290,8 +290,8 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
         // The first steam still holds the glow of the fire.
         else puffs.add({
           x: x + a * .8, y: y + b * .5, z: z + .5 + Math.random() * .6, vx: a * 2, vy: 1 + Math.random() * 2, vz: 1 + Math.random() * 1.6,
-          size: .5 + Math.random() * .5, grown: 3.4, wait: fade / 1000 * (.12 + near * .2 + i / each * .62), life: .75 + Math.random() * .5, thick: .24 + Math.random() * .14,
-          tone: new THREE.Color(1.25, 1.05, .86).lerp(color, .16),
+          size: .5 + Math.random() * .5, grown: 3.4, wait: fade / 1000 * (.12 + near * .2 + i / each * .62), life: .75 + Math.random() * .5, thick: (.17 + Math.random() * .1) / Math.sqrt(leaving.length),
+          tone: new THREE.Color(1, .74, .5).lerp(color, .16),
         });
       }
     });
@@ -342,13 +342,13 @@ export function createTiles(scene: THREE.Scene, { face, body, blaze, soak }: Cab
     screen.impulse(many > 3 ? 3.4 : many > 2 ? 2 : .7, many > 2 ? (cells[0][0] < COLUMNS / 2 ? 1 : -1) * many * .5 : 0);
     kick.hit(-(many > 3 || perfect ? 9 : 2 + many + Math.min(3, combo * .4)));
     if (many > 3) { screen.split(1); stop = .075; blaze(); } else if (perfect) screen.split(.7);
-    if (!dotted && !stony) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
+    if (!dotted && !stony) cleared.forEach((row, at) => runs.run(at, area.x, cellAt(area, 0, row)[1], sweepOf(theme), (foamy ? .22 : icy ? .5 / Math.sqrt(many) : soft || halves ? .62 : 1) * (.72 + many * .12), waitOf(theme, at)));
     if (water || halves || fade) {
       leaving = full;
       left = sparked = 0;
       gone = water ? MELT : halves ? clearAfter(cleared.length) : fade;
       vapour();
-      if (icy || dotted) cleared.forEach((row, at) => { flashes[at].visible = true; flashes[at].position.set(area.x, cellAt(area, 0, row)[1], z + .56); });
+      if (dotted) cleared.forEach((row, at) => { flashes[at].visible = true; flashes[at].position.set(area.x, cellAt(area, 0, row)[1], z + .56); });
       water?.pour(leaving, many > 3);
       if (water && perfect) doused = 620;
       if (halves) {

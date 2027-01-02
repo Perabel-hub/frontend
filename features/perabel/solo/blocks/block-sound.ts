@@ -1,13 +1,14 @@
 import { createSynth, type Bed, type Tone } from "@/features/perabel/shared/effects/synth";
-import { meets } from "@/features/perabel/solo/blocks/arcade/kata";
 import type { Heard } from "@/features/perabel/solo/blocks/arcade/heard";
 import type { BlockAction } from "@/features/perabel/solo/blocks/block-engine";
 import { waitOf } from "@/features/perabel/solo/blocks/block-shows";
 import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
+import { createBank } from "@/features/perabel/solo/blocks/sound/bank";
+import type { Show } from "@/features/perabel/solo/blocks/sound/recipes";
 
 type Event = "open" | "select" | BlockAction | "land" | "over" | "won" | "twist" | "spin" | "combo" | "perfect" | "count" | "go" | "level" | "rise" | "danger";
-/** What the sound has to know: the place, how many rows, which clear of a series, and where on the board. */
-type Moment = { cleared?: number; combo?: number; theme?: Theme; column?: number; distance?: number };
+/** What the sound has to know: the place, how many rows, which clear of a series, whether nothing is left, and where on the board. */
+type Moment = { cleared?: number; combo?: number; perfect?: boolean; theme?: Theme; column?: number; distance?: number };
 /** Steps of a scale without sour notes, so that a series of clears climbs like a tune. */
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const stepUp = (combo: number) => 2 ** (STEPS[Math.max(0, Math.min(STEPS.length - 1, combo - 1))] / 12);
@@ -49,12 +50,14 @@ const beds: Record<Theme, readonly Bed[]> = {
   deep: [{ hz: 130, narrow: .5, strength: .09, sway: .06 }, { hz: 65, narrow: 1, strength: .018, sway: .04, hum: true }],
   lodge: [{ hz: 170, narrow: .6, strength: .05, sway: .4 }, { hz: 1500, narrow: .5, strength: .008, sway: .09 }],
 };
+/** How long the room answers in seconds, and how bright. */
+const rooms: Record<Theme, readonly [number, number]> = { arcade: [1.1, .8], sea: [1.3, .55], dojo: [1.6, .5], space: [3.4, .6], retro: [.3, 1], cafe: [.8, .5], deep: [2.8, .16], lodge: [.9, .35] };
 /** How long it takes in seconds until something small is heard in the distance, at least and at most. */
 const rests: Record<Theme, readonly [number, number]> = { arcade: [4, 9], sea: [9, 18], dojo: [10, 18], space: [7, 14], retro: [1e6, 1e6], cafe: [5, 12], deep: [3, 7], lodge: [.25, 1.6] };
 
 /** Short sounds in layers, made on the spot. Only open the audio device from a user gesture. */
 export function createSound() {
-  const synth = createSynth();
+  const synth = createSynth(), bank = createBank(synth.keep, () => synth.rate), shown: { stop: () => void; end: number }[] = [];
   let lastTick = -1, quiet: (() => void)[] = [], timer: ReturnType<typeof setTimeout> | undefined;
   function sound(body: Body, hz: number, strength: number, tone: Tone = {}, far = 0, long = 1) {
     for (const [part, time, loud] of body) if (hz * part < 15000) synth.strike(hz * part * 1.004, hz * part, time * long, strength * loud, tone, far);
@@ -72,6 +75,8 @@ export function createSound() {
     // Resin in the fire
     else if (theme === "lodge") for (let i = 0; i < 1 + any * 3; i++) synth.rush(.018 + any * .02, [1500, 2400 + any * 1800, 900], .05 * loud * (.4 + any), 1.6, { delay: i * .05 * (1 + any), side: .5 }, .15);
   }
+  /** The room of a place, and its great sounds, are made before they are needed. */
+  function settle(theme: Theme) { synth.room(...rooms[theme]); bank.enter(theme); }
   function hush() { clearTimeout(timer); quiet.forEach(stop => stop()); quiet = []; }
   return {
     unlock(volume: number) { if (volume) synth.unlock(); },
@@ -80,6 +85,7 @@ export function createSound() {
       hush();
       if (!theme || !volume || synth.now === null) return;
       const loud = volume / 100, [least, most] = rests[theme];
+      settle(theme);
       quiet = beds[theme].map(bed => synth.linger({ ...bed, strength: bed.strength * loud }));
       if (least > 1e3) return;
       const wait = () => { timer = setTimeout(() => { whisper(theme, loud); wait(); }, (least + Math.random() * (most - least)) * 1000); };
@@ -109,9 +115,10 @@ export function createSound() {
         strike(92, 58, 2.6, .09, .1, { type: "sawtooth" }); strike(138, 86, 2.3, .03, .2, { type: "triangle" });
       }
     },
-    play(event: Event, volume: number, { cleared = 0, combo = 0, theme = "arcade", column = 4.5, distance = 0 }: Moment = {}) {
+    play(event: Event, volume: number, { cleared = 0, combo = 0, perfect = false, theme = "arcade", column = 4.5, distance = 0 }: Moment = {}) {
       const now = synth.now;
       if (now === null || !volume) return;
+      settle(theme);
       const loud = volume / 100, voice = voices[theme], chip = theme === "retro", wet = theme === "deep", side = Math.max(-1, Math.min(1, (column - 4.5) / 4.5)) * .55, vary = 1 + (Math.random() - .5) * .07;
       const strike = (hz: number, end: number, long: number, strength: number, tone: Tone = {}, far = 0) => synth.strike(hz, end, long, strength * loud * (chip ? .4 : 1), chip ? { ...tone, type: "square" } : tone, far);
       const rush = (long: number, pitch: readonly [number, number, number], strength: number, narrow: number, tone: Tone = {}, far = 0) => synth.rush(long, pitch, strength * loud, narrow, tone, far);
@@ -128,39 +135,15 @@ export function createSound() {
           synth.rush(.014, [3400, 5200, 1800], much * (theme === "arcade" ? .8 : theme === "space" ? .16 : .4), 1.1, tone);
         }
       };
-      /** A blade: the air it parts, the ring of its steel, and the wood that gives way. */
-      function slash(delay: number, at: number) {
-        rush(.17, [1500, 7200, 2600], .5, 1.1, { delay: delay - .04, side: at });
-        for (const [hz, long, strength] of [[2310, .5, .06], [3740, .42, .045], [5930, .3, .03]]) strike(hz * vary, hz * vary * .995, long, strength, { delay, side: at }, .3);
-        strike(520, 130, .07, .2, { type: "triangle", delay: delay + .012 });
-      }
-      /** What the row itself is made of. */
-      function crumble(at: number) {
-        const much = .7 + cleared * .1;
-        if (theme === "sea") {
-          rush(.85 + cleared * .1, [420, 2300, 520], .55 * much, .45, { delay: at - .1 });
-          rush(.8 + cleared * .08, [900, 5200, 1300], .26 * much, .35, { delay: at + .1 });
-          for (let i = 0; i < 6; i++) strike(380 + i * 137 % 520, 720 + i * 211 % 700, .07, .05, { delay: at + .25 + i * .08, side: i % 2 ? .5 : -.5 });
-        } else if (theme === "deep") {
-          rush(.45 + cleared * .07, [260, 1500, 240], .5 * much, .7, { delay: at }, .4);
-          for (let i = 0; i < 5 + cleared * 2; i++) strike(260 + i * 173 % 480, 620 + i * 97 % 700, .08, .06, { delay: at + .06 + i * .045, side: Math.sin(i * 2) * .7 }, .5);
-        } else if (theme === "cafe") {
-          rush(.34, [240, 620, 180], .5, .7, { delay: at });
-          for (let i = 0; i < 1 + cleared; i++) strike(1900 + i * 420, 1850 + i * 420, .16, .035, { delay: at + .1 + i * .06, side: i % 2 ? .4 : -.4 }, .3);
-        } else if (theme === "lodge") {
-          // Ice on a hot stove
-          rush(.85, [5200, 7400, 2600], .22, .5, { delay: at });
-          rush(.6, [700, 1500, 300], .28, .6, { delay: at + .06 });
-          for (let i = 0; i < 4 + cleared; i++) rush(.03, [1200, 2600, 900], .4, 2, { delay: at + .1 + i * .07 * vary, side: Math.sin(i * 3) * .6 });
-        } else if (theme === "dojo") for (let cut = 0; cut < cleared; cut++) slash(meets(cut) / 1000, cut % 2 ? -.35 : .35);
-        else if (theme === "space") {
-          rush(.26, [900, 2600, 700], .24, .8, { delay: at }, .4);
-          for (let i = 0; i < 3 + cleared; i++) strike(2100 + i * 390 % 1700, 1900 + i * 390 % 1700, .22, .035, { delay: at + i * .04, side: Math.sin(i * 2) * .7 }, .9);
-        } else if (theme === "retro") for (let i = 0; i < 4 + cleared * 2; i++) strike(260 + i * 130, 200 + i * 130, .045, .12, { delay: at * .3 + i * .034 });
-        else {
-          rush(.2, [1800, 6400, 2200], .2 * much, .8, { delay: at });
-          for (let i = 0; i < 4 + cleared * 2; i++) strike(1500 + i * 347 % 1900, 1200 + i * 347 % 1500, .07, .045, { type: "triangle", delay: at + .02 + i * .022, side: Math.sin(i * 2.4) * .7 }, .3);
-        }
+      /** What the rows themselves are made of, and how the place answers when much goes at once */
+      function show(what: Show, delay: number, strength = 1, at = 0) {
+        const buffer = bank.take(theme, what);
+        if (!buffer) return;
+        const great = what === "four" || what === "perfect", now = synth.now!;
+        // Clears that come fast on each other do not pile up: the oldest makes room.
+        while (shown.length && (shown[0].end < now || shown.length > (great ? 1 : 3))) { const old = shown.shift()!; if (old.end > now) old.stop(); }
+        shown.push({ stop: synth.show(buffer, strength * loud, { delay, side: at, rate: great || chip ? 1 : .94 + Math.random() * .12, far: voice.far * (great ? .7 : .45) }), end: now + delay + buffer.duration });
+        if (great) synth.duck(.75, buffer.duration * .6);
       }
       switch (event) {
         case "open": knock(.84, .12); knock(1.24, .1, { delay: .045 }); break;
@@ -182,12 +165,15 @@ export function createSound() {
         case "rise": strike(62, 96, .3, .3, { delay: .1 }); for (let i = 0; i < 3; i++) knock(.5 + i * .12, .16, { delay: .1 + i * .06, side: i % 2 ? .4 : -.4 }); break;
         // Two beats of a heart, when there is little room left
         case "danger": strike(74, 46, .15, .34, { delay: .12 }); strike(66, 40, .2, .26, { delay: .3 }); break;
-        case "perfect": case "won":
+        case "won":
           [...voice.chord, ...voice.chord.slice(1).map(hz => hz * 2)].forEach((hz, at) => bell(hz, .04 + at * .08, 1 + at * .1, 1, at % 2 ? .4 : -.4));
           voice.chord.forEach((hz, at) => { bell(hz, .68, 2.2, .55, at % 2 ? .6 : -.6); bell(hz / 2, .68, 2.4, .5); });
-          rush(1.1, [900, 6200, 3200], chip ? .04 : .12, .6, { delay: .5 }, .5);
-          if (theme === "dojo") for (const at of [0, .34, .68]) { strike(96, 44, .5, .4, { delay: at }, .4); rush(.05, [300, 700, 200], .2, .8, { delay: at }); }
-          if (theme === "lodge") for (let i = 0; i < 10; i++) rush(.05, [6200, 8200, 5600], .07, 3, { delay: .1 + i * .11, side: i % 2 ? .5 : -.5 }, .3);
+          show("perfect", 0, .8);
+          break;
+        case "perfect":
+          // The place shows all it has; its chord only shines above it once the blow is over.
+          show("perfect", 0);
+          if (!chip) voice.chord.forEach((hz, at) => { bell(hz, .74 + at * .07, 2, .5, at % 2 ? .6 : -.6); bell(hz * 2, .98 + at * .07, 1.5, .3, at % 2 ? -.6 : .6); });
           break;
         case "drop": case "land": {
           const hard = event === "drop", force = hard ? Math.min(1, .62 + distance * .03) : .45;
@@ -204,19 +190,16 @@ export function createSound() {
           else if (theme === "space" && hard) strike(1240 * vary, 1180, .5, .03, { delay: .01, side }, 1);
           if (!cleared) break;
           const at = Math.min(.3, waitOf(theme, 0)), key = stepUp(combo);
-          crumble(at);
+          // An empty board has one great sound of its own, whatever else was cleared with it.
+          if (perfect) break;
+          show(cleared > 3 ? "four" : `row${cleared as 1 | 2 | 3}`, at, 1, side * .6);
           // One note for each row, all together a chord that climbs with the series
-          voice.chord.slice(0, cleared).forEach((hz, i) => bell(hz * key, at + .02 + i * .06, 1 + cleared * .15, 1, (i % 2 ? 1 : -1) * .3));
-          if (cleared > 1) strike(130, 44, .3 + cleared * .06, .16 + cleared * .07, { delay: at });
-          if (cleared > 3) {
-            // Four rows: the ground drops, the air bursts open, and the chord runs on into the height.
-            strike(92, 28, .9, .62, { delay: at + .02 });
-            rush(.8, [300, 3800, 240], .4, .4, { delay: at }, .5);
-            voice.chord.forEach((hz, i) => { bell(hz * 2 * key, at + .3 + i * .07, 1.2, .75, (i % 2 ? 1 : -1) * .6); bell(hz * key, at + .62, 2, .5); });
-          }
+          voice.chord.slice(0, cleared).forEach((hz, i) => bell(hz * key, at + .02 + i * .06, 1 + cleared * .15, cleared > 3 ? .6 : .8, (i % 2 ? 1 : -1) * .3));
+          if (cleared > 3) voice.chord.forEach((hz, i) => bell(hz * 2 * key, at + .42 + i * .07, 1.2, .5, (i % 2 ? 1 : -1) * .6));
           break;
         }
         case "over":
+          show("over", 0);
           [...voice.chord].reverse().forEach((hz, at) => bell(hz * .5, .05 + at * .16, 1.2 + at * .3, .9, at % 2 ? .3 : -.3));
           strike(210, 38, 1, .3, { delay: .02 }, .5);
           rush(.9, [900, 420, 90], chip ? .08 : .2, .6, { delay: .05 }, .4);
@@ -233,6 +216,6 @@ export function createSound() {
           }
       }
     },
-    dispose() { hush(); synth.dispose(); },
+    dispose() { hush(); bank.clear(); shown.length = 0; synth.dispose(); },
   };
 }

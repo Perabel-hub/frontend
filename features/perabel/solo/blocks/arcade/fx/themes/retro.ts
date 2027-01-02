@@ -69,7 +69,7 @@ export const retro: Play = {
   },
   perfect(stage) {
     const { luck, mote, sheet, flash, shock } = stage;
-    sheet("cup", { x: 5, y: 14.2, z: 1.4, w: 5.4, h: 5.4, life: 1.7, wait: .25 });
+    sheet("cup", { x: 5, y: 16.9, z: 1.4, w: 5.4, h: 5.4, life: 1.7, wait: .25 });
     sheet("crt", { x: 5, y: 10, w: 10, h: 20, life: 1.5 });
     shock(5, 10, .5, .1);
     // One rocket after the other, never at the same place or pace
