@@ -1,15 +1,12 @@
 import * as THREE from "three";
 import { createLuck } from "@/features/perabel/solo/blocks/arcade/fx/flight";
-import { patched } from "@/features/perabel/solo/blocks/arcade/patch";
+import { winged } from "@/features/perabel/solo/blocks/arcade/outdoors/winged";
 
 const HOMES: [x: number, z: number][] = [[-9, -23], [-4.5, -26], [16, -20], [19.5, -24], [31, -21], [34, -17], [-17.5, -23], [-34, -12], [-28, -25], [45, -18], [11, -24.5], [-41, -19], [26, -25]];
 
 /** Gulls that stand about on the wet sand, look around and pick at things. When something great happens they take off one after another, circle over the bay and come back. */
 export function createFlock(parent: THREE.Object3D, bird: THREE.BufferGeometry, ground: (x: number, z: number) => number) {
-  const luck = createLuck(23), many = HOMES.length, pose = new THREE.InstancedBufferAttribute(new Float32Array(many * 2), 2).setUsage(THREE.DynamicDrawUsage), made = bird.clone();
-  made.setAttribute("pose", pose);
-  // `pose` is how wide the wings are spread and how far up they are.
-  const skin = patched(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .8, side: THREE.DoubleSide }), "gull", { vertexHead: "attribute vec2 pose;", move: "{ float out_ = max(0.0, abs(position.x) - 0.3), side = sign(position.x), turn = pose.y * (1.0 - 0.25 * smoothstep(2.5, 6.0, out_)), wing = step(0.31, abs(position.x)); transformed.x = mix(position.x, side * (0.3 + out_ * mix(0.03, 1.0, pose.x) * cos(turn)), wing); transformed.y += wing * (out_ * sin(turn) * pose.x + (1.0 - pose.x) * 0.25); transformed.z += wing * (1.0 - pose.x) * out_ * 0.5; }" });
+  const luck = createLuck(23), many = HOMES.length, made = bird.clone(), { material: skin, pose } = winged(made, many);
   const mesh = new THREE.InstancedMesh(made, skin, many), dummy = new THREE.Object3D(), last = new THREE.Vector3();
   mesh.frustumCulled = false; mesh.userData.moves = true;
   parent.add(mesh);

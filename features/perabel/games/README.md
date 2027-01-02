@@ -5,7 +5,7 @@
 | 폴더 | 담당 기능 |
 | --- | --- |
 | chess | 전용 체스판과 기물, 이동·포획·체크·종료 연출, 소리와 음악, 폰 승격 |
-| janggi | 장기 기물, 궁성, 마·상 포진 선택(60초)과 대기 |
+| janggi | 전용 장기판과 기물, 이동·포획·장군·종료 연출, 소리와 음악, 마·상 포진 선택(60초)과 대기 |
 | go | 화점, 터치 착수, 패스, 사석 선택과 계가 |
 | othello | 리버스 판과 돌 개수 |
 | gomoku | 오목판, 제한 시간, 무르기 |
@@ -20,6 +20,7 @@
 - `board/use-board-match.ts`에서 참가 권한과 연결 상태를 확인하고 현재 대국 ID와 수순으로 요청을 보낸다. 이동할 수 있는 칸은 서버의 `legalMoves`를 사용한다.
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·리버스는 `stoneMoves`로 착수할 칸을 선택한다.
 - 체스는 `board/scene/` 대신 자기 장면(`chess/scene/`)을 쓴다. SVG 기물(`chess/chess-piece.tsx`)은 게임 방법에만 남아 있다.
+- 장기도 자기 장면(`janggi/scene/`)을 쓴다. 상태 비교는 `janggi-state.ts`, 연출 시간은 `janggi-config.ts`, 재생은 `scene/janggi-shows.ts`, 소리는 `janggi/sound/`가 맡는다. 연출은 서버 상태가 바뀐 뒤에만 나오고 다음 수를 막지 않는다.
 - 모든 게임은 3D로만 그린다. 배경, 그래픽 단계와 밝기는 `shared/use-view-3d.ts`의 개인 설정 하나로 모든 게임에 적용된다. 공통 부분은 `table/`, 다섯 보드게임의 판과 기물은 `board/scene/`에 있다.
 
 ## 관리자 연출 보기
