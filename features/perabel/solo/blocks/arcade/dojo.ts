@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import { createSwings, type Swing, type Swings } from "@/features/perabel/solo/blocks/arcade/life/swings";
 import { armory } from "@/features/perabel/solo/blocks/arcade/armory";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createSamurai } from "@/features/perabel/solo/blocks/arcade/samurai";
@@ -37,8 +40,10 @@ float throughDoors(vec3 here, int taps) {
 }`;
 
 /** A fencing hall in the evening sun: polished boards, paper doors, armour and swords, and behind the samurai the garden of the temple with its pond, its maples and the mountains. */
-export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, _tell?: unknown, rich = detailed) {
-  const stuff = createStuff(detailed), hall = group(scene, [0, BOARDS, 0]), random = seeded(41), wind = createWind(), garden = createGarden(scene, renderer, detailed, rich, wind, SUN, BOARDS);
+export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, rich = detailed, life: Life) {
+  const hanging: Swing[] = [];
+  let swings: Swings | null = null;
+  const stuff = createStuff(detailed), hall = group(scene, [0, BOARDS, 0]), random = seeded(41), wind = createWind(), garden = createGarden(scene, renderer, detailed, rich, wind, SUN, BOARDS, { life, tell, swings: { hit: (force, side) => swings?.hit(force, side), step: seconds => swings?.step(seconds) ?? false } });
   scene.background = new THREE.Color(0xc99a80);
   const long = FRONT - BACK, middle = (FRONT + BACK) / 2;
   const map = planks(["#8a5630", "#7d4c29", "#945f37", "#865230"], "#2c1709", 12, 2, 1);
@@ -137,7 +142,8 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   const banners = createBanners(hall, [[-27, "#8f1d25", "#f3e4c4"], [27, "#1f2f56", "#f3e4c4"]].map(([x, ground, ink]) => ({
     at: [x as number, 36.5, -42], w: 6, h: 19, bar: beam, wind: { x: 0, y: 0, z: 15 }, cloth: stuff("cloth", 0xffffff, .9, { map: crest(ground as string, ink as string), side: THREE.DoubleSide }, { fine: .6, scatter: 0xffa060 }),
   })), wind.at);
-  armory({ hall, stuff, random, side: SIDE, back: BACK, gold, black, red, straw, iron, post, beam, glow, stone, bark, leaves });
+  armory({ hall, stuff, random, side: SIDE, back: BACK, gold, black, red, straw, iron, post, beam, glow, stone, bark, leaves, hanging });
+  swings = createSwings(hanging);
   weldApart(hall);
   hall.traverse(object => { object.castShadow = false; });
 

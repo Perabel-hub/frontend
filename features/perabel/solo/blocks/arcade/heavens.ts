@@ -40,7 +40,7 @@ const paintHeavens = (renderer: THREE.WebGLRenderer, detailed: boolean) => paint
 `, {}, detailed ? 4 : 2);
 
 /** The sky of space: gas and the Milky Way far away, stars of every heat before them, a galaxy, and dust that drifts past the machine. */
-export function createHeavens(space: THREE.Object3D, renderer: THREE.WebGLRenderer, detailed: boolean, time: { value: number }) {
+export function createHeavens(space: THREE.Object3D, renderer: THREE.WebGLRenderer, detailed: boolean, time: { value: number }, drifting: { clock: { value: number }; push: { value: number } }) {
   const painted = paintHeavens(renderer, detailed), random = seeded(4711);
   const far = new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 20), new THREE.ShaderMaterial({
     uniforms: { painted: { value: painted.texture } }, side: THREE.BackSide, depthWrite: false,
@@ -125,10 +125,10 @@ export function createHeavens(space: THREE.Object3D, renderer: THREE.WebGLRender
   drift.setAttribute("position", new THREE.BufferAttribute(flake, 3));
   drift.setAttribute("kind", new THREE.BufferAttribute(kind, 2));
   const dust = new THREE.Points(drift, new THREE.ShaderMaterial({
-    ...added, uniforms: { time, tall: stars.material.uniforms.tall },
-    vertexShader: /* glsl */ `attribute vec2 kind; uniform float time, tall; varying float much;
+    ...added, uniforms: { time, clock: drifting.clock, push: drifting.push, tall: stars.material.uniforms.tall },
+    vertexShader: /* glsl */ `attribute vec2 kind; uniform float time, clock, push, tall; varying float much;
       void main() {
-        vec3 p = position; p.x = mod(p.x + 95.0 + time * (0.25 + kind.y * 0.5), 190.0) - 95.0; p.y += sin(time * 0.13 + kind.y * 40.0) * 2.0;
+        vec3 p = position; p.x = mod(p.x + 95.0 + clock * (0.25 + kind.y * 0.5), 190.0) - 95.0; p.xy += normalize(p.xy + 0.01) * push * (1.0 + kind.y * 2.5); p.y += sin(time * 0.13 + kind.y * 40.0) * 2.0;
         vec4 v = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; float size = kind.x * projectionMatrix[1][1] * tall * 0.5 / -v.z; gl_PointSize = max(1.0, size);
         much = step(200.0, tall) * min(1.0, size) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(time * (0.4 + kind.y) + kind.y * 90.0), 3.0)) * smoothstep(95.0, 70.0, abs(p.x));
       }`,

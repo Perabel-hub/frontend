@@ -17,10 +17,11 @@ const REST = 5000;
 let runs = 0;
 
 /** A client that shows this state and sends nothing. Leaving the match only ends the show. */
-export function stageClient(client: GameClient, snapshot: GameSnapshot, rest: () => void): GameClient {
+export function stageClient(client: GameClient, snapshot: GameSnapshot, rest: () => void, answer?: (action: Record<string, unknown>) => void): GameClient {
   const quiet = Object.fromEntries(Object.keys(client).map((name) => [name, async () => undefined]));
   const leave = async () => rest();
-  return { ...quiet, getSnapshot: () => snapshot, getServerSnapshot: () => snapshot, subscribe: () => () => {}, returnToRoom: leave, stopGame: leave } as unknown as GameClient;
+  const boardMove = async (_id: string, _count: number, action: Record<string, unknown>) => answer?.(action);
+  return { ...quiet, boardMove, getSnapshot: () => snapshot, getServerSnapshot: () => snapshot, subscribe: () => () => {}, returnToRoom: leave, stopGame: leave } as unknown as GameClient;
 }
 /** The room as the game on the stage sees it: nobody is away, and bots sit beside the viewer. */
 export function stageRoom(room: GameRoom, game: AnyGame, viewerId: string): GameRoom {
@@ -38,6 +39,9 @@ export function rehearse(effect: Effect, viewerId: string): Shot[] {
   return effect.shots({ id: `show-${++runs}`, now: Date.now(), players: [viewerId, ...Array.from({ length: effect.players - 1 }, (_, i) => `show:${i + 1}`)] });
 }
 
+/** What is seen before a show is chosen. A choice before the match lies over the whole page, also over the list, so it is never that. */
+export const opening = (effects: readonly Effect[], viewerId: string) => effects.map((effect) => rehearse(effect, viewerId)).find(([{ game }]) => game.phase !== "setup")!;
+
 type Props = { room: GameRoom; /** The real match waits for the viewer. */ called: boolean; onClose: () => void; children: (room: GameRoom) => ReactNode };
 /** Plays the shows of a game on the viewer's own screen, in place of the real match. */
 export function EffectsStage({ room, called, onClose, children }: Props) {
@@ -49,7 +53,7 @@ export function EffectsStage({ room, called, onClose, children }: Props) {
     loadEffects(type).then((list) => {
       if (gone) return;
       setList(list);
-      setRun({ shots: rehearse(list.effects[0], viewerId), at: 0 });
+      setRun({ shots: opening(list.effects, viewerId), at: 0 });
     }, () => { if (!gone) setFailed(true); });
     return () => { gone = true; };
   }, [type, viewerId]);
@@ -69,9 +73,12 @@ export function EffectsStage({ room, called, onClose, children }: Props) {
     const shown = stageRoom(room, game, viewerId);
     return { room: shown, client: stageClient(client, { ...client.getSnapshot(), room: shown, status: "connected", pending: false, error: "", chatOutbox: [] }, () => {
       setPlaying(false);
-      setRun((now) => now && { ...now, at: 0 });
+      setRun((now) => now && { shots: now.shots[0].game.phase === "setup" ? opening(effects, viewerId) : now.shots, at: 0 });
+    }, (action) => {
+      const shots = current?.answer?.(game, action);
+      if (shots) setRun({ shots, at: 0 });
     }) };
-  }, [game, room, viewerId, client]);
+  }, [game, room, viewerId, client, current, effects]);
   const entrance = useMemo(() => ({ phase: null, onReady: setReady }), []);
   return <>
     {stage && <GameContext.Provider value={stage.client}><EntranceContext value={entrance}>{children(stage.room)}</EntranceContext></GameContext.Provider>}

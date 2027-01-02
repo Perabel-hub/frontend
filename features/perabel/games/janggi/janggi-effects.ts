@@ -1,6 +1,7 @@
-import { boardOf, boardReel, type Cast, type Effect, type EffectTools } from "@/features/perabel/effects/effect";
+import { boardOf, boardReel, type Cast, type Effect, type EffectTools, type Shot } from "@/features/perabel/effects/effect";
 import { SOUNDS, type SoundName } from "@/features/perabel/games/janggi/sound/sound-map";
 import { currentJanggiSound } from "@/features/perabel/games/janggi/sound/use-janggi-sound";
+import type { BoardView } from "@/features/perabel/shared/types";
 
 type At = [x: number, y: number];
 const go = (from: At, to: At) => ({ from: from[1] * 9 + from[0], to: to[1] * 9 + to[0] });
@@ -30,13 +31,22 @@ const ends = (name: string, winner: number | null, result: string): Effect => ({
   return reel.shots;
 } });
 
+/** How long the choice of horses and elephants waits for the viewer. */
+const CHOOSING = 8000;
+/** The viewer has chosen, and the match begins once the other side has as well. The board is laid as the server would do it. */
+function confirmed(game: BoardView, formation: number): Shot[] {
+  const board = [...game.board];
+  for (const [bit, outer, inner] of [[1, 82, 83], [2, 88, 87]]) { board[outer] = formation & bit ? "N" : "E"; board[inner] = formation & bit ? "E" : "N"; }
+  const ready = { ...game, board, endsAt: undefined, setupReady: [game.players[0]] };
+  return [{ wait: 1400, game: ready }, { wait: 0, game: { ...ready, phase: "playing", turnId: game.players[0], setupReady: game.players } }];
+}
+
 export const effects: Effect[] = [
   { group: "시작", name: "마·상 선택", players: 2, rest: 2600, shots(cast) {
-    const reel = boardReel("janggi", cast, start, { phase: "setup", setupReady: [] });
-    reel.shots[0].wait = 4000;
-    reel.shots.push({ wait: 0, game: { ...reel.game, setupReady: [cast.players[0]] } });
-    return reel.shots;
-  } },
+    const { game } = boardReel("janggi", cast, start, { phase: "setup", setupReady: [], endsAt: cast.now + CHOOSING });
+    // Whoever only watches sees the default taken when the time is up, as in a match.
+    return [{ wait: CHOOSING, game }, ...confirmed(game, 3)];
+  }, answer: (game, { action, formation }) => (action === "setup" && "setupReady" in game && !game.setupReady?.length ? confirmed(game, Number(formation)) : null) },
   { group: "시작", name: "기물 배치와 시작", players: 2, rest: 1800, shots(cast) {
     const reel = boardReel("janggi", cast, start, { phase: "setup", setupReady: [cast.players[0]] }), { game } = reel;
     reel.shots[0].wait = 2600;
