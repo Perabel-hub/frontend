@@ -3,8 +3,15 @@ import { pane } from "@/features/perabel/games/table/stage/effects/sky";
 import { books, shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, shine, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { grain, picture, seeded } from "@/features/perabel/games/table/stage/textures";
-import { weldApart } from "@/features/perabel/games/table/stage/weld";
-import { attract } from "@/features/perabel/solo/blocks/arcade/pictures";
+import { weld, weldApart } from "@/features/perabel/games/table/stage/weld";
+import { createGuests } from "@/features/perabel/solo/blocks/arcade/den/guests";
+import { createOutside } from "@/features/perabel/solo/blocks/arcade/den/outside";
+import { createScreens } from "@/features/perabel/solo/blocks/arcade/den/screens";
+import { createDenShow } from "@/features/perabel/solo/blocks/arcade/den/show";
+import { furnish } from "@/features/perabel/solo/blocks/arcade/den/things";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import { createSwings } from "@/features/perabel/solo/blocks/arcade/life/swings";
 import { dent, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { fuzz, potted } from "@/features/perabel/solo/blocks/arcade/props";
 import { playroom } from "@/features/perabel/solo/blocks/arcade/playroom";
@@ -19,13 +26,14 @@ const BACK = -44, SIDE = 62, TONES = [0xe8504f, 0x3f8fd6, 0xf2b53c, 0x58b368, 0x
 
 /** The desk of a small child: a teddy, wooden blocks, crayons and a drawing under the little console. Behind it stands an old television;
  *  a desk in a child's room one evening long ago: an old television with a game on it, cassettes, a gamepad and a lava lamp. */
-export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
-  const stuff = createStuff(detailed), room = group(scene, [0, DESK * (1 - LARGE), 0]), random = seeded(33), screens = attract(), time = { value: 0 };
-  screens.draw(1.4);
+export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, _tell: Tell, _rich: boolean, life: Life) {
+  const stuff = createStuff(detailed), room = group(scene, [0, DESK * (1 - LARGE), 0]), random = seeded(33), screens = createScreens(), time = { value: 0 }, loose: THREE.Object3D[] = [];
+  screens.step(1.4, 0); screens.draw();
   room.scale.setScalar(LARGE);
   const wood = stuff("wood", 0xffffff, .5, { map: grain("#a8713f", "#5d3516", 1, 21, 260) }, { mirror: .3, depth: 1.2 }), cream = stuff("plastic", 0xd9d2bd, .5, {}, { depth: .5 }), black = stuff("plastic", 0x1c1b22, .4), grey = stuff("plastic", 0x8d8a84, .5), chrome = stuff("metal", 0xb8bcc4, .3, { metalness: .9 });
   const top = put(room, slab(118, 46, 1.6, 1, .25), wood, [0, DESK, -9]);
   top.userData.moves = true;
+  const things = furnish({ room, stuff, random, desk: DESK, back: BACK, floor: -34, tones: TONES, chrome, black, screen: screens.texture });
   // Wallpaper with a pattern of its time, a shelf, posters and the evening in the window
   const paper = picture(512, 512, c => {
     c.fillStyle = "#4b5f86"; c.fillRect(0, 0, 512, 512);
@@ -56,26 +64,23 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   potted(shelf, [18, .6, 0], 1.5, cream, stuff("foliage", 0x4d9a4f, .5, { side: THREE.DoubleSide }, { depth: .6, scatter: 0x9fd04a }), stuff("rock", 0x3a2a20, 1, {}, { fine: 3 }), 8);
 
   // The television: a wooden box, a bulging glass, knobs and a pair of ears
-  const tv = group(room, [-25, DESK, -21], .42);
+  const tv = group(room, [-19.6, DESK, -21], .24); tv.scale.setScalar(.73);
   shade(tv, 0, .06, 0, 30, 24, .8);
   put(tv, box(20, 15, 12), stuff("wood", 0x7a4a26, .45, {}, { depth: 1.2 }), [0, 8.5, 0]);
   put(tv, box(19, 14, .4), black, [0, 8.5, 6.05]);
-  const bulge = new THREE.PlaneGeometry(13, 10.6, 20, 16), p = bulge.getAttribute("position"), uv = bulge.getAttribute("uv");
-  for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 6.5, v = p.getY(i) / 5.3; p.setZ(i, 1.1 * (1 - u * u * .6 - v * v * .4)); uv.setXY(i, (uv.getX(i) * 1) / 2, (uv.getY(i) + 1) / 2); }
-  bulge.computeVertexNormals();
-  const lit = new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: .08, clearcoat: 1, emissive: 0xffffff, emissiveMap: screens.texture, emissiveIntensity: 1.5 });
-  lit.userData.own = true;
-  lit.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 0.72 + 0.28 * sin(vEmissiveMapUv.y * 900.0); { vec2 e = abs(fract(vEmissiveMapUv * 2.0) - 0.5) * 2.0; totalEmissiveRadiance *= smoothstep(1.0, 0.86, max(e.x, e.y)); }"); };
-  put(tv, bulge, lit, [-2.4, 8.7, 5.9]).castShadow = false;
+  things.glass.put(tv, 0, 13, 10.6, [-2.4, 8.7, 5.9]);
   for (const y of [12.6, 9.4]) { put(tv, new THREE.CylinderGeometry(1.1, 1.25, .8, 28).rotateX(Math.PI / 2), chrome, [7, y, 6.5]); put(tv, box(.25, 1.8, .3), black, [7, y, 7], { z: y }); }
   for (let i = 0; i < 6; i++) put(tv, box(3.6, .22, .2), grey, [7, 3.2 + i * .6, 6.3]);
-  for (const s of [-1, 1]) { put(tv, tube([[0, 16, -1], [s * 5, 23, -2]], .12), chrome); put(tv, new THREE.SphereGeometry(.3, 12, 10), chrome, [s * 5, 23, -2]); }
-  put(tv, new THREE.SphereGeometry(1.4, 24, 10, 0, 6.3, 0, 1.57), black, [0, 16, -1]);
+  // A smaller one stands on it, with a handle and an aerial.
+  const small = group(room, [-19.6, DESK + 11.7, -21.6], .12), orange = stuff("plastic", 0xe0703a, .42, {}, { fine: .5, depth: .4 });
+  put(small, slab(10.4, 7.4, 7.6, 1, .35), orange, [0, 8.1, 0]); put(small, box(7.4, 6, .3), black, [-1, 4.3, 3.62]); things.glass.put(small, 1, 6.6, 5.2, [-1, 4.3, 3.6]);
+  for (const y of [5.8, 3.9]) put(small, rod(.55, .5, .45, 22).rotateX(Math.PI / 2), chrome, [3.9, y, 3.8]); for (let i = 0; i < 4; i++) put(small, box(1.4, .14, .14), black, [3.9, 2.5 - i * .32, 3.72]);
+  put(small, tube([[-3.6, 8, 0], [-3.4, 9.4, 0], [3.4, 9.4, 0], [3.6, 8, 0]], .28), black); for (const s of [-1, 1]) { put(small, tube([[s * .4, 8, -1.6], [s * 4.6, 13.6, -2.4]], .09), chrome); put(small, new THREE.SphereGeometry(.24, 12, 10), chrome, [s * 4.6, 13.6, -2.4]); }
   const flicker = new THREE.PointLight(0x7fa8ff, 420, 90, 1.6);
   flicker.position.set(-20, 0, -5);
   room.add(flicker);
   // A console before it, with a cassette in its slot, and a gamepad on a cable
-  const machine = group(room, [-18.5, DESK, -6], .3);
+  const machine = group(room, [-18.5, DESK, -7.5], .3);
   shade(machine, 0, .05, 0, 15, 11, .75);
   put(machine, slab(10.5, 7, 2, .8, .2), cream, [0, 2.1, 0]);
   put(machine, box(9.4, .5, 2.6), grey, [0, 2.2, -1.2]);
@@ -91,15 +96,15 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (const x of [-.6, .4]) put(pad, box(.7, .16, .28), grey, [x, 1.2, .5]);
   put(room, tube([[17.6, DESK + .4, .4], [12, DESK + .2, -7], [22, DESK + .2, -11], [8, DESK + .2, -14], [-8, DESK + .2, -12], [-15, DESK + .8, -9]], .16), black);
   // Cassettes in a heap, a lava lamp, and an alarm clock with red numbers
-  const cassette = (at: Place3, turn: number, tone: number, tilt = 0) => { const c = group(room, at, turn); c.rotation.z = tilt; put(c, slab(4.4, 4, .8, .25, .08), grey, [0, .8, 0]); put(c, box(3.4, .04, 2.6), stuff("paper", TONES[tone], .6), [0, .82, -.3]); put(c, box(2.4, .05, .5), stuff("paper", 0xfff4dc, .7), [0, .84, -.7]);
+  const cassette = (at: Place3, turn: number, tone: number, tilt = 0) => { const c = group(room, at, turn); loose.push(c); c.rotation.z = tilt; put(c, slab(4.4, 4, .8, .25, .08), grey, [0, .8, 0]); put(c, box(3.4, .04, 2.6), stuff("paper", TONES[tone], .6), [0, .82, -.3]); put(c, box(2.4, .05, .5), stuff("paper", 0xfff4dc, .7), [0, .84, -.7]);
     // The window with its two reels, and the screws
     put(c, box(1.7, .05, .7), black, [0, .845, .25]);
     for (const x of [-.52, .52]) { put(c, rod(.27, .06, .27, 20), cream, [x, .86, .25]); put(c, rod(.13, .07, .13, 6), black, [x, .87, .25]); }
     for (const x of [-1.95, 1.95]) for (const z of [-1.7, 1.7]) put(c, rod(.13, .05, .13, 12), chrome, [x, .81, z]);
     put(c, slab(2.8, .7, .12, .1, .03), grey, [0, .92, 1.6]); };
-  shade(room, 19, DESK + .05, -8, 14, 12, .7);
-  cassette([20.5, DESK, -7], .3, 0); cassette([20.8, DESK + .84, -7.2], -.25, 2); cassette([20.3, DESK + 1.68, -6.9], .8, 3); cassette([-9.6, DESK, 4.4], .5, 1);
-  const lava = group(room, [27, DESK, -19]), goo = new THREE.ShaderMaterial({ uniforms: { time }, transparent: true,
+  shade(room, -14, DESK + .05, .4, 12, 10, .7);
+  cassette([-15.4, DESK, .2], .3, 0); cassette([-15.1, DESK + .84, 0], -.25, 2); cassette([-15.6, DESK + 1.68, .3], .6, 3); cassette([-9.6, DESK, 4.4], .5, 1);
+  const lava = group(room, [35.5, DESK, -20]), goo = new THREE.ShaderMaterial({ uniforms: { time }, transparent: true,
     vertexShader: "varying vec3 here, up; void main() { here = position; up = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `uniform float time; varying vec3 here, up; void main() {
       float sum = 0.0; for (int i = 0; i < 6; i++) { float k = float(i); vec3 c = vec3(sin(k * 2.3 + time * 0.11) * 0.7, 5.6 + sin(time * (0.16 + k * 0.03) + k * 1.7) * 4.4, cos(k * 1.9) * 0.4); sum += (0.34 + 0.1 * sin(k * 5.0)) / dot(here - c, here - c); }
@@ -114,20 +119,21 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   put(lava, lathe([[1.5, 0], [2, 3], [1.7, 7], [1.1, 11]], 32), goo, [0, 3.4, 0]).userData.moves = true;
   put(lava, lathe([[1.2, 0], [.7, 2], [0, 2.1]], 32), chrome, [0, 14.3, 0]);
   const glow = new THREE.PointLight(0xff7a3c, 420, 80, 1.7);
-  glow.position.set(25, DESK + 8, -14);
+  glow.position.set(33, DESK + 8, -14);
   room.add(glow);
-  const clock = group(room, [40, DESK, -8], -.6);
+  const clock = group(room, [43, DESK, -5], -.7);
   put(clock, slab(9, 4.4, 3.6, .5, .3), stuff("wood", 0x4a2a18, .4), [0, 3.6, 0]);
   put(clock, new THREE.PlaneGeometry(7.4, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.8, 1.8), map: picture(256, 84, c => { c.fillStyle = "#180404"; c.fillRect(0, 0, 256, 84); c.fillStyle = "#ff3a24"; c.font = "900 78px monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("19:85", 128, 46); }) }), [0, 1.9, 2.3]);
-  // A teddy that watches, blocks with letters, crayons on a drawing, and stars that turn over the desk
-  const bear = group(room, [14.5, DESK, -14], -.32), brown: THREE.BufferGeometry[] = [], pale: THREE.BufferGeometry[] = [], fine = detailed ? 1 : .7;
+  // A teddy that watches from the top of the computer, blocks with letters, crayons on a drawing, and stars that turn over the desk
+  const bear = group(room, [17.9, DESK + 11.75, -14.2], -.3), brown: THREE.BufferGeometry[] = [], pale: THREE.BufferGeometry[] = [], fine = detailed ? 1 : .7;
+  bear.scale.setScalar(.4);
   const place = new THREE.Object3D(), ball = (parts: THREE.BufferGeometry[], r: number, at: Place3, [x, y, z]: Place3 = [1, 1, 1], turn: { x?: number; y?: number; z?: number } = {}) => {
     place.position.set(...at);
     place.rotation.set(turn.x ?? 0, turn.y ?? 0, turn.z ?? 0);
     place.updateMatrix();
     parts.push(new THREE.SphereGeometry(r, Math.round(30 * fine), Math.round(22 * fine)).scale(x, y, z).applyMatrix4(place.matrix));
   };
-  shade(bear, 0, .06, 1, 18, 16, .8);
+  shade(bear, 0, .06, 1, 15, 13, .7);
   ball(brown, 4.1, [0, 4.1, 0], [1, 1.08, .92]); ball(pale, 2.8, [0, 3.9, 1.65], [1, 1.1, .82]); ball(brown, 3.4, [0, 10.4, .4], [1.1, .96, .96]); ball(pale, 1.55, [0, 9.55, 3.15], [1.18, .86, .82]);
   for (const x of [-1, 1]) {
     ball(brown, 1.35, [x * 2.8, 13, 0], [1, 1, .55]); ball(pale, .85, [x * 2.78, 12.95, .5], [1, 1, .4]);
@@ -159,8 +165,8 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
     soft.computeVertexNormals();
     put(cube, soft, face, [0, 2.1, 0]);
   };
-  shade(room, -13.5, DESK + .05, .6, 13, 11, .7);
-  letter([-15, DESK, .4], .35, "A", 0); letter([-10.9, DESK, -1.4], -.25, "B", 1); letter([-13, DESK + 4.2, -.4], .12, "C", 3);
+  shade(room, -43, DESK + .05, -2, 13, 11, .7);
+  letter([-45, DESK, -2], .35, "A", 0); letter([-40.9, DESK, -3.4], -.25, "B", 1); letter([-43, DESK + 4.2, -2.6], .12, "C", 3);
   const drawing = picture(512, 384, c => {
     c.fillStyle = "#fffaf0"; c.fillRect(0, 0, 512, 384); c.lineCap = c.lineJoin = "round"; c.lineWidth = 8;
     const line = (color: string, points: number[][]) => { c.strokeStyle = color; c.beginPath(); points.forEach(([x, y]) => c.lineTo(x + random() * 5, y + random() * 5)); c.stroke(); };
@@ -171,7 +177,7 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   });
   put(room, new THREE.PlaneGeometry(27, 20).rotateX(-Math.PI / 2), stuff("paper", 0xffffff, .9, { map: drawing }), [1.5, DESK + .05, 2], { y: .1 });
   for (const [x, z, turn, tone] of [[11.4, 5, .9, 0], [13.6, 6.2, .35, 2], [-7.6, 7.2, -.7, 4], [9.4, 7, 1.5, 1]]) {
-    const crayon = group(room, [x, DESK + .5, z], turn), wax = stuff("plastic", TONES[tone], .6);
+    const crayon = group(room, [x, DESK + .5, z], turn); loose.push(crayon); const wax = stuff("plastic", TONES[tone], .6);
     put(crayon, rod(.46, 5.4, .46, 18), wax, [0, 0, 0], { x: Math.PI / 2 }); put(crayon, rod(.49, 3.6, .49, 18), stuff("paper", 0xfff4dc, .8), [0, 0, -.4], { x: Math.PI / 2 }); put(crayon, rod(.16, .9, .46, 18), wax, [0, 0, 3.1], { x: Math.PI / 2 });
   }
   const mobile = group(room, [2, 12, -13]);
@@ -180,8 +186,15 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   const star = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .75 : 1.6, a = i * Math.PI / 5 + Math.PI / 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
   const moon = new THREE.Shape(); moon.absarc(0, 0, 1.7, .9, 5.38, false); moon.absarc(1.1, 0, 1.36, 4.9, 1.38, true);
   for (const [x, z, long, shape, tone] of [[-6.3, 0, 7, star, 2], [6.3, 0, 6, moon, 2], [0, -6.3, 5, star, 1], [0, 6.3, 5.4, star, 0]] as const) { put(mobile, rod(.03, long, .03, 5), white, [x, -long / 2, z]); put(mobile, new THREE.ExtrudeGeometry(shape, { depth: .5, bevelSize: .2, bevelThickness: .2, bevelSegments: 3 }), stuff("cloth", TONES[tone], .85, {}, { depth: 1.4 }), [x, -long - 1.2, z]); }
-  const { wake } = playroom({ room, stuff, random, desk: DESK, back: BACK, tones: TONES, chrome, black, cream, grey });
+  const { wake, cube, tin } = playroom({ room, stuff, random, desk: DESK, back: BACK, tones: TONES, chrome, black, cream, grey });
   bedroom(room, stuff, SIDE, BACK, TONES);
+  const outside = createOutside(room, [31, 17, BACK + .62], 30, 26), guests = createGuests(room);
+  for (const it of loose) { weld(it); it.userData.moves = true; }
+  const swings = createSwings([
+    // What lies on top flies highest and lands last.
+    ...loose.map((object, i) => ({ object, axis: "y" as const, jumps: true, often: 2.2 + i % 3 * .3, rub: 3, give: .32 + .3 * (i % 3), most: 2.2, late: .02 * (i % 4) })),
+    { object: cube, axis: "y", jumps: true, often: 2, rub: 3.4, give: .4, most: 1.2, late: .03 }, { object: tin, axis: "z", often: 1.5, rub: 1.6, give: .07, late: .05 }, { object: mobile, axis: "z", often: .5, rub: .7, give: .06, late: .1 },
+  ]);
   weldApart(room);
   room.traverse(object => { object.castShadow = false; });
   scene.add(new THREE.HemisphereLight(0xffe2c4, 0x5a4a6a, .95));
@@ -189,16 +202,21 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
   desk.position.set(-8, 40, -10);
   scene.add(desk);
   scene.background = new THREE.Color(0x1a1626);
-  let drawn = -1;
+  const dots = { value: new THREE.Vector4(0, 0, 112, 0) };
+  const show = createDenShow({ scene, life, screens, outside, guests, swings, cones: createSwings(things.swings), dots, desk: DESK, large: LARGE });
+  let last = 0;
   return {
+    dots, feel: show.feel,
+    move(passed: number) { return show.step(passed / 1000); },
     step(seconds: number) {
       time.value = seconds;
-      wake(seconds);
-      if (seconds - drawn < .08) return;
-      drawn = seconds;
-      screens.draw(seconds);
+      const passed = Math.min(.2, Math.max(0, seconds - last)), { beat, blaze } = show.room();
+      last = seconds;
+      wake(seconds, beat); things.step(passed, seconds, beat * .9, life.still); show.draw(passed);
+      things.glass.uniforms.power.value = 1 + .3 * blaze;
       mobile.rotation.y = Math.sin(seconds * .17) * 1.4;
-      flicker.intensity = 400 + Math.sin(seconds * 11) * 40 + Math.sin(seconds * 5.3) * 50;
+      flicker.intensity = 400 + Math.sin(seconds * 11) * 40 + Math.sin(seconds * 5.3) * 50 + 700 * blaze;
+      desk.intensity = 2100 * (1 + .22 * beat); glow.intensity = 420 * (1 + .6 * beat);
     },
     air: {
       // The television and the lava lamp glow in the dust.
@@ -209,6 +227,6 @@ export function createRetro(scene: THREE.Scene, detailed: boolean, renderer: THR
         }`,
       uniforms: {},
     },
-    dispose() { sky.dispose(); },
+    dispose() { sky.dispose(); guests.dispose(); },
   };
 }
