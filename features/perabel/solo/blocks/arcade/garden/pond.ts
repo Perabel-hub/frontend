@@ -10,7 +10,7 @@ import type { Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 const finish = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>", RINGS = 14;
 
 /** The pond: deep green water in which the sky and the maples are mirrored, rings wherever something touches it, foam below the waterfall, and carp that go their own ways. */
-export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: Heights, wind: Wind, detailed: boolean) {
+export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: Heights, wind: Wind, detailed: boolean, splash: (x: number, z: number, much: number) => void) {
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)), mirror = { mirrorMap: { value: null as THREE.Texture | null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } };
   const material = new THREE.ShaderMaterial({
     uniforms: { ...outdoors.uniforms, rings: { value: rings }, bed: { value: heights.map }, ...mirror }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -59,12 +59,12 @@ export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: 
     // A wave runs from the head to the tail and grows on its way; in a turn the whole body bends.
     move: "{ vBody = position; vOwn = swim.w; float back = (2.5 - position.x) / 5.6; transformed.z += sin(swim.x - back * 4.6) * back * back * 0.62 * swim.y + swim.z * (position.x * position.x * 0.06); }", clear: true,
     head: "varying vec3 vBody; varying float vOwn;",
-    look: /* glsl */ `float patchy = noise3(vBody * vec3(0.9, 1.1, 1.3) + vOwn * 31.0), dark = noise3(vBody * 1.6 + vOwn * 53.0); vec3 red = mix(vec3(0.95, 0.24, 0.05), vec3(0.98, 0.55, 0.10), step(0.6, vOwn)); tone = mix(vec3(0.95, 0.90, 0.82), red, smoothstep(0.46, 0.5, patchy + (fract(vOwn * 7.0) - 0.4) * 0.3) * smoothstep(-0.3, 0.0, vBody.y)); tone = mix(tone, vec3(0.05), step(0.72, dark) * step(0.5, fract(vOwn * 13.0)));
-      float scales = sin(vBody.x * 16.0) * sin(vBody.y * 13.0 + vBody.x * 8.0); tone *= 0.88 + 0.12 * scales; rough = 0.35; glow += tone * 0.12; tone = mix(tone, vec3(0.08, 0.14, 0.09), 0.25);`,
+    look: /* glsl */ `float patchy = noise3(vBody * vec3(0.9, 1.1, 1.3) + fract(vOwn) * 31.0), dark = noise3(vBody * 1.6 + vOwn * 53.0); vec3 red = mix(vec3(0.95, 0.24, 0.05), vec3(0.98, 0.55, 0.10), step(0.6, vOwn)); tone = mix(vec3(0.95, 0.90, 0.82), red, smoothstep(0.46, 0.5, patchy + (fract(vOwn * 7.0) - 0.4) * 0.3) * smoothstep(-0.3, 0.0, vBody.y)); tone = mix(tone, vec3(0.05), step(0.72, dark) * step(0.5, fract(vOwn * 13.0)));
+      float scales = sin(vBody.x * 16.0) * sin(vBody.y * 13.0 + vBody.x * 8.0); tone *= 0.88 + 0.12 * scales; rough = 0.35; glow += tone * 0.12; tone = mix(tone, vec3(0.08, 0.14, 0.09), 0.25); glow += tone * vec3(1.0, 0.72, 0.45) * 0.4 * smoothstep(-19.0, -16.0, vPlace.y); if (vOwn > 1.5) { tone = mix(vec3(0.95, 0.42, 0.03), vec3(1.0, 0.68, 0.14), 0.5 + 0.5 * scales); glow = tone * 0.5; rough = 0.3; }`,
   }), many);
   fish.frustumCulled = false; fish.userData.moves = true; fish.userData.mirrored = 0; parent.add(fish);
-  const carp = Array.from({ length: many }, (_, i) => { const home = i % 3 === 2 ? [64 + random() * 10, -116 - random() * 18] : [-82 + random() * 44, -108 - random() * 16]; return { x: home[0], z: home[1], turn: random() * 6.283, pace: 3 + random() * 2, bend: 0, phase: random() * 9, own: random(), size: .95 + random() * .55, mind: random() * 50, deep: .8 + random() * .9, rest: 4 + random() * 9 }; });
-  const matrix = new THREE.Matrix4(), turned = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
+  const carp = Array.from({ length: many }, (_, i) => { const home = i % 3 === 2 ? [64 + random() * 10, -116 - random() * 18] : [-82 + random() * 44, -108 - random() * 16]; return { x: home[0], z: home[1], turn: random() * 6.283, pace: 3 + random() * 2, bend: 0, phase: random() * 9, own: random(), size: .95 + random() * .55, mind: random() * 50, deep: .8 + random() * .9, rest: 4 + random() * 9, leap: -1, gold: 0 }; });
+  const matrix = new THREE.Matrix4(), turned = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rolled = new THREE.Quaternion(), across = new THREE.Vector3(0, 0, 1), along = new THREE.Vector3(1, 0, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
   function steer(passed: number, seconds: number) {
     carp.forEach((each, i) => {
       // Each follows its own mind, which never repeats, and turns away where the water ends.
@@ -74,7 +74,16 @@ export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: 
       each.bend += (wish - each.bend) * Math.min(1, passed * 2.2); each.turn += each.bend * passed;
       const speed = each.pace * (.55 + .6 * (.5 + .5 * Math.sin(seconds * .37 + each.mind * 1.9)) + wind.surging * .5); each.x += dx * speed * passed; each.z += dz * speed * passed; each.phase += passed * (1.6 + speed * 1.15);
       if ((each.rest -= passed) < 0) { each.rest = 5 + (each.own * 97 + seconds) % 8; touch(each.x + dx * 2, each.z + dz * 2, .5); }
-      fish.setMatrixAt(i, matrix.compose(at.set(each.x, WATER - each.deep + Math.sin(seconds * .5 + each.mind) * .25, each.z), turned.setFromAxisAngle(up, each.turn), size.setScalar(each.size))); swim.setXYZW(i, each.phase, .5 + speed * .08, -each.bend * .7, each.own);
+      each.gold = Math.max(0, each.gold - passed);
+      let y = WATER - each.deep + Math.sin(seconds * .5 + each.mind) * .25, bends = -each.bend * .7, large = each.size; turned.setFromAxisAngle(up, each.turn);
+      if (each.leap >= 0) {
+        // Out of the water, over and back in, with a turn around itself on the way
+        const before = each.leap, u = each.leap += passed / 1.25, high = 11.5, off = 3; y = WATER - off + (high + off) * 4 * u * (1 - u); const slope = (high + off) * 4 * (1 - 2 * u) / 15;
+        turned.multiply(rolled.setFromAxisAngle(across, Math.atan(slope))).multiply(rolled.setFromAxisAngle(along, Math.sin(u * Math.PI) * 1.9)); each.x += dx * 8 * passed; each.z += dz * 8 * passed; bends = Math.sin(u * 15) * .9; large *= 1 + 1.6 * Math.sin(u * Math.PI);
+        for (const [when, strong] of [[.06, 1.4], [.94, 2.2]]) if (before < when && u >= when) { touch(each.x, each.z, strong); splash(each.x, each.z, strong); }
+        if (u >= 1) each.leap = -1;
+      }
+      fish.setMatrixAt(i, matrix.compose(at.set(each.x, y, each.z), turned, size.setScalar(large))); swim.setXYZW(i, each.phase, .5 + speed * .08, bends, each.own + (each.gold ? 2 : 0));
     });
     fish.instanceMatrix.needsUpdate = swim.needsUpdate = true;
   }
@@ -118,6 +127,12 @@ export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: 
   mist.renderOrder = 3; mist.userData.moves = mist.userData.unlit = true; parent.add(mist);
   return {
     surface, touch,
+    /** A carp leaps where it is seen best, in front of the bridge or below the waterfall; the golden one is seldom seen. */
+    leap(which: number, gold = false) {
+      const each = carp[which % carp.length];
+      if (each.leap >= 0) return;
+      each.x = [54, -60, 50][which % 3] + random() * 4; each.z = [-101, -104, -99][which % 3]; each.turn = which % 2 ? Math.PI - .2 : .2; each.leap = 0; if (gold) each.gold = 14;
+    },
     reflect(mirrors: Mirrors, keep: THREE.Object3D) { Object.assign(material.uniforms, mirrors.reflect(surface, keep).uniforms); },
     step(passed: number, seconds: number) { steer(passed, seconds); },
     /** Two rows send a few rings over the pond, four make all of it tremble. */
