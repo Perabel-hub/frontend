@@ -1,3 +1,4 @@
+import { clock } from "@/features/perabel/shared/effects/clock";
 import * as THREE from "three";
 import type { Fx } from "@/features/perabel/games/gomoku/scene/gomoku-fx";
 import { tones } from "@/features/perabel/games/gomoku/scene/gomoku-fx";
@@ -224,7 +225,7 @@ export function createShows({ stage, sound, shine, fx, signs, links, veil, wood,
     landed(i: number, now: number) { const show = shows.get(`place ${i}`); return show ? smooth(part(now - show.start, placeTiming.land + 20, placeTiming.land + 190)) : 1; },
     /** Finds out what has happened between two states. Whatever cannot be told apart as one step simply lies there. */
     change(before: GomokuState | undefined, next: GomokuState, still: boolean) {
-      const now = performance.now(), is = next.order, last = is.at(-1);
+      const now = clock.now(), is = next.order, last = is.at(-1);
       closing = !!next.lines.length;
       if (!closing) links.hide();
       if (!before || before.run !== next.run) { shows.clear(); fx.clear(); if (before && !is.length && !still) start(now, startTiming.seats); return; }

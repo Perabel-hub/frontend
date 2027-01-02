@@ -80,12 +80,10 @@ export type Thing = {
   selected?: boolean;
   glow?: boolean;
   dim?: boolean;
-  /** The face it was laid with. Once it lies there, that one burns away and shows its own. */
-  was?: { face: string; tone: string };
-  /** It does not just come flying when it is laid. */
-  entry?: Entry;
-  /** How many milliseconds later its entry goes on once it lies there, when it first has to turn into something else. */
-  late?: number;
+  /** The face it was laid with. After `wait` milliseconds that one burns away from its edges for `ms` more, and shows its own. */
+  was?: { face: string; tone: string; wait: number; ms: number };
+  /** It does not just come flying when it is laid. The shows of its game know how this looks. */
+  entry?: string;
   /** It is beaten and makes itself a little smaller, after this many milliseconds. */
   shy?: number;
   /** It goes for these other things, one after the other. The same `id` is only seen once. */
@@ -94,18 +92,8 @@ export type Thing = {
 /** A cloth of the game's art that covers the table for now, and the place from where its colour spreads. */
 export type Cloth = { name: string; from?: [x: number, z: number] };
 
-/** Slammed onto the table, rising from a dark sea and dropped, leaping out of water, or fluttering down below a white flag. A kraken lifts its card out of the sea, and a whale leaps over the table. */
-export type Entry = "slam" | "abyss" | "splash" | "flag" | "kraken" | "whale";
-/** How long it takes until such a card lies there. */
-export const ENTRY_MS: Record<Entry, number> = { slam: 620, abyss: 1700, splash: 900, flag: 760, kraken: 1450, whale: 1500 };
-/** A net is thrown over them, a blade strikes them, or a whirlpool closes over them. A siren sings to all of them at once, until her wave breaks over them. Whom a kraken swallows is gone for good. */
-export type Strike = { id: string; on: string[]; look: "net" | "claw" | "swirl" | "siren" | "swallow"; /** Milliseconds until it begins. */ wait: number; /** Where the kraken drags them down. */ to?: { x: number; z: number } };
-/** How long one leap takes there and back, and after which part of it the other one is hit. */
-export const STRIKE_MS = 620, STRIKE_HIT = 0.46;
-/** How long a siren sings and comes down again, and when her wave breaks. */
-export const SIREN_MS = 2000, SIREN_HIT = 1150;
-/** How long the kraken takes to drag a whole trick down. */
-export const SWALLOW_MS = 1700;
+/** One card goes for these others, in a way that the shows of its game know. */
+export type Strike = { id: string; on: string[]; look: string; /** Milliseconds until it begins. */ wait: number; /** They are not seen again, until the next trick takes them off the table. */ gone?: boolean };
 
 /** Something that flies up from the table for a moment. The same `id` is only seen once. */
 export type Burst = { id: string; x: number; z: number; y?: number; look: "sparks" | "coins" | "smoke" | "splash"; tone?: string; much?: number };

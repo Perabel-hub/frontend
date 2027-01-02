@@ -9,7 +9,19 @@ export type Shot = { wait: number; game: AnyGame };
  * A show that an administrator can play. It is told as the states which the server would send one after the other,
  * so the game itself shows its own animations and sounds, and a change of those needs no change here.
  */
-export type Effect = { group: string; name: string; players: number; shots: (cast: Cast) => Shot[] };
+export type Effect = { group: string; name: string; players: number; /** How long its last state is looked at before the next show may begin. */ rest?: number; shots: (cast: Cast) => Shot[] };
+/** What a game lets an administrator do beyond choosing a show. All of it is optional. */
+export type EffectTools = {
+  /** Its shows take their chance from `luck`, so the same seed shows the same again. */
+  seeded?: boolean;
+  /** Chooses how much flies, whatever the device could do. Null gives the choice back to the device. */
+  force?: (level: "low" | "medium" | "high" | "most" | null) => void;
+  measure?: (on: boolean) => void;
+  read?: () => { particles: number; bodies: number; calls: number; triangles: number; textures: number; geometries: number } | null;
+  /** Sounds that can be heard without their show. */
+  sounds?: readonly { id: string; name: string }[];
+  hear?: (id: string) => void;
+};
 
 /** How long the empty table is seen before something happens. */
 export const BEFORE = 700;

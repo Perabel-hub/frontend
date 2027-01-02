@@ -13,7 +13,7 @@ function load(name) {
   if (!name.startsWith('@/')) return name === 'three' ? THREE : require(name);
   if (loaded[name]) return loaded[name];
   const exports = loaded[name] = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(name.replace('@/features/perabel/games/', '') + '.ts', games), 'utf8'), {
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(name.replace('@/features/perabel/', '../') + '.ts', games), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, { exports, require: load, performance: { now: () => now }, Float32Array, Set, Map });
   return exports;

@@ -39,13 +39,25 @@
 /* A small golden corner marks what has just been drawn or was handed over. */
 .card-hand-card[data-fresh="true"]::after { content: ""; position: absolute; top: 5%; right: 7%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: #e8a92f; box-shadow: 0 0 0 2px #fff6df, 0 1px 3px #0007; }
 .gm-room-page .gm-game .card-hand-card:focus-visible, .gm-room-page .card-hand-card:focus-visible { outline: 3px solid #ffc33d; outline-offset: 2px; }
+.card-hand-card[data-away="true"] { visibility: hidden; animation: none; }
 .card-hand[data-kind="tile"] { --shown: 1; }
 .card-hand[data-kind="tile"] .card-hand-card { filter: drop-shadow(0 4px 0 #2f7a57) drop-shadow(0 5px 4px #0007); }
 .card-hand[data-kind="tile"] .card-hand-card[data-selected="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - 14px); }
 .card-hand[data-kind="tile"] .card-hand-card[data-large="true"] { translate: calc(-50% + var(--x)) calc(var(--y) - 10px); scale: 1.18; }
 .gm-room-page .card-hand[data-kind="tile"] .card-hand-card[data-dim="true"] { filter: brightness(.6) drop-shadow(0 4px 0 #1d5a3e); }
 @keyframes card-hand-in { from { translate: -50% calc(var(--card-h) * -1.6); rotate: 0deg; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .card-hand-card { animation: none; transition: none; } }
+/* A hand of lacquered cards: the one that is looked at leans with the pointer, and light glides over it. */
+.card-hand[data-lively="true"] .card-hand-card { overflow: hidden; transform: perspective(640px); transition: translate .24s cubic-bezier(.2, .9, .3, 1.12), rotate .2s ease-out, scale .24s cubic-bezier(.2, .9, .3, 1.12), filter .24s, transform .12s ease-out; }
+.card-hand[data-lively="true"] .card-hand-card:is([data-large="true"], [data-pulled="true"]) { transform: perspective(640px) rotateY(calc(var(--lean-x, 0) * 11deg)) rotateX(calc(var(--lean-y, 0) * -8deg)); filter: drop-shadow(calc(var(--lean-x, 0) * -9px) 20px 20px #0009) drop-shadow(0 4px 5px #0006); }
+.card-hand[data-lively="true"] .card-hand-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(112deg, #fff0 34%, #ffe9a840 45%, #fff6d8a6 50%, #ffd98a40 55%, #fff0 66%) calc(50% + var(--lean-x, 0) * 46%) 0 / 260% 100% no-repeat; mix-blend-mode: soft-light; opacity: 0; transition: opacity .2s; }
+.card-hand[data-lively="true"] .card-hand-card:is([data-large="true"], [data-pulled="true"])::before { opacity: 1; mix-blend-mode: screen; animation: card-hand-sweep .62s ease-out; }
+/* The light around a card that can be played: it goes round slowly, and only the rim shows it. */
+@property --card-round { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.card-hand[data-lively="true"][data-active="true"] .card-hand-card[data-pick]::after { content: ""; position: absolute; inset: 0; padding: 2px; border-radius: inherit; background: conic-gradient(from var(--card-round), #ffd98a14, #ffe7ae 9%, #ffbf4a 15%, #ffd98a14 30%, #ffd98a14 50%, #ffe7ae99 59%, #ffbf4a66 65%, #ffd98a14 80%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: .8; animation: card-hand-round 5.5s calc(var(--order) * -.43s) linear infinite; }
+.card-hand[data-lively="true"] .card-hand-card[data-selected="true"]::after { opacity: 1; animation-duration: 2.6s; }
+@keyframes card-hand-sweep { from { background-position-x: 130%; } }
+@keyframes card-hand-round { to { --card-round: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .card-hand .card-hand-card { animation: none; transition: none; transform: none !important; } .card-hand .card-hand-card::before, .card-hand .card-hand-card::after { animation: none !important; } }
 @media (max-width: 900px) { .card-hand { --shown: .93; } .card-hand-card[data-large="true"] { scale: 1.5; } }
 
 /* With a hand below, what is said and pressed stands on a small board above it. */

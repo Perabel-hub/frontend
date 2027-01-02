@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { clock } from "@/features/perabel/shared/effects/clock";
 import { upright, type Pose } from "@/features/perabel/games/table/stage/models";
 
 type Path = {
@@ -29,7 +30,7 @@ export function createMotion(scene: THREE.Object3D) {
   return {
     get busy() { return flights.length > 0; },
     fly(object: THREE.Object3D, path: Path) {
-      const flight = { ...path, object, start: performance.now() + (path.delay ?? 0) };
+      const flight = { ...path, object, start: clock.now() + (path.delay ?? 0) };
       pose(flight, 0);
       scene.add(object);
       flights.push(flight);

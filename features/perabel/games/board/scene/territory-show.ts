@@ -1,3 +1,4 @@
+import { clock as showClock } from "@/features/perabel/shared/effects/clock";
 import * as THREE from "three";
 import type { BoardLayout } from "@/features/perabel/games/board/scene/board-layout";
 import type { SceneState } from "@/features/perabel/games/board/scene/scene-state";
@@ -46,7 +47,7 @@ export function createTerritoryShow(scene: THREE.Scene, own: (materials: THREE.M
   }
   return {
     show(next: SceneState, live: boolean) {
-      const now = performance.now(), laid = live && !!next.counting && !!next.territory && !state.territory, cheer = live && next.cheer !== undefined && state.cheer === undefined;
+      const now = showClock.now(), laid = live && !!next.counting && !!next.territory && !state.territory, cheer = live && next.cheer !== undefined && state.cheer === undefined;
       if (laid) start = now;
       if (cheer) cheered = now;
       if (laid || cheer) done = false;

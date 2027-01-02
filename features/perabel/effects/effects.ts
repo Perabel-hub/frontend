@@ -1,8 +1,8 @@
-import type { Effect } from "@/features/perabel/effects/effect";
+import type { Effect, EffectTools } from "@/features/perabel/effects/effect";
 import type { GameType } from "@/features/perabel/shared/types";
 
 /** The shows of every game. They are only loaded when an administrator opens the menu. A new one is added to the list of its game. */
-const lists: Record<GameType, () => Promise<{ effects: Effect[] }>> = {
+const lists: Record<GameType, () => Promise<{ effects: Effect[]; tools?: EffectTools }>> = {
   gomoku: () => import("@/features/perabel/games/gomoku/gomoku-effects"),
   go: () => import("@/features/perabel/games/go/go-effects"),
   janggi: () => import("@/features/perabel/games/janggi/janggi-effects"),
@@ -16,4 +16,4 @@ const lists: Record<GameType, () => Promise<{ effects: Effect[] }>> = {
   yacht: () => import("@/features/perabel/games/yacht/yacht-effects"),
   mahjong: () => import("@/features/perabel/games/mahjong/mahjong-effects"),
 };
-export const loadEffects = async (type: GameType) => (await lists[type]()).effects;
+export const loadEffects = (type: GameType) => lists[type]();

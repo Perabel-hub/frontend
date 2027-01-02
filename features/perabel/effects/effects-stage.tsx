@@ -1,15 +1,19 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "@/features/i18n/language-provider";
-import type { AnyGame, Effect, Shot } from "@/features/perabel/effects/effect";
+import type { AnyGame, Effect, EffectTools, Shot } from "@/features/perabel/effects/effect";
 import { loadEffects } from "@/features/perabel/effects/effects";
 import { EffectsPanel } from "@/features/perabel/effects/effects-panel";
+import { EffectsTools, type Order } from "@/features/perabel/effects/effects-tools";
 import { EntranceContext } from "@/features/perabel/room/room-entrance";
 import { GameContext, useGameClient } from "@/features/perabel/shared/room-provider";
 import type { GameClient, GameSnapshot } from "@/features/perabel/shared/room-socket";
+import { clock, luck } from "@/features/perabel/shared/effects/clock";
 import type { GameRoom } from "@/features/perabel/shared/types";
 
 const NAMES = ["Emma", "Liam", "Olivia", "Noah", "Mia", "Lucas", "Ethan"];
+/** How long the last state of a show is looked at, unless the show says otherwise. */
+const REST = 5000;
 let runs = 0;
 
 /** A client that shows this state and sends nothing. Leaving the match only ends the show. */
@@ -38,23 +42,27 @@ type Props = { room: GameRoom; /** The real match waits for the viewer. */ calle
 /** Plays the shows of a game on the viewer's own screen, in place of the real match. */
 export function EffectsStage({ room, called, onClose, children }: Props) {
   const t = useTranslation(), { client, viewerId } = useGameClient(), type = room.gameType ?? "gomoku";
-  const [effects, setEffects] = useState<Effect[]>([]), [current, setCurrent] = useState<Effect | null>(null), [failed, setFailed] = useState(false);
+  const [{ effects, tools }, setList] = useState<{ effects: Effect[]; tools?: EffectTools }>({ effects: [] }), [order, setOrder] = useState<Order>("once"), [current, setCurrent] = useState<Effect | null>(null), [failed, setFailed] = useState(false);
   const [run, setRun] = useState<{ shots: Shot[]; at: number } | null>(null), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false);
   useEffect(() => {
     let gone = false;
     loadEffects(type).then((list) => {
       if (gone) return;
-      setEffects(list);
-      setRun({ shots: rehearse(list[0], viewerId), at: 0 });
+      setList(list);
+      setRun({ shots: rehearse(list.effects[0], viewerId), at: 0 });
     }, () => { if (!gone) setFailed(true); });
     return () => { gone = true; };
   }, [type, viewerId]);
+  const play = useCallback((effect: Effect) => {
+    luck.again();
+    setCurrent(effect); setRun({ shots: rehearse(effect, viewerId), at: 0 }); setPlaying(true);
+  }, [viewerId]);
   useEffect(() => {
     // The first state is seen on a finished table, so that nothing of the show is missed.
-    if (!run || !playing || !ready || run.at >= run.shots.length - 1) return;
-    const timer = setTimeout(() => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now), run.shots[run.at].wait);
-    return () => clearTimeout(timer);
-  }, [run, playing, ready]);
+    if (!run || !playing || !ready) return;
+    if (run.at >= run.shots.length - 1) return order === "once" || !current ? undefined : clock.after(current.rest ?? REST, () => play(order === "again" ? current : effects[(effects.indexOf(current) + 1) % effects.length]));
+    return clock.after(run.shots[run.at].wait, () => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now));
+  }, [run, playing, ready, order, current, effects, play]);
   const game = run?.shots[run.at].game;
   const stage = useMemo(() => {
     if (!game) return null;
@@ -69,6 +77,6 @@ export function EffectsStage({ room, called, onClose, children }: Props) {
     {stage && <GameContext.Provider value={stage.client}><EntranceContext value={entrance}>{children(stage.room)}</EntranceContext></GameContext.Provider>}
     <EffectsPanel effects={effects} current={current} disabled={!ready} closeLabel={t("대국으로 돌아가기")} onClose={onClose}
       notice={failed ? t("연출 목록을 불러오지 못했어요.") : called ? t("지금 내 차례예요.") : undefined}
-      onPlay={(effect) => { setCurrent(effect); setRun({ shots: rehearse(effect, viewerId), at: 0 }); setPlaying(true); }} />
+      onPlay={play} tools={effects.length > 0 && <EffectsTools tools={tools} order={order} onOrder={setOrder} />} />
   </>;
 }
