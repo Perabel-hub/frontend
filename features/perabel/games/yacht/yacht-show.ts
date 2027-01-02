@@ -40,7 +40,7 @@ type Props = { game: TableGameView<YachtView>; /** The dice on the table now, or
  * seen as they were before, although the game has already gone on. The next throw puts an end to it at once.
  */
 export function useYachtShow({ game: g, now, connected, sound }: Props) {
-  const still = !!useReducedMotion(), v = g.view, score = lastScore(g.id, g.log, v), id = score?.id ?? "";
+  const still = !!useReducedMotion(), v = g.view, score = lastScore(g.id, g.log, v), thrown = g.phase === "playing" && now, id = score?.id ?? "";
   const [seen, setSeen] = useState<{ game: string; id: string; away: boolean; last: Throw | null; run: (Scored & { from: Throw }) | null }>({ game: g.id, id, away: !connected, last: now, run: null });
   const [step, setStep] = useState({ id: "", beat: 0 });
   let here = seen;
@@ -49,9 +49,9 @@ export function useYachtShow({ game: g, now, connected, sound }: Props) {
   else {
     if (id !== here.id) {
       const hidden = typeof document !== "undefined" && document.hidden, from = here.last && here.last.seat === score?.seat ? { ...here.last, dice: score.dice, roll: here.last.dice.join() === score.dice.join() ? here.last.roll : undefined } : { dice: score?.dice ?? [], held: [], seat: score?.seat ?? 0 };
-      here = { ...here, id, run: score && !hidden && !now ? { ...score, from } : null };
+      here = { ...here, id, run: score && !hidden && !thrown ? { ...score, from } : null };
     }
-    if (now && here.run) here = { ...here, run: null };
+    if (thrown && here.run) here = { ...here, run: null };
     if (now && JSON.stringify(now) !== JSON.stringify(here.last)) here = { ...here, last: now };
   }
   if (here !== seen) setSeen(here);

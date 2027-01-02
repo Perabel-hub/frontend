@@ -30,7 +30,7 @@ import { cellPlace } from "@/features/perabel/games/yacht/yacht-board";
 const COMBINATIONS: Record<string, Combination> = { ones: numbers, twos: numbers, threes: numbers, fours: numbers, fives: numbers, sixes: numbers, choice, fourKind: fourOfAKind, fullHouse, smallStraight, largeStraight, yacht };
 const FACES = ["ones", "twos", "threes", "fours", "fives", "sixes"];
 /** An interrupted show is gone after this long. */
-const CUT_MS = 220, TAP_MS = 260;
+const CUT_MS = 110, TAP_MS = 260;
 /** Where the button for the score sheet lies, which the points fly to when the sheet itself cannot be seen. */
 const AWAY = v3(2.6, 0.75, 3.12);
 
@@ -55,7 +55,7 @@ export function openTheatre(theatre: Theatre): Play {
   const camera = createCamera(still), light = createLighting(whole, level.rich, stage.mood), warp = createWarp(still), rig = createDiceRig(theatre), titles = createTitles(whole, level.letters);
   if (level.post) stage.bend(distortion, warp.uniforms);
   const kit: Kit = { level, particles, debris, strips, sheets, camera, light, warp, rig, titles, facing: new THREE.Quaternion(), eye: new THREE.Vector3(), time: 0 };
-  let cue: YachtCue | null = null, run: Run | null = null, seen = "", tap: { at: number; category: string; id: string } | null = null, before = 0, warm = 3, hover = "", glow = 0, flying = false;
+  let cue: YachtCue | null = null, run: Run | null = null, seen = "", tap: { at: number; category: string; id: string } | null = null, before = 0, warm = 3, hover = "", lifted = "", glow = 0, flying = false;
   const falls = Array.from({ length: 5 }, () => ({ high: 0, sinking: false })), ripples: { at: THREE.Vector3; start: number }[] = [];
   /** The cell of a line in somebody's column, seen from the shaken table. */
   function cell(id: string, column: number): Spot | null {
@@ -63,7 +63,7 @@ export function openTheatre(theatre: Theatre): Play {
     return place && theatre.page(place.x, place.z, at) ? { at: at.setY(at.y + 0.05), w: place.w / 2, d: place.d / 2 } : null;
   }
   function begin(show: Run["show"]) {
-    particles.clear(); debris.clear();
+    particles.clear(); debris.clear(); lifted = "";
     camera.begin(show.category);
     rig.numbers(show.dice); rig.begin();
     const { category, points } = show, lead = category === "bonus" ? 0 : LEAD;
@@ -136,13 +136,23 @@ export function openTheatre(theatre: Theatre): Play {
   /** While the mouse is over a line, the dice that count for it are lit, and so is the line. */
   function point(seconds: number) {
     const id = !run && cue && Object.keys(cue.offers).length ? theatre.pointed()?.replace(/^line-/, "") ?? "" : "", on = cue?.offers[id] !== undefined;
-    if (on) hover = id;
+    if (on) {
+      const points = cue!.offers[id], text = `${id}/${points}`;
+      // The number of the line is lifted from the sheet and becomes a little larger.
+      if (text !== lifted && points && POINTS[id]) titles.write(1, { way: 0, low: "#5a2a00", mid: "#a34f00", high: "#c76a10", aura: paletteOf(id).main, text: String(points) });
+      hover = id; lifted = text;
+    }
     const last = glow;
     glow = still ? Number(on) : Math.min(1, Math.max(0, glow + (on ? 1 : -1) * seconds / 0.14));
+    if (!run && (!glow || !cue?.offers[hover])) titles.hide();
     if (!cue || !glow || !hover) return glow !== last;
     const much = smooth(glow), won = !!cue.offers[hover], { main, pale } = paletteOf(won ? hover : "zero"), used = usedFor(hover, cue.dice), halves = hover === "fullHouse" && won ? parted(cue.dice) : null, spot = cell(hover, cue.column);
-    if (won) rig.dice.forEach((die, i) => { if (!used[i]) return; const color = col(halves ? halves.three.includes(i) ? THREE_BLUE : PAIR_PINK : main); die.tone.copy(color); die.rim = Math.max(die.rim, much * 0.55); spill(kit, die.at.x, die.at.z, 1.25, color, much * 0.6); });
-    if (spot) sheets.draw("frame", spot.at, { size: spot.w, tall: spot.d, color: col(won ? pale : main), alpha: much * 0.55, more: [0.9, still ? 0 : kit.time * 0.5, 0.22, Number(won) * 0.5] });
+    if (won) rig.dice.forEach((die, i) => { if (!used[i]) return; const color = col(halves ? halves.three.includes(i) ? THREE_BLUE : PAIR_PINK : main); die.tone.copy(color); die.rim = Math.max(die.rim, much * 0.9); spill(kit, die.at.x, die.at.z, 1.45, color, much * 1.1, 1.3); });
+    if (spot) sheets.draw("frame", spot.at, { size: spot.w, tall: spot.d, color: col(won ? pale : main), alpha: much * 0.9, more: [1, still ? 0 : kit.time * 0.5, 0.22, Number(won) * 0.5] });
+    if (spot && won) {
+      sheets.draw("frame", spot.at, { size: spot.w * 0.94, tall: spot.d * 0.9, color: col("#fff0b8"), alpha: Math.min(1, much * 1.4), more: [0, 0, 1, 0], dark: true });
+      titles.draw(1, kit.facing, { at: v3(spot.at.x, spot.at.y + 0.1, spot.at.z), high: 0.62 + 0.16 * much, shown: 2, gone: 0, glow: 0.1, time: 0 });
+    }
     return true;
   }
   /** The line gives way under the finger and a small wave of light runs out from it. */
