@@ -1,0 +1,40 @@
+/* The count of Go: a quiet sheet of dark wood beside the board. */
+.go-tally {
+  grid-area: 1/1; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(430px, calc(100% - 24px)); margin: 12px; padding: 14px;
+  border: 1px solid #d9b98433; border-radius: 16px; background: #1c130ceb; color: #f6ead3; box-shadow: 0 10px 30px #0008; animation: go-tally-in .26s ease-out both;
+}
+.go-tally-side { padding: 10px 12px; border: 1px solid #0000; border-radius: 12px; background: #ffffff0a; transition: background .45s, border-color .45s; }
+.go-tally-side[data-ahead="true"] { border-color: #d9b98480; background: #d9b98424; }
+.go-tally-side header { display: flex; align-items: center; gap: 7px; font-size: 15px; }
+.go-tally-side header i { flex: none; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #5d5a57, #1b1a1a 72%); box-shadow: 0 0 0 1px #ffffff2e; }
+.go-tally-side[data-side="1"] header i { background: radial-gradient(circle at 34% 28%, #fffaf0, #d9cfbb 78%); }
+.go-tally-side header span { overflow: hidden; color: #cdb995; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.go-tally-side > strong { display: block; margin: 3px 0 5px; font-size: 36px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.go-tally-side dl { display: grid; gap: 2px; margin: 0; font-size: 13px; }
+.go-tally-side dl div { display: flex; justify-content: space-between; opacity: .3; transition: opacity .25s; }
+.go-tally-side dl div[data-on="true"] { opacity: 1; }
+.go-tally-side dl div:not([data-on="true"]) dd { visibility: hidden; }
+.go-tally-side dt { color: #cdb995; }
+.go-tally-side dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.go-tally-bar { grid-column: 1/-1; height: 8px; overflow: hidden; border-radius: 4px; background: #e9dfc9; }
+.go-tally-bar i { display: block; height: 100%; background: #2b2826; transition: width ease-out; }
+.go-tally p { align-self: center; margin: 0; color: #e6d6b8; font-size: 15px; word-break: keep-all; }
+.go-tally p em { margin-left: 4px; color: #f2d9a6; font-size: 20px; font-style: normal; font-weight: 800; }
+.go-tally[data-told="true"][data-half="true"] p em { display: inline-block; padding: 1px 10px; border: 1px solid #f2d9a666; border-radius: 9px; animation: go-half .5s ease-out both; }
+.go-tally > button { justify-self: end; }
+@media (min-width: 1100px) { .go-tally { place-self: end start; width: 330px; margin: 20px; } }
+/* On a phone the board fills the lower part, so the sheet lies over the things behind it. */
+@media (max-width: 900px) and (orientation: portrait) { .go-tally { align-self: start; margin-top: 48px; } }
+@media (max-width: 600px) {
+  .go-tally { gap: 7px; padding: 10px; }
+  .go-tally-side { padding: 7px 10px; }
+  .go-tally-side > strong { margin: 0 0 2px; font-size: 26px; }
+  .go-tally p { font-size: 14px; }
+  .go-tally p em { font-size: 17px; }
+}
+@keyframes go-tally-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes go-half { from { opacity: 0; background: #f2d9a640; } }
+@media (prefers-reduced-motion: reduce) { .go-tally, .go-tally p em { animation: none !important; } .go-tally-bar i, .go-tally-side { transition: none; } }
+/* The names of the places are longer than those of the themes above them, and a word is not broken. */
+.gm-room-page .go-airs { margin: 4px 0 8px; }
+.gm-room-page .go-airs .gm-places span { font-size: 11px; line-height: 1.25; word-break: keep-all; }

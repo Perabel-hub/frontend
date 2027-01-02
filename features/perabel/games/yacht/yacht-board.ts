@@ -70,16 +70,18 @@ export function paintTurn(c: Ctx, { name, seat, photo, tone }: TurnFace, h: numb
   c.strokeStyle = tone;
   c.lineWidth = 2.2;
   c.beginPath(); c.arc(x, h / 2, r + 1, 0, 7); c.stroke();
-  write(c, name, from, h / 2 + 0.5, h * 0.36, { color: CREAM, align: "left", weight: 800, max: 99 - from });
+  const max = 99 - from, size = h * 0.36, lines = nameLines(c, name, size, max);
+  lines.forEach((line, i) => write(c, line, from, h / 2 + 0.5 + (i - (lines.length - 1) / 2) * h * 0.34, lines.length > 1 ? h * 0.28 : size, { color: CREAM, align: "left", weight: 800, max }));
 }
-/** The sign beside the name, bright for the viewer's own turn. */
-export type SayFace = { text: string; mine: boolean };
-export function paintSay(c: Ctx, { text, mine }: SayFace, h: number) {
-  if (!text) return;
-  rounded(c, 1, 1, 98, h - 2, h / 2 - 1);
-  c.fillStyle = mine ? "#ffc53d" : "#ffffff24";
-  c.fill();
-  write(c, text, 50, h / 2 + 0.8, h * 0.54, { color: mine ? "#3a2100" : CREAM, weight: 800, max: 86 });
+/** A name that would be cut on one line takes two, parted at the space nearest to its middle if there is one. */
+function nameLines(c: Ctx, name: string, size: number, max: number) {
+  c.font = `800 ${size * 0.72}px ${SANS}`;
+  if (c.measureText(name).width <= max) return [name];
+  const letters = [...name], wide = (part: string[]) => c.measureText(part.join("").trim()).width;
+  const cuts = letters.map((_, i) => i).slice(1), worst = (at: number) => Math.max(wide(letters.slice(0, at)), wide(letters.slice(at)));
+  const best = (from: number[]) => from.reduce((a, b) => worst(b) < worst(a) ? b : a);
+  const spaces = cuts.filter((at) => letters[at] === " " && worst(at) <= max), at = best(spaces.length ? spaces : cuts);
+  return [letters.slice(0, at).join("").trim(), letters.slice(at).join("").trim()];
 }
 /** The title above the medals: how many throws of this turn have been made. */
 export function paintRolls(c: Ctx, { label, used, all }: { label: string; used: number; all: number }, h: number) {

@@ -481,6 +481,12 @@ export function createGameClient(providedSocket?: Socket, initiallyAuthenticated
     update({ room: null, maintenanceRedirect: true, error: '' });
   });
 
+  socket.on("room:idle-closed", (data: { roomCode?: string }) => {
+    if (!data?.roomCode || data.roomCode !== snapshot.room?.roomCode) return;
+    desiredRoomCode = null;
+    update({ room: null, goneRoom: data.roomCode, error: "30분 동안 아무도 입력하지 않아 방이 닫혔어요." });
+  });
+
   socket.on("room:kicked", (data: { roomCode?: string }) => {
     if (data?.roomCode !== snapshot.room?.roomCode) return;
     desiredRoomCode = null;
