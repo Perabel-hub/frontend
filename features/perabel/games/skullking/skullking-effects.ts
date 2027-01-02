@@ -3,7 +3,7 @@ import { ROUND_MS, START_MS } from "@/features/perabel/games/skullking/effects/t
 import { forceTier } from "@/features/perabel/games/skullking/effects/core/level";
 import { meter } from "@/features/perabel/games/skullking/effects/meter";
 import { dealBeat } from "@/features/perabel/games/skullking/skull-show";
-import { hearAlone, type Score } from "@/features/perabel/games/skullking/skull-sound";
+import type { Score } from "@/features/perabel/games/skullking/skull-sound";
 import { landing } from "@/features/perabel/games/skullking/skull-duels";
 import type { Play, Scored, WonTrick } from "@/features/perabel/games/skullking/skull-show";
 
@@ -127,7 +127,9 @@ export const effects: Effect[] = [
   score("최종 승리, 8명", true, true, { players: 8 }),
 ];
 
-const SOUNDS: Record<Score, string> = {
+/** What the sounds are called on the bench. */
+export const SOUND_NAMES: Record<Score, string> = {
+  hover: "카드 위에 올림", pick: "카드 고름", unpick: "카드 내려놓음", press: "버튼", bidPick: "예상 숫자 누름", bidSet: "예상 확정", turn: "내 차례", hurry: "시간이 얼마 안 남음", bonus: "보너스", purse: "보너스 모음", count: "점수 한 장", total: "점수 합계", slide: "점수 카드 펼침", rank: "순위 호명", podium: "3위와 2위", crown: "1위",
   red: "빨강 숫자", blue: "파랑 숫자", yellow: "노랑 숫자", black: "검정 숫자", fourteen: "숫자 14", anchor: "닻의 해적", sword: "칼의 해적", powder: "화약의 해적", twin: "쌍검의 해적", curse: "저주의 해적", mermaid: "인어", king: "스컬킹", flag: "백기", loot: "보물", kraken: "크라켄", whale: "흰 고래",
   tigressPirate: "티그리스, 해적", tigressFlag: "티그리스, 백기", net: "해적이 인어를 잡음", claw: "스컬킹의 손톱", clawEnd: "스컬킹의 마지막 일격", swirl: "인어의 소용돌이", siren: "인어의 노래", swallow: "크라켄이 삼킴", washed: "흰 고래가 무효화", rivalWhale: "흰 고래가 크라켄을 밀어냄", rivalKraken: "크라켄이 흰 고래를 잡음", cut: "검정이 선두를 빼앗음",
   start: "게임 시작", shuffle: "셔플", dealt: "카드 도착", round: "라운드 시작", seal: "입찰 봉인", unseal: "입찰 공개", won: "트릭 승리", wonPirate: "해적 승리", wonMermaid: "인어 승리", wonKing: "스컬킹 승리", wonFlag: "백기 승리", lost: "아무도 못 가져감", gather: "트릭 회수",
@@ -135,5 +137,5 @@ const SOUNDS: Record<Score, string> = {
 };
 export const tools: EffectTools = {
   seeded: true, measure: meter.want, read: meter.read, force: (level) => forceTier(level === "most" ? "ultra" : level),
-  sounds: Object.entries(SOUNDS).map(([id, name]) => ({ id, name })), hear: (id) => hearAlone(id as Score),
+  bench: () => import("@/features/perabel/games/skullking/sound/sound-bench").then(({ SoundBench }) => SoundBench),
 };

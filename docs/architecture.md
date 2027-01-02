@@ -42,6 +42,11 @@
   - 화면 전체 효과(ScreenEffects): `screen.ts`가 충격파, 색 갈라짐, 테두리 빛, 카메라 밀림을 맡고, 셰이더(ShaderManager)는 후처리 `games/table/stage/effects/post.ts`의 `SCREEN`과 재질 `surfaces.ts`에 모여 있습니다.
   - 움직임(AnimationManager): `spring.ts`의 스프링. 소리(AudioManager): `synth.ts`가 음과 바람 소리를 즉석에서 만들고 좌우 위치, 울림, 압축을 겁니다. 품질(QualityManager): `quality.ts`가 느린 기기에서 비싼 효과, 파티클 수, 해상도 순서로 줄입니다.
   - 연출 순서(EffectsEngine): 페트리스에서는 `solo/blocks/block-shows.ts`에 테마별 착지, 줄 제거, 콤보, 네 줄, 시작 연출이 표로 있고 `arcade/tiles.ts`가 그대로 보여 줍니다. 줄을 훑는 빛과 낙하 궤적은 `arcade/light-runs.ts`, 튀어나오는 글자는 `arcade/shout.ts`, 테마별 소리는 `block-sound.ts`입니다. 새 테마는 이 세 곳의 표에도 더합니다.
+- `features/perabel/games/skullking/sound/`: 스컬킹만의 사운드. 다른 게임의 `table-sound.ts`, `score.ts`와 나뉘어 있어 여기를 고쳐도 다른 게임의 소리는 바뀌지 않습니다.
+  - `scores.ts`가 모든 소리의 재료, 시각, 크기, 우선순위, 변형 수를 표로 갖고 있습니다. 새 소리는 이 표와 `levels.ts`(측정한 보정값), `skullking-effects.ts`의 이름에 한 줄씩 더합니다.
+  - `studio.ts`가 표를 녹음 조각(`foley.ts`)과 합성음으로 미리 계산해 두고, `../skull-sound.ts`가 동시 재생 수와 겹침을 정하고, `mixer.ts`가 버스별 음량, 덕킹, 컴프레서와 리미터를 맡습니다. 카드 이름은 `../skull-voice.ts`, 저장되는 설정은 `settings.ts`입니다.
+  - 녹음 파일은 `tools/skullking-sounds/`로 다시 만들고 출처는 `public/audio/skullking/CREDITS.md`에 적습니다.
+  - 관리자 연출 보기의 사운드 비교(`sound-bench.tsx`)에서 소리마다, 그리고 `scenarios.ts`의 상황마다 이전 소리(`before.ts`)와 비교해 듣고 크기를 볼 수 있습니다.
 - `features/perabel/styles/`: 게임 공통 스타일과 테마.
 
 현재 지원 게임은 오목, 바둑, 장기, 체스, 리버스와 야추, 스컬킹, 티츄, 마작, 윷놀이, 마이티, 쿼리도입니다. 뒤의 일곱 게임은 `games/table-game/`의 공통 틀을 씁니다. 게임은 판 위에 놓인 것의 목록(`Thing[]`)과 그림(`Art`)만 만들고, 3D 판(`scene/`)이 그 목록을 그립니다. 플레이어, 시계, 버튼, 규칙 안내, 라운드 결과와 최종 결과는 `table-match.tsx`가 맡습니다.

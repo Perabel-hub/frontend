@@ -1,0 +1,12 @@
+.sound-bench { border-radius: 10px; background: #ffffff0d; }
+.sound-bench summary { padding: 7px 10px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+.sound-bench summary:focus-visible { outline: 2px solid #ffc94d; outline-offset: -2px; }
+.sound-bench > :not(summary) { margin: 0 8px 6px; }
+.sound-bench select { width: 100%; }
+.sound-bench label > span + select { flex: none; width: 110px; }
+.sound-bench button > span { display: inline-flex; align-items: center; gap: 3px; }
+/* Open, it is longer than the panel, so its part of the panel scrolls and a little of the list stays in sight. */
+.effects-panel:has(.sound-bench[open]) { max-height: calc(100dvh - 36px); }
+.effects-tools:has(.sound-bench[open]) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.effects-panel:has(.sound-bench[open]) .effects-list { min-height: 96px; }
+@media (max-width: 900px) { .effects-panel:has(.sound-bench[open]) { max-height: 64dvh; } }
