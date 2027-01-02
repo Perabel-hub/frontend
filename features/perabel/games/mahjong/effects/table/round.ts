@@ -3,6 +3,7 @@ import { between, burst, chance, col, cues, dust, flash, goldLeaf, held, inkDrop
 import type { TableEvent } from "@/features/perabel/games/mahjong/effects/table/events";
 import { line } from "@/features/perabel/games/mahjong/effects/table/riichi";
 import { FELT, flat, spot, TILE, turned, type MakeShow, type TableKit } from "@/features/perabel/games/mahjong/effects/table/table-kit";
+import { BEATS, TIMES } from "@/features/perabel/games/mahjong/timeline";
 
 const WINDS = ["東", "南", "西", "北"], MIXED = 30;
 /** When the tiles are mixed, when the first is dealt, how long each one flies, and the gap between two of them. */
@@ -71,6 +72,8 @@ export function still(kit: TableKit, time: number) {
   const cue = kit.cue(), { left, turn, over } = cue;
   kit.sheets.draw("room", v3(0, 0.05, 0), { size: 15, tall: 15, color: col("#020606"), alpha: 0.42, dark: true, over: true, more: [0.19, 0.17, 0.2] });
   for (let i = 0; i < cue.indicators.length; i++) { const at = kit.place(`dora-${i}`, v3()).setY(FELT + 0.02); kit.sheets.draw("glow", at, { size: 0.52, color: col("#e0a040"), alpha: 0.22 }); }
+  // The tile that was thrown last has a quiet light around it as soon as it lies.
+  if (!over && cue.last && !kit.flies(cue.last.tile)) { const at = kit.goal(`tile-${cue.last.tile}`, v3(0, -9, 0)); if (at.y > 0) { kit.sheets.draw("glow", v3(at.x, FELT + 0.015, at.z), { size: 1.02, color: col("#ffc565"), alpha: 0.62 }); kit.sheets.draw("ring", v3(at.x, FELT + 0.02, at.z), { size: 0.56, color: col("#ffe3ae"), alpha: 0.3 + 0.1 * Math.sin(time * 2.4), power: 1, more: [0.9, 0.06, 0.2] }); } }
   if (over) return false;
   if (cue.acts) { kit.sheets.draw("spill", spot(turn, 0, 1.42, FELT + 0.02), { size: 0.95, tall: 0.42, turn: flat(turn), color: col("#ffc464"), alpha: 0.5, more: [0, 0, 0.2] }); if (!turn) kit.sheets.draw("spill", spot(0, 0, 4.7, FELT + 0.01), { size: 4.8, tall: 0.5, color: col("#ffbe5c"), alpha: 0.26, more: [0, 0, 0.7] }); }
   if (left > 12) return false;
@@ -78,13 +81,14 @@ export function still(kit: TableKit, time: number) {
   kit.sheets.draw("glow", v3(0, FELT + 0.04, 0.49), { size: 1.25, tall: 0.5, color: col(left <= 6 ? "#ff5a2c" : "#ff9c3c"), alpha: 0.4 * beat });
   return left <= 6 && kit.rich;
 }
-/** A drawn tile comes from the middle and sets down at the right end of the hand. */
+/** A drawn tile slides out of the wall, is turned a little on its way, and comes to rest at the right end of the hand. */
 export const draw: MakeShow<Extract<TableEvent, { type: "draw" }>> = (kit, { seat }) => {
-  const count = kit.cue().seats[seat].count, id = `hidden-${seat}-${count - 1}`, rest = spot(seat, 0, 1.2), LAND = 0.17;
-  return { length: 0.4, kind: "draw", draw(t) {
-    if (!seat) { const u = out(part(t, 0, LAND + 0.03), 2), at = v3(0.4, 0.5, 1.3).lerp(v3(3.6, 0.7, 6), u); if (u < 1) kit.tiles.draw(null, { at, turn: turned(0, (1 - u) * 1.1).multiply(half.setFromAxisAngle(x, mix(-Math.PI / 2, -0.5, u))), size: 0.45 }); return; }
-    const here = kit.place(id, spot(seat, 2.4, 3.95)), u = out(part(t, 0, LAND), 2), off = rest.sub(here).multiplyScalar(0); off.copy(spot(seat, 0.4, 1.3)).sub(here).multiplyScalar(1 - u).setY(Math.sin(Math.PI * u) * 0.5 + Math.sin(Math.PI * part(t, LAND, LAND + 0.1)) * 0.05);
-    kit.move(id, off, turned(0, (1 - u) * 0.7)); kit.sheets.draw("glow", here.setY(0.5), { size: 0.55, color: col("#ffe0a0"), alpha: flash(t, LAND, 0.12) * 0.4 });
+  const count = kit.cue().seats[seat].count, id = `hidden-${seat}-${count - 1}`, LAND = BEATS.draw, SLIDE = 0.1, wall = spot(seat, 1.1, 1.55, 0.2), pulled = spot(seat, 1.35, 1.95, 0.24);
+  const way = (t: number, home: THREE.Vector3) => { const a = smooth(part(t, 0, SLIDE)), b = smooth(part(t, SLIDE * 0.7, LAND)), at = wall.clone().lerp(pulled, a).lerp(home, b); at.y += Math.sin(Math.PI * b) * 0.42; return at; };
+  return { length: TIMES.draw / 1000 + 0.12, kind: "draw", draw(t) {
+    if (!seat) { const u = smooth(part(t, SLIDE * 0.7, LAND + 0.02)); if (t < LAND + 0.02) kit.tiles.draw(null, { at: way(t, v3(4.1, 0.75, 6.1)), turn: turned(0, (1 - u) * 0.35).multiply(half.setFromAxisAngle(x, mix(-Math.PI / 2, -0.5, u))), size: 0.45, alpha: part(t, 0, 0.06) }); return; }
+    const s = t - LAND; if (s < 0) kit.carry(id, way(t, kit.place(id, wall)), turned(0, (1 - smooth(part(t, SLIDE, LAND))) * 0.45)); else kit.move(id, v3(0, Math.abs(Math.sin(s * 26)) * 0.028 * Math.exp(-s * 15), 0));
+    const at = kit.now(id); kit.sheets.draw("shade", v3(at.x, FELT + 0.012, at.z), { size: 0.45, color: col("#000"), alpha: 0.28 * (1 - part(t, LAND, LAND + 0.15)), dark: true, more: [0.5] });
   } };
 };
 /** Own hand ready: warm light from below, or red when it may not win from others. */

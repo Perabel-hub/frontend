@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { doraOf, kindName, mahjongArt, tileName } from "@/features/perabel/games/mahjong/mahjong-art";
 import { useMahjongSound, useTableScore } from "@/features/perabel/games/mahjong/mahjong-sound";
+import { TIMES } from "@/features/perabel/games/mahjong/timeline";
 import { MahjongRanking, mahjongScenery } from "@/features/perabel/games/mahjong/mahjong-ranking";
 import type { Meld, Result } from "@/features/perabel/games/mahjong/mahjong-types";
 import { Tiles } from "@/features/perabel/games/mahjong/tiles";
@@ -71,7 +72,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       const row = Math.min(2, Math.floor(i / 6)), column = i - row * 6;
       things.push({
         id: `tile-${tile}`, kind: "tile", face: faceOf(tile), w: 0.45, d: 0.61, ...put((column - 2.5) * 0.47, 1.78 + row * 0.65, declared ? 90 : 0), from: inHand ? [hx, hz] : [0, 6],
-        glow: v.last?.tile === tile, flight: drawn ? 150 : 220, label: `${name(seat)}: ${labelOf(tile)}`,
+        flight: drawn ? TIMES.drawnDiscard : TIMES.discard, label: `${name(seat)}: ${labelOf(tile)}`,
       });
     });
     if (inHand) {
@@ -86,7 +87,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       for (const [k, tile] of [...meld.tiles].reverse().entries()) {
         const hidden = meld.type === "ankan" && (k === 0 || k === 3), size = inHand ? 0.36 : 0.52;
         x -= size + 0.02;
-        things.push({ id: `tile-${tile}`, kind: "tile", face: faceOf(tile), down: hidden, flight: 170, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 3.9 : 4.32), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
+        things.push({ id: `tile-${tile}`, kind: "tile", face: faceOf(tile), down: hidden, flight: TIMES.meld, w: size, d: size * 1.36, ...put(x + size / 2, inHand ? 3.9 : 4.32), label: `${name(seat)} ${t(CALL_NAMES[meld.type])}: ${t(tileName(tile))}` });
       }
       x -= 0.12;
     }
