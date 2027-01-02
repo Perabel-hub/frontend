@@ -49,7 +49,7 @@ const colour = /* glsl */ `
   // One that is home is gilded all over.
   float gilt = vShow.z * smoothstep(0.1, 0.5, fbm3(vAt * 2.4 + luck * 5.0) + vShow.z - 0.5); body = mix(body, mix(leaf, tone * 0.6, 0.3), gilt * 0.5 * (1.0 - cutHere)); goldHere = max(goldHere, gilt * 0.5);
   float grey = dot(body, vec3(0.3, 0.55, 0.15)); body = mix(body, vec3(grey) * vec3(0.9, 0.87, 0.84), vKind.w);
-  polish = mix(0.27 + 0.12 * (cloud - 0.5) + 0.25 * worn, 0.34 + 0.16 * grain_, goldHere);
+  polish = mix(0.27 + 0.12 * (cloud - 0.5) + 0.25 * worn + 0.34 * step(0.9, vAt.y) * step(r, 0.82), 0.34 + 0.16 * grain_, goldHere);
   diffuseColor.rgb = body * vec3(0.94, 0.9, 0.86);
 }`;
 const shine = /* glsl */ `
@@ -73,13 +73,13 @@ export function createPieces(stage: Stage, parent: THREE.Object3D, art: THREE.Te
   const { graphics, compact } = stage, geometry = shape(compact && !graphics.colorGrade), part = (name: string) => { const made = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, made); return made; };
   const kind = part("aKind"), show = part("aShow"), colours = (of: "lacquer" | "glow") => sides.map((side) => new THREE.Color(side[of]));
   const uniforms = { art: { value: art }, lacquer: { value: colours("lacquer") }, tones: { value: colours("glow") }, gold: { value: new THREE.Color(GOLD) }, lampWay: { value: new THREE.Vector3(0.78, 0, 0.62) }, fine: { value: graphics.textures ? 1 : 0.6 } };
-  const material = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: graphics.textures ? 0.55 : 0, clearcoatRoughness: 0.2 }), "plain", { depth: 0 });
+  const material = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: graphics.textures ? 0.2 : 0, clearcoatRoughness: 0.5 }), "plain", { depth: 0 });
   material.userData.first = material.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `attribute vec4 aKind, aShow;\n${given}\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position; vUp = normal; vKind = aKind; vShow = aShow; vX = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vZ = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));");
     shader.fragmentShader = `${given}\n${shader.fragmentShader}`.replace("void main() {", `${face}\nvoid main() {`)
       .replace("#include <map_fragment>", colour)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(polish, 0.16, 0.9);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(polish + 0.12, 0.3, 0.9);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = goldHere * 0.78;")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + (vX * cutWay.x + vZ * cutWay.y) * 1.15);")
       .replace("#include <emissivemap_fragment>", shine)

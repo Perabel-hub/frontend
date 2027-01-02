@@ -64,5 +64,3 @@ export function poseOf({ play, mirror, body }: Cast, stick: number, ms: number, 
   return place;
 }
 export const hitAt = (cast: Cast, hit: Hit) => ({ x: cast.mirror ? -hit.x : hit.x, z: hit.z });
-/** Which of the four sticks a body of the recording has become. */
-export const stickOf = (cast: Cast, body: number) => cast.body.indexOf(body);

@@ -1,0 +1,7 @@
+/* The button that throws the sticks. It gives way when it is pressed, and glows softly when a yut, a mo or a catch has earned one more throw. */
+.yut-throw { transition: transform 110ms ease-out, box-shadow 220ms ease-out; }
+.yut-throw:active:not(:disabled) { transform: translateY(2px) scale(0.975); }
+.yut-throw[data-again]:not(:disabled) { box-shadow: 0 0 0 2px #e2b25a, 0 0 18px 2px rgb(226 178 90 / 55%); animation: yut-again 1.75s ease-in-out 420ms infinite, yut-arrive 420ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes yut-again { 50% { box-shadow: 0 0 0 3px #f3cf86, 0 0 26px 6px rgb(226 178 90 / 70%); } }
+@keyframes yut-arrive { from { transform: scale(0.94); } 55% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .yut-throw, .yut-throw[data-again]:not(:disabled) { transition: none; animation: none; } }

@@ -11,26 +11,31 @@ import type { TableMatchState } from "@/features/perabel/games/table-game/use-ta
 import { createDesk, type Desk } from "@/features/perabel/games/table/desk";
 import { gomokuElapsedMs } from "@/features/perabel/games/gomoku/gomoku-clock";
 import type { About } from "@/features/perabel/games/table/stage/input";
+import type { Place } from "@/features/perabel/games/table/places";
 import { TableView } from "@/features/perabel/games/table/table-view";
 import { BottomBar } from "@/features/perabel/shared/bottom-bar";
 import { gameDetails, seatColor } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { GameResultDialog, type Ranking } from "@/features/perabel/shared/game-result-dialog";
 import { MatchRoomShell } from "@/features/perabel/shared/match-room-shell";
-import { useView3D } from "@/features/perabel/shared/use-view-3d";
+import { useView3D, type View3D } from "@/features/perabel/shared/use-view-3d";
 import "@/features/perabel/games/table-game/table-match.css";
 
 type Props = {
+  /** A game with a table of its own draws it here instead of laying things on the shared one. */
+  own?: (view3d: View3D, more: { label: string; desk: Desk }) => ReactNode;
+  /** The place for whoever has never chosen one. */
+  usual?: Place;
   /** Other proportions than usual, or a view from the side. */
   shape?: TableShape;
   /** The viewer's own cards, or those of the player a spectator watches, held in front of the table. */
   hand?: Hand;
   match: TableMatchState;
-  art: Art;
-  ground: string;
+  art?: Art;
+  ground?: string;
   /** Another cloth of the same art that covers the table for now, such as one in the colour that was led. */
   cloth?: Cloth;
-  things: Thing[];
+  things?: Thing[];
   /** A clock on the table itself. The things then show the players with their points, and the first line of `info` lies beside the table. */
   dial?: Dial;
   /** False for a game that nobody can give up. */
@@ -79,12 +84,13 @@ type Props = {
   finale?: boolean;
 };
 
+const NO_THINGS: Thing[] = [], NO_ART: Art = { ground() {}, face() {} };
 /** One game on the shared table: players, table, controls and results. */
-export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, art, ground, cloth, things, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
+export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked, theatre, hushed } = {}, hand, match, art = NO_ART, ground = "", cloth, things = NO_THINGS, bursts, cue, dial, show, status, onPick, onAbout, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: given, own, usual, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
-  const view3d = useView3D();
+  const view3d = useView3D(usual);
   useEffect(holdPainted, []);
-  const [desk] = useState(() => own ?? createDesk());
+  const [desk] = useState(() => given ?? createDesk());
   const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;
   const label = `${t(gameDetails(g.type).label)} ${t("게임판")}`;
@@ -100,8 +106,8 @@ export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stack
       menuActions={menu}>
       <section className="table-match" data-game={g.type} data-hand={!!hand?.cards.length || !!watching} data-turn={active && !plain ? "mine" : undefined}>
         <div className="table-place">
-          <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
-            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, hushed, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />
+          {own ? own(view3d, { label, desk }) : <TableView view3d={view3d} game={g.type} across={ACROSS} down={deep} Table={Things3D}
+            scene={{ art, ground, cloth, things, bursts, cue, dial, deep, tilt, over, tray, page, stacked, theatre, hushed, active: choosing, quiet: plain, label, onPick: pick, onAbout, desk }} />}
         </div>
         {show}
         {!bar && <p className="sr-only" role="status" aria-live="polite">{g.phase === "playing" ? status : ""}</p>}

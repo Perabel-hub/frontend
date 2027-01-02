@@ -71,7 +71,7 @@ const colour = /* glsl */ `
   // Less light reaches the cuts and the ends.
   timber *= 1.0 - 0.3 * (1.0 - smoothstep(0.014, 0.04, cut)) * (1.0 - redHere); timber *= 1.0 - 0.22 * endHere;
   polish = mix(0.36, 0.52, flatHere) + 0.1 * (cloud - 0.5) + 0.14 * late + 0.2 * pore + 0.3 * inkHere - 0.12 * goldHere + 0.3 * endHere;
-  diffuseColor.rgb = timber * vec3(0.86, 0.79, 0.73);
+  diffuseColor.rgb = timber * mix(vec3(0.5, 0.42, 0.36), vec3(0.74, 0.66, 0.58), max(flatHere, endHere));
 }`;
 const shine = /* glsl */ `
 {

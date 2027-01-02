@@ -6,7 +6,7 @@ const placeKey = "perabel:3d-place";
 const qualityKey = "perabel:3d-quality";
 const brightKey = "perabel:brightness";
 const changed = "perabel:3d-change";
-let around: Place | undefined;
+let around: Place | "" | undefined;
 let detail: Quality | undefined;
 let light: number | undefined;
 /** How bright the table may be made, in per cent of the picture itself. */
@@ -15,11 +15,12 @@ const range = brightness.most - brightness.least;
 /** Players see this range as 0 to 100 per cent. The saved value stays the real one. */
 export const shownBrightness = (bright: number) => Math.round((bright - brightness.least) / range * 100);
 export const realBrightness = (shown: number) => brightness.least + shown / 100 * range;
-function readPlace() {
+/** Empty for a player who has never chosen a place. */
+function readPlace(): Place | "" {
   if (around === undefined) {
     let saved: string | null = null;
     try { saved = localStorage.getItem(placeKey); } catch { /* The first place is used instead. */ }
-    around = isPlace(saved) ? saved : places[0];
+    around = isPlace(saved) ? saved : "";
   }
   return around;
 }
@@ -49,9 +50,9 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(changed, listener);
 }
 
-/** Each player chooses their own place, graphics and brightness for every game; they are never sent to the room. */
-export function useView3D() {
-  const place = useSyncExternalStore(subscribe, readPlace, () => places[0]);
+/** Each player chooses their own place, graphics and brightness for every game; they are never sent to the room. `usual` is the place of a game for whoever has not chosen one. */
+export function useView3D(usual: Place = places[0]) {
+  const place = useSyncExternalStore(subscribe, readPlace, () => usual) || usual;
   const quality = useSyncExternalStore(subscribe, readQuality, () => "high" as const);
   const bright = useSyncExternalStore(subscribe, readBrightness, () => brightness.usual);
   const [unavailable, setUnavailable] = useState(false);

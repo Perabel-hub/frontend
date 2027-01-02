@@ -30,7 +30,7 @@ float strands(vec2 p, float turn, float luck) { p = mat2(cos(turn), sin(turn), -
 void main() {
   vec2 p = vUv * 22.0; float web = 0.0; for (int i = 0; i < 9; i++) { float k = float(i); web += strands(p * (0.8 + 0.1 * k), k * 0.7 + 0.3, k * 5.1 + 2.0) * (0.5 + 0.5 * hash12(vec2(k, 3.0))); }
   float cloud = fbm2(p * 0.32 + 9.0), pulp = fbm2(p * 2.7), fine = n2(p * 21.0), gone = smoothstep(0.55, 0.9, fbm2(p * 0.18 + 50.0));
-  vec3 c = mix(vec3(0.70, 0.565, 0.375), vec3(0.82, 0.70, 0.50), smoothstep(0.25, 0.72, cloud)); c *= 0.94 + 0.1 * pulp; c += vec3(0.05, 0.043, 0.032) * min(1.0, web * 0.8); c = mix(c, vec3(0.60, 0.44, 0.255), gone * 0.25); c *= 0.985 + 0.03 * fine;
+  vec3 c = mix(vec3(0.50, 0.375, 0.225), vec3(0.62, 0.49, 0.31), smoothstep(0.25, 0.72, cloud)); c *= 0.94 + 0.1 * pulp; c += vec3(0.085, 0.075, 0.055) * min(1.0, web * 0.8); c = mix(c, vec3(0.40, 0.27, 0.14), gone * 0.3); c *= 0.985 + 0.03 * fine;
   // Here and there a dark fibre of bark was left in the pulp.
   float bark = strands(p * 1.3 + 40.0, 1.1, 71.0) * step(0.86, hash12(floor(p * 0.32))); c = mix(c, vec3(0.3, 0.18, 0.09), bark * 0.5);
   gl_FragColor = vec4(c, clamp(0.4 + 0.3 * min(1.0, web * 0.7) + 0.25 * (pulp - 0.5) + 0.08 * fine, 0.0, 1.0));
@@ -53,16 +53,18 @@ function paintings(size: number, start: string) {
     }
     c.globalAlpha = 1;
   };
-  for (const line of LINES) { const a = spotAt(line[0]), b = spotAt(line.at(-1)!); stroke(ink, a, b, 0.125, 0.8, 15); if (line.length > 6) for (const s of [-1, 1]) { const off = 0.115 * s / Math.SQRT2, sign = Math.sign((b[0] - a[0]) * (b[1] - a[1])); gold.lineWidth = unit * 0.016; gold.globalAlpha = 0.85; gold.beginPath(); gold.moveTo(px(a[0] + off), px(a[1] - off * sign)); gold.lineTo(px(b[0] + off), px(b[1] - off * sign)); gold.stroke(); gold.globalAlpha = 1; } }
+  for (const line of LINES) { const a = spotAt(line[0]), b = spotAt(line.at(-1)!); stroke(ink, a, b, 0.13, 1, 26); if (line.length > 6) for (const s of [-1, 1]) { const off = 0.115 * s / Math.SQRT2, sign = Math.sign((b[0] - a[0]) * (b[1] - a[1])); gold.lineWidth = unit * 0.016; gold.globalAlpha = 0.85; gold.beginPath(); gold.moveTo(px(a[0] + off), px(a[1] - off * sign)); gold.lineTo(px(b[0] + off), px(b[1] - off * sign)); gold.stroke(); gold.globalAlpha = 1; } }
+  // The lines end where a hollow was turned out of the board.
+  for (const c of [ink, gold]) { c.fillStyle = "#000"; for (const spot of SPOTS) { const [x, z] = spotAt(spot); c.beginPath(); c.arc(px(x), px(z), unit * (isCorner(spot) ? 0.52 : 0.36), 0, 7); c.fill(); } c.fillStyle = "#fff"; }
   // A double border, its corners turned in like those of an old chest
   for (const [far, wide, c] of [[INNER - 0.1, 0.02, gold], [INNER - 0.045, 0.045, gold]] as [number, number, C][]) { c.lineWidth = wide * unit; c.strokeRect(px(-far), px(-far), far * 2 * unit, far * 2 * unit); }
   // The four fields between the ways: a round of lotus and vine, washed in teal and red, with clouds beside it
   const field = (x: number, z: number, colour: string) => {
-    paint.globalAlpha = 0.34; paint.fillStyle = colour; const blot = paint.createRadialGradient(px(x), px(z), 0, px(x), px(z), unit * 0.8); blot.addColorStop(0, colour); blot.addColorStop(0.75, colour); blot.addColorStop(1, `${colour}00`); paint.fillStyle = blot; paint.fillRect(px(x - 0.8), px(z - 0.8), unit * 1.6, unit * 1.6); paint.globalAlpha = 0.62; paint.fillStyle = colour; paintOrnament(paint, "roundel", px(x), px(z), unit * 0.72); paint.globalAlpha = 1;
-    ink.globalAlpha = 0.3; paintOrnament(ink, "roundel", px(x + 0.008), px(z + 0.01), unit * 0.72); ink.globalAlpha = 1;
+    paint.globalAlpha = 0.3; paint.fillStyle = colour; const blot = paint.createRadialGradient(px(x), px(z), 0, px(x), px(z), unit * 0.8); blot.addColorStop(0, colour); blot.addColorStop(0.75, colour); blot.addColorStop(1, `${colour}00`); paint.fillStyle = blot; paint.fillRect(px(x - 0.8), px(z - 0.8), unit * 1.6, unit * 1.6); paint.globalAlpha = 1; paint.fillStyle = colour; paintOrnament(paint, "roundel", px(x), px(z), unit * 0.72); paint.globalAlpha = 1;
+    ink.globalAlpha = 0.11; paintOrnament(ink, "roundel", px(x + 0.008), px(z + 0.01), unit * 0.72); ink.globalAlpha = 1;
   };
-  const at = HALF * 0.64; field(0, -at, "#2f6f6a"); field(at, 0, "#9c3a2a"); field(-at, 0, "#9c3a2a"); field(0, at, "#2f6f6a");
-  for (const [x, z, r] of [[-1.02, -2.72, 0.33], [1.02, -2.72, 0.33], [-2.72, -0.98, 0.3], [2.72, -0.98, 0.3], [-2.72, 0.98, 0.3], [2.72, 0.98, 0.3], [-1.02, 2.72, 0.33], [1.02, 2.72, 0.33]]) { gold.globalAlpha = 0.5; paintOrnament(gold, "cloud", px(x), px(z), unit * r); gold.globalAlpha = 1; }
+  const at = HALF * 0.64; field(0, -at, "#1d5b58"); field(at, 0, "#8a2a1c"); field(-at, 0, "#8a2a1c"); field(0, at, "#1d5b58");
+  for (const [x, z, r] of [[-1.02, -2.72, 0.33], [1.02, -2.72, 0.33], [-2.72, -0.98, 0.3], [2.72, -0.98, 0.3], [-2.72, 0.98, 0.3], [2.72, 0.98, 0.3], [-1.02, 2.72, 0.33], [1.02, 2.72, 0.33]]) { gold.globalAlpha = 0.95; paintOrnament(gold, "cloud", px(x), px(z), unit * r); gold.globalAlpha = 1; }
   // What lies in the hollows
   for (const spot of SPOTS) {
     const [x, z] = spotAt(spot), corner = isCorner(spot);
@@ -98,16 +100,16 @@ const colour = /* glsl */ `
     vec2 drawn = texture2D(lines, uv).rg; vec4 wash = texture2D(colours, uv);
     vec3 s = spotNear(p); vec2 off = p - s.xy; float r = length(off), wide = mix(0.315, 0.47, s.z), w = fwidth(r) + 1e-4, in_ = 1.0 - smoothstep(wide - w, wide + w, r);
     // Ink soaks in along the fibres, and the pigments let the paper shine through.
-    float soak = drawn.r * (0.72 + 0.28 * paper.a) * (1.0 - in_); c = mix(c, wash.rgb * (0.7 + 0.45 * paper.a), wash.a * (1.0 - in_) * 0.9); c = mix(c, vec3(0.115, 0.052, 0.024), soak * 0.86); inkOn = soak;
+    float soak = smoothstep(0.03, 0.5, drawn.r) * (0.74 + 0.26 * paper.a) * (1.0 - in_); c = mix(c, wash.rgb * (0.7 + 0.45 * paper.a), wash.a * (1.0 - in_) * 0.9); c = mix(c, vec3(0.045, 0.019, 0.010), soak * 0.94); inkOn = soak;
     float leaf = drawn.g * (1.0 - in_ * (1.0 - s.z)); vec3 foil = gold * (0.72 + 0.5 * noise3(vec3(p * 17.0, 1.0)));
     // Old paper is darker towards its border, and worn pale in the middle where the sticks fall.
     float edge = max(abs(p.x), abs(p.y)); c *= 1.03 - 0.17 * smoothstep(2.9, ${INNER.toFixed(3)}, edge) - 0.06 * touch;
     // A hollow: turned wood below, a raised ring round it, and the far wall in the light of the lamp
     if (r < wide + 0.1) {
-      vec3 wood = texture2D(walnut, uv * vec2(2.4, 1.0) + s.xy * 0.13).rgb; vec3 floor_ = mix(mix(vec3(0.43, 0.235, 0.088), wood * 3.2, 0.42), wash.rgb * 0.62, s.z * wash.a); float u = r / wide, bowl = smoothstep(0.66, 1.0, u) * in_;
+      vec3 wood = texture2D(walnut, uv * vec2(2.4, 1.0) + s.xy * 0.13).rgb; vec3 floor_ = mix(mix(vec3(0.22, 0.105, 0.036), wood * 1.6, 0.42), wash.rgb * 0.5, s.z * wash.a); float u = r / wide, bowl = smoothstep(0.66, 1.0, u) * in_;
       floor_ *= 0.74 + 0.5 * texture2D(walnut, uv * vec2(4.0, 1.7)).a; floor_ = mix(floor_, vec3(0.06, 0.026, 0.012), drawn.r * (1.0 - s.z) * 0.9); c = mix(c, floor_, in_);
       vec2 out_ = off / max(r, 1e-4); float lit = dot(out_, lampWay.xz); c *= 1.0 + bowl * (0.55 * max(0.0, lit) - 0.62 * max(0.0, -lit)); c *= 1.0 - 0.26 * smoothstep(0.55, 1.05, u + 0.34 * max(0.0, -lit)) * in_; slopeWay += out_ * bowl * 1.25;
-      float rim = mix(0.036, 0.058, s.z), ring = 1.0 - smoothstep(rim - w, rim + w, abs(r - wide - rim * 0.55)), round_ = (r - wide - rim * 0.55) / rim; c = mix(c, mix(wood * 1.5, foil, s.z), ring); metal = ring * s.z; slopeWay -= out_ * ring * clamp(round_, -1.0, 1.0) * 1.1 * -1.0; polish = mix(polish, mix(0.42, 0.3, s.z), max(ring, in_));
+      float rim = mix(0.036, 0.058, s.z), ring = 1.0 - smoothstep(rim - w, rim + w, abs(r - wide - rim * 0.55)), round_ = (r - wide - rim * 0.55) / rim; c = mix(c, mix(wood * 0.7, foil * 0.8, s.z), ring); metal = ring * s.z; slopeWay -= out_ * ring * clamp(round_, -1.0, 1.0) * 1.1 * -1.0; polish = mix(polish, mix(0.42, 0.3, s.z), max(ring, in_));
       // The paper next to the ring lies in its shade.
       c *= 1.0 - 0.3 * (1.0 - smoothstep(wide + rim * 1.5, wide + 0.12, r)) * (1.0 - in_) * (1.0 - ring) * (0.5 + 0.5 * max(0.0, lit));
     }
@@ -116,8 +118,8 @@ const colour = /* glsl */ `
     vec2 back = vec2(${INNER.toFixed(3)}) + p; c *= 1.0 - 0.42 * exp(-max(0.0, back.x) * 9.0) - 0.42 * exp(-max(0.0, back.y) * 9.0) - 0.12 * exp(-max(0.0, ${INNER.toFixed(3)} - edge) * 14.0);
   } else {
     // Wood: the grain runs along each part, and the joints of the frame are mitred.
-    bool along = vPart > 1.5 || (vPart > 0.5 ? abs(p.x) < abs(p.y) : false); vec2 q = along ? vec2(vAt.z + vAt.y, vAt.x) : vec2(vAt.x + vAt.y, vAt.z); vec2 uv = q / vec2(4.0, 10.0) + vec2(vPart * 0.31, 0.4); vec4 wood = texture2D(walnut, uv); c = wood.rgb * (vPart > 1.5 ? 0.98 : 1.28); high = wood.a; polish = 0.5 - 0.16 * wood.a + 0.1 * touch;
-    float bevel = smoothstep(0.995, 0.8, up.y) * smoothstep(0.05, 0.4, up.y); c = mix(c, c * 2.1 + vec3(0.03, 0.014, 0.005), bevel * smoothstep(0.35, 0.7, touch) * 0.8);
+    bool along = vPart > 1.5 || (vPart > 0.5 ? abs(p.x) < abs(p.y) : false); vec2 q = along ? vec2(vAt.z + vAt.y, vAt.x) : vec2(vAt.x + vAt.y, vAt.z); vec2 uv = q / vec2(4.0, 10.0) + vec2(vPart * 0.31, 0.4); vec4 wood = texture2D(walnut, uv); c = wood.rgb * (vPart > 1.5 ? 0.36 : 0.42); high = wood.a * 0.32; polish = 0.62 - 0.12 * wood.a + 0.1 * touch; c *= vec3(1.16, 0.96, 0.84);
+    float bevel = smoothstep(0.995, 0.8, up.y) * smoothstep(0.05, 0.4, up.y); c = mix(c, c * 2.0 + vec3(0.02, 0.009, 0.003), bevel * smoothstep(0.35, 0.7, touch) * 0.8);
     if (vPart > 0.5 && vPart < 1.5 && up.y > 0.5) {
       float w = fwidth(p.x) + fwidth(p.y) + 1e-4, edge = max(abs(p.x), abs(p.y)), joint = 1.0 - smoothstep(0.0, 0.012 + w, abs(abs(p.x) - abs(p.y))); c *= 1.0 - 0.6 * joint;
       float inlay = 1.0 - smoothstep(0.011 - w * 0.5, 0.011 + w * 0.5, abs(edge - ${((INNER + FRAME) / 2).toFixed(3)})); c = mix(c, gold * 0.9, inlay * 0.9); metal = inlay * 0.8; polish = mix(polish, 0.32, inlay);
@@ -147,7 +149,7 @@ function fittings() {
   for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
     const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(-0.98, 0); s.bezierCurveTo(-1.1, 0.06, -1.06, 0.2, -0.92, 0.2); s.bezierCurveTo(-0.9, 0.3, -0.72, 0.33, -0.66, 0.24); s.bezierCurveTo(-0.58, 0.36, -0.42, 0.34, -0.38, 0.38); s.bezierCurveTo(-0.34, 0.42, -0.36, 0.58, -0.24, 0.66); s.bezierCurveTo(-0.33, 0.72, -0.3, 0.9, -0.2, 0.92); s.bezierCurveTo(-0.2, 1.06, -0.06, 1.1, 0, 0.98); s.lineTo(0, 0);
     const made = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 8 });
-    made.rotateX(-Math.PI / 2); made.scale(sx * 0.92, 1, sz * 0.92); if (sx * sz < 0) made.index ? made.index.array.reverse() : flip(made);
+    made.rotateX(-Math.PI / 2); made.scale(sx * 0.92, 1, sz * 0.92); if (sx * sz < 0) { if (made.index) made.index.array.reverse(); else flip(made); }
     made.computeVertexNormals(); made.translate(sx * (r - 0.03), RAIL + 0.006, MIDDLE + sz * (r - 0.03)); all.push(made);
   }
   return mergeGeometries(all)!;
@@ -168,7 +170,7 @@ function createSigns(stage: Stage, parent: THREE.Object3D, count: number, pieces
     write(side: number, name: string, done: number, lit: boolean) {
       const sign = all[side], key = `${name}/${done}/${lit}`; if (!sign || sign.drawn === key) return; sign.drawn = key;
       const c = sign.canvas.getContext("2d")!, tone = new THREE.Color(sides[side % 4].pale).getStyle(), h = H; c.clearRect(0, 0, W, H);
-      if (lit) { const glow = c.createLinearGradient(0, 0, W, 0), line = new THREE.Color(sides[side % 4].glow); for (const [at, a] of [[0, 0], [0.12, 0.55], [0.88, 0.55], [1, 0]]) glow.addColorStop(at, `rgba(${Math.round(line.r * 255)},${Math.round(line.g * 255)},${Math.round(line.b * 255)},${a})`); c.fillStyle = glow; c.fillRect(0, h * 0.04, W, h * 0.92); }
+      if (lit) { const glow = c.createLinearGradient(0, 0, W, 0), line = new THREE.Color(sides[side % 4].glow); for (const [at, a] of [[0, 0], [0.1, 0.3], [0.5, 0.16], [1, 0]]) glow.addColorStop(at, `rgba(${Math.round(line.r * 255)},${Math.round(line.g * 255)},${Math.round(line.b * 255)},${a})`); c.fillStyle = glow; c.fillRect(0, h * 0.04, W, h * 0.92); }
       c.fillStyle = tone; paintOrnament(c, sides[side % 4].emblem, h * 0.56, h * 0.5, h * 0.42);
       // Homes as small lozenges: gilded ones are filled.
       const r = h * 0.13, gap = h * 0.34, from = W - h * 0.3 - (pieces - 1) * gap; for (let i = 0; i < pieces; i++) { const x = from + i * gap; c.beginPath(); c.moveTo(x, h / 2 - r * 1.25); c.lineTo(x + r, h / 2); c.lineTo(x, h / 2 + r * 1.25); c.lineTo(x - r, h / 2); c.closePath(); c.fillStyle = "#f2c868"; c.strokeStyle = i < done ? "#fff0c0" : "#c9a86a"; c.lineWidth = h * 0.035; if (i < done) c.fill(); c.stroke(); }
@@ -208,9 +210,10 @@ export function createBoard(stage: Stage, parent: THREE.Object3D, { start, count
   const group = new THREE.Group(); parent.add(group); own([material]);
   const wood_ = (w: number, h: number, d: number, x: number, y: number, z: number, part: number, r: number) => { const made = new RoundedBoxGeometry(w, h, d, 3, r).translate(x, y, z); made.setAttribute("part", new THREE.Float32BufferAttribute(new Float32Array(made.getAttribute("position").count).fill(part), 1)); return made; };
   const beam = FRAME - INNER, high = THICK + RAIL, y = RAIL - high / 2, mid = FRAME - beam / 2;
-  const shapes = [wood_(FRAME * 2 - 0.1, THICK, FRAME * 2 - 0.1, 0, -THICK / 2, MIDDLE, 0, 0.02), ...[-1, 1].flatMap((s) => [wood_(FRAME * 2, high, beam, 0, y, MIDDLE + s * mid, 1, 0.045), wood_(beam, high, FRAME * 2, s * mid, y - 0.0015, MIDDLE, 1, 0.045)]), wood_(TRAY.w, THICK, TRAY.d, 0, -THICK / 2, TRAY.z, 2, 0.06)];
+  const shapes = [wood_(FRAME * 2 - 0.1, THICK, FRAME * 2 - 0.1, 0, -THICK / 2, MIDDLE, 0, 0.02), ...[-1, 1].flatMap((s) => [wood_(FRAME * 2, high, beam, 0, y, MIDDLE + s * mid, 1, 0.045), wood_(beam, high, FRAME * 2, s * mid, y - 0.0015, MIDDLE, 1, 0.045)])];
   const geometry = mergeGeometries(shapes)!; for (const shape of shapes) shape.dispose();
   const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+  const tray = new THREE.Mesh(wood_(TRAY.w, THICK, TRAY.d, 0, -THICK / 2, TRAY.z, 2, 0.06), material); tray.castShadow = tray.receiveShadow = true; group.add(tray);
   const brass = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xb98a3e, metalness: 0.9, roughness: 0.34 }), "metal", { depth: 0.6 }), corners = new THREE.Mesh(fittings(), brass); corners.castShadow = corners.receiveShadow = true; group.add(corners); own([brass]);
   const nails = new THREE.InstancedMesh(new THREE.SphereGeometry(0.042, 12, 8), brass, 12); let n = 0; const matrix = new THREE.Matrix4();
   for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) for (const [a, b] of [[0.16, 0.16], [0.68, 0.14], [0.14, 0.68]]) nails.setMatrixAt(n++, matrix.makeScale(1, 0.6, 1).setPosition(sx * (FRAME - a), RAIL + 0.052, MIDDLE + sz * (FRAME - b)));

@@ -1,4 +1,4 @@
-import { DONE, HOME, isCorner, isShortcut, type Shows, type Steps } from "@/features/perabel/games/yutnori/yut-config";
+import { DONE, HOME, isCorner, isShortcut, moveMs, resultTiming, THROW_MS, type Shows, type Steps } from "@/features/perabel/games/yutnori/yut-config";
 import type { TableEvent } from "@/features/perabel/shared/types";
 
 /** What the server tells about a match. */
@@ -17,12 +17,14 @@ export type YutState = {
   sides: number[];
   /** The side of the viewer and the one that acts; null for a spectator and when nobody acts. */
   own: number | null; turn: number | null;
-  names: string[]; faces: string[];
+  names: string[];
   canThrow: boolean; canMove: boolean;
   /** The pieces of the viewer that can go somewhere, the chosen one and where it can go. */
   movable: number[]; chosen: number | null; goals: Goal[];
+  /** Every way the server allows at this moment, seen by everyone. */
+  ways: number[][];
   winner: number | null;
-  words: { steps: Record<string, string>; start: string; caught: string; won: string; streak: string; more: string; out: string };
+  words: { steps: Record<string, string>; /** The word that is written over the board at the end. */ start: string; begin: string; caught: string; won: string; streak: string; home: string };
   look: { shows: Shows; shake: boolean; fast: boolean; calm: boolean };
 };
 export type Places = number[][];
@@ -94,4 +96,11 @@ export function whatHappened(before: Pick<YutState, "run" | "pieces" | "log"> | 
 /** Sticks that show this throw, the marked one first. */
 export function sticksOf(steps: number): boolean[] {
   return steps === -1 ? [true, false, false, false] : steps === 0 ? [true, false, true, false] : steps === 5 ? [false, false, false, false] : [steps === 4, true, steps >= 2, steps >= 3];
+}
+/** How long the last thing in this log is the only thing that is looked at, in the usual pace. */
+export function shownMs(log: readonly TableEvent[]) {
+  const last = log.findLast(({ kind }) => kind === "throw" || kind === "move"); if (!last) return 0;
+  if (last.kind === "throw") return isSteps(last.steps) ? THROW_MS + resultTiming[last.steps].hold : 0;
+  const path = Array.isArray(last.path) ? last.path : [], caught = log.find(({ kind, n }) => kind === "catch" && n === last.n + 1)?.caught;
+  return moveMs(path.length, { caught: Number(caught ?? 0), joined: false, done: path.at(-1) === DONE ? 1 : 0 });
 }
