@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { BookOpenText, Clapperboard, Menu, Settings } from "lucide-react";
+import { BookOpenText, Clapperboard, LogOut, Menu, Settings } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useOpenEffects } from "@/features/perabel/effects/effects-context";
 import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
@@ -13,6 +13,7 @@ import { GameSpectators } from "@/features/perabel/shared/game-spectators";
 import { GuideWindow } from "@/features/perabel/guide/guide-window";
 import { playing } from "@/features/perabel/room/warm-game";
 import { useWarm } from "@/features/perabel/shared/warm";
+import { LeaveRoomDialog } from "@/features/perabel/shared/leave-room-dialog";
 import { PlaceSetting } from "@/features/perabel/shared/place-setting";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
@@ -27,12 +28,12 @@ type Props = {
   menu: ReactNode;
 };
 
-/** The round buttons of a match for chat and menu: on a computer in the corner of the table, on a phone in the header. */
+/** The round buttons of a match for chat and menu: on a computer in the corner of the table, on a phone above it. */
 export function MatchTools({ room, players, name, view3d, menu }: Props) {
   const t = useTranslation(), openEffects = useOpenEffects();
-  const [open, setOpen] = useState(false), [window, setWindow] = useState<"guide" | "settings" | null>(null);
   const type = room.gameType ?? "gomoku";
   useWarm(useMemo(() => playing(type), [type]));
+  const [open, setOpen] = useState(false), [window, setWindow] = useState<"guide" | "settings" | "leave" | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const contents = <>
     <div className="gm-menu-heading"><GameSpectators room={room} /></div>
@@ -43,6 +44,9 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
       {openEffects && <button type="button" className="gm-menu-effects" onClick={openEffects}><Clapperboard size={19} aria-hidden="true" /><span>{t("연출 보기 (관리자)")}</span></button>}
     </div>
     {menu}
+    <div className="gm-menu-leave" data-closes>
+      <button type="button" aria-haspopup="dialog" onClick={() => setWindow("leave")}><LogOut size={17} aria-hidden="true" /><span>{t("방 나가기")}</span></button>
+    </div>
   </>;
   return <>
     <header className="gm-mobile-header">
@@ -65,5 +69,6 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
     </RoomDrawer>}
     {window === "guide" && <GuideWindow type={type} onClose={() => setWindow(null)} />}
     {window === "settings" && <GameSettings view3d={view3d} onClose={() => setWindow(null)} />}
+    {window === "leave" && <LeaveRoomDialog room={room} onClose={() => setWindow(null)} />}
   </>;
 }

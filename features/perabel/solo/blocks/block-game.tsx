@@ -110,7 +110,7 @@ export function BlockGame() {
 
   return (
     <div className="pb-lobby-shell">
-      <PerabelHeader />
+      <PerabelHeader tucked />
       <main className="pb-page pb-lobby block-page" data-theme={theme}
         style={{ "--shade": Math.max(0, 1 - bright / 100), "--shine": Math.max(1, bright / 100) } as CSSProperties}>
         {slot && hydrated && !unavailable && (
