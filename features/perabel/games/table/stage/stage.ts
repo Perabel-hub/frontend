@@ -12,7 +12,7 @@ import { createMirrors } from "@/features/perabel/games/table/stage/effects/mirr
 import { createParticles } from "@/features/perabel/games/table/stage/effects/particles";
 import { createPost } from "@/features/perabel/games/table/stage/effects/post";
 import { createSurfaces } from "@/features/perabel/games/table/stage/effects/surfaces";
-import { listen, type About, type Focus, type Pointer } from "@/features/perabel/games/table/stage/input";
+import { listen, type About, type Focus, type Pointer, type Carry } from "@/features/perabel/games/table/stage/input";
 import { createMotion, type Motion } from "@/features/perabel/games/table/stage/motion";
 import { bakePicture } from "@/features/perabel/games/table/stage/effects/bake-picture";
 import { clear, createSurroundings } from "@/features/perabel/games/table/stage/surroundings";
@@ -71,6 +71,8 @@ export type TableScene<State> = {
   walk: (from: number | null, x: number, z: number) => number | null;
   /** The name of something under the pointer that the page can tell about. */
   about?: (pointer: Pointer, mouse: boolean) => string | null;
+  /** Lets the player take something up and put it down elsewhere without letting go. Without it every drag turns the table. */
+  carry?: Carry;
   /** A finger or the mouse rests on this place, or on none any more. */
   press?: (at: number | null) => void;
   /** The doors open and the player takes a seat. */
@@ -321,7 +323,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
 
   const quiet = listen(canvas, {
     view, focus, keyboard, onPick, onPress, onCursor,
-    active: game.active, pick: game.pick, walk: game.walk, press: game.press, about: game.about, onAbout: options.onAbout, onFocus: game.refocus, onTurn: invalidate,
+    active: game.active, pick: game.pick, walk: game.walk, press: game.press, carry: game.carry, about: game.about, onAbout: options.onAbout, onFocus: game.refocus, onTurn: invalidate,
     desk,
   });
   // The slot can move without changing size, for example when a notice appears above it.

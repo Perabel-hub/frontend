@@ -32,6 +32,8 @@ export type OwnTable = {
   /** Stands for a moment at the place of the turn, above whose turn it is. */
   turnNote?: string;
   menuOptions?: ReactNode;
+  /** The table itself tells of an attacked king, so nothing is called out over it. */
+  calls?: boolean;
 };
 
 const columns = "ABCDEFGHJKLMNOPQRST";
@@ -89,7 +91,7 @@ export function BoardMatch({
     canMove,
     move,
   } = match;
-  const called = useBoardCall(g);
+  const follow = useBoardCall(g), called = own?.calls ? { ...follow, call: null } : follow;
   const [notice, setNotice] = useState(0);
   const { threat } = called;
   const detail = gameDetails(g.type);
@@ -201,7 +203,7 @@ export function BoardMatch({
           </div>
         </GameDialog>}
         {dialog}
-        <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />
+        {!own?.calls && <BoardCallShow game={g} state={called} names={pieceNames ?? {}} />}
         {own?.shows}
         {notice > 0 && <BoardNotice key={notice} onDone={() => setNotice(0)}>{t(g.turnId === viewerId ? "지금은 패스할 수 없어요." : "내 차례에 패스할 수 있어요.")}</BoardNotice>}
         <div className="board-match-main">
