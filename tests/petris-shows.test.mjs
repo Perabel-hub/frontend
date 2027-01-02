@@ -45,11 +45,27 @@ test("every place has its own sounds, which never crackle and grow with the rows
 });
 
 test("the same clear does not sound the same twice in a row, and a place forgets the one before", () => {
-  const bank = createBank((left) => ({ left }), () => 8000);
+  const bank = createBank((left) => ({ left }));
   let before = null;
   for (let i = 0; i < 12; i++) { const next = bank.take("cafe", "row1"); assert.notEqual(next, before); before = next; }
   assert.notEqual(bank.take("dojo", "perfect"), bank.take("cafe", "perfect"));
   bank.clear();
+});
+
+test("what is heard at every move is short and small, and no two are the same", () => {
+  /** Seconds until it has fallen to a hundredth of its greatest power */
+  const length = ({ left, right, rate }) => { const size = Math.round(rate * .004), parts = []; left.forEach((one, i) => { const at = Math.floor(i / size); parts[at] = (parts[at] ?? 0) + one * one + right[i] ** 2; }); const top = Math.max(...parts); return (parts.findLastIndex((one) => one > top * .01) + 1) * .004; };
+  const peak = ({ left, right }) => left.reduce((most, one, i) => Math.max(most, Math.abs(one), Math.abs(right[i])), 0);
+  const within = { move: [.015, .045], turn: [.03, .08], counter: [.03, .08], hold: [.06, .16], far: [.07, .2], row1: [.1, .32], row2: [.14, .42], row3: [.2, .56], four: [.4, 1.15], perfect: [1, 2.3] };
+  for (const theme of themes) {
+    for (const [name, [least, most]] of Object.entries(within)) { const long = length(tapeOf(theme, name, 0)); assert.ok(long >= least && long <= most, `${theme} ${name}: ${long.toFixed(3)}`); }
+    assert.ok(peak(tapeOf(theme, "move", 0)) < peak(tapeOf(theme, "near", 0)) / 2, `${theme}: a move is far smaller than a drop`);
+    assert.notDeepEqual(tapeOf(theme, "turn", 0).left, tapeOf(theme, "counter", 0).left);
+    assert.notDeepEqual(tapeOf(theme, "move", 0).left, tapeOf(theme, "move", 1).left);
+    // What goes round has no seam.
+    const { left } = tapeOf(theme, "air", 0), step = left.slice(1, 20000).reduce((most, one, i) => Math.max(most, Math.abs(one - left[i])), 0);
+    assert.ok(Math.abs(left[0] - left.at(-1)) <= step * 1.5, `${theme}: the air goes round without a crack`);
+  }
 });
 
 /** Runs a show without a screen and counts what it throws. */

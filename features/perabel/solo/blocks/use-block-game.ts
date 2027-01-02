@@ -36,6 +36,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   const place = useRef<Theme>("arcade");
   const [around, setAround] = useState<Theme>("arcade");
   const setPlace = useCallback((next: Theme) => { place.current = next; setAround(next); }, []);
+  const pressed = useRef(false);
   const watched = useRef(new Map<string, BlockAction>());
   const [music] = useState(createMusic);
   const [sound] = useState(createSound);
@@ -75,6 +76,7 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   }, [music, controls.music, paused, round, state.over, around]);
   useEffect(() => () => music.dispose(), [music]);
   const tight = useRef(false), { over } = state;
+  useEffect(() => { sound.tune(() => music.chord); }, [sound, music]);
   useEffect(() => { music.enliven(controls.lively); }, [music, controls.lively]);
   useEffect(() => {
     tight.current = !state.over && isTight(state, tight.current);
@@ -179,7 +181,8 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
       if (moved === next) break;
       next = moved;
     }
-    if (next === before) return;
+    // What cannot be done is answered softly, but not while a key is only held on.
+    if (next === before) { if (pressed.current && action !== "gravity" && action !== "down" && !next.over) sound.play("deny", controls.volume, { theme: place.current }); return; }
     record.add(action, done, before.elapsed);
     game.current = next;
     setState(next);
@@ -201,7 +204,9 @@ export function useBlockGame(/** Whoever is signed in plays for a rank. */ membe
   const press = useCallback((id: string, action: BlockAction) => {
     if (!running) return;
     sound.unlock(controls.volume);
+    pressed.current = true;
     input.press(id, action, performance.now(), controls, move);
+    pressed.current = false;
     watched.current.set(id, action);
     watcher.current?.(action, true);
   }, [running, controls, input, sound, move]);

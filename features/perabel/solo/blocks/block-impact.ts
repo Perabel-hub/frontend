@@ -36,7 +36,7 @@ export function hearMove(sound: ReturnType<typeof createSound>, before: BlockSta
     if (!next.over) {
       if (levelOf(next) > levelOf(before)) sound.play("level", volume, at);
       if (next.risen) sound.play("rise", volume, at);
-      else if (!next.cleared.length && isTight(next)) sound.play("danger", volume, at);
+      else if (!next.cleared.length && isTight(next) && !isTight(before)) sound.play("danger", volume, at);
     }
   } else if (next.twist && next.piece.turn !== before.piece.turn && spinOf(next)) sound.play("twist", volume, { theme, column: next.piece.x + 1 });
   else if (action !== "gravity") sound.play(action, volume, { theme, column: next.piece.x + 1 });
