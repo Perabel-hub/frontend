@@ -13,7 +13,7 @@
 }
 /* What stands beside the board lies on the table itself. These columns only measure how large the table is drawn. */
 .gm-room-page .gm-game {
-  --match-height: clamp(500px, calc(100dvh - 112px), 900px);
+  --match-height: clamp(500px, calc(100dvh - 48px), 900px);
   --match-padding: 24px;
   /* Clear of the round buttons */
   --beside: 132px;
@@ -80,12 +80,11 @@
 @media (min-width: 901px) and (max-width: 1199px) {
   .gm-room-page .gm-game { column-gap: 14px; padding-left: 14px; }
 }
-@media (min-width: 901px) and (max-height: 610px) {
-  .gm-room-page .gm-game { --match-height: max(260px, calc(100dvh - 86px)); --match-padding: 11px; }
+@media (min-width: 901px) and (max-height: 546px) {
+  .gm-room-page .gm-game { --match-height: max(260px, calc(100dvh - 22px)); --match-padding: 11px; }
 }
 @media (max-width: 900px) {
   .pb-page.pb-room-page.pb-game-page.gm-room-page {
-    --gm-nav-height: 56px;
     display: flex;
     flex-direction: column;
     height: 100dvh;
@@ -146,9 +145,6 @@
   .gm-room-page .gm-game {
     max-width: 700px;
   }
-}
-@media (min-width: 761px) and (max-width: 900px) {
-  .pb-page.pb-room-page.pb-game-page.gm-room-page { --gm-nav-height: 64px; }
 }
 @media (min-width: 480px) and (max-width: 900px) and (max-height: 520px) {
   .gm-room-page .gm-game {

@@ -1,5 +1,5 @@
 /* The colours are fixed, because the panel lies over every table and over the machine of Petris alike. */
-.effects-panel { position: fixed; z-index: 40; top: 76px; right: 16px; display: flex; flex-direction: column; width: 272px; max-height: min(620px, calc(100dvh - 96px)); overflow: hidden; border: 1px solid #ffffff2b; border-radius: 18px; background: #15191fed; box-shadow: 0 14px 40px #0009; color: #f4f1ea; font-size: 13px; word-break: keep-all; }
+.effects-panel { position: fixed; z-index: 40; top: 16px; right: 16px; display: flex; flex-direction: column; width: 272px; max-height: min(620px, calc(100dvh - 36px)); overflow: hidden; border: 1px solid #ffffff2b; border-radius: 18px; background: #15191fed; box-shadow: 0 14px 40px #0009; color: #f4f1ea; font-size: 13px; word-break: keep-all; }
 .effects-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .effects-panel button:disabled { opacity: .45; cursor: default; }
 .effects-panel button:focus-visible { outline: 2px solid #ffc94d; outline-offset: -2px; }
@@ -20,7 +20,7 @@ body .effects-panel .effects-list h3 { margin: 8px 6px 3px; color: #ffc94d !impo
 .effects-panel footer button { padding: 8px 12px; border-radius: 10px; background: #ffffff1c; font-weight: 700; }
 /* A phone has it where the buttons of the match usually are. */
 @media (max-width: 900px) {
-  .effects-panel { top: 62px; right: 8px; left: 8px; width: auto; max-height: 56dvh; }
+  .effects-panel { top: 8px; right: 8px; left: 8px; width: auto; max-height: 56dvh; }
   .effects-panel header { padding-block: 2px; }
   .effects-list ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .effects-list li button { min-height: 42px; }

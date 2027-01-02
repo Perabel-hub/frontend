@@ -53,7 +53,8 @@ const server = createServer((request, response) => {
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const page = `http://127.0.0.1:${server.address().port}/index.html`;
-const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
+// A machine without a mouse is otherwise taken for a phone, which cannot hover.
+const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--remote-debugging-pipe", `--user-data-dir=${path.join(work, "profile")}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
 let browserError = "";
 chrome.stderr.on("data", chunk => { browserError = (browserError + chunk.toString()).slice(-2000); });
 chrome.on("error", error => { browserError = error.message; });
@@ -159,6 +160,59 @@ try {
     await waitFor("document.body.dataset.route === '/login?next=%2F'");
     assert.deepEqual(exceptions, [], "browser runtime errors");
     console.log("Maintenance admin and lobby render at desktop and mobile sizes:", work);
+    chrome.kill();
+    process.exit(0);
+  }
+  if (process.argv.includes("--header-only")) {
+    const mouse = (x, y) => command("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const bottom = () => evaluate("document.querySelector('.perabel-header').getBoundingClientRect().bottom");
+    const shown = "document.querySelector('.perabel-header').getBoundingClientRect().bottom >= 56";
+    const hidden = "document.querySelector('.perabel-header').getBoundingClientRect().bottom <= 0";
+    await command("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await command("Page.navigate", { url: page });
+    await waitFor(table);
+    await mouse(700, 400);
+    assert.ok(await bottom() <= 0, "the header is hidden in a game");
+    assert.equal(await evaluate("document.querySelector('.table-room').getBoundingClientRect().top"), 0);
+    await screenshot("header-hidden-1440");
+    await mouse(700, 1);
+    await waitFor(shown);
+    assert.ok(await evaluate("document.querySelector('.side-tools').getBoundingClientRect().top >= 64"), "the round buttons give way");
+    await screenshot("header-shown-1440");
+    // The menu of the profile keeps the header, and a press anywhere else closes both.
+    await click(".lounge-profile summary");
+    await waitFor("document.querySelector('.lounge-profile details').open");
+    await mouse(700, 500); await sleep(600);
+    assert.ok(await evaluate(shown));
+    await screenshot("header-profile-1440");
+    await command("Input.dispatchMouseEvent", { type: "mousePressed", x: 300, y: 500, button: "left", clickCount: 1 });
+    await command("Input.dispatchMouseEvent", { type: "mouseReleased", x: 300, y: 500, button: "left", clickCount: 1 });
+    assert.equal(await evaluate("document.querySelector('.lounge-profile details').open"), false);
+    await mouse(310, 510);
+    await waitFor(hidden);
+    await click(".match-round-menu .round-button");
+    await waitFor("!!document.querySelector('.round-panel .gm-menu-leave button')");
+    await screenshot("header-menu-1440");
+    await click(".match-round-menu .round-button");
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      await command("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await command("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+      await command("Page.navigate", { url: page });
+      await waitFor(table);
+      assert.ok(await bottom() <= 0);
+      assert.ok(await evaluate("document.querySelector('.gm-mobile-toolbar').getBoundingClientRect().top < 16 && document.documentElement.scrollHeight <= innerHeight + 1"));
+      await screenshot("header-phone-" + width);
+    }
+    await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+    await waitFor("!!document.querySelector('#gm-menu-drawer .gm-menu-leave button')");
+    await click("#gm-menu-drawer .gm-menu-leave button");
+    await waitFor("!!document.querySelector('.game-dialog[open] .primary-button')");
+    await screenshot("leave-844");
+    await click(".game-dialog[open] .primary-button");
+    await waitFor("document.body.dataset.route === '/' && !!document.querySelector('[data-lobby]')");
+    assert.equal(await evaluate("fixture.counters().leaves"), 1);
+    assert.deepEqual(exceptions, [], "browser runtime errors");
+    console.log("Header, profile menu and leaving passed:", work);
     chrome.kill();
     process.exit(0);
   }
@@ -419,7 +473,7 @@ try {
   }
   // The crossing between the four stones, H8, is forbidden. The same press places a stone once the rule is off,
   // or on a phone chooses the place for a button on the table to confirm.
-  for (const [width,height,x,y] of [[1440,960,681,477],[390,844,198,486]]) {
+  for (const [width,height,x,y] of [[1440,960,671,437],[390,844,199,459]]) {
     await command("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:width<800});
     await command("Emulation.setTouchEmulationEnabled", {enabled:width<800,maxTouchPoints:1});
     for (const rule of [true, false]) {
@@ -520,10 +574,16 @@ try {
   console.log("PASS winning animation precedes result; finished board review shows the full move order");
   await evaluate("fixture.startAgain()");
   await waitFor("!document.querySelector('.game-result[open]')");
-  await click(".perabel-header .lounge-brand");
+  await waitFor(table);
+  await sleep(400);
+  await click(".gm-mobile-toolbar > button:not(.mobile-chat-button)");
+  await waitFor("!!document.querySelector('#gm-menu-drawer .gm-menu-leave button')");
+  await click("#gm-menu-drawer .gm-menu-leave button");
+  await waitFor("!!document.querySelector('.game-dialog[open] .primary-button')");
+  await click(".game-dialog[open] .primary-button");
   await waitFor("document.body.dataset.route==='/' && !!document.querySelector('[data-lobby]')");
   assert.equal(await evaluate("fixture.counters().leaves"), 1);
-  console.log("PASS in-game logo exits the room and reaches room selection");
+  console.log("PASS the menu of the match exits the room and reaches room selection");
   for (const width of [1440, 390, 320]) {
     await command("Emulation.setDeviceMetricsOverride", {width, height: width === 1440 ? 960 : 800, deviceScaleFactor:1, mobile:width < 800});
     await click(".profile-shortcut");

@@ -153,4 +153,8 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "지금 내 차례예요.":["It is your turn now.","今は自分の番です。"],
 "연출 목록을 불러오지 못했어요.":["The animations could not be loaded.","演出の一覧を読み込めませんでした。"],
 "메뉴로 돌아가기":["Back to the menu","メニューに戻る"],
+// Leaving a match from its menu
+"방에서 나갈까요?":["Leave the room?","退室しますか？"],
+"지금 나가면 이번 판은 기권으로 처리돼요.":["If you leave now, you forfeit this game.","今退室すると、この対局は投了になります。"],
+"방 목록으로 돌아가요.":["You will return to the room list.","ルーム一覧に戻ります。"],
 };
