@@ -145,3 +145,25 @@ test("a star draws its light together before it bursts, lights the planets for a
   pass(20); assert.deepEqual([echo.value.w, lamp.intensity, dust.push.value, day.intensity], [0, 0, 0, 3]);
   nova.eclipse(); pass(5); assert.ok(day.intensity < 2); pass(7); assert.equal(day.intensity, 3);
 });
+
+test("the room of games follows the hands on its screens, turns into dots only for a cleared board, and comes back whole", () => {
+  const { createDenShow } = load(`${blocks}arcade/den/show`), heard = [], call = (name) => (...all) => { heard.push([name, ...all]); return false; };
+  const queue = []; let clock = 0;
+  const life = { much: 1, still: false, heat: 0, count: (many) => Math.round(many), later: (wait, run) => queue.push({ at: clock + wait, run }), motes: { add() {} } };
+  const dots = { value: new THREE.Vector4(60, 0, 112, 0) }, idle = () => false, scene = new THREE.Group();
+  const screens = { walk: call("walk"), spin: call("spin"), jump: call("jump"), cheer: call("cheer"), fireworks: call("fireworks"), grow: call("grow"), hide() {}, gold() {}, step() {}, draw() {} };
+  const show = createDenShow({ scene, life, screens, outside: { fireworks: call("window"), meteors() {}, step: idle }, guests: { send: call("guest"), step: idle, clear() {}, many: 5 }, swings: { hit: call("hop"), step: idle }, cones: { hit: call("cone"), step: idle }, dots, desk: -14, large: 1.8 });
+  const pass = (seconds, look) => { let busy; for (let t = 0; t < seconds; t += 1 / 60) { clock += 1 / 60; for (const one of queue.filter(({ at }) => at <= clock)) { queue.splice(queue.indexOf(one), 1); one.run(); } busy = show.step(1 / 60); look?.(t); } return busy; };
+  const feel = (kind, more) => { heard.length = 0; show.feel({ kind, level: 1, rows: 0, side: 0, force: 0, combo: 0, ...more }); return heard.map(([name]) => name); };
+  feel("move", { side: -1 }); assert.deepEqual(heard, [["walk", -1]]);
+  feel("turn", { side: 1 }); assert.deepEqual(heard, [["spin", 1]]);
+  assert.ok(feel("drop", { force: 1 }).includes("hop"));
+  assert.ok(!feel("clear", { level: 2, rows: 1, combo: 1 }).includes("cheer"));
+  assert.ok(feel("clear", { level: 2, rows: 2, combo: 2 }).includes("cheer"));
+  feel("clear", { level: 3, rows: 3, combo: 3 }); pass(1); assert.ok(heard.filter(([name]) => name === "cone").length > 1, "the loudspeakers keep the beat");
+  assert.ok(feel("clear", { level: 4, rows: 4, combo: 4 }).includes("fireworks")); pass(8, () => assert.equal(dots.value.w, 0));
+  assert.equal(feel("perfect", { level: 5, rows: 2, combo: 1 }).filter((name) => name === "guest").length, 5);
+  const reach = []; pass(3, () => reach.push(dots.value.y)); assert.ok(reach[10] < reach[50] && reach[50] < reach[100], "it runs from the board to the far wall"); assert.equal(dots.value.w, 1);
+  assert.equal(pass(12), false); assert.equal(dots.value.w, 0);
+  life.still = true; feel("perfect", { level: 5, rows: 2, combo: 1 }); pass(.5); assert.equal(dots.value.w, 0, "nothing of it for those who want no movement");
+});
