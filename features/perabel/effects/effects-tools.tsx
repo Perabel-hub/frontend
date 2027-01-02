@@ -77,6 +77,7 @@ export function EffectsTools({ tools, order, onOrder }: { tools?: EffectTools; o
       <input type="number" aria-label={t("난수 번호")} min={1} max={99999} disabled={seed === null} value={seed ?? 1} onChange={(event) => setSeed(Math.max(1, Math.floor(Number(event.target.value)) || 1))} /></label>}
     {tools?.sounds && <label><select aria-label={t("소리만 듣기")} value={sound} onChange={(event) => setSound(event.target.value)}>{tools.sounds.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
       <button type="button" aria-label={t("소리만 듣기")} title={t("소리만 듣기")} onClick={() => tools.hear?.(sound)}><Volume2 size={15} aria-hidden="true" /></button></label>}
+    {tools?.Bench && <tools.Bench />}
     <dl ref={numbers}>{told.map(([of, name]) => <div key={of}><dt>{name}</dt><dd data-of={of}>–</dd></div>)}</dl>
   </div>;
 }

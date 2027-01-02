@@ -31,6 +31,8 @@ export type Hand = {
   onThrow?: (pick: string) => void;
   /** Cards lean with the pointer and shine like lacquer, and a quiet light runs around those that can be played. */
   lively?: boolean;
+  /** The mouse has come to another card. Never called for a finger, which covers what it touches. */
+  onHover?: () => void;
 };
 type Press = { id: number; index: number; row: number; x: number; y: number; way: "press" | "browse" | "pull" };
 /** How far a card has to be pulled out of the hand to be played. */
@@ -40,7 +42,7 @@ const OUT = 70;
  * The player's own hand, held in front of the table. A card grows under the mouse or the finger;
  * a tap chooses it, and pulling it up plays it.
  */
-export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label, onPick, onThrow, lively }: Hand & { art: Art; active: boolean; label: string }) {
+export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label, onPick, onThrow, lively, onHover }: Hand & { art: Art; active: boolean; label: string }) {
   const root = useRef<HTMLDivElement>(null), press = useRef<Press | null>(null);
   const [room, setRoom] = useState({ width: 0, short: false }), [focus, setFocus] = useState<number | null>(null);
   const [pull, setPull] = useState<{ index: number; x: number; y: number } | null>(null);
@@ -88,7 +90,7 @@ export function CardHand({ art, cards, kind = "card", ratio = 1.4, active, label
         const now = press.current, [x, y, shown] = inside(event);
         lean(event, now ? now.index : handIndex(layout, x, y, { shown }), x, y);
         if (!now) {
-          if (event.pointerType === "mouse") setFocus(handIndex(layout, x, y, { shown }));
+          if (event.pointerType === "mouse") { const next = handIndex(layout, x, y, { shown }); if (next !== null && next !== focus) onHover?.(); setFocus(next); }
           return;
         }
         if (now.id !== event.pointerId) return;

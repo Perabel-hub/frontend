@@ -4,10 +4,9 @@ import { aftermath, pactsOf, prizeOf, rimsOf } from "@/features/perabel/games/sk
 import { scoreOf, useSkullSound, type Score } from "@/features/perabel/games/skullking/skull-sound";
 import { useEntrance } from "@/features/perabel/room/room-entrance";
 import { clock } from "@/features/perabel/shared/effects/clock";
-import { useTableSound } from "@/features/perabel/games/table-game/table-sound";
 import { pilePlace, rank, type SkullSeat } from "@/features/perabel/games/skullking/skull-places";
 import { beastOf, duels, kindOf, landing } from "@/features/perabel/games/skullking/skull-duels";
-import { lineOf, useSkullVoice } from "@/features/perabel/games/skullking/skull-voice";
+import { useSkullVoice } from "@/features/perabel/games/skullking/skull-voice";
 import type { Seal, SkullCue } from "@/features/perabel/games/skullking/effects/scenes";
 import { DEAL_FLY, DEAL_SQUARE, FINAL_MS, ROUND_MS, START_MS, STRIKE_MS } from "@/features/perabel/games/skullking/effects/timings";
 import { countPlace, namePlate, pointPlate, type PlateText, type Thing } from "@/features/perabel/games/table-game/things";
@@ -36,7 +35,7 @@ export const signed = (points: number) => points > 0 ? `+${points}` : points < 0
 export const dealBeat = (cards: number) => Math.round(Math.min(110, 560 / Math.max(1, cards)));
 /** What happens on the table after a trick and after a round: cards go to whoever took them, and points are counted one card at a time. */
 export function useSkullShow({ id, stage, finished, round, cards, lead, title, sealed, w, counts, won, trick, taken, tricks, scored, scores, seats, viewer, lies }: Table) {
-  const sound = useTableSound(), skull = useSkullSound(sound), voice = useSkullVoice(sound), still = !!useReducedMotion();
+  const skull = useSkullSound(), voice = useSkullVoice(skull), still = !!useReducedMotion();
   // The doors only open when a game begins, never for somebody who comes back to it.
   const { phase: doors } = useEntrance(), [begins] = useState(doors !== null && round === 1), shut = begins && (doors === "closing" || doors === "closed");
   const dealKey = stage === "bid" && round > 0 && !shut ? `${id}/${round}/deal` : null, lead0 = round === 1 ? START_MS - 250 : ROUND_MS - 250, beat = dealBeat(cards);
@@ -71,16 +70,16 @@ export function useSkullShow({ id, stage, finished, round, cards, lead, title, s
   const plate = (seat: number) => seats[seat].place.name, across = (seat: number) => lies(seat)[0];
   const played = trick.length ? `${round}/${trick.map(({ card }) => card).join()}` : "", newest = trick.at(-1), { struck } = fight, known = useRef(played), heard = useRef<(() => void)[]>([]);
   const aside = aftermath(trick, lies, w, `${roundKey}/${trick.length}`), hush = () => { for (const stop of heard.current) stop(); heard.current = []; };
-  const say = (name: Score, x = 0, wait = 0, loud = 1) => { if (!still || !wait) heard.current.push(skull.play(name, { x, wait, loud })); };
+  const say = (name: Score, x = 0, wait = 0) => { if (!still || !wait) heard.current.push(skull.play(name, { x, wait })); };
   useEffect(() => {
     if (known.current === played) return;
     known.current = played;
     if (!newest) return;
     hush();
-    const x = across(newest.seat), lands = landing(newest), line = lineOf(newest);
+    const x = across(newest.seat), lands = landing(newest);
     voice.say(newest);
-    skull.yield(line[1]);
-    say(scoreOf(newest), x);
+    // A number still lands when the next card is on its way already. Only the long shows make room.
+    if (newest.card < 56) skull.play(scoreOf(newest), { x }); else say(scoreOf(newest), x);
     if (newest.card < 56 && newest.card % 14 === 13) say("fourteen", x);
     for (const scene of aside) say(scene.kind === "rival" ? scene.last === "whale" ? "rivalWhale" : "rivalKraken" : scene.kind === "cut" ? "cut" : "washed", x, scene.kind === "washed" ? scene.wait : 0);
     if (struck) {
@@ -92,9 +91,9 @@ export function useSkullShow({ id, stage, finished, round, cards, lead, title, s
   useEffect(() => {
     if (winner === null || !decided) return;
     const x = across(winner), kind = last && kindOf(last);
-    if (gathered) { skull.play("gather", { x: plate(winner)[0] }); if (bonus.length) sound.play("coins"); if (pactsOf(trick, winner).length) skull.play("pact", { wait: 250 }); }
+    if (gathered) { skull.play("gather", { x: plate(winner)[0] }); if (bonus.length) skull.play("purse", { x: plate(winner)[0], wait: 220 }); if (pactsOf(trick, winner).length) skull.play("pact", { wait: 250 }); }
     else if (!paid) { skull.play("won", { x }); if (kind === "pirate") skull.play("wonPirate", { x }); else if (kind === "mermaid") skull.play("wonMermaid", { x }); else if (kind === "king") skull.play("wonKing", { x }); else if (kind) skull.play("wonFlag", { x }); }
-    else sound.play("bonus", paid - 1);
+    else skull.play("bonus", { step: paid - 1, x });
   }, [takenKey, step]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (sunk) skull.play(drags ? "swallow" : "lost"); }, [sunk, skull]); // eslint-disable-line react-hooks/exhaustive-deps
   const wax = sealed.filter(Boolean).length, before = useRef({ key: roundKey, wax, stage });
@@ -112,10 +111,10 @@ export function useSkullShow({ id, stage, finished, round, cards, lead, title, s
   }, [dealKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (at < 0) return;
-    if (!at) sound.play("slide");
-    else if (at <= most) { sound.play("count", at - 1); if (extraNow) sound.play("bonus", at - 1); }
-    else if (at === most + 1) { const mine = own ?? counting?.seats.find(({ bid, won }) => bid === won); skull.play(hit ? mine?.bid === 0 ? "zero" : "hit" : "miss"); for (const { end } of ties) skull.play(end === "paid" ? "pactPaid" : "pactLost"); }
-    else if (at === most + 2) { sound.play("stamp", 4); if (!finished) skull.play("climb", { wait: 950 }); }
+    if (!at) skull.play("slide");
+    else if (at <= most) { skull.play("count", { step: at - 1 }); if (extraNow) skull.play("bonus", { step: 0, wait: 60, loud: 0.8 }); }
+    else if (at === most + 1) { const mine = own ?? counting?.seats.find(({ bid, won }) => bid === won); skull.play(hit ? mine?.bid === 0 ? "zero" : "hit" : "miss"); for (const end of new Set(ties.map(({ end }) => end))) skull.play(end === "paid" ? "pactPaid" : "pactLost"); }
+    else if (at === most + 2) { skull.play("total"); if (!finished) skull.play("climb", { wait: 950 }); }
     else if (crowning) heard.current.push(skull.play("final"));
   }, [scoreKey, at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (skipped) hush(); }, [skipped]);
@@ -189,5 +188,5 @@ export function useSkullShow({ id, stage, finished, round, cards, lead, title, s
     });
     if (verdict && !total && exact && extra) things.push(pointPlate(`extra-${seat}`, `+${extra}`, [place.name[0], place.name[1] - 0.85]));
   }
-  return { sound, things, cue, carried, /** How many cards everybody holds already, and whether more are on their way. */ dealt, dealing, counting: !!counting, hit, verdict, own, /** The last points are still being counted. */ finale: finished && at >= 0 && at < waits.length && skipped !== scoreKey, /** The new points are known and nothing else happens until the next round. */ resting: total && !finished && at >= waits.length, /** The winner of the trick is known to everybody. */ decided, bonus: sumOf(bonus.slice(0, paid)), /** The trick has not reached its winner yet. */ pending: winner !== null && !gathered ? winner : null };
+  return { sound: skull, things, cue, carried, /** How many cards everybody holds already, and whether more are on their way. */ dealt, dealing, counting: !!counting, hit, verdict, own, /** The last points are still being counted. */ finale: finished && at >= 0 && at < waits.length && skipped !== scoreKey, /** The new points are known and nothing else happens until the next round. */ resting: total && !finished && at >= waits.length, /** The winner of the trick is known to everybody. */ decided, bonus: sumOf(bonus.slice(0, paid)), /** The trick has not reached its winner yet. */ pending: winner !== null && !gathered ? winner : null };
 }

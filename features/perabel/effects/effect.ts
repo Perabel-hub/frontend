@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import type { BoardView, GameType, GomokuView, TableGameView } from "@/features/perabel/shared/types";
 
 /** Who plays in a show, and the id that sets one run of it apart from the next. The viewer always has the first seat. */
@@ -21,6 +22,8 @@ export type EffectTools = {
   /** Sounds that can be heard without their show. */
   sounds?: readonly { id: string; name: string }[];
   hear?: (id: string) => void;
+  /** More than that: a part of the panel in which a game compares and measures its sounds. */
+  Bench?: ComponentType;
 };
 
 /** How long the empty table is seen before something happens. */
