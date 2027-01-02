@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { fxNoise, fxOut } from "@/features/perabel/games/yacht/effects/shaders/noise";
 
 export const MODELS = ["dragon", "claw", "phoenix", "warrior", "sword", "tiger", "tortoise", "windgod"] as const;
-export type Model = (typeof MODELS)[number];
+export type Model = "dragon" | "claw" | "phoenix";
+export type Shapes = Partial<Record<Model, THREE.BufferGeometry>>;
 const loaded = new Map<Model, Promise<THREE.BufferGeometry>>();
 /** Fetches a creature that was modelled for this game with `models/bake.py`. It is kept for the whole visit. */
 export function loadModel(name: Model) {
