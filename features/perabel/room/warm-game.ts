@@ -26,8 +26,8 @@ export const screens = {
   yacht: () => import("@/features/perabel/games/yacht/yacht-game"),
   mahjong: () => import("@/features/perabel/games/mahjong/mahjong-game"),
 } satisfies Record<GameType, () => Promise<unknown>>;
-/** The table of each board game; the others lay their things on the shared one. */
-const tables: Partial<Record<GameType, Warm>> = { gomoku: loadGomoku3D, go: loadGo3D, chess: loadChess3D, janggi: loadJanggi3D, othello: loadOthello3D };
+/** The 3D table of each game that has one of its own. */
+const tables: Partial<Record<GameType, Warm>> = { gomoku: loadGomoku3D, go: loadGo3D, janggi: loadJanggi3D, chess: loadChess3D, othello: loadOthello3D };
 
 /** The guide of a game with everything in it. */
 export const guideOf = (type: GameType | "petris"): Warm => () => loadGuide().then(({ warmGuide }) => warmGuide(type));
