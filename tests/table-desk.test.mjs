@@ -289,3 +289,16 @@ test("a long room name is cut at the space nearest to its middle", () => {
   assert.deepEqual([...halves("주말 저녁 오목 한 판")], ["주말 저녁", "오목 한 판"]);
   assert.deepEqual([...halves("가나다라마바사아")], ["가나다라", "마바사아"]);
 });
+
+test("a place keeps its things off the clock and the other signs, but a cup may stand close to them", () => {
+  const { desk, state } = table({ aside: { reach: 2.25 } });
+  assert.equal(desk.taken().length, 0);
+  desk.update({ ...state, buttons: [{ kind: "resign" }] });
+  desk.arrange(1.6);
+  const spots = desk.taken().map(edges), { timer, note } = deskPlaces(10, 10, 1.6, { reach: 2.25 }), covers = thing => spots.some(spot => !apart(spot, edges(thing)));
+  assert.equal(spots.length, 7);
+  // The bread under its cloth in the café, which hid the seconds that were left
+  assert.ok(covers({ x: 10.8, z: -2.2, w: 4, d: 4 }));
+  assert.ok(covers({ x: timer.x + timer.w / 2, z: timer.z, w: 1, d: 1 }));
+  assert.ok(!covers({ x: note.x, z: note.z + note.d / 2 + 1, w: 2.5, d: 2.6 }));
+});

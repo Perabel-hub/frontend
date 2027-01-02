@@ -172,7 +172,7 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
   /** The place moves along, so that the game and what lies beside it are in the middle of the real table. */
   function makeRoom() {
     surroundings.shift(extra.length ? SHIFT : 0);
-    surroundings.makeRoom([...desk.buttons(), ...extra], graphics.lens);
+    surroundings.makeRoom([...desk.taken(), ...extra], graphics.lens);
   }
   const view = createView(canvas, renderer, { ...options, pixels: graphics.pixels, frame: game.frame, beside });
   const surroundings = createSurroundings(renderer, scene, -game.frame.thick, graphics.textures);

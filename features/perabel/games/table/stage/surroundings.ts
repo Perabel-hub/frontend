@@ -115,7 +115,7 @@ export function createSurroundings(renderer: THREE.WebGLRenderer, scene: THREE.S
       setting.room.updateMatrixWorld(true);
       seen = "";
     },
-    /** Takes away the cups and other things that would lie where the player has buttons. */
+    /** Takes away the cups and other things that would lie on the signs, the buttons or the game. */
     makeRoom(spots: Spot[], lens: boolean) {
       const box = new THREE.Box3(), wide = new THREE.Vector3();
       for (const thing of setting?.table.children ?? []) {

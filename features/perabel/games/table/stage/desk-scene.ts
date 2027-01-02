@@ -23,6 +23,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 type Options = { scene: THREE.Scene; ground: number; across: number; deep: number; aside: Aside; anisotropy: number; reducedMotion: boolean; invalidate: () => void };
+/** A saucer may reach this far over the edge of a sign, where nothing is written. */
+const TOUCH = 0.45;
 
 /** What lies on the table beside the game: the players, the clock, the counter and the notebook. */
 export function createDeskScene({ scene, ground, across, deep, aside, anisotropy, reducedMotion, invalidate }: Options) {
@@ -120,8 +122,8 @@ export function createDeskScene({ scene, ground, across, deep, aside, anisotropy
       if (aspect <= 1.2) for (const side of [-1, 1]) points.push(new THREE.Vector3(side * across / 2, high, deep / 2 + aside.reach));
       return points;
     },
-    /** Where the buttons lie. */
-    buttons: () => reachable(),
+    /** Where the signs and the buttons lie, so that nothing of the place covers them. */
+    taken: () => (state ? [...Object.values(where()).filter(spot => spot !== null).map(({ x, z, w, d }) => ({ x, z, w: w - TOUCH * 2, d: d - TOUCH * 2 })), ...reachable()] : []),
     /** What the pointer is on, or null for nothing that lies here. Anything else hides what is behind it, and a button can be pressed. */
     at({ ray }: Pointer): { button: ActionKind | null } | null {
       const [hit] = ray.intersectObjects(all.children, true);
