@@ -4,8 +4,8 @@ import { beatsOf } from "@/features/perabel/games/yacht/yacht-show";
 const CATEGORIES = ["ones", "twos", "threes", "fours", "fives", "sixes", "choice", "fourKind", "fullHouse", "smallStraight", "largeStraight", "yacht"];
 type Card = Record<string, number>;
 const blank = { dice: [] as number[], held: [] as number[], rolled: 0, rollsLeft: 3, round: 3, rounds: 12, categories: CATEGORIES, cards: [{}, { sixes: 18, fours: 12 }] as Card[], bonus: [0, 0], preview: {} as Card };
-/** How long the dice tumble and are then looked at, and how long they lie there before a line is written. */
-const ROLL = 3900, LOOK = 250;
+/** How long the dice tumble and are then looked at. */
+const ROLL = 3900;
 const sum = (card: Card) => Object.values(card).reduce((a, b) => a + b, 0);
 const table = (cast: Cast) => tableReel("yacht", cast, blank, { turn: [0], stage: "roll", scores: [0, 30] });
 /** Throws one after the other, each with the dice that were kept from the one before. */
@@ -17,15 +17,15 @@ function rolls(name: string, throws: [dice: number[], held: number[]][]): Effect
   } };
 }
 type Line = { group: string; name: string; category: string; points: number; dice: number[]; /** What the player has written before. */ card?: Card; seat?: number; end?: boolean };
-/** The dice already lie there, and a line is written at once: that is what starts its show. */
+/** One throw gives exactly these dice. Once they have been seen lying there the line is written, and that starts its show. */
 function line({ group, name, category, points, dice, card = { ones: 3, choice: 21 }, seat = 0, end }: Line): Effect {
   return { group, name, players: 2, shots(cast) {
     const other = end ? full([2, 6, 9, 12, 15, 18, 19, 0, 17, 15, 0, 0]) : blank.cards[1], own = { ...card };
     delete own[category];
     const upper = (made: Card) => CATEGORIES.slice(0, 6).reduce((all, one) => all + (made[one] ?? 0), 0), written = { ...own, [category]: points }, before = upper(own) >= 63 ? 35 : 0, after = upper(written) >= 63 ? 35 : 0;
-    const sides = <T,>(a: T, b: T) => seat ? [b, a] : [a, b], view = { ...blank, round: end ? 12 : 3, dice, rolled: 3, rollsLeft: 0, cards: sides(own, other), bonus: sides(before, 0), preview: { [category]: points } };
+    const sides = <T,>(a: T, b: T) => seat ? [b, a] : [a, b], view = { ...blank, round: end ? 12 : 3, cards: sides(own, other), bonus: sides(before, 0) };
     const reel = tableReel("yacht", cast, view, { turn: [seat], stage: "roll", scores: sides(sum(own) + before, sum(other)) }), won = { cards: sides(written, other), bonus: sides(after, 0) }, scores = sides(sum(written) + after, sum(other)), log = [{ n: 1, kind: "score", seat, category, points, dice }];
-    reel.shots[0].wait = LOOK;
+    reel.then(ROLL, { view: { dice, rolled: 1, rollsLeft: 2, preview: { [category]: points } } });
     if (end) return reel.end([0], "", { scores, log, view: { ...won, preview: {} } }).shots;
     return reel.then(beatsOf({ category, points, bonus: after - before }).at(-1)! + 400, { scores, log, turn: [1 - seat], view: { ...won, dice: [], rolled: 0, rollsLeft: 3, preview: {} } }).shots;
   } };

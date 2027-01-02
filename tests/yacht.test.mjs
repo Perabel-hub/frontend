@@ -59,3 +59,17 @@ test("only the six lines below explain themselves, and nothing that has been fil
   assert.deepEqual(rows.flatMap(({ id, cells }) => cells[0].mark ? [[id, cells[0].mark]] : []), [["ones", "zero"]]);
   assert.ok(scoreBoard(rows, { seats: [0], active: 0, t: (text) => text }).filter(({ pick }) => pick).every(({ plain }) => plain));
 });
+
+test("every show an administrator can play begins with one throw of exactly its dice", () => {
+  const { effects } = load("yacht-effects.ts", { "effects/effect": { tableReel: (type, cast, view, start) => {
+    let game = { ...start, view }; const shots = [{ game }], then = (wait, { view: changed, ...more }) => { game = { ...game, ...more, view: { ...game.view, ...changed } }; shots.push({ wait, game }); return reel; }, reel = { shots, then, end: (winners, result, change) => then(0, change) };
+    return reel;
+  } }, "yacht/yacht-show": { beatsOf } });
+  const shown = effects.map(({ shots }) => shots({})).filter((shots) => shots.at(-1).game.log);
+  assert.equal(shown.length, 20);
+  for (const [start, thrown, scored] of shown) {
+    assert.deepEqual([start.game.view.rolled, start.game.view.dice.length, start.game.log], [0, 0, undefined]);
+    assert.deepEqual([thrown.game.view.rolled, thrown.game.view.dice, thrown.game.log], [1, scored.game.log[0].dice, undefined]);
+    assert.ok(thrown.wait > 2700);
+  }
+});
