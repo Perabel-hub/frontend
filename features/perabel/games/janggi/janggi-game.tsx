@@ -41,7 +41,9 @@ export function JanggiGame(props: BoardGameProps) {
   }, [waiting, ending, g.id, settings.fast]);
   const running = match.status === "connected" && !match.paused, low = useJanggiLow(g, running);
   const own = match.ownSide === 0 || match.ownSide === 1 ? match.ownSide : null, last = g.moves.at(-1), seat = (id: string | null) => { const at = g.players.indexOf(id ?? ""); return at === 0 || at === 1 ? at : null; };
-  const words = { check: t("장군"), start: t("시작"), won: t("승리"), draw: t("무승부") };
+  const winner = seat(g.winnerId);
+  // Whoever lost reads who won, never a bare win of their own.
+  const words = { check: t("장군"), start: t("시작"), won: winner === null || winner === own ? t("승리") : t("{name} 승리").replace("{name}", t(winner ? "한" : "초")), draw: t("무승부") };
   const attackers = threat ? [...new Set(threat.attackers.map((i) => t(janggiNames[g.board[i].toLowerCase()])))].join(", ") : "";
   const told = g.phase === "playing" && threat ? t("장군!") : waiting && ending === "mate" ? t("외통수!") : "";
   return (
@@ -66,7 +68,7 @@ export function JanggiGame(props: BoardGameProps) {
             run: g.id, phase: g.phase, board: g.board, count: g.moves.length, trail: g.moves.slice(-4).map(({ from, to, pass }) => ({ from, to, pass })),
             own, turn: g.phase === "playing" ? seat(g.turnId) : null, canPlace: state.canPlace, selected, hints: state.hints ?? [],
             threat: threat && { side: threat.side as 0 | 1, king: threat.king, attackers: threat.attackers, mate: threat.mate, escapes: threat.escapes.map(({ at }) => at) },
-            ending, winner: seat(g.winnerId), undo: g.undoRequest && last?.from !== undefined && last.to !== undefined ? [last.from, last.to] : [], low: low && g.turnId === viewerId,
+            ending, winner, undo: g.undoRequest && last?.from !== undefined && last.to !== undefined ? [last.from, last.to] : [], low: low && g.turnId === viewerId,
             words, look: { shows: settings.shows, shake: settings.shake, fast: settings.fast, check: settings.check, calm },
           };
           return <JanggiTable view3d={view3d} scene={{ flipped, columns: scene.columns, label: scene.label, state: next, describe: scene.describe, desk: scene.desk, sound, onPick: scene.onPick }} />;

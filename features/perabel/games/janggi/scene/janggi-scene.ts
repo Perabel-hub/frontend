@@ -24,7 +24,9 @@ export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boole
   stage.scene.add(root);
   const wood = createWood(stage, root, layout, columns), pieces = createPieces(stage, root, cell), signs = createSigns(root), strokes = createStrokes(root, cell), fx = createFx(root, cell, graphics, compact), brush = createBrush(root, compact ? 150 : 220, 12);
   const top = pieces.high("K"), own = () => state?.own ?? (flipped ? 1 : 0);
-  let state: JanggiState | undefined, dirty = true, clock = 0, slow = 0;
+  let state: JanggiState | undefined, dirty = true, clock = 0, slow = 0, ready = false;
+  // The first check must not wait for the graphics card: once its words are painted, they are drawn a single time where nobody can see them.
+  const early = setTimeout(() => { ready = true; dirty = true; invalidate(); }, 1400);
   const shows = createShows({ stage, sound, shine, fx, signs, strokes, brush, wood, pieces, layout, near: own });
 
   /** The grain of each piece goes with it wherever it is, also beside the board. */
@@ -158,6 +160,11 @@ export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boole
     const shakes = picture.shake;
     root.position.copy(shakes);
     mood.dim = clamp(picture.dim);
+    if (ready && state) {
+      ready = false; const { words } = state, at = new THREE.Vector3(0, 0.5, 0);
+      strokes.draw(at, new THREE.Vector3(1, 0.5, 0), { tone: 0, alpha: 0.0045 });
+      for (const [text, ink] of [[words.check, "red"], [words.start, "gold"]] as const) brush.draw(text, ink, { at, high: 0.02, alpha: 0.0045, glow: 0 });
+    }
     signs.end(); strokes.end(); fx.sheets.end(); fx.strips.end(); brush.end();
     const all: Piece[] = [...seen.values(), ...trays[0], ...trays[1], ...picture.loose];
     pieces.lay(all, ground);
@@ -209,6 +216,6 @@ export function buildJanggi(stage: Stage, { flipped, columns }: { flipped: boole
       return row * 9 + column;
     },
     arrive() { if (state) { shows.open(state); invalidate(); } },
-    dispose() { mood.dim = 0; sound.hush("shows"); wood.dispose(); pieces.dispose(); signs.dispose(); strokes.dispose(); fx.dispose(); brush.dispose(); },
+    dispose() { clearTimeout(early); mood.dim = 0; sound.hush("shows"); wood.dispose(); pieces.dispose(); signs.dispose(); strokes.dispose(); fx.dispose(); brush.dispose(); },
   };
 }
