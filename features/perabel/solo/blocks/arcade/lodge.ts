@@ -1,6 +1,4 @@
 import * as THREE from "three";
-import { noise } from "@/features/perabel/games/table/stage/effects/noise";
-import { type Sky } from "@/features/perabel/games/table/stage/effects/sky";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
@@ -9,18 +7,32 @@ import { cabin } from "@/features/perabel/solo/blocks/arcade/cabin";
 import { dent, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { bough } from "@/features/perabel/solo/blocks/arcade/props";
 import { livingRoom } from "@/features/perabel/solo/blocks/arcade/living-room";
-import { openView } from "@/features/perabel/solo/blocks/arcade/panorama";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import { createSwings } from "@/features/perabel/solo/blocks/arcade/life/swings";
+import { patched } from "@/features/perabel/solo/blocks/arcade/patch";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
+import { createDeer } from "@/features/perabel/solo/blocks/arcade/winter/deer";
+import { createFall } from "@/features/perabel/solo/blocks/arcade/winter/fall";
+import { createCocoaSteam, createFire } from "@/features/perabel/solo/blocks/arcade/winter/fire";
+import { createFrost } from "@/features/perabel/solo/blocks/arcade/winter/frost";
+import { createBulbs, createHamlet, type Home } from "@/features/perabel/solo/blocks/arcade/winter/hamlet";
+import { createLand, groundAt } from "@/features/perabel/solo/blocks/arcade/winter/land";
+import { createNight, createWinter } from "@/features/perabel/solo/blocks/arcade/winter/night";
+import { createPines, type Pine } from "@/features/perabel/solo/blocks/arcade/winter/pines";
+import { createLodgeShow } from "@/features/perabel/solo/blocks/arcade/winter/show";
 
 export const HEARTH = -13.8;
 const BACK = -40, SIDE = 84, HIGH = 46, FRONT = 60;
-const evening: Sky = { high: 0x1c2f63, low: 0xb58fb4, hill: 0x33456b, ground: 0xb7c6e2, sun: { color: 0xffc9a0, strength: 8, at: [.5, .1, -.8], size: .03 }, clouds: .5, stars: true, strength: .8 };
+/** Firs that can be told apart, from the window outwards: where they stand, and how tall they are */
+const STANDS = [[-44.5, -68, 20], [-60, -92, 26], [19, -70, 25], [27, -92, 33], [-20, -104, 22], [6, -112, 24], [-68, -72, 30], [42, -74, 30], [-84, -104, 36], [56, -108, 36], [-54, -128, 30], [34, -134, 30], [-108, -84, 32], [76, -82, 31], [-8, -84, 15], [-96, -140, 34], [72, -146, 32]] as const;
+const HOMES: readonly Home[] = [{ x: -56, z: -164, turn: .35, size: .9 }, { x: 15, z: -126, turn: -.3, size: .95 }, { x: 74, z: -118, turn: -.7, size: 1.05 }, { x: -98, z: -122, turn: .7, size: 1.05 }, { x: -84, z: -186, turn: .2, size: 1 }, { x: 34, z: -186, turn: -.2, size: 1 }];
 
 /** A house of logs in the mountains: a fire that burns, a tree with lights, and snow that falls behind a wide window. */
-export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer) {
-  const stuff = createStuff(detailed), house = group(scene, [0, 0, 0]), random = seeded(29), time = { value: 0 }, sky = openView(renderer, "lodge", evening);
-  scene.background = sky.texture;
-  const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("rock", color, .9, {}, { fine: 1.1, depth: 1.2 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), green = stuff("cloth", 0x2f6d4c, .9, {}, { depth: 1.8 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("snow", 0xeef4ff, .9, {}, { fine: .5, scatter: 0x9fc4ff }), needle = [0x2c6b3f, 0x3c7f45, 0x235a38].map(color => stuff("plain", color, .7, { side: THREE.DoubleSide }, { depth: .3 })), white = stuff("plain", 0xeef4ff, .8, { side: THREE.DoubleSide }), rind = stuff("bark", 0x7a573d, .95, {}, { fine: 1.1 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 });
+export function createLodge(scene: THREE.Scene, detailed: boolean, _renderer: THREE.WebGLRenderer, _tell: Tell, _rich: boolean, life: Life) {
+  const stuff = createStuff(detailed), house = group(scene, [0, 0, 0]), random = seeded(29), time = { value: 0 }, winter = createWinter(time);
+  scene.background = new THREE.Color(0x050914);
+  const log = stuff("wood", 0x8a5a36, .8, {}, { depth: 2.2, fine: .6 }), post = stuff("wood", 0x5f3b22, .75, {}, { depth: 2, upright: true }), stone = [0x8c8781, 0x77736f, 0x9d968c].map(color => stuff("rock", color, .9, {}, { fine: 1.1, depth: 1.2 })), brass = stuff("metal", 0xd8a24c, .3, { metalness: .9 }), iron = stuff("metal", 0x2c2b2e, .6, { metalness: .6 }), green = stuff("cloth", 0x2f6d4c, .9, {}, { depth: 1.8 }), red = stuff("cloth", 0xb3262d, .9, {}, { depth: 1.8 }), snow = stuff("snow", 0xeef4ff, .9, {}, { fine: .5, scatter: 0x9fc4ff }), needle = [0x2c6b3f, 0x3c7f45, 0x235a38].map(color => stuff("plain", color, .7, { side: THREE.DoubleSide }, { depth: .3 })), rind = stuff("bark", 0x7a573d, .95, {}, { fine: 1.1 }), wool = stuff("cloth", 0xeadfcb, .98, {}, { fine: .7, depth: 2.6 });
   const length = FRONT - BACK, middle = (FRONT + BACK) / 2, floor = planks(["#8d5f3a", "#7d5231", "#996842", "#865a37"], "#3b2413", 12, 2, 1);
   floor.repeat.set(2.8, 1.8);
   put(house, new THREE.PlaneGeometry(SIDE * 2, length).rotateX(-Math.PI / 2), stuff("wood", 0xffffff, .5, { map: floor }, { mirror: .3, depth: 1 }), [0, HEARTH, middle]).userData.moves = true;
@@ -37,32 +49,26 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (const x of [L, (L + R) / 2, R]) put(house, box(1.6, HEAD - SILL + 2, 3.4), post, [x, (HEAD + SILL) / 2, BACK + .4]);
   for (const y of [SILL, (HEAD + SILL) / 2 + 3, HEAD]) put(house, box(R - L + 3, y === SILL ? 1.8 : 1.4, y === SILL ? 6 : 3), post, [(L + R) / 2, y, BACK + 1]);
   for (let i = 0; i < 9; i++) put(house, new THREE.SphereGeometry(1, 16, 10).scale(3 + i % 3, .7 + i % 2 * .3, 1.2), snow, [L + 3 + i * 5, SILL + 1, BACK - 1.6]);
-  const frost = put(house, new THREE.PlaneGeometry(R - L, HEAD - SILL), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(512, 320, c => {
-    for (const [x, y] of [[0, 0], [512, 0], [0, 320], [512, 320], [256, 320], [256, 0]]) for (let i = 0; i < 40; i++) { const a = Math.atan2(160 - y, 256 - x) + (random() - .5) * 2.6, r = 30 + random() * 80; c.strokeStyle = `rgba(230,242,255,${.1 + random() * .25})`; c.lineWidth = 1 + random() * 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * r * .5 + 6, y + Math.sin(a) * r * .5, x + Math.cos(a + .2) * r, y + Math.sin(a + .2) * r); c.stroke(); }
-  }) }), [(L + R) / 2, (HEAD + SILL) / 2, BACK - .6]);
-  frost.userData.moves = frost.userData.unlit = true;
-  // Mountains and firs outside in the snow
-  put(house, new THREE.PlaneGeometry(700, 360).rotateX(-Math.PI / 2), snow, [0, HEARTH - 6, BACK - 182]);
-  const peak = stuff("stone", 0xffffff, .95, { vertexColors: true }, { fine: .1, depth: 1.4 });
-  for (const [x, z, w, h] of [[-110, -250, 130, 84], [20, -290, 170, 112], [150, -260, 130, 76]]) {
-    const made = new THREE.ConeGeometry(w * .72, h, 90, 40), at = made.getAttribute("position"), tint = new Float32Array(at.count * 3);
-    for (let i = 0; i < at.count; i++) { const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), a = Math.atan2(pz, px), rough = Math.sin(a * 7 + x) * .13 + Math.sin(a * 17 + py * .09) * .07 + Math.sin(a * 31 - py * .2) * .035, k = 1 + rough; at.setXYZ(i, px * k, py * (1 - .06 * Math.sin(a * 5)), pz * k); const bare = Math.sin(a * 23 + py * .31) + rough * 7 > .75 ? 1 : 0; tint.set(bare ? [.27, .3, .4] : [.84, .9, 1], i * 3); }
-    made.setAttribute("color", new THREE.BufferAttribute(tint, 3)); made.computeVertexNormals();
-    put(house, made, peak, [x, HEARTH + h / 2 - 10, z]).userData.moves = true;
-  }
-  const full = [0, 1, 2, 3].map(i => bough(1, { twigs: detailed ? 6 : 4, needles: detailed ? 26 : 16, seed: i + 1, length: .11 + i * .03 })), sparse = [0, 1].map(i => bough(1, { twigs: 4, needles: 11, seed: i + 9, length: .2, thick: .02 }));
-  const fir = (x: number, y: number, z: number, size: number, white_: boolean) => {
-    const tree = group(house, [x, y, z], x), shapes = white_ ? sparse : full;
+  createFrost(house, [(L + R) / 2, (HEAD + SILL) / 2, BACK - .6], R - L, HEAD - SILL, winter);
+  // The valley outside in the night
+  const outside = group(scene, [0, 0, 0]), stands: Pine[] = STANDS.map(([x, z, size]) => [x, groundAt(x, z) - .6, z, size]), woods: Pine[] = [];
+  for (let i = 0, lot = seeded(5); i < 900 && woods.length < (detailed ? 120 : 46); i++) { const z = -138 - lot() * 105, x = (lot() * 2 - 1) * (90 + (-z - 100) * .9); if (HOMES.some(home => Math.hypot(home.x - x, (home.z - z) * .6) < 19) || woods.some(([wx, , wz]) => Math.hypot(wx - x, wz - z) < 6)) continue; woods.push([x, groundAt(x, z) - .8, z, 15 + lot() * 15]); }
+  createNight(outside, winter, detailed); createLand(outside, winter, detailed);
+  const { hanging } = createPines(outside, winter, detailed, stands, woods), { strings } = createHamlet(outside, winter, detailed, HOMES, [[-66, -104, -30, -112], [-30, -112, -8, -108], [4, -97, 32, -84], [32, -84, 64, -80]]);
+  const bulbs = createBulbs(outside, winter, strings), flakes = createFall(outside, winter, detailed, BACK); hanging.position.set(-37, 24.4, -46); hanging.scale.setScalar(.72);
+  const deer = createDeer(outside, winter, { from: -60, rest: -38.5, to: 30, z: -98, size: 1.45 });
+  const full = [0, 1, 2, 3].map(i => bough(1, { twigs: detailed ? 6 : 4, needles: detailed ? 26 : 16, seed: i + 1, length: .11 + i * .03 }));
+  const fir = (x: number, y: number, z: number, size: number) => {
+    const tree = group(house, [x, y, z], x);
     put(tree, stem([[0, 0, 0], [size * .008, size * .5, 0], [0, size * 1.08, 0]], t => size * (.036 * (1 - t) + .004), 24, 12), rind);
     // Boughs in a spiral, long ones below that hang and short ones on top that rise
-    const many = white_ ? 64 : 132;
+    const many = 132;
     for (let i = 0; i < many; i++) {
       const t = i / many, up = 1 - (1 - t) ** 1.25, long = size * (.4 * (1 - up) + .045);
-      put(tree, shapes[Math.min(shapes.length - 1, Math.floor(up * shapes.length))], white_ && i % 3 === 0 ? white : needle[i % 3], [0, size * (.15 + up * .9), 0], { y: i * 2.4, x: .22 - up * .75 }).scale.setScalar(long);
+      put(tree, full[Math.min(full.length - 1, Math.floor(up * full.length))], needle[i % 3], [0, size * (.15 + up * .9), 0], { y: i * 2.4, x: .22 - up * .75 }).scale.setScalar(long);
     }
     return tree;
   };
-  for (const [x, z, s] of [[-38, -66, 26], [-24, -92, 32], [2, -104, 30], [18, -74, 25], [34, -96, 34], [-60, -100, 36]]) fir(x, HEARTH - 6, z, s, true);
 
   // The fire at the right
   const hearth = group(house, [34, HEARTH, -28], -.42);
@@ -79,19 +85,9 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (const s of [-1, 1]) put(hearth, box(5, 13, 4), mortar, [s * 9.6, 6, -.6]);
   put(hearth, box(14, 13, .5), iron, [0, 6.6, -2.8]);
   for (const [x, r, y] of [[-1.6, .3, 1.8], [1.8, -.35, 1.9], [0, .06, 3.2]]) put(hearth, stem([[0, -4, 0], [.2, 0, .1], [0, 4, 0]], (t, a) => .92 * (1 + .06 * Math.sin(a * 4 + t * 5)), 14, 16), rind, [x * .3, y, .6], { z: Math.PI / 2, y: r });
-  const flames = [0, 1, 2].map(i => {
-    const flame = put(hearth, new THREE.PlaneGeometry(11, 10.5).translate(0, 5.2, 0), new THREE.ShaderMaterial({ uniforms: { time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform float time; varying vec2 at; ${noise} void main() {
-        vec2 p = vec2((at.x - 0.5) * 2.0, at.y); float t = time * 1.5 + ${(i * 7.3).toFixed(1)};
-        p.x += (noise3(vec3(p.x * 2.0, p.y * 3.0 - t, t * 0.3)) - 0.5) * 0.7 * p.y;
-        float tongue = fbm3(vec3(p.x * 3.2, p.y * 2.2 - t * 1.1, t * 0.4)), body = 1.0 - smoothstep(0.1, 0.95, abs(p.x)); float heat = body * (1.25 - p.y * 1.3) + (tongue - 0.5) * 1.5 - 0.12;
-        vec3 color = mix(vec3(1.4, 0.18, 0.02), vec3(2.0, 0.85, 0.14), smoothstep(0.15, 0.5, heat)); color = mix(color, vec3(2.6, 2.0, 0.9), smoothstep(0.55, 0.95, heat));
-        gl_FragColor = vec4(color * 0.6 * smoothstep(0.05, 0.35, heat) * ${(1 - i * .24).toFixed(2)}, 1.0); }` }), [(i - 1) * .7, 1.8, .4 + i * .5], { y: (i - 1) * .12 });
-    flame.userData.moves = flame.userData.unlit = true;
-    return flame;
-  });
-  const embers = stuff("stone", 0x3a1408, .9, { emissive: 0xff4a12, emissiveIntensity: 1.5 });
+  const fire_ = createFire(hearth, time, detailed);
+  const embers = patched(stuff("stone", 0x2a1008, .9, { emissive: 0xff4a12, emissiveIntensity: 1.5 }), "coals", { uniforms: { time, heat: fire_.heat }, head: "uniform float time, heat;",
+    light: "float coal = sin(vPlace.x * 3.1 + time * 0.7) * sin(vPlace.z * 4.3 - time * 0.5) * 0.5 + 0.5; totalEmissiveRadiance *= (0.25 + 1.5 * coal * coal) * (1.0 + 0.9 * heat);" });
   for (let i = 0; i < 22; i++) put(hearth, new THREE.IcosahedronGeometry(.3 + random() * .35, 0), embers, [(random() - .5) * 9, 1.1, (random() - .3) * 3]);
   // Stockings, a clock and candles on the mantel
   for (let i = 0; i < 4; i++) {
@@ -105,7 +101,7 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   for (let i = 0; i < 12; i++) put(hearth, box(.09, i % 3 ? .18 : .32, .05).translate(0, 1.58, 0), iron, [0, 20, 4.97], { z: i * Math.PI / 6 });
   for (const [x, h] of [[-8, 3.4], [-6.2, 2.2], [7, 3], [9, 4]]) { put(hearth, rod(.6, h, .6, 18), wool, [x, 17.3 + h / 2, 4.4]); const tip = put(hearth, new THREE.SphereGeometry(.26, 12, 10).scale(1, 2, 1), stuff("glaze", 0xffd080, .4, { emissive: 0xffa53a, emissiveIntensity: 2.8 }), [x, 17.9 + h, 4.4]); tip.castShadow = false; }
   // The tree at the left, with presents
-  const tree = fir(-33, HEARTH, -20, 27, false), tones = [0xff5a4a, 0xffd05a, 0x5ab8ff, 0xf4f0e6];
+  const tree = fir(-33, HEARTH, -20, 27), tones = [0xff5a4a, 0xffd05a, 0x5ab8ff, 0xf4f0e6];
   shade(tree, 0, .08, 0, 24, 24, .7);
   for (let i = 0; i < 74; i++) {
     const t = i / 74, a = i * 2.4, r = 27 * (.36 * (1 - t) + .025), y = 27 * (.13 + t * .88), tone = tones[i % 4];
@@ -138,37 +134,36 @@ export function createLodge(scene: THREE.Scene, detailed: boolean, renderer: THR
   cabin({ house, stuff, random, floor: HEARTH, back: BACK, side: SIDE, brass, iron, wool, red, green, post, rind, stone });
   weldApart(house);
   house.traverse(object => { object.castShadow = false; });
-  // Snow outside: thousands of flakes in a box that is always full
-  const flakes = new THREE.BufferGeometry(), many = detailed ? 1500 : 500;
-  flakes.setAttribute("position", new THREE.BufferAttribute(new Float32Array(Array.from({ length: many * 3 }, () => random())), 3));
-  const fall = new THREE.Points(flakes, new THREE.ShaderMaterial({ uniforms: { time, tall: { value: 900 } }, transparent: true, depthWrite: false,
-    vertexShader: `uniform float time, tall; void main() { vec3 p = position; p.y = fract(p.y - time * (0.045 + p.x * 0.03)); p.x = fract(p.x + time * 0.008); vec3 at = vec3((p.x - 0.5) * 130.0 + sin(time * 0.8 + position.z * 40.0) * 0.9, p.y * 60.0 - 22.0, -44.0 - position.z * 70.0); vec4 seen = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * seen; gl_PointSize = clamp(tall * (0.3 + 0.35 * fract(position.x * 37.0)) / -seen.z, 1.0, 16.0); }`,
-    fragmentShader: "void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.9, 0.95, 1.05), smoothstep(0.5, 0.15, r) * 0.85); }" }));
-  fall.frustumCulled = false;
-  scene.add(fall);
+  // The lamps of the room do not reach the valley, and its light is not gathered in the room: the window has a light of its own.
+  outside.traverse(object => { object.userData.unlit = true; });
+  // Dots have a least size, and would be far too bright in the small picture that everything mirrors. That is taken before the first step.
+  bulbs.visible = flakes.visible = false;
+  const steam = createCocoaSteam(scene, time, [24, HEARTH + 9.5, -5.4]);
 
-  scene.add(new THREE.HemisphereLight(0xd6dcff, 0x7a4a2c, .8));
-  const fire = new THREE.PointLight(0xff8a3a, 1100, 90, 1.7), tinsel = new THREE.PointLight(0xffc070, 260, 40, 1.7), dusk = new THREE.DirectionalLight(0x9fb8ff, 1.1), lamp = new THREE.PointLight(0xffd3a0, 520, 80, 1.7);
-  fire.position.set(29, HEARTH + 7, -17); tinsel.position.set(-27, 2, -10); dusk.position.set(-8, 34, -80); lamp.position.set(0, 26, -14);
-  scene.add(fire, tinsel, dusk, lamp);
-  scene.fog = new THREE.Fog(0x8d9cc6, 160, 1100);
+  scene.add(new THREE.HemisphereLight(0xc4d0f4, 0x7a5038, .85));
+  const fire = new THREE.PointLight(0xff9650, 1000, 90, 1.7), tinsel = new THREE.PointLight(0xffc070, 260, 40, 1.7), moon = new THREE.DirectionalLight(0x8fb0ff, 1), lamp = new THREE.PointLight(0xffdcb8, 480, 80, 1.7);
+  fire.position.set(29, HEARTH + 7, -17); tinsel.position.set(-27, 2, -10); moon.position.set(-22, 40, -80); lamp.position.set(0, 26, -14);
+  scene.add(fire, tinsel, moon, lamp);
+  const pale = new THREE.Color(0x8fb0ff), teal = new THREE.Color(0x6fe8d0), rosy = new THREE.Color(0xffa48c), corner = hearth.localToWorld(new THREE.Vector3(0, 3, 2.4));
+  const show = createLodgeShow({ life, winter, fire: fire_, steam, deer, pines: stands, hearth: [corner.x, corner.y, corner.z], eave: { from: L, to: R, y: HEAD + 1.5, z: BACK - 3.4 }, twig: [-29, 22, -46],
+    bough: createSwings([{ object: hanging, axis: "z", often: 1.5, rub: 1.5, give: .07 }, { object: hanging, axis: "x", often: 2.1, rub: 1.9, give: .05, late: .05 }]) });
   return {
+    feel: show.feel, move: (passed: number) => show.step(passed / 1000),
     step(seconds: number) {
-      time.value = seconds;
+      time.value = seconds; bulbs.visible = flakes.visible = true;
       const flare = Math.sin(seconds * 9.1) * .5 + Math.sin(seconds * 14.7 + 1) * .3 + Math.sin(seconds * 23.3) * .2;
-      fire.intensity = 1080 + flare * 170;
+      const { heat } = fire_; fire.intensity = (1000 + flare * 150) * (1 + heat.value * .55);
+      fire_.rising.value = .3 + .7 * Math.min(1, heat.value); moon.color.copy(pale).lerp(teal, Math.min(1, winter.aurora.value) * .8 * (1 - winter.odd.value)).lerp(rosy, winter.odd.value * winter.aurora.value * .6); moon.intensity = 1 + winter.aurora.value * 1.1;
       fire.position.x = 29 + flare * .3;
-      flames.forEach((flame, i) => { flame.scale.y = 1 + flare * .06 * (i - 1); });
     },
     air: {
-      light: `uniform float time;
+      light: `uniform float time, aurora, odd, heat;
         vec3 lightAt(vec3 here) {
           vec3 a = here - vec3(29.0, -7.0, -18.0); float dust = 0.6 + 0.8 * noise3(here * 0.15 + vec3(0.0, time * 0.1, 0.0));
           float glass = smoothstep(-38.0, -10.0, here.z) * smoothstep(4.0, -8.0, here.z) * smoothstep(26.0, 8.0, abs(here.x + 7.0));
-          return (vec3(1.0, 0.5, 0.18) * 90.0 / (120.0 + dot(a, a)) + vec3(0.4, 0.55, 1.0) * glass * 0.1) * dust * smoothstep(4.0, -4.0, here.z);
+          return (vec3(1.0, 0.5, 0.18) * (80.0 + 50.0 * heat) / (120.0 + dot(a, a)) + mix(vec3(0.4, 0.55, 1.0) * 0.03, mix(vec3(0.15, 0.95, 0.75), vec3(1.0, 0.45, 0.4), odd) * 0.085, min(1.0, aurora)) * glass) * dust * smoothstep(4.0, -4.0, here.z);
         }`,
-      uniforms: {},
+      uniforms: { aurora: winter.aurora, odd: winter.odd, heat: fire_.heat },
     },
-    dispose() { sky.dispose(); },
   };
 }

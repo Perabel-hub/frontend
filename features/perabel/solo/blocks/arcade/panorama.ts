@@ -6,7 +6,7 @@ import type { Theme } from "@/features/perabel/solo/blocks/block-theme";
 
 /** Real places all around as HDR pictures (Poly Haven, CC0). `turn` is the part of the picture that lies straight ahead, from 0 to 1. */
 const views = {
-  arcade: { file: "city", turn: 0 }, sea: { file: "clouds", turn: .52 }, retro: { file: "dusk", turn: .62 }, lodge: { file: "lake", turn: .56 },
+  arcade: { file: "city", turn: 0 }, sea: { file: "clouds", turn: .52 }, retro: { file: "dusk", turn: .62 },
 } satisfies { [theme in Theme]?: { file: string; turn: number } };
 export type Viewed = keyof typeof views;
 /** Photographs of the earth from NASA and a map of clouds by Tom Patterson, all in the public domain. */
