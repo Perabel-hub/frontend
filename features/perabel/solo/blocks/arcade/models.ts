@@ -119,8 +119,8 @@ export function frond(long: number, { pairs = 24, wide = .3, droop = .75, rise =
   return join([leaves, stem(rib, t => long * .013 * (1.15 - t), 12, 5)]);
 }
 /** A leaf that is one piece, folded along its middle, with waves at its edge. It runs along z like a frond. */
-export function blade(long: number, wide: number, { droop = .5, rise = .5, wave = .03, fold = .35 } = {}) {
-  const made = new THREE.PlaneGeometry(1, 1, 8, 14), place = made.getAttribute("position");
+export function blade(long: number, wide: number, { droop = .5, rise = .5, wave = .03, fold = .35, across = 8, along = 14 } = {}) {
+  const made = new THREE.PlaneGeometry(1, 1, across, along), place = made.getAttribute("position");
   for (let i = 0; i < place.count; i++) {
     const x = place.getX(i) * 2, t = place.getY(i) + .5, half = wide / 2 * Math.sin(Math.PI * Math.min(1, .06 + t ** .8 * .94)) ** .8;
     place.setXYZ(i, x * half, long * (rise * t - droop * t * t) + Math.abs(x) * half * fold + Math.sin(t * 26) * wave * long * Math.abs(x) ** 2 * .5, long * t * (1 - .12 * t));

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { group } from "@/features/perabel/games/table/stage/shapes";
-import { picture } from "@/features/perabel/games/table/stage/textures";
+import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createCounter, CUP, GLASS } from "@/features/perabel/solo/blocks/arcade/cafe/counter";
 import { createIndoors } from "@/features/perabel/solo/blocks/arcade/cafe/finish";
 import { furnish, shadows } from "@/features/perabel/solo/blocks/arcade/cafe/furniture";
@@ -8,6 +8,7 @@ import { roaster } from "@/features/perabel/solo/blocks/arcade/cafe/machine";
 import { BACK, COUNTER, createRoom, FRONT, HIGH, LOW, SIDE } from "@/features/perabel/solo/blocks/arcade/cafe/room";
 import { createSteam } from "@/features/perabel/solo/blocks/arcade/cafe/steam";
 import { createBatch } from "@/features/perabel/solo/blocks/arcade/outdoors/batch";
+import { sparing } from "@/features/perabel/solo/blocks/arcade/outdoors/thin";
 import { createWind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 import { createStreet } from "@/features/perabel/solo/blocks/arcade/street/street";
 
@@ -17,7 +18,7 @@ const SUN = new THREE.Vector3(-.83, .43, .36).normalize();
 
 /** An old roastery in the morning: a counter with a machine of steel and brass, cakes under glass, shelves, tables of guests, and behind its windows the street of a town. */
 export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, _tell?: unknown, rich = detailed) {
-  const wind = createWind(), street = createStreet(scene, renderer, detailed, rich, wind, SUN), { outdoors } = street, f = createIndoors(outdoors, detailed), room = group(scene, [0, 0, 0]), batch = createBatch(room, 34), shade = shadows();
+  const wind = createWind(), street = createStreet(scene, renderer, detailed, rich, wind, SUN), { outdoors } = street, f = createIndoors(outdoors, detailed), room = group(scene, [0, 0, 0]), batch = createBatch(room, 34, sparing(detailed, rich)), shade = shadows();
   // What is drunk here. A ring runs over it when something heavy falls onto the counter.
   const ring = { value: 9 }, art = picture(256, 256, c => {
     const g = c.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, "#b9773f"); g.addColorStop(.8, "#9a5c2c"); g.addColorStop(1, "#6b3a1a"); c.fillStyle = g; c.fillRect(0, 0, 256, 256); c.fillStyle = "#f7e9cf"; c.strokeStyle = "#a5652f";
@@ -36,25 +37,32 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
     vertexShader: "varying vec2 at; varying vec3 here; void main() { at = uv; vec4 p = modelMatrix * vec4(position, 1.0); here = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
     fragmentShader: `varying vec2 at; varying vec3 here; ${outdoors.head} void main() { vec2 p = vec2(at.x * 3.0, (at.y - 0.5) * (2.2 + at.x * 1.6)); float a = abs(noise3(vec3(p * 2.2, time * 0.22)) - 0.5), b = abs(noise3(vec3(p * 3.4 + 7.0, time * 0.3)) - 0.5), c = pow(max(0.0, 1.0 - a * 7.0), 4.0) + 0.7 * pow(max(0.0, 1.0 - b * 7.0), 4.0), rim = exp(-pow((length(vec2(at.x * 2.0 - 0.75, (at.y - 0.5) * 2.2)) - 0.62) * 13.0, 2.0)); float in_ = smoothstep(0.5, 0.12, abs(at.y - 0.5)) * smoothstep(0.0, 0.12, at.x) * smoothstep(1.0, 0.35, at.x); gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * (c * 0.9 + rim * 0.8) * in_ * sunAt(here + vec3(-4.0, 3.0, 2.0), 3) * 0.8, 1.0); }` }));
   shine.position.set(GLASS[0], COUNTER + .07, GLASS[2]); shine.rotation.y = Math.atan2(SUN.z, -SUN.x); shine.userData.moves = true; shine.userData.unlit = true; (shine.material as THREE.Material).userData.own = true; if (detailed) room.add(shine);
+  // Dust that turns to gold in the sun after four rows at once, whirls up and sinks
+  const shown = { gold: { value: 0 }, stir: { value: 0 }, since: { value: 9 } }, motes = new THREE.BufferGeometry(), many = detailed ? 420 : 90, place = new Float32Array(many * 3), random = seeded(99); for (let i = 0; i < place.length; i++) place[i] = random(); motes.setAttribute("position", new THREE.BufferAttribute(place, 3));
+  const golden = new THREE.Points(motes, new THREE.ShaderMaterial({ uniforms: { ...outdoors.uniforms, ...shown }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float time, gold, since; varying float strong; varying vec3 here; void main() { vec3 s = position; here = vec3(mix(-58.0, 40.0, s.x), ${COUNTER.toFixed(1)} + 1.0 + s.y * 34.0, mix(-46.0, 10.0, s.z)); float t = min(since, 6.0), burst = 1.0 - exp(-t * 1.6); here += vec3(sin(time * 0.9 + s.y * 20.0) * 1.6 + burst * (s.x - 0.3) * 16.0, burst * (3.0 + 7.0 * s.z) - t * t * 0.28, cos(time * 0.8 + s.x * 23.0) * 1.6 + burst * (s.z - 0.5) * 8.0); strong = gold * (0.35 + 0.65 * abs(sin(time * (1.5 + 3.0 * s.y) + s.z * 40.0))); vec4 p = viewMatrix * vec4(here, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = gold < 0.01 ? 0.0 : clamp(projectionMatrix[1][1] * (110.0 + 190.0 * s.y * s.x) / -p.z, 1.5, 15.0); }`,
+    fragmentShader: `varying float strong; varying vec3 here; ${outdoors.head} void main() { float d = length(gl_PointCoord - 0.5) * 2.0, lit = 0.35 + 0.65 * sunAt(here, 1); gl_FragColor = vec4(vec3(1.0, 0.72, 0.28) * (pow(max(0.0, 1.0 - d), 2.0) * 3.0 + 4.5 * smoothstep(0.3, 0.0, d)) * strong * lit, 1.0); }` })); golden.frustumCulled = false; golden.visible = false; golden.userData.unlit = true; golden.renderOrder = 4; room.add(golden);
   const steam = createSteam(room, outdoors, detailed), jet = { value: .16 }; steam.add([CUP[0], COUNTER + 2.1, CUP[2]], 4.6, 9.5, 1, 1); steam.add([33.6, COUNTER + 4.4, -7.8], 3.4, 7, 5, .7); steam.add([23.5, COUNTER + 4.9, -4.2], 5, 10, 8, 1.5, jet); if (detailed) for (const [x, z, s] of [[-66.8, 14, 2], [56, 2.6, 3], [37, 32, 4]] as const) steam.add([x, z === 2.6 ? COUNTER + 2 : LOW + 17.8, z], 4, 9, s * 3, .8);
 
   room.traverse(object => { object.castShadow = false; });
   // The sky at the windows, what the boards throw back, and the lamps
   scene.add(new THREE.HemisphereLight(0xe6ecf4, 0xb09a82, 2));
   const day = new THREE.DirectionalLight(0xfff0dc, .5); day.position.copy(SUN).multiplyScalar(60); scene.add(day);
-  const bulbs = [[-24, 18, -24, 260], [25, 19, -24, 260], [52, 18, -32, 240]].map(([x, y, z, power]) => { const light = new THREE.PointLight(0xffc98c, power, 62, 1.7); light.position.set(x, y, z); scene.add(light); return light; });
+  for (const [x, y, z, power] of [[-24, 18, -24, 260], [25, 19, -24, 260], [52, 18, -32, 240]]) { const light = new THREE.PointLight(0xffc98c, power, 62, 1.7); light.position.set(x, y, z); scene.add(light); }
   scene.background = new THREE.Color(0xbfd2ea);
 
-  const swing = spots.map(() => ({ x: 0, v: 0 })), side = spots.map(() => ({ x: 0, v: 0 })); let last = -1, puff = 9, gold = 0, idle = true; const shown = { gold: { value: 0 }, stir: steam.stir };
+  // Everything that moves is in its place, even where nothing ever moves.
+  street.step(4);
+  const swing = spots.map(() => ({ x: 0, v: 0 })), side = spots.map(() => ({ x: 0, v: 0 })); let last = -1, puff = 9, gold = 0, idle = true;
   return {
     step(seconds: number) {
       const passed = last < 0 ? .016 : Math.min(.06, Math.max(0, seconds - last)); last = seconds; street.step(seconds);
-      ring.value = Math.min(9, ring.value + passed); steam.stir.value *= Math.exp(-passed * 1.1); gold *= Math.exp(-passed * .6); shown.gold.value = gold; puff = Math.min(9, puff + passed); jet.value = .16 + 1.25 * Math.min(1, puff / .12) * Math.exp(-Math.max(0, puff - .5) * 1.7); turning.rotation.x = seconds * .9;
+      ring.value = Math.min(9, ring.value + passed); steam.stir.value *= Math.exp(-passed * 1.1); gold *= Math.exp(-passed * .6); shown.gold.value = gold; shown.stir.value = steam.stir.value; shown.since.value += passed; golden.visible = gold > .01; puff = Math.min(9, puff + passed); jet.value = .16 + 1.25 * Math.min(1, puff / .12) * Math.exp(-Math.max(0, puff - .5) * 1.7); turning.rotation.x = seconds * .9;
       let most = 0; for (const list of [swing, side]) for (const each of list) { each.v += (-each.x * 7.4 - each.v * .55) * passed; each.x += each.v * passed; most = Math.max(most, Math.abs(each.x), Math.abs(each.v) * .3); }
       if (most > .0006) { hang(i => i < 20 ? swing[i].x : side[i - 20].x); idle = false; } else if (!idle) { hang(() => 0); idle = true; }
     },
     cleared(rows: number) {
-      steam.stir.value = Math.min(1.4, .55 + rows * .2); if (rows > 1) { ring.value = 0; wind.blow(rows); } if (rows > 2) { puff = 0; for (const [i, each] of swing.entries()) { each.v = THREE.MathUtils.clamp(each.v + (.16 + .05 * (i * 7 % 3)) * (i % 2 ? 1 : -1) * (rows > 3 ? 1.5 : 1), -.42, .42); side[i].v = THREE.MathUtils.clamp(side[i].v + .07 * (i % 3 - 1), -.2, .2); } } if (rows > 3) { outdoors.uniforms.flare.value = 1; gold = 1; } bulbs.length = 3;
+      steam.stir.value = Math.min(1.4, .55 + rows * .2); if (rows > 1) { ring.value = 0; wind.blow(rows); } if (rows > 2) { puff = 0; for (const [i, each] of swing.entries()) { each.v = THREE.MathUtils.clamp(each.v + (.16 + .05 * (i * 7 % 3)) * (i % 2 ? 1 : -1) * (rows > 3 ? 1.5 : 1), -.42, .42); side[i].v = THREE.MathUtils.clamp(side[i].v + .07 * (i % 3 - 1), -.2, .2); } } if (rows > 3) { outdoors.uniforms.flare.value = 1; gold = 1; shown.since.value = 0; }
     },
     air: {
       // The sun in the air of the room: it comes past the houses, the leaves and the bars of the windows, and shows the dust.
@@ -63,7 +71,7 @@ export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: TH
           if (here.x < ${(-SIDE + .5).toFixed(1)} || here.z < ${(BACK + .5).toFixed(1)} || here.y > ${HIGH.toFixed(1)}) return vec3(0.0);
           float open = sunAt(here, 1); if (open <= 0.0) return vec3(0.0);
           vec3 flow = vec3(time * 0.05, time * 0.03, time * 0.04) + stir * vec3(0.3, 0.5, 0.2) * sin(time * 1.3); float dust = noise3(here * 0.13 + flow), fine = noise3(here * 0.8 + flow * 2.4), spark = smoothstep(0.80, 0.92, noise3(here * 2.6 + flow * 5.0));
-          return mix(vec3(1.0, 0.88, 0.70), vec3(1.0, 0.76, 0.36), gold * 0.8) * open * (0.35 + 0.55 * dust + 0.4 * fine * fine + spark * (0.25 + 2.6 * gold)) * (1.0 + 0.9 * flare) * smoothstep(7.0, -8.0, here.z - 0.35 * abs(here.x));
+          return mix(vec3(1.0, 0.88, 0.70), vec3(1.0, 0.76, 0.36), gold * 0.8) * open * (0.35 + 0.55 * dust + 0.4 * fine * fine + spark * (0.25 + 4.0 * gold)) * (1.0 + 0.9 * flare) * smoothstep(7.0, -8.0, here.z - 0.35 * abs(here.x));
         }`,
       uniforms: { ...outdoors.uniforms, ...shown },
     },

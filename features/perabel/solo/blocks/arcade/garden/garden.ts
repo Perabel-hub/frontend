@@ -15,6 +15,7 @@ import { createFoliage } from "@/features/perabel/solo/blocks/arcade/outdoors/fo
 import { createOutdoors } from "@/features/perabel/solo/blocks/arcade/outdoors/light";
 import { createSky } from "@/features/perabel/solo/blocks/arcade/outdoors/sky";
 import { createTrees } from "@/features/perabel/solo/blocks/arcade/outdoors/trees";
+import { sparing } from "@/features/perabel/solo/blocks/arcade/outdoors/thin";
 import type { Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 
 /** Posts of the porch stand here; the light that comes in knows them too. */
@@ -22,7 +23,7 @@ export const POSTS = [24, 50, 76] as const;
 /** Everything behind the open doors of the fencing hall, in the last light of a day in autumn: the porch, a garden around a pond, its wall and gate, and the mountains. */
 export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, detailed: boolean, rich: boolean, wind: Wind, sun: THREE.Vector3, base: number) {
   const outdoors = createOutdoors(detailed, wind, { sun, sunTone: 0xffb36e, sunPower: 2.9, above: 0xb2bbdc, below: 0x8a7050, fill: .95, haze: 0xb9a4b2, from: 120, rate: .00135, floor: base - 6, mist: 30 });
-  const garden = group(scene, [0, base, 0]), shaded = group(garden, [0, 0, 0]), f = createFinishes(outdoors, base), batch = createBatch(shaded), far = createBatch(garden), foliage = createFoliage(shaded, outdoors, detailed, "near", rich ? 1 : .7), behind = createFoliage(garden, outdoors, detailed, "behind", rich ? .8 : .5), trees = createTrees(shaded, outdoors, foliage, detailed), others = createTrees(garden, outdoors, behind, detailed), random = seeded(2205);
+  const garden = group(scene, [0, base, 0]), shaded = group(garden, [0, 0, 0]), f = createFinishes(outdoors, base), batch = createBatch(shaded, 48, sparing(detailed, rich)), far = createBatch(garden, 48, sparing(detailed, rich)), foliage = createFoliage(shaded, outdoors, detailed, "near", rich ? 1 : .7), behind = createFoliage(garden, outdoors, detailed, "behind", rich ? .8 : .5), trees = createTrees(shaded, outdoors, foliage, detailed), others = createTrees(garden, outdoors, behind, detailed), random = seeded(2205);
   const sky = createSky(garden, renderer, outdoors, detailed, 1340, {
     near: "vec3(1.7, 0.80, 0.26)", away: "vec3(0.80, 0.50, 0.42)", middle: "vec3(0.44, 0.46, 0.62)", high: "vec3(0.11, 0.21, 0.48)", cover: .46, lit: "vec3(1.6, 0.80, 0.40)", dark: "vec3(0.27, 0.24, 0.38)", edge: "vec3(1.9, 0.72, 0.26)", sun: { size: .03, strength: 16, way: [-.345, .104, -.93] },
   });

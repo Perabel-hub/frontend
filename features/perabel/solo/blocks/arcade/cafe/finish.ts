@@ -15,7 +15,7 @@ export function createIndoors(outdoors: Outdoors, detailed: boolean) {
   const make = (key: string, kind: Kind, { color = 0xffffff, rough = .6, surface, look = "", head = "", uniforms = {}, plain = false, ...looks }: Own = {}) => {
     // Without a baked grain: what has a look of its own needs no other.
     const made = stuff(kind === "plain" ? "bare" as Kind : kind, color, rough, { vertexColors: !plain, ...looks }, surface);
-    made.userData.grained = true;
+    made.userData.grained = true; made.userData.drawn = !!(looks.map || looks.emissiveMap || uniforms.ring);
     return patched(made, `indoors ${key} ${detailed}`, {
       uniforms: { ...outdoors.uniforms, ...uniforms },
       vertexHead: "attribute vec4 grain; varying vec4 vGrain; varying vec2 vOwnUv;", move: "vGrain = grain; vOwnUv = uv;",
@@ -23,7 +23,7 @@ export function createIndoors(outdoors: Outdoors, detailed: boolean) {
       color: look ? `{ vec3 p = vPlace, tone = diffuseColor.rgb; vec4 g = vGrain; float bumps = 0.0, gloss = 0.0, dotSize = length(fwidth(p)); ${look}\n diffuseColor.rgb = max(tone, 0.0); lookBumps = bumps; lookGloss = gloss; }` : "",
       rough: look && detailed ? "roughnessFactor = clamp(roughnessFactor + lookGloss, 0.05, 1.0);" : "",
       normal: look && detailed ? /* glsl */ `{ vec3 n = inverseTransformDirection(normal, viewMatrix), dx = dFdx(vPlace), dy = dFdy(vPlace), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); vec3 bent = abs(det) * n - sign(det) * (dFdx(lookBumps) * r1 + dFdy(lookBumps) * r2); if (dot(bent, bent) > 1e-12) normal = normalize((viewMatrix * vec4(normalize(bent), 0.0)).xyz); }` : "",
-      light: /* glsl */ `{ vec3 sn = inverseTransformDirection(normal, viewMatrix); float facing = dot(sn, sunWay); if (facing > 0.0) { float lit = sunAt(vPlace + sn * 0.3, ${detailed ? 8 : 2}) * (1.0 + 0.5 * flare); totalEmissiveRadiance += diffuseColor.rgb * sunTone * 1.7 * facing * lit;
+      light: /* glsl */ `{ vec3 sn = inverseTransformDirection(normal, viewMatrix); float facing = dot(sn, sunWay); if (facing > 0.0) { float lit = sunAt(vPlace + sn * 0.3, ${detailed ? 8 : 2}) * (1.0 + 0.8 * flare); totalEmissiveRadiance += diffuseColor.rgb * sunTone * 1.7 * facing * lit;
         ${detailed ? "vec3 half_ = normalize(sunWay + normalize(cameraPosition - vPlace)); float smooth_ = 1.0 - roughnessFactor; totalEmissiveRadiance += mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) * sunTone * pow(max(dot(sn, half_), 0.0), 6.0 + 340.0 * smooth_ * smooth_ * smooth_) * smooth_ * 2.4 * lit;" : ""} } }`,
     });
   };

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { packed, thinned } from "@/features/perabel/solo/blocks/arcade/outdoors/thin";
 import type { Place3 } from "@/features/perabel/games/table/stage/shapes";
 
 type Set = { turn?: readonly [number, number, number]; size?: number | Place3; /** A colour for this piece alone, which its material is multiplied with. */ tint?: number; /** The way in which wood has grown, for a finish that is `grained` */ along?: "x" | "y" | "z" };
 const fresh = { matrix: new THREE.Matrix4(), turn: new THREE.Quaternion(), euler: new THREE.Euler(), at: new THREE.Vector3(), size: new THREE.Vector3(), tone: new THREE.Color() };
 
 /** Collects what stands still and draws all of it that has one finish with one call for each side of the place. Every piece keeps a colour of its own. */
-export function createBatch(parent: THREE.Object3D, near = 48) {
+export function createBatch(parent: THREE.Object3D, near = 48, spare = 0) {
   const parts = new Map<string, { material: THREE.Material; pieces: THREE.BufferGeometry[] }>();
   let count = 0;
   const base = new THREE.Matrix4(), local = new THREE.Matrix4();
@@ -22,18 +23,20 @@ export function createBatch(parent: THREE.Object3D, near = 48) {
       piece.setAttribute("color", new THREE.BufferAttribute(color, 3));
       if (material.userData.grained) { const p = piece.getAttribute("position"), axis = along === "x" ? 0 : along === "z" ? 2 : 1, grain = new Float32Array(many * 4); for (let i = 0; i < many; i++) grain.set([p.getComponent(i, axis) + id * 40, p.getComponent(i, (axis + 1) % 3), p.getComponent(i, (axis + 2) % 3), id], i * 4); piece.setAttribute("grain", new THREE.BufferAttribute(grain, 4)); }
       for (const name of Object.keys(piece.attributes)) if (!["position", "normal", "uv", "color", "grain"].includes(name)) piece.deleteAttribute(name);
-      if (!piece.getAttribute("uv")) piece.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(many * 2), 2));
+      // Only what is painted with a picture or moves with the wind needs to know where it lies on its piece.
+      if (!material.userData.drawn) piece.deleteAttribute("uv");
+      else if (!piece.getAttribute("uv")) piece.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(many * 2), 2));
       const scale = typeof size === "number" ? fresh.size.setScalar(size) : fresh.size.set(...size);
       matrix.multiplyMatrices(base, local.compose(fresh.at.set(x, y, z), fresh.turn.setFromEuler(fresh.euler.set(...turn)), scale));
       piece.applyMatrix4(matrix);
       const mx = matrix.elements[12], key = `${material.id} ${Math.abs(mx) < near ? 0 : Math.sign(mx)}`, list = parts.get(key) ?? { material, pieces: [] };
-      parts.set(key, list); list.pieces.push(piece);
+      parts.set(key, list); list.pieces.push(spare && !material.userData.drawn ? thinned(piece, spare) : piece);
       return batch;
     },
     /** Joins everything and hands it over to the place. */
     close() {
       const made = [...parts.values()].map(({ material, pieces }) => {
-        const mesh = new THREE.Mesh(mergeGeometries(pieces)!, material);
+        const mesh = new THREE.Mesh(packed(mergeGeometries(pieces)!), material);
         for (const piece of pieces) piece.dispose();
         mesh.userData.moves = true; parent.add(mesh);
         return mesh;

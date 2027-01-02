@@ -80,7 +80,7 @@ export function createOutdoors(detailed: boolean, wind: Wind, weather: Weather) 
           float gloss = 1.0 - mix(rough, 0.12, wet); if (gloss > 0.12) { float edge = pow(1.0 - max(dot(n, toEye), 0.0), 4.0); vec3 mirror = reflect(-toEye, n); result += skyOf(mirror) * gloss * gloss * (0.05 + 0.5 * edge) * ao + sunTone * pow(max(dot(mirror, sunWay), 0.0), mix(6.0, 120.0, gloss)) * gloss * lit * 0.8; }
           diffuseColor.rgb = hazed(result, p); }`,
       });
-      made.userData.own = true; made.userData.clear = clear; made.userData.grained = grained;
+      made.userData.own = true; made.userData.clear = clear; made.userData.grained = grained; made.userData.drawn = !!(map || move || vertexHead);
       finishes.set(key, made);
       return made;
     },
