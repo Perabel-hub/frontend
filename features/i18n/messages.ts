@@ -336,7 +336,6 @@ const messages: Record<string, readonly [string,string]> = {
 "로그인이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.":["Sign-in was not completed. Please try signing in with Google again.","ログインが完了しませんでした。もう一度Googleでログインしてください。"],
 "포진 확정":["Confirm formation","配置を確定"],
 "재접속을 기다리고 있어요.":["Waiting to reconnect.","再接続を待っています。"],
-"으로 승격":[" promotion","に昇格"],
 "장군":["Check","王手"],
 "잡은 돌":["Captured stones","取った石"],
 "남은 착수 시간":["Remaining move time","残り着手時間"],

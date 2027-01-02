@@ -27,13 +27,15 @@ export type OwnTable = {
   /** The end is still being shown, so the result waits. */
   waiting: boolean;
   ending?: Ending;
-  /** The table itself tells of an attacked king, so nothing is laid over it. */
-  calls?: boolean;
   /** What the result adds about the end. */
   note?: ReactNode;
   /** The match as the players beside the board tell it. */
   overview?: MatchView;
   menuOptions?: ReactNode;
+  /** The table itself tells of an attacked king, so nothing is called out over it. */
+  calls?: boolean;
+  /** Passing keeps its place among the buttons, also when it is not allowed. */
+  passes?: boolean;
 };
 
 const columns = "ABCDEFGHJKLMNOPQRST";
@@ -91,7 +93,7 @@ export function BoardMatch({
     canMove,
     move,
   } = match;
-  const called = useBoardCall(g);
+  const follow = useBoardCall(g), called = own?.calls ? { ...follow, call: null } : follow;
   const [notice, setNotice] = useState(0);
   const { threat } = called;
   const detail = gameDetails(g.type);
@@ -124,7 +126,7 @@ export function BoardMatch({
   const offers: MatchAction[] = [
     ...(place ? [place] : []),
     { kind: "undo", label: t("무르기 요청"), asked: undo?.playerId === viewerId, disabled: !canAct || !g.canUndo || !!agreement, onPress: () => void move({ action: "undoRequest" }) },
-    ...(g.legalMoves.some(m => m.pass) || go ? [{ kind: "pass" as const, label: t(passLabel),
+    ...(g.legalMoves.some(m => m.pass) || go || (own?.passes && g.phase === "playing") ? [{ kind: "pass" as const, label: t(passLabel),
       // In Go the button does not flicker with every turn: out of turn it says when it can be used.
       disabled: go ? !player || g.phase !== "playing" : !canMove || !!agreement || !g.legalMoves.some(m => m.pass),
       onPress: () => { if (canMove) void move({ pass: true }); else setNotice(notice + 1); } }] : []),
@@ -212,7 +214,7 @@ export function BoardMatch({
         </div>
         <GameResultDialog
           gameId={g.id}
-          finished={g.phase === "finished" && (own?.calls || !called.call) && !own?.waiting && status === "connected"}
+          finished={g.phase === "finished" && !called.call && !own?.waiting && status === "connected"}
           players={g.players}
           winnerIds={g.winnerId ? [g.winnerId] : []}
           result={g.result}

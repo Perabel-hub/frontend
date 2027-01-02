@@ -1,5 +1,5 @@
 /** What is heard in Janggi: for every sound how many variants there are, how loud it is among the others, and how one is made. */
-import { add, air, body, dice, empty, filter, room, rustle, soften } from "./wood.mjs";
+import { add, air, body, empty, filter, room, rustle, soften } from "./wood.mjs";
 import { studio } from "../petris-music/studio.mjs";
 
 /** The plank on its feet. Short, or it would boom. */

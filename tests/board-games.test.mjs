@@ -26,7 +26,7 @@ function harness(g=state(),viewerId='a') {
   const base='../features/perabel/games/';
   if(g.type==='chess')deps['@/features/perabel/games/chess/chess.css']={};
   // The show itself is covered by board-show.test.mjs; here nothing is called out.
-  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice'};
+  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice',Layer:'layer'};
   const go='@/features/perabel/games/go/';
   deps[go+'go-ambience-setting']={GoAmbienceSetting:stub};deps[go+'go-count-show']={GoCountShow:stub,useEndSound(){}};deps[go+'go-table']={GoTable:'board-view'};
   deps[go+'sound/use-go-sound']={useGoSound:()=>({refuse:()=>connection.refused++,press(){}})};deps[go+'use-go-clock']={useGoClock(){}};
@@ -43,6 +43,10 @@ function harness(g=state(),viewerId='a') {
   deps[janggi+'janggi-config']=load(base+'janggi/janggi-config.ts');deps[janggi+'use-janggi-low']={useJanggiLow:()=>false};
   deps[janggi+'janggi-settings']={useJanggiSettings:()=>({shows:'fancy',shake:true,fast:false,check:true}),useCalm:()=>!!connection.calm};
   deps['@/features/perabel/games/chess/chess-moves']=load(base+'chess/chess-moves.ts');deps[janggi+'janggi-moves']=load(base+'janggi/janggi-moves.ts',deps);deps['@/features/perabel/games/board/threats']=load(base+'board/threats.ts',deps);deps[janggi+'janggi-state']=load(base+'janggi/janggi-state.ts',deps);deps[janggi+'janggi-table']={JanggiTable:'board-view'};
+  const chess='@/features/perabel/games/chess/';
+  deps['motion/react']={useReducedMotion:()=>false};
+  deps[chess+'chess-config']=load(base+'chess/chess-config.ts',deps);deps[chess+'chess-settings']={useChessSettings:()=>({motion:true,speed:'usual'})};
+  deps[chess+'chess-table']={ChessTable:'board-view'};deps[chess+'use-chess-show']={useChessSound:()=>({}),useChessShow:()=>({call:null,waiting:false}),useChessClock(){}};
   const {JanggiSetup}=deps['@/features/perabel/games/janggi/janggi-setup']=load(base+'janggi/janggi-setup.tsx',deps);
   const games=load(base+g.type+'/'+g.type+'-game.tsx',deps);
   const Game=games[g.type[0].toUpperCase()+g.type.slice(1)+'Game'];
@@ -78,7 +82,7 @@ test('chess asks for promotion and sends the selected underpromotion',async()=>{
   const g=state('chess');g.board[8]='P';g.legalMoves=['q','r','b','n'].map(promotion=>({from:8,to:0,promotion}));
   const h=harness(g);h.pick(8);h.render();h.pick(0);h.render();assert.equal(h.calls.length,0);
   const dialog=h.all(n=>n.type==='dialog')[0];assert.equal(dialog.props.title,'승격할 기물 선택');
-  const buttons=h.all(n=>n.type==='button'&&n.props.title==='나이트');buttons[0].props.onClick();await new Promise(setImmediate);
+  const buttons=h.all(n=>n.type==='button'&&n.props['aria-label']==='나이트로 승격');buttons[0].props.onClick();await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:8,to:0,promotion:'n'}]]);
 });
 test('go scoring lets either participant mark dead stones and agree without a turn restriction',async()=>{
@@ -227,15 +231,15 @@ test('touch Go previews, repositions and confirms a single legal point, invalida
   assert.equal(confirm().disabled, true);
 });
 
-test('chess highlights only the destination and keeps capture hints without check', () => {
+test('chess marks the last destination and the attacked king, and keeps capture hints', () => {
   const g = state('chess');
   g.board[60] = 'K'; g.board[52] = 'r'; g.check = true;
   g.moves = [{from: 4, to: 52}]; g.legalMoves = [{from: 60, to: 52}];
   const h = harness(g);
   assert.equal(h.table().state.last, 52);
-  assert.equal(h.table().state.check, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.table().state.check)), {king: 60, attackers: [52]});
   h.pick(60); h.render();
-  assert.deepEqual([...h.table().state.hints], [52]);
+  assert.deepEqual([...h.table().state.ways[60]], [52]);
   assert.match(h.table().describe(52), /잡을 수 있는 기물$/);
   h.pick(60); h.render();
   assert.equal(h.table().state.selected, null);
@@ -253,8 +257,8 @@ test('the table follows the rules of the server', async () => {
 test('every board game shows the server state on the table', () => {
   for(const type of ['chess','janggi','othello','go']) {
     const h=harness(state(type)),{game,width,height,state:shown}=h.table();
-    // Janggi has a table of its own, which knows its size.
-    if(type!=='janggi')assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
+    // Chess and Janggi have tables of their own, which know their size.
+    if(type!=='chess'&&type!=='janggi')assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
     assert.equal(shown.board,h.g.board);assert.equal(shown.canPlace,true);assert.equal(shown.own,0);
   }
 });
@@ -262,9 +266,9 @@ test('picking a piece on the table shows only its legal moves, and the second pl
   const g=state('chess');g.board[52]='P';g.board[51]='P';
   g.legalMoves=[{from:52,to:44},{from:52,to:36},{from:51,to:43}];
   const h=harness(g),{table}=h;
-  assert.deepEqual([...table().state.hints],[]);assert.equal(table().flipped,false);
+  assert.equal(table().state.selected,null);assert.equal(table().flipped,false);
   table().onPick(52);h.render();
-  assert.equal(table().state.selected,52);assert.deepEqual([...table().state.hints],[44,36]);
+  assert.equal(table().state.selected,52);assert.deepEqual([...table().state.ways[52]],[44,36]);
   table().onPick(44);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:52,to:44}]]);
   assert.equal(harness(state('chess'),'b').table().flipped,true);
@@ -276,6 +280,7 @@ test('the notebook on the table shows the last move the way the player sees the 
     let written;
     const {GoMatchOverview}=load('../features/perabel/games/go/go-match-overview.tsx',{
       react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useEffect:run=>run()},'react/jsx-runtime':jsx,'lucide-react':{Target:'icon'},
+      '@/features/perabel/games/chess/chess-config':load('../features/perabel/games/chess/chess-config.ts'),'@/features/perabel/games/gomoku/gomoku-desk':{timeTone:()=>'usual'},
       '@/features/perabel/shared/types':types,'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>now},
       '@/features/perabel/games/gomoku/gomoku-clock':load('../features/perabel/games/gomoku/gomoku-clock.ts'),'@/features/perabel/games/gomoku/gomoku-format':load('../features/perabel/games/gomoku/gomoku-format.ts'),
       '@/features/perabel/shared/match-players':{MatchPlayers:'players',matchTurn:()=>({id:'b',text:'상대 차례'}),playerTally:()=>''},'@/features/perabel/room/room-profile':{useRoomProfile:()=>({profile:{name:'me',photo:''}})},
@@ -307,15 +312,14 @@ test('Reversi has no draw to ask for', () => {
   for(const type of ['chess','janggi','go']) assert.ok(kinds(type).includes('draw'));
 });
 test('the result waits until a mate was explained or the points were counted', () => {
-  const g=state('chess');Object.assign(g,{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]});
-  const h=harness(g),finished=()=>h.all(n=>n.type==='result-dialog')[0].props.finished;
-  const threat={side:1,king:4,attackers:[8],mate:true,escapes:[{at:5,by:[8]}]},shown=()=>h.all(n=>n.type==='board-view')[0].props.scene.state;
-  assert.equal(finished(),true);
-  h.connection.called={threat,call:{kind:'mate',answered:false,threat},step:0};h.render();
-  assert.equal(finished(),false);assert.equal(shown().check,4);assert.equal(shown().threat.escapes.length,0);
-  h.connection.called.step=2;h.render();assert.equal(shown().threat.escapes.length,1);
-  h.connection.called={threat,call:null,step:3};h.render();
-  assert.equal(finished(),true);assert.equal(shown().threat.escapes.length,1);
+  const over={phase:'finished',turnId:'',winnerId:'a',result:'외통 · 승리',legalMoves:[]},finished=h=>h.all(n=>n.type==='result-dialog')[0].props.finished;
+  // A match that was over when it was opened shows its result at once.
+  assert.equal(finished(harness(Object.assign(state('janggi'),over))),true);
+  // An end that was seen is told first, and can be skipped.
+  const seen=harness(state('janggi'));Object.assign(seen.g,over);seen.render();
+  assert.equal(finished(seen),false);
+  seen.all(n=>n.type==='button'&&[n.props.children].flat().includes('결과 보기'))[0].props.onClick();seen.render();
+  assert.equal(finished(seen),true);
   const counted=harness(Object.assign(state('go'),{phase:'finished',turnId:'',winnerId:'a',legalMoves:[]})),result=()=>counted.all(n=>n.type==='result-dialog')[0].props;
   counted.connection.count={showing:true,ending:'count',scene:{}};counted.render();assert.equal(result().finished,false);
   counted.connection.count={showing:false,ending:'count',scene:{}};counted.render();assert.equal(result().finished,true);assert.equal(result().ending,'count');

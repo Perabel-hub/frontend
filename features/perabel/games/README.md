@@ -4,7 +4,7 @@
 
 | 폴더 | 담당 기능 |
 | --- | --- |
-| chess | 체스 기물, 폰 승격 |
+| chess | 전용 체스판과 기물, 이동·포획·체크·종료 연출, 소리와 음악, 폰 승격 |
 | janggi | 장기 기물, 궁성, 마·상 포진 선택(60초)과 대기 |
 | go | 화점, 터치 착수, 패스, 사석 선택과 계가 |
 | othello | 리버스 판과 돌 개수 |
@@ -19,7 +19,7 @@
 - `board/board-match.tsx`는 체스·장기·바둑·리버스의 좌표, 3D 판에 넘길 상태와 결과 화면을 구성한다. 각 게임은 기물 이름과 전용 버튼, 안내, 팝업을 전달한다.
 - `board/use-board-match.ts`에서 참가 권한과 연결 상태를 확인하고 현재 대국 ID와 수순으로 요청을 보낸다. 이동할 수 있는 칸은 서버의 `legalMoves`를 사용한다.
 - 체스·장기는 `board/use-piece-moves.ts`에서 기물을 선택하고 두 번째 참가자의 시점을 뒤집는다. 바둑·리버스는 `stoneMoves`로 착수할 칸을 선택한다.
-- 체스의 승격 창만 SVG 기물(`chess/chess-piece.tsx`)을 쓴다.
+- 체스는 `board/scene/` 대신 자기 장면(`chess/scene/`)을 쓴다. SVG 기물(`chess/chess-piece.tsx`)은 게임 방법에만 남아 있다.
 - 모든 게임은 3D로만 그린다. 배경, 그래픽 단계와 밝기는 `shared/use-view-3d.ts`의 개인 설정 하나로 모든 게임에 적용된다. 공통 부분은 `table/`, 다섯 보드게임의 판과 기물은 `board/scene/`에 있다.
 
 ## 관리자 연출 보기
@@ -46,6 +46,21 @@
 - 소리는 `table-game/score.ts`의 악보로 적고 게임 안에서 합성한다. 음원 파일은 없다.
 - 큰 화면에서 손패와 버튼이 시작하는 높이는 `cine.floor`다. 세로 화면의 글자는 그 위에 놓는다.
 - 입자는 `cine.much(n)`이나 `kit.much(n)`으로 뿌려야 그래픽 단계에 맞게 줄어든다.
+
+## 체스 (`chess/`)
+
+서버가 확정한 수만 연출한다. 연출은 다음 수를 막거나 시간을 쓰지 않으며, 규칙은 계산하지 않는다.
+
+| 위치 | 담당 기능 |
+| --- | --- |
+| `chess-config.ts` | 시간, 높이, 입자 수. 두 상태를 비교해 무슨 수였는지 읽고(`readDeed`) 판과 결과 창이 함께 따르는 시간표(`planOf`)를 만든다. |
+| `scene/chess-shapes.ts`, `chess-men.ts`, `chess-wood.ts` | 기물 모양과 재질, 체스판. 조각은 `tools/chess-pieces/build.mjs`가 만든다. |
+| `scene/chess-scene.ts`, `chess-shows.ts`, `chess-signs.ts`, `chess-fx.ts` | 상태를 받아 그리는 장면, 수마다의 연출, 칸 표시, 입자 |
+| `sound/`, `use-chess-show.ts` | 효과음과 음악, 체크 표시·결과 대기·초읽기 |
+| `chess-settings.ts`, `chess-settings-panel.tsx` | 체스만의 설정. 기기에 저장된다. |
+
+- 끌어서 옮기기는 `TableScene.carry`로 켠다. 다른 게임은 이것이 없으므로 끌면 화면이 돈다.
+- 소리를 고치면 `node tools/chess-sounds/build.mjs <ffmpeg>`로 `pieces.mp3`와 `chess-pieces-map.ts`를 함께 다시 만든다.
 
 ## 3D 테이블 (`table/`)
 

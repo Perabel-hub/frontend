@@ -57,7 +57,7 @@ export function JanggiGame(props: BoardGameProps) {
       click={click}
       dialog={g.phase === "setup" && <JanggiSetup key={g.id} match={match} />}
       own={{
-        calls: true, waiting, ending: ending === "mate" ? "five" : ending ?? undefined,
+        calls: true, passes: true, waiting, ending: ending === "mate" ? "five" : ending ?? undefined,
         note: ending === "mate" && threat && <small className="game-result-note">{t("왕을 공격하는 기물")}: {attackers}. {t(threat.escapes.length ? "갈 수 있는 칸마다 상대 기물이 지키고 있어요." : "주변이 자기 기물이나 판 끝으로 막혀 있어요.")}</small>,
         shows: <>
           <span className="sr-only" role="status">{told}</span>
