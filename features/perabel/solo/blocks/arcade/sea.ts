@@ -1,4 +1,3 @@
-import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
@@ -7,14 +6,18 @@ import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
 import { createDolphins } from "@/features/perabel/solo/blocks/arcade/dolphin";
 import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
-import { beach, createOcean, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
+import { beach, createOcean, edgeAt, SAND, SUN, WATER } from "@/features/perabel/solo/blocks/arcade/ocean";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import { createBrig } from "@/features/perabel/solo/blocks/arcade/sea/brig";
+import { createFlock } from "@/features/perabel/solo/blocks/arcade/sea/flock";
+import { createSeaShow } from "@/features/perabel/solo/blocks/arcade/sea/show";
 import { createSand } from "@/features/perabel/solo/blocks/arcade/sands";
 import { createCoast } from "@/features/perabel/solo/blocks/arcade/coast";
 import { createLand, landAt, steepAt, thick } from "@/features/perabel/solo/blocks/arcade/land";
 import { breezy } from "@/features/perabel/solo/blocks/arcade/growth";
 import { createShore } from "@/features/perabel/solo/blocks/arcade/shore";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
-import { body, dent, dye, fin, frond, stem } from "@/features/perabel/solo/blocks/arcade/models";
+import { body, dent, dye, fin, frond, join, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { createVillage } from "@/features/perabel/solo/blocks/arcade/village";
 import { createWhale } from "@/features/perabel/solo/blocks/arcade/whale";
 import { createWoods, type Woods } from "@/features/perabel/solo/blocks/arcade/woods";
@@ -64,8 +67,8 @@ function forest(woods: Woods, detailed: boolean) {
 }
 
 /** A beach on a warm sea: waves that roll in, palms, clouds, an island, a boat, gulls and now and then a dolphin. */
-export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell) {
-  const { time, water, sky, mirror, dispose } = createOcean(renderer, detailed), stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
+export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, tell: Tell, _rich: boolean, life: Life) {
+  const { time, water, sky, swell, mirror, dispose } = createOcean(renderer, detailed, life.waves), gale = { value: 0 }, stuff = createStuff(detailed), sea = group(scene, [0, 0, 0]);
   const dome = put(sea, new THREE.SphereGeometry(1400, 40, 24), sky);
   const surface = put(sea, new THREE.PlaneGeometry(2600, 2600, detailed ? 340 : 180, detailed ? 340 : 180).rotateX(-Math.PI / 2), water, [0, WATER, 0]);
   surface.renderOrder = -1;
@@ -77,11 +80,11 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
   const ground = new THREE.PlaneGeometry(460, 200, 200, 130).rotateX(-Math.PI / 2).translate(0, 0, -35), lie = ground.getAttribute("position");
   for (let i = 0; i < lie.count; i++) lie.setY(i, beach(lie.getX(i), lie.getZ(i)));
   ground.computeVertexNormals();
-  put(sea, ground, createSand(time, detailed)).userData.moves = true;
-  const sand = stuff("sand", 0xf0d9a4, .95, {}, { fine: .06 }), bark = breezy(stuff("wood", 0xa68e72, .9, {}, { fine: 1.4, depth: 3 }), time, SAND, false), rock = stuff("rock", 0xa39c93, .9, {}, { fine: .5 }), post = stuff("wood", 0x9b6b3d, .5);
-  const nut = breezy(stuff("fur", 0x6b4a2c, .85, {}, { fine: 1.6 }), time, SAND, false), woods = createWoods(sea, time, detailed), land = createLand(sea, detailed);
+  put(sea, ground, createSand(time, detailed, swell)).userData.moves = true;
+  const sand = stuff("sand", 0xf0d9a4, .95, {}, { fine: .06 }), bark = breezy(stuff("wood", 0xa68e72, .9, {}, { fine: 1.4, depth: 3 }), time, SAND, false, gale), rock = stuff("rock", 0xa39c93, .9, {}, { fine: .5 }), post = stuff("wood", 0x9b6b3d, .5);
+  const nut = breezy(stuff("fur", 0x6b4a2c, .85, {}, { fine: 1.6 }), time, SAND, false, gale), woods = createWoods(sea, time, detailed), land = createLand(sea, detailed);
   water.uniforms.land.value = land.map;
-  const leaves = [0x4aa53f, 0x2f8a3d, 0x6cb648, 0xb08d4a].map(color => breezy(stuff("foliage", color, .42, { side: THREE.DoubleSide }, { depth: .5, scatter: 0xa6d64a }), time, SAND, true));
+  const leaves = [0x4aa53f, 0x2f8a3d, 0x6cb648, 0xb08d4a].map(color => breezy(stuff("foliage", color, .42, { side: THREE.DoubleSide }, { depth: .5, scatter: 0xa6d64a }), time, SAND, true, gale));
   palm(sea, [-30, SAND, -20], 33, 7, bark, leaves, nut, 4);
   palm(sea, [-37, SAND, -27], 25, -4, bark, leaves, nut, 9);
   palm(sea, [39, SAND, -25], 30, -8, bark, leaves, nut, 14);
@@ -96,6 +99,17 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
   const drift = stuff("bark", 0xc9b8a0, .95, {}, { fine: .9 });
   put(sea, stem([[28, SAND + .4, 2], [32, SAND + .7, .6], [36, SAND + .5, .8], [41, SAND + 1.7, -1]], (t, a) => (.75 - t * .4) * (1 + .1 * Math.sin(a * 3 + t * 9)), 60, 16), drift);
   put(sea, stem([[33.4, SAND + .8, .6], [34.6, SAND + 2, 1.4], [35, SAND + 3.1, 1.2]], t => .3 * (1 - t * .7), 20, 10), drift);
+
+  // What the last flood has left: weed in loose tangles, and broken coral
+  const weed = [0x5d5a2c, 0x3f5a34, 0x7a4a2c].map(color => stuff("leather", color, .4, {}, { fine: 1.2 })), reef = [0xfff1e6, 0xff9d8a].map(color => stuff("shell", color, .7, {}, { fine: 2.5 }));
+  for (let i = 0; i < (detailed ? 22 : 12); i++) {
+    const x = (random() - .5) * 120, z = edgeAt(x) + 2.5 + random() * 3.5, many = 2 + Math.floor(random() * 4);
+    for (let k = 0; k < many; k++) { const a = random() * 6.28, long = 1.2 + random() * 2.2; put(sea, stem(Array.from({ length: 5 }, (_, n): Place3 => { const px = x + Math.cos(a) * long * (n / 4 - .5) + Math.sin(n * 2.1 + k) * .22, pz = z + Math.sin(a) * long * (n / 4 - .5) + Math.cos(n * 1.7 + i) * .22; return [px, beach(px, pz) + .07 + .05 * Math.sin(n * 2), pz]; }), t => .075 * (1 - t * .6), 18, 6), weed[(i + k) % 3]); }
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = (i % 2 ? 1 : -1) * (13 + random() * 30), z = -17 + random() * 15, y = beach(x, z);
+    for (let k = 0; k < 4; k++) { const a = k * 1.6 + i; put(sea, stem([[x, y + .1, z], [x + Math.cos(a) * .4, y + .3, z + Math.sin(a) * .4], [x + Math.cos(a + .5) * .8, y + .35 + k * .08, z + Math.sin(a + .5) * .8]], t => .12 * (1 - t * .35), 12, 8), reef[i % 2]); }
+  }
 
   // Things for a day at the beach
   const white = finish(0xffffff, .4), coral = finish(0xff6b4a, .4), sun = finish(0xffcf3f, .4);
@@ -234,6 +248,7 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
     bird.userData.moves = true;
     gulls.push({ bird, wings });
   }
+  const legs = [-.16, .16].map(x => dye(rod(.05, 1.1, .05, 5).translate(x, -.72, .1), (_at, _n, out) => out.setHex(0xe8912d))), flock = createFlock(sea, join([plume.clone().rotateY(-Math.PI / 2), ...[-1, 1].map(side => wing(side).rotateY(-Math.PI / 2)), ...legs]), beach), brig = createBrig(sea, WATER, stuff);
   const dolphins = createDolphins(sea, WATER, detailed, tell), whale = createWhale(sea, WATER, detailed, tell), shore = createShore(sea, stuff, { bark, leaves, sand, post, white, coral, iron, rock }), coast = createCoast(sea, detailed, stuff, { sand, post, white, coral, iron, rock, woods, palm: (at, high, lean, seed, far) => palm(sea, at, high, lean, bark, leaves, nut, seed, far) });
   const village = createVillage(sea, detailed, stuff, woods);
   forest(woods, detailed);
@@ -264,14 +279,15 @@ export function createSea(scene: THREE.Scene, detailed: boolean, renderer: THREE
       wings[0].rotation.z = -flap;
       wings[1].rotation.z = flap;
     });
-    dolphins.step(seconds);
+    dolphins.step(seconds, life.heat); flock.step(seconds); brig.step(seconds);
     shore.step(seconds); coast.step(seconds); village.step(seconds);
   }
+  const show = createSeaShow(life, swell, gale, time, { dolphins, whale, brig, flock });
   step(4.2);
   return {
     step, flows: true,
-    feel({ kind, rows }: Moment) { if (rows > 3 || kind === "perfect") whale.call(); },
-    move(passed: number) { return whale.step(passed / 1000); },
+    feel: show.feel,
+    move(passed: number) { show.step(passed / 1000); return whale.step(passed / 1000); },
     dispose() { land.dispose(); dispose(); },
     reflect(mirrors: Mirrors) { mirror(mirrors, surface); },
     air: {

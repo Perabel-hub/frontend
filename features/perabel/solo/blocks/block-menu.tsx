@@ -150,8 +150,7 @@ export function useBlockMenu({ kind, round, state, bests, settings: { controls, 
         { name: t("파티클"), note: t(AMOUNTS[controls.particles]), tone: BLOCK_COLORS[1], tall: 2.1, press() { onSelect(); save({ ...controls, particles: (controls.particles + 1) % AMOUNTS.length }); } },
         toggle("shake", "화면 흔들림", BLOCK_COLORS[2]), toggle("still", "배경 움직임 줄이기", GREEN), back()];
       // Nothing changes before it is confirmed.
-      case "reset": return [{ name: t("조작과 소리와 화면 효과를 처음 값으로 바꿉니다"), tone: QUIET, tall: 2.4 },
-        { name: t("확인"), tone: GOLD, tall: 2.6, of: 2, press() { onSelect(); save(defaults); go("settings"); } }, { name: t("취소"), tone: QUIET, tall: 2.6, of: 2, press: open("settings") }];
+      case "reset": return [{ name: t("확인"), tone: GOLD, tall: 2.6, of: 2, press() { onSelect(); save(defaults); go("settings"); } }, { name: t("취소"), tone: QUIET, tall: 2.6, of: 2, press: open("settings") }];
       case "theme": return [...themes.map((each): Item => ({ sign: each, picture: `/petris/themes/${each}.webp`, name: t(themeNames[each]), tone: themeTones[each], tall: 3.8, of: 2, on: each === theme, press: () => onTheme(each) })), back()];
       case "view": {
         const shown = shownBrightness(view3d.bright);

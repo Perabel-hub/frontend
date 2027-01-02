@@ -3,9 +3,9 @@ import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { patched } from "@/features/perabel/solo/blocks/arcade/patch";
 
 /** Whatever grows on the beach bends in the wind, more the higher it stands over `foot`. A trunk and its leaves move as one, and the leaves flutter as well: no two of them have quite the same green, and their tips are dry. */
-export const breezy = <M extends THREE.Material>(material: M, time: { value: number }, foot: number, leafy: boolean) => patched(material, `breeze ${leafy}`, {
-  uniforms: { time }, vertexHead: "uniform float time;",
-  move: `{ vec3 w = (modelMatrix * vec4(transformed, 1.0)).xyz; float high = clamp((w.y - (${foot.toFixed(1)})) / 34.0, 0.0, 2.0), gust = 0.55 + 0.45 * sin(time * 0.43 + w.x * 0.013); high *= high;
+export const breezy = <M extends THREE.Material>(material: M, time: { value: number }, foot: number, leafy: boolean, gale: { value: number } = { value: 0 }) => patched(material, `breeze ${leafy}`, {
+  uniforms: { time, gale }, vertexHead: "uniform float time, gale;",
+  move: `{ vec3 w = (modelMatrix * vec4(transformed, 1.0)).xyz; float high = clamp((w.y - (${foot.toFixed(1)})) / 34.0, 0.0, 2.0), gust = 0.55 + 0.45 * sin(time * 0.43 + w.x * 0.013) + gale * (0.8 + 0.35 * sin(time * 7.0 + w.x * 0.2 + w.y * 0.15)); high *= high; transformed.z += gale * 1.5 * high;
     transformed.x += (sin(time * 0.95 + w.x * 0.035) * 0.42 + 0.3) * high * gust; transformed.z += sin(time * 0.8 + w.x * 0.03 + 1.0) * 0.26 * high * gust;
     ${leafy ? "float flutter = min(1.0, high * 2.0); transformed.y += (sin(time * 2.3 + w.x * 0.55 + w.z * 0.4) * 0.2 + sin(time * 5.1 + w.x * 1.7 - w.z * 1.3) * 0.06) * flutter * gust;" : ""} }`,
   head: noise,

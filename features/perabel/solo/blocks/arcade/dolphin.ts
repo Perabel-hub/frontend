@@ -71,11 +71,13 @@ export function foam() {
   return made;
 }
 
-const DROPS = 90, LEAP = 2.1, EVERY = 11, POD = 3;
+const DROPS = 90, LEAP = 2.1, EVERY = 11, POD = 6;
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** Dolphins that leap now and then, never at the same place: one, two or three of them, with the spray they throw up. The water lies at `level`. */
 export function createDolphins(parent: THREE.Object3D, level: number, detailed: boolean, tell: Tell) {
   const made = shape(detailed ? 1.4 : 1), pod = group(parent, [0, 0, 0]), narrow = innerWidth < innerHeight, luck = Math.floor(Math.random() * 900);
+  /** A show that the game has called for, and how near they come just now. */
+  let show = { from: -99, many: 0, family: false }, round0 = -1, near = 1;
   pod.userData.moves = true;
   const divers = Array.from({ length: POD }, (_, i) => {
     const skin = madeOf(new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .3, clearcoat: detailed ? .9 : 0, clearcoatRoughness: .12 }), "skin", { scatter: 0x5a7d92 });
@@ -93,13 +95,18 @@ export function createDolphins(parent: THREE.Object3D, level: number, detailed: 
   pod.add(drops);
   const matrix = new THREE.Matrix4(), at = new THREE.Vector3(), none = new THREE.Quaternion(), scale = new THREE.Vector3();
   return {
-    step(seconds: number) {
+    /** So many of them leap one after another, turning in the air. A family swims by with a small one between the large ones. */
+    show(from: number, many: number, family = false) { if (from - show.from > 7) show = { from, many, family }; },
+    /** With `heat` they come closer to the shore. */
+    step(seconds: number, heat = 0) {
       let drop = 0;
+      const called = seconds >= show.from && seconds < show.from + 7.5;
+      if (Math.floor((seconds + 5) / EVERY) !== round0) { round0 = Math.floor((seconds + 5) / EVERY); near = 1 - .42 * heat; }
       for (const { mesh, bend, beat, i, wet } of divers) {
         // Every while has its own moment, place, direction and number of dolphins.
-        const round = Math.floor((seconds + 5) / EVERY), own = round + luck, late = round ? hash(own * 1.7) * 4.6 : 1, now = (seconds + 5) % EVERY - late - i * (.4 + hash(own * 2.9) * .5);
-        const many = 1 + Math.floor(hash(own * 3.3) * 2.99), way = hash(own * 4.1) < .5 ? -1 : 1, side = hash(own * 5.9) < .5 ? -1 : 1;
-        const z = -96 - hash(own * 6.7) * 84 - i * 15, far = (50 - z) / 160, middle = side * (narrow ? hash(own * 7.9) * 17 : 52 + hash(own * 7.9) * 30) * far - way * i * 9, size = 2.9 * (.85 + hash(own * 9.1 + i) * .35) * Math.sqrt(far);
+        const round = Math.floor((seconds + 5) / EVERY), own = round + luck, late = round ? hash(own * 1.7) * 4.6 : 1, family = called && show.family, now = called ? seconds - show.from - i * (family ? .55 : .62) : (seconds + 5) % EVERY - late - i * (.4 + hash(own * 2.9) * .5);
+        const many = called ? show.many : 1 + Math.floor(hash(own * 3.3) * 2.99), side = called && !family ? (i % 2 ? 1 : -1) : hash(own * 5.9) < .5 ? -1 : 1, way = called && !family ? -side : hash(own * 4.1) < .5 ? -1 : 1;
+        const z = called ? -74 - (family ? i % 2 * 9 : Math.floor(i / 2) * 20) : (-96 - hash(own * 6.7) * 84) * near - i * 15, far = (50 - z) / 160, middle = side * (narrow ? hash(own * 7.9) * 17 : 52 + hash(own * 7.9) * 30) * far - way * i * 9, size = 2.9 * (.85 + hash(own * 9.1 + i) * .35) * Math.sqrt(far) * (family && i === 1 ? .55 : 1);
         const t = now / LEAP, long = size * 9.5, high = size * 4.6, deep = size * 2.6, here = i < many;
         mesh.visible = here && t > 0 && t < 1;
         mesh.scale.setScalar(size);
@@ -108,6 +115,8 @@ export function createDolphins(parent: THREE.Object3D, level: number, detailed: 
         // It follows the curve of its way: nose up, level, nose down.
         const slope = Math.atan2(-2 * on * (high + deep), long);
         mesh.rotation.set(0, way > 0 ? 0 : Math.PI, slope * .92);
+        // For a show it turns once around itself.
+        if (called && !family) mesh.rotateX(Math.PI * 2 * smoothstep(t, .12, .86) * (i % 3 === 2 ? 2 : 1));
         bend.value = lerp(.02, .115, 1 - on * on);
         beat.value = Math.sin(t * 13) * .5 * (.35 + Math.abs(on));
         // Where the nose leaves the water and where it falls back
@@ -118,15 +127,16 @@ export function createDolphins(parent: THREE.Object3D, level: number, detailed: 
           wet[k] = since;
           spread.visible = since > 0 && since < 2.6;
           if (spread.visible) { spread.position.set(px, level + .5, z); spread.scale.setScalar(size * (1.6 + since * 1.7)); spread.material.uniforms.age.value = since / 2.6; }
-          for (let n = 0; n < DROPS; n++, drop++) {
+          if (since > 0 && since < 3.2) for (let n = 0; n < DROPS; n++) {
             const a = hash(n + k * 50) * 6.283, out = (1 + hash(n * 3.1) * 3.4) * size * .7, up = (2.4 + hash(n * 7.7) * 4.6) * size * (k ? 1 : .7), y = up * since - size * 4.4 * since * since;
-            const wet = since > 0 && y > -.5;
-            matrix.compose(at.set(px + (Math.cos(a) * out + way * size * 1.3) * since, level + y, z + Math.sin(a) * out * since), none, scale.setScalar(wet ? size * (.03 + hash(n * 1.9) ** 3 * .1) : 0));
-            drops.setMatrixAt(drop, matrix);
+            if (y < -.5) continue;
+            matrix.compose(at.set(px + (Math.cos(a) * out + way * size * 1.3) * since, level + y, z + Math.sin(a) * out * since), none, scale.setScalar(size * (.03 + hash(n * 1.9) ** 3 * .1)));
+            drops.setMatrixAt(drop++, matrix);
           }
         });
       }
-      drops.instanceMatrix.needsUpdate = true;
+      drops.count = drop;
+      if (drop) drops.instanceMatrix.needsUpdate = true;
     },
   };
 }
