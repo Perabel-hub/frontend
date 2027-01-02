@@ -26,7 +26,7 @@ function harness(g=state(),viewerId='a') {
   const base='../features/perabel/games/';
   if(g.type==='chess')deps['@/features/perabel/games/chess/chess.css']={};
   // The show itself is covered by board-show.test.mjs; here nothing is called out.
-  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice'};
+  deps['@/features/perabel/games/board/board-show']={BoardCallShow:stub,BoardNotice:'notice',Layer:'layer'};
   const go='@/features/perabel/games/go/';
   deps[go+'go-ambience-setting']={GoAmbienceSetting:stub};deps[go+'go-count-show']={GoCountShow:stub,useEndSound(){}};deps[go+'go-table']={GoTable:'board-view'};
   deps[go+'sound/use-go-sound']={useGoSound:()=>({refuse:()=>connection.refused++,press(){}})};deps[go+'use-go-clock']={useGoClock(){}};
@@ -37,7 +37,10 @@ function harness(g=state(),viewerId='a') {
   deps['@/features/perabel/games/board/board-match']=load(base+'board/board-match.tsx',deps);
   deps['@/features/perabel/games/board/use-board-match']=load(base+'board/use-board-match.ts',deps);
   deps['@/features/perabel/games/board/use-piece-moves']=load(base+'board/use-piece-moves.ts',deps);
-  deps['@/features/perabel/games/chess/chess-piece']={ChessPiece:'chess-piece'};
+  const chess='@/features/perabel/games/chess/';
+  deps['@/features/perabel/games/chess/chess-moves']=load('../features/perabel/games/chess/chess-moves.ts',deps);deps['@/features/perabel/games/janggi/janggi-moves']=load('../features/perabel/games/janggi/janggi-moves.ts',deps);deps['@/features/perabel/games/board/threats']=load(base+'board/threats.ts',deps);deps['motion/react']={useReducedMotion:()=>false};
+  deps[chess+'chess-config']=load(base+'chess/chess-config.ts',deps);deps[chess+'chess-settings']={useChessSettings:()=>({motion:true,speed:'usual'})};
+  deps[chess+'chess-table']={ChessTable:'board-view'};deps[chess+'use-chess-show']={useChessSound:()=>({}),useChessShow:()=>({call:null,waiting:false}),useChessClock(){}};
   deps['@/features/perabel/games/janggi/janggi-setup.css']={};
   const {JanggiSetup}=deps['@/features/perabel/games/janggi/janggi-setup']=load(base+'janggi/janggi-setup.tsx',deps);
   const games=load(base+g.type+'/'+g.type+'-game.tsx',deps);
@@ -74,7 +77,7 @@ test('chess asks for promotion and sends the selected underpromotion',async()=>{
   const g=state('chess');g.board[8]='P';g.legalMoves=['q','r','b','n'].map(promotion=>({from:8,to:0,promotion}));
   const h=harness(g);h.pick(8);h.render();h.pick(0);h.render();assert.equal(h.calls.length,0);
   const dialog=h.all(n=>n.type==='dialog')[0];assert.equal(dialog.props.title,'승격할 기물 선택');
-  const buttons=h.all(n=>n.type==='button'&&n.props.title==='나이트');buttons[0].props.onClick();await new Promise(setImmediate);
+  const buttons=h.all(n=>n.type==='button'&&n.props['aria-label']==='나이트로 승격');buttons[0].props.onClick();await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:8,to:0,promotion:'n'}]]);
 });
 test('go scoring lets either participant mark dead stones and agree without a turn restriction',async()=>{
@@ -220,15 +223,15 @@ test('touch Go previews, repositions and confirms a single legal point, invalida
   assert.equal(confirm().disabled, true);
 });
 
-test('chess highlights only the destination and keeps capture hints without check', () => {
+test('chess marks the last destination and the attacked king, and keeps capture hints', () => {
   const g = state('chess');
   g.board[60] = 'K'; g.board[52] = 'r'; g.check = true;
   g.moves = [{from: 4, to: 52}]; g.legalMoves = [{from: 60, to: 52}];
   const h = harness(g);
   assert.equal(h.table().state.last, 52);
-  assert.equal(h.table().state.check, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.table().state.check)), {king: 60, attackers: [52]});
   h.pick(60); h.render();
-  assert.deepEqual([...h.table().state.hints], [52]);
+  assert.deepEqual([...h.table().state.ways[60]], [52]);
   assert.match(h.table().describe(52), /잡을 수 있는 기물$/);
   h.pick(60); h.render();
   assert.equal(h.table().state.selected, null);
@@ -246,7 +249,8 @@ test('the table follows the rules of the server', async () => {
 test('every board game shows the server state on the table', () => {
   for(const type of ['chess','janggi','othello','go']) {
     const h=harness(state(type)),{game,width,height,state:shown}=h.table();
-    assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
+    // Chess has a table of its own, which knows its size.
+    if(type!=='chess')assert.deepEqual([game,width,height],[type,h.g.width,h.g.height]);
     assert.equal(shown.board,h.g.board);assert.equal(shown.canPlace,true);assert.equal(shown.own,0);
   }
 });
@@ -254,9 +258,9 @@ test('picking a piece on the table shows only its legal moves, and the second pl
   const g=state('chess');g.board[52]='P';g.board[51]='P';
   g.legalMoves=[{from:52,to:44},{from:52,to:36},{from:51,to:43}];
   const h=harness(g),{table}=h;
-  assert.deepEqual([...table().state.hints],[]);assert.equal(table().flipped,false);
+  assert.equal(table().state.selected,null);assert.equal(table().flipped,false);
   table().onPick(52);h.render();
-  assert.equal(table().state.selected,52);assert.deepEqual([...table().state.hints],[44,36]);
+  assert.equal(table().state.selected,52);assert.deepEqual([...table().state.ways[52]],[44,36]);
   table().onPick(44);await new Promise(setImmediate);
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)),[['game',0,{from:52,to:44}]]);
   assert.equal(harness(state('chess'),'b').table().flipped,true);
@@ -268,6 +272,7 @@ test('the notebook on the table shows the last move the way the player sees the 
     let written;
     const {GoMatchOverview}=load('../features/perabel/games/go/go-match-overview.tsx',{
       react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useEffect:run=>run()},'react/jsx-runtime':jsx,'lucide-react':{Target:'icon'},
+      '@/features/perabel/games/chess/chess-config':load('../features/perabel/games/chess/chess-config.ts'),'@/features/perabel/games/gomoku/gomoku-desk':{timeTone:()=>'usual'},
       '@/features/perabel/shared/types':types,'@/features/perabel/games/gomoku/use-gomoku-clock':{useGomokuNow:()=>now},
       '@/features/perabel/games/gomoku/gomoku-clock':load('../features/perabel/games/gomoku/gomoku-clock.ts'),'@/features/perabel/games/gomoku/gomoku-format':load('../features/perabel/games/gomoku/gomoku-format.ts'),
       '@/features/perabel/shared/match-players':{MatchPlayers:'players',matchTurn:()=>({id:'b',text:'상대 차례'}),playerTally:()=>''},'@/features/perabel/room/room-profile':{useRoomProfile:()=>({profile:{name:'me',photo:''}})},

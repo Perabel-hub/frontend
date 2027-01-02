@@ -1,32 +1,37 @@
-.chess-piece {
-  --edge-tone: #e4d9bd;
-  --lit-tone: #fffef4;
-  --body-tone: #fff9e9;
-  --shade-tone: #c9bca1;
-  --detail: #524537;
-  width: 100%;
-  height: 100%;
-  stroke: #322e28;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.1;
-  filter: drop-shadow(0 2px 1px #162a213b);
+/* What is told over the board: a small plate of walnut with a thin edge of brass. */
+.chess-call {
+  place-self: start center; display: flex; align-items: center; gap: 8px; margin: clamp(12px, 3vh, 30px) 0 0; padding: 8px 20px 9px 16px;
+  border: 1px solid #b98c48; border-radius: 10px; background: linear-gradient(#4a2d1d, #2c1810); box-shadow: 0 6px 20px #0008, inset 0 0 0 3px #2a160d, inset 0 0 0 4px #b98c4859;
+  color: #f8e6c3; font-size: 18px; font-weight: 800; letter-spacing: .01em; animation: chess-call-in .18s var(--wait, 0ms) ease-out both, chess-call-out .3s calc(var(--wait, 0ms) + 1.5s) ease-in forwards;
 }
-.chess-piece[data-dark=true] {
-  --edge-tone: #302926;
-  --lit-tone: #5b524c;
-  --body-tone: #2b2523;
-  --shade-tone: #161110;
-  --detail: #d2c6ac;
-  stroke: #110c0a;
-  filter: drop-shadow(0 1px 0 #fff2c96b) drop-shadow(0 2px 1px #13261b44);
+.chess-call svg { color: #e0a85a; }
+.chess-call:is([data-kind="double"], [data-kind="mate"]) { border-color: #c4553a; }
+.chess-call[data-kind="mate"] { font-size: 22px; animation-duration: .18s, .3s; animation-delay: var(--wait, 0ms), calc(var(--wait, 0ms) + 1.9s); }
+.chess-call:is([data-kind="double"], [data-kind="mate"]) svg { color: #f08a66; }
+@keyframes chess-call-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes chess-call-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .chess-call { animation-name: chess-call-still, chess-call-out; } }
+@keyframes chess-call-still { from { visibility: hidden; } }
+@media (max-width: 900px) { .chess-call { margin-top: 62px; font-size: 16px; } }
+
+/* A pawn becomes more than it was. */
+.game-dialog.chess-promotion { width: min(520px, calc(100vw - 20px)); border: 1px solid #a77b3d; background: radial-gradient(120% 90% at 50% 0, #50301f, #2a170f 72%); color: #f8e6c3; box-shadow: 0 24px 70px #000a, inset 0 0 0 4px #24130c, inset 0 0 0 5px #a77b3d66; }
+.game-dialog.chess-promotion :is(h2, h3, header, header *) { color: #f8e6c3; }
+.chess-promotion-men { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.chess-promotion-men button {
+  display: grid; justify-items: center; gap: 4px; min-width: 0; min-height: 132px; padding: 8px 4px 11px; border: 1px solid #a77b3d80; border-radius: 12px; cursor: pointer;
+  background: radial-gradient(90% 70% at 50% 42%, #a97b5299, #0000 75%), linear-gradient(#5b3926, #3a2216); color: #f8e6c3; font-size: 14.5px; font-weight: 750; transition: border-color .12s, filter .12s;
 }
-.chess-piece .engraving { stroke: none; fill: var(--detail); }
-.chess-piece .facet { stroke: none; fill: #1f140c24; }
-.chess-piece .glint { stroke: #ffffffaf; stroke-width: 1.8; fill: none; }
-.chess-piece[data-dark=true] .glint { stroke: #f3e4d25e; }
-.chess-piece .cut { stroke: var(--detail); fill: none; stroke-width: 2; }
-.chess-piece[data-dark=true] .cut { stroke-width: 1.55; }
-.board-promotion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.board-promotion button { display: grid; place-items: center; gap: 5px; font-size: 12px; padding: 8px 3px; }
-.board-promotion .chess-piece { width: min(100%, 58px); height: auto; }
+.chess-promotion-men img { width: 100%; max-width: 104px; height: auto; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(0 6px 6px #0007); transition: transform .14s ease-out; }
+.chess-promotion-men button:is(:hover, :focus-visible) { border-color: #f0c06a; filter: brightness(1.12); }
+.chess-promotion-men button:focus-visible { outline: 2px solid #f0c06a; outline-offset: 2px; }
+.chess-promotion-men button:is(:hover, :focus-visible) img { transform: translateY(-4px); }
+.chess-promotion-men button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 420px) { .chess-promotion-men { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chess-promotion-men img { max-width: 92px; } }
+@media (prefers-reduced-motion: reduce) { .chess-promotion-men :is(img, button) { transition: none; } }
+
+.chess-settings-group { display: grid; gap: 14px; }
+.chess-settings-group + .chess-settings-group { padding-top: 14px; border-top: 1px solid var(--line); }
+.chess-settings-group h4 { margin: 0; color: var(--text-secondary); font-size: 13px; font-weight: 750; }
+.game-settings .chess-settings-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.game-settings .chess-settings-tracks button:first-child { grid-column: 1 / -1; }
