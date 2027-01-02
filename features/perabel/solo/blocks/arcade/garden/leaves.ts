@@ -83,3 +83,4 @@ export function createLeaves(parent: THREE.Object3D, look: THREE.Material, wind:
     },
   };
 }
+export type Leaves = ReturnType<typeof createLeaves>;

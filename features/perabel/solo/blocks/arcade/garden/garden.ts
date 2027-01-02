@@ -1,9 +1,17 @@
-import type { Moment } from "@/features/perabel/solo/blocks/block-moments";
 import * as THREE from "three";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
 import { box, group, lathe, rod, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { seeded } from "@/features/perabel/games/table/stage/textures";
-import { createGround, createHeights, FALL, GARDEN, GATE, groundAt, WALL } from "@/features/perabel/solo/blocks/arcade/garden/ground";
+import { createGround, createHeights, FALL, GARDEN, GATE, groundAt, WALL, WATER } from "@/features/perabel/solo/blocks/arcade/garden/ground";
+import { createLuck } from "@/features/perabel/solo/blocks/arcade/fx/flight";
+import { createBlade } from "@/features/perabel/solo/blocks/arcade/garden/blade";
+import { createCranes } from "@/features/perabel/solo/blocks/arcade/garden/cranes";
+import { createShafts } from "@/features/perabel/solo/blocks/arcade/garden/shafts";
+import { createDojoShow } from "@/features/perabel/solo/blocks/arcade/garden/show";
+import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
+import { createGusts } from "@/features/perabel/solo/blocks/arcade/life/gusts";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
+import type { Swings } from "@/features/perabel/solo/blocks/arcade/life/swings";
 import { createLeaves, leafShape } from "@/features/perabel/solo/blocks/arcade/garden/leaves";
 import { bamboo, undergrowth } from "@/features/perabel/solo/blocks/arcade/garden/plants";
 import { createPond } from "@/features/perabel/solo/blocks/arcade/garden/pond";
@@ -22,13 +30,15 @@ import type { Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 /** Posts of the porch stand here; the light that comes in knows them too. */
 export const POSTS = [24, 50, 76] as const;
 /** Everything behind the open doors of the fencing hall, in the last light of a day in autumn: the porch, a garden around a pond, its wall and gate, and the mountains. */
-export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, detailed: boolean, rich: boolean, wind: Wind, sun: THREE.Vector3, base: number) {
+export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, detailed: boolean, rich: boolean, wind: Wind, sun: THREE.Vector3, base: number, { life, tell, swings }: { life: Life; tell: Tell; swings: Swings }) {
   const outdoors = createOutdoors(detailed, wind, { sun, sunTone: 0xffb36e, sunPower: 2.9, above: 0xb2bbdc, below: 0x8a7050, fill: .95, haze: 0xb3adb3, from: 150, rate: .00095, floor: base - 6, mist: 30 });
-  const garden = group(scene, [0, base, 0]), shaded = group(garden, [0, 0, 0]), f = createFinishes(outdoors, base), batch = createBatch(shaded, 48, sparing(detailed, rich)), far = createBatch(garden, 48, sparing(detailed, rich)), foliage = createFoliage(shaded, outdoors, detailed, "near", rich ? 1 : .7), behind = createFoliage(garden, outdoors, detailed, "behind", rich ? .8 : .5), trees = createTrees(shaded, outdoors, foliage, detailed), others = createTrees(garden, outdoors, behind, detailed), random = seeded(2205);
+  const garden = group(scene, [0, base, 0]), shaded = group(garden, [0, 0, 0]), f = createFinishes(outdoors, base), batch = createBatch(shaded, 48, sparing(detailed, rich)), far = createBatch(garden, 48, sparing(detailed, rich)), foliage = createFoliage(shaded, outdoors, detailed, "near", rich ? 1 : .7), behind = createFoliage(garden, outdoors, detailed, "behind", rich ? .8 : .5), trees = createTrees(shaded, outdoors, foliage, detailed), others = createTrees(garden, outdoors, behind, detailed), random = seeded(2205), luck = createLuck();
   const sky = createSky(garden, renderer, outdoors, detailed, 1340, {
     near: "vec3(1.7, 0.80, 0.26)", away: "vec3(0.95, 0.60, 0.36)", middle: "vec3(0.42, 0.52, 0.70)", high: "vec3(0.10, 0.24, 0.55)", cover: .39, lit: "vec3(1.7, 0.92, 0.48)", dark: "vec3(0.34, 0.31, 0.40)", edge: "vec3(1.9, 0.72, 0.26)", sun: { size: .03, strength: 16, way: [-.345, .104, -.93] },
   });
-  const ranges = createRanges(garden, outdoors, detailed), heights = createHeights(), pond = createPond(garden, outdoors, heights, wind, detailed);
+  const ranges = createRanges(garden, outdoors, detailed), heights = createHeights(), pond = createPond(garden, outdoors, heights, wind, detailed, (x, z, much) => {
+    for (let i = life.count(20 * much); i--;) { const a = luck.any() * 6.283, out = luck.span(1, 5) * much; life.motes.add({ look: luck.chance(.3) ? "foam" : "drop", x: x + Math.cos(a), y: base + WATER + .3, z: z + Math.sin(a), vx: Math.cos(a) * out, vy: luck.span(5, 13) * Math.sqrt(much), vz: Math.sin(a) * out, fall: 24, drag: .2, size: luck.small(.16, .6), color: luck.pick(["#ffe6c4", "#ffffff", "#ffd29a"]), life: luck.span(.6, 1.2), much: .85 }); }
+  });
   createGround(garden, outdoors, detailed, base);
   const on = (x: number, z: number, up = 0): Place3 => [x, groundAt(x, z) + up, z];
 
@@ -70,8 +80,8 @@ export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const [a, b, y] of [[[56, -186], [104, -186], 23], [[-118, -80], [-170, -84], 20]] as [number[], number[], number][]) { const many = 7, sag = (t: number): Place3 => [a[0] + (b[0] - a[0]) * t, y - 5 * Math.sin(Math.PI * t), a[1] + (b[1] - a[1]) * t]; far.add(f.iron, stem([sag(0), sag(.25), sag(.5), sag(.75), sag(1)], () => .1, 24, 4), [0, 0, 0], { tint: 0x2a2018 }); for (let i = 0; i < many; i++) { const [x, h, z] = sag((i + .5) / many); far.add(f.flame, new THREE.SphereGeometry(1.25, 12, 9).scale(1, 1.15, 1), [x, h - 1.7, z]); for (const s of [-.4, -2.9]) far.add(f.iron, rod(.66, .28, .66, 10), [x, h + s + .1, z], { tint: 0x2a2018 }); } for (const [x, z] of [a, b]) far.add(f.timber, rod(.5, y + 4, .45, 8), [x, (y - 4) / 2, z], { tint: 0x5c3c2a, along: "y" }); }
 
   // --- Trees ---
-  const gold = [0xffc848, 0xffa63c, 0xffdc6a, 0xff8a34], wine = [0xf04030, 0xd83030, 0xff5a34, 0xff7838];
-  for (const [x, z, tall, lean, tones, near] of [[-98, -84, 60, .04, undefined, 1], [106, -88, 54, -.16, wine, 1], [-14, -88, 30, -.1, wine, 1], [22, -150, 44, .05, gold, .7], [-122, -152, 52, .1, gold, .7], [126, -164, 50, -.1, undefined, .7], [-30, -168, 42, -.1, wine, .6], [-166, -126, 46, .05, wine, .6], [170, -152, 44, 0, gold, .5]] as const) trees.plant("maple", on(x, z) as Place3, tall, { near, lean, tones, full: near === 1 ? 1.1 : 1 });
+  const gold = [0xffc848, 0xffa63c, 0xffdc6a, 0xff8a34], wine = [0xf04030, 0xd83030, 0xff5a34, 0xff7838], blossom = [0xffc2d4, 0xffa4c0, 0xffdde6, 0xf98fb0];
+  for (const [x, z, tall, lean, tones, near] of [[-98, -84, 60, .04, undefined, 1], [106, -88, 54, -.16, blossom, 1], [-14, -88, 30, -.1, wine, 1], [22, -150, 44, .05, gold, .7], [-122, -152, 52, .1, gold, .7], [126, -164, 50, -.1, undefined, .7], [-30, -168, 42, -.1, blossom, .6], [-166, -126, 46, .05, wine, .6], [170, -152, 44, 0, gold, .5]] as const) trees.plant("maple", on(x, z) as Place3, tall, { near, lean, tones, full: near === 1 ? 1.1 : 1 });
   for (const [x, z, tall, lean] of [[-38, -91, 15, -.3], [97, -140, 24, -.22], [-104, -168, 27, .1], [50, -178, 25, .12], [-14, -98, 14, .25]] as const) trees.plant("pine", on(x, z) as Place3, tall, { near: .8, lean });
   for (let i = 0; i < 16; i++) { const x = (i - 7.5) * 38 + (random() - .5) * 22, z = -212 - random() * 44; if (Math.abs(x - GATE) < 24) continue; const way = x / (54 - z), low = Math.abs(way + .37) < .1 || Math.abs(way - .4) < .12; others.plant(i % 4 === 3 ? "pine" : "maple", on(x, z) as Place3, low ? 17 + random() * 6 : 34 + random() * 22, { near: .34, tones: i % 4 === 3 ? undefined : [gold, wine, undefined][i % 3] }); }
   for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1; others.plant(i % 3 ? "maple" : "plane", on(s * (220 + random() * 80), -84 - random() * 96) as Place3, 40 + random() * 20, { near: .3, tones: i % 3 ? [gold, wine][i % 2] : undefined }); }
@@ -83,19 +93,20 @@ export function createGarden(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   outdoors.bakeSun(renderer, [shaded], new THREE.Box3(new THREE.Vector3(-230, base - 10, -215), new THREE.Vector3(230, base + 62, -44)));
   garden.traverse(object => { object.castShadow = object.receiveShadow = false; });
 
+  const blade = createBlade(garden), cranes = createCranes(garden), shafts = createShafts(garden, wind.time, detailed), gusts = createGusts(scene, { color: 0xffe6c2, r: 20, z: -6 });
   let last = -1, tipped = 0, filled = 0;
-  const swing = { x: 0, v: 0 };
+  const swing = { x: 0, v: 0 }, show = createDojoShow({ life, wind, pond, leaves, swings, gusts, blade, cranes, shafts, flare: outdoors.uniforms.flare, knock: much => { swing.v += much * 3.4; }, tell, floor: base });
   return {
     outdoors,
     step(seconds: number) {
       const passed = last < 0 ? .016 : Math.min(.06, Math.max(0, seconds - last)); last = seconds;
-      wind.time.value = seconds; wind.step(passed); outdoors.uniforms.flare.value *= Math.exp(-passed * .75); if (outdoors.uniforms.flare.value < .004) outdoors.uniforms.flare.value = 0;
+      wind.time.value = seconds; wind.step(passed); show.step(passed, blade.mesh); cranes.step(passed); outdoors.uniforms.flare.value *= Math.exp(-passed * .75); if (outdoors.uniforms.flare.value < .004) outdoors.uniforms.flare.value = 0;
       pond.step(passed, seconds); leaves.step(passed, seconds);
       const blow = wind.at(-31, -56); swing.v += (blow * 1.5 * (1 + .5 * Math.sin(seconds * 3.1)) - swing.x * 9 - swing.v * .9) * passed; swing.x += swing.v * passed; chime.rotation.z = swing.x * .55; chime.rotation.y = Math.sin(seconds * .6) * .7;
       // It fills slowly, tips over at once and falls back with a knock.
       filled += passed; if (filled > 8.5) filled = 0; tipped = filled < 7 ? .34 - .1 * filled / 7 : filled < 7.45 ? .24 - 1.1 * ((filled - 7) / .45) ** 2 : filled < 7.9 ? -.86 : -.86 + 1.2 * Math.min(1, (filled - 7.9) / .3) ** 2 - Math.max(0, .06 * Math.sin((filled - 8.2) * 30) * Math.exp(-(filled - 8.2) * 9)) * Number(filled > 8.2); cane.rotation.z = -tipped;
     },
-    feel({ rows }: Moment) { if (!rows) return; wind.blow(rows); leaves.gust(rows); pond.ruffle(rows); if (rows > 3) outdoors.uniforms.flare.value = 1; },
+    feel: show.feel,
     reflect(mirrors: Mirrors) { pond.reflect(mirrors, garden); },
     dispose() { sky.dispose(); heights.dispose(); outdoors.dispose(); },
   };
