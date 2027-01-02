@@ -5,9 +5,9 @@ import type { Tell } from "@/features/perabel/solo/blocks/arcade/heard";
 import { added } from "@/features/perabel/solo/blocks/arcade/heavens";
 import { plates } from "@/features/perabel/solo/blocks/arcade/hulls";
 import { body, fin } from "@/features/perabel/solo/blocks/arcade/models";
+import type { Life } from "@/features/perabel/solo/blocks/arcade/life/life";
 import type { Stuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
-const { smoothstep, lerp } = THREE.MathUtils;
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 /** Welds one thing that moves as a whole; its own moving parts are joined for themselves. */
 function whole(it: THREE.Object3D, parts: THREE.Object3D[] = []) {
@@ -19,7 +19,7 @@ function whole(it: THREE.Object3D, parts: THREE.Object3D[] = []) {
 }
 
 /** The glow behind an engine; `strength` is how hard it works. */
-function plume(parent: THREE.Object3D, [x, y, z]: Place3, r: number, long: number, color: number) {
+export function plume(parent: THREE.Object3D, [x, y, z]: Place3, r: number, long: number, color: number) {
   const made = new THREE.Mesh(new THREE.CylinderGeometry(.12, 1, 1, 20, 8, true).translate(0, .5, 0).rotateZ(Math.PI / 2), new THREE.ShaderMaterial({
     ...added, side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(color) }, strength: { value: 1 }, time: { value: 0 } },
     vertexShader: "varying float on; varying vec3 up, eye; void main() { on = -position.x; up = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); eye = normalize(-p.xyz); gl_Position = projectionMatrix * p; }",
@@ -38,11 +38,11 @@ function plume(parent: THREE.Object3D, [x, y, z]: Place3, r: number, long: numbe
   return made.material;
 }
 
-/** What flies past now and then: a fighter, a freighter and a round ship that hovers. */
-type Craft = { root: THREE.Object3D; kind: "fighter" | "freighter" | "disc"; flames: THREE.ShaderMaterial[]; spin?: THREE.Object3D; way: THREE.CatmullRomCurve3; t: number; lasts: number; said: boolean };
+/** What flies past now and then: small ships and a freighter. */
+type Craft = { root: THREE.Object3D; kind: "fighter" | "freighter"; flames: THREE.ShaderMaterial[]; way: THREE.CatmullRomCurve3; t: number; lasts: number; said: boolean; /** It hurries, and leaves a trail. */ hurry?: boolean };
 
 /** Ships that pass, each time on another way; a great clear calls a squadron. */
-export function createTraffic(space: THREE.Object3D, stuff: Stuff, tell: Tell) {
+export function createTraffic(space: THREE.Object3D, stuff: Stuff, tell: Tell, life: Life) {
   const narrow = innerWidth < innerHeight, hull = stuff("brushed", 0xe9edf2, .38, { metalness: .5, map: plates(59) }, { fine: .5 }), dark = stuff("plastic", 0x2a313d, .45), red = stuff("glaze", 0xe2452f, .3), glass = new THREE.MeshPhysicalMaterial({ color: 0x1c3a5c, metalness: .7, roughness: .06, clearcoat: 1 }), lit = stuff("glaze", 0x9fe8ff, .2, { emissive: 0x6fdcff, emissiveIntensity: 2.2 }), warm = stuff("glaze", 0xffd9a0, .2, { emissive: 0xffb85c, emissiveIntensity: 2 });
   const crafts: Craft[] = [], craft = (kind: Craft["kind"]) => { const root = group(space, [0, 0, 0]); root.visible = false; const each: Craft = { root, kind, flames: [], way: new THREE.CatmullRomCurve3([new THREE.Vector3()]), t: 1, lasts: 1, said: false }; crafts.push(each); return each; };
   for (let n = 0; n < 3; n++) {
@@ -74,33 +74,26 @@ export function createTraffic(space: THREE.Object3D, stuff: Stuff, tell: Tell) {
     put(root, rod(.06, 4, .06, 6), hull, [9.2, 5.6, .8]); put(root, new THREE.SphereGeometry(.2, 10, 8), red, [9.2, 7.6, .8]);
     whole(root);
   }
-  const disc = craft("disc"), ring = disc.spin = group(disc.root, [0, 0, 0]);
-  put(disc.root, lathe([[0, -1.3], [1.6, -1.25], [3, -.9], [6.6, -.1], [6.9, .12], [6.6, .34], [3.4, 1.05], [2.6, 1.15], [0, 1.15]], 72), hull);
-  put(disc.root, new THREE.TorusGeometry(2.75, .2, 12, 50).rotateX(Math.PI / 2), dark, [0, 1.15, 0]);
-  put(disc.root, lathe([[0, -1.55], [1.1, -1.5], [1.5, -1.25]], 40), lit);
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; put(ring, new THREE.SphereGeometry(.3, 12, 10), [lit, warm, stuff("glaze", 0xff6ac8, .2, { emissive: 0xff3fb0, emissiveIntensity: 2 })][i % 3], [Math.cos(a) * 5.6, .5, Math.sin(a) * 5.6]); }
-  // Its bridge lies under dark glass.
-  put(disc.root, new THREE.SphereGeometry(2.6, 36, 16, 0, 7, 0, 1.5).scale(1, .62, 1), glass, [0, 1.15, 0]);
-  put(disc.root, new THREE.TorusGeometry(1.5, .1, 10, 40).rotateX(Math.PI / 2), hull, [0, 2.45, 0]);
-  whole(disc.root, [ring]);
-
   const at = new THREE.Vector3(), next = new THREE.Vector3(), before = new THREE.Vector3(), aim = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3();
 
   /** Sends one of them on a way of its own, from one side of the picture to the other. */
   function send(each: Craft, wait = 0, lane?: { side: number; y: number; z: number }) {
-    const side = lane?.side ?? (Math.random() < .5 ? -1 : 1), slow = each.kind === "freighter", z = lane?.z ?? (slow ? between(-150, -105) : each.kind === "disc" ? between(-34, -20) : between(-90, -28)), wide = (50 - z) * (narrow ? .3 : .68) + 18, y = lane?.y ?? between(-.06, .2) * (50 - z);
-    const points = each.kind === "disc"
-      // It comes in, hovers on both sides of the board, and is gone at once.
-      ? [[-side * wide, y + 8, z - 40], [-side * wide * (narrow ? .2 : .42), y + 1, z], [-side * wide * (narrow ? .12 : .38), y - 2, z + 2], [side * wide * (narrow ? .14 : .36), y + 5, z], [side * wide * (narrow ? .16 : .4), y + 1, z + 3], [side * wide * 1.3, y + 42, z - 130]]
-      : [[-side * wide, y, z + between(-14, 14)], [-side * wide * .35, y + between(-6, 6), z], [side * wide * .35, y + between(-6, 8), z - 8], [side * wide * 1.1, y + between(-10, 16), z - (slow ? 10 : 50)]];
+    const side = lane?.side ?? (Math.random() < .5 ? -1 : 1), slow = each.kind === "freighter", z = lane?.z ?? (slow ? between(-150, -105)  : between(-90, -28)), wide = (50 - z) * (narrow ? .3 : .68) + 18, y = lane?.y ?? between(-.06, .2) * (50 - z);
+    const points = [[-side * wide, y, z + between(-14, 14)], [-side * wide * .35, y + between(-6, 6), z], [side * wide * .35, y + between(-6, 8), z - 8], [side * wide * 1.1, y + between(-10, 16), z - (slow ? 10 : 50)]];
     each.way = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, "centripetal");
-    each.lasts = slow ? 21 : each.kind === "disc" ? 9.5 : between(4.2, 6);
+    each.lasts = slow ? 21 : between(4.2, 6);
     each.t = -wait / each.lasts;
-    each.said = false;
+    each.said = each.hurry = false;
   }
   const idle = () => crafts.filter(each => each.t >= 1);
   let ships = between(3, 7), last = 0, clock = 0;
   return {
+    /** One of them speeds up and is gone, and its trail stays for a while. */
+    rush() {
+      const each = crafts.find(one => one.kind === "fighter" && one.t >= 1);
+      if (!each) return;
+      send(each, 0, { side: Math.random() < .5 ? -1 : 1, y: between(11, 17), z: -62 }); each.lasts = 2.5; each.hurry = true;
+    },
     call() {
       // A squadron salutes.
       const side = Math.random() < .5 ? -1 : 1, y = between(8, 16);
@@ -112,30 +105,26 @@ export function createTraffic(space: THREE.Object3D, stuff: Stuff, tell: Tell) {
       ships -= passed;
       if (ships < 0) { ships = between(7, 15); const free = idle(), each = free[Math.floor(Math.random() * free.length)]; if (each && free.length > crafts.length - 2) send(each); }
       for (const each of crafts) {
-        const { root, kind, way, flames, spin } = each;
+        const { root, kind, way, flames } = each;
         if (each.t >= 1) { root.visible = false; continue; }
         each.t += passed / each.lasts;
         root.visible = each.t > 0 && each.t < 1;
         if (!root.visible) continue;
-        // The round ship stops and darts; the others keep their pace.
-        const t = each.t, on = kind === "disc" ? t < .3 ? lerp(0, .32, 1 - (1 - t / .3) ** 3) : t < .46 ? lerp(.32, .4, (t - .3) / .16) : t < .6 ? lerp(.4, .6, smoothstep(t, .46, .6)) : t < .84 ? lerp(.6, .7, (t - .6) / .24) : lerp(.7, 1, ((t - .84) / .16) ** 2.6) : t;
+        const t = each.t, on = each.hurry ? t ** 1.7 : t;
         way.getPoint(on, at);
         root.position.copy(at);
-        if (kind === "disc") {
-          root.position.y += Math.sin(clock * 2.3) * .7;
-          way.getPoint(Math.min(1, on + .01), next);
-          root.rotation.set(.3 + Math.sin(clock * 1.9) * .08, 0, THREE.MathUtils.clamp((at.x - next.x) * .12, -.5, .5) + Math.sin(clock * 1.4) * .1);
-          spin!.rotation.y = clock * 1.8;
-        } else {
-          way.getTangent(on, next).normalize();
-          way.getTangent(Math.min(1, on + .04), before).normalize();
-          // Its nose is at x; it leans into its turns.
-          right.crossVectors(next, up).normalize();
-          const lean = kind === "fighter" ? THREE.MathUtils.clamp(before.sub(next).dot(right) * 9, -1, 1) + .25 * Math.sin(clock * .8 + each.lasts) : 0, top = before.crossVectors(right, next).applyAxisAngle(next, lean);
-          right.crossVectors(next, top);
-          root.quaternion.setFromRotationMatrix(aim.makeBasis(next, top, right));
-        }
+        way.getTangent(on, next).normalize();
+        way.getTangent(Math.min(1, on + .04), before).normalize();
+        // Its nose is at x; it leans into its turns.
+        right.crossVectors(next, up).normalize();
+        const lean = kind === "fighter" ? THREE.MathUtils.clamp(before.sub(next).dot(right) * 9, -1, 1) + .25 * Math.sin(clock * .8 + each.lasts) : 0, top = before.crossVectors(right, next).applyAxisAngle(next, lean);
+        right.crossVectors(next, top);
+        root.quaternion.setFromRotationMatrix(aim.makeBasis(next, top, right));
         for (const flame of flames) { flame.uniforms.time.value = clock; flame.uniforms.strength.value = .8 + .2 * Math.sin(clock * 31); }
+        if (each.hurry) {
+          for (const flame of flames) flame.uniforms.strength.value = 1.9;
+          for (let i = life.count(3); i--;) { way.getPoint(Math.max(0, on - i * .006), next); life.motes.add({ look: "dot", x: next.x, y: next.y, z: next.z, vx: 0, vy: 0, vz: 0, swirl: .5, size: .95, color: "#bff0ff", cold: "#3f6dff", life: 1.7, grown: .15, much: .75 }); }
+        }
         if (!each.said && t > .12) { each.said = true; tell("ship", Math.sign(at.x) * .7); }
       }
     },
