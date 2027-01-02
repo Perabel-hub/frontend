@@ -15,4 +15,4 @@ Use only your own local machine. Run `npm run dev -- --hostname 127.0.0.1` after
 | Deep | abyssal-flow.mp3 |
 | Lodge | snowbound-rhythm.mp3 |
 
-Absent or unreadable files fall back to the already existing prism-drift track. The preview is disabled in production and on non-loopback hosts. The browser repeats the file; exact gapless looping requires trimming and listening to each source before release. Never distribute free-plan tracks on a monetized site.
+Absent or unreadable files fall back to the song of the place (see `petris-music.md`). The preview is disabled in production and on non-loopback hosts. The browser repeats the file; exact gapless looping requires trimming and listening to each source before release. Never distribute free-plan tracks on a monetized site.
