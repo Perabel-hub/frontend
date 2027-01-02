@@ -1,3 +1,4 @@
+import type { LoadTheatre } from "@/features/perabel/games/table-game/theatre";
 import { seatColor } from "@/features/perabel/shared/game-catalog";
 
 /** Every table is this wide, and this deep unless its game says otherwise. The middle is 0, 0 and z grows towards the viewer. */
@@ -134,6 +135,8 @@ export type TableShape = {
   page?: { w: number; d: number };
   /** On a narrow picture the name of the room has a row of its own, with the round and the play time below it. */
   stacked?: boolean;
+  /** Shows of this game alone. They follow the `cue` of the table. */
+  theatre?: LoadTheatre;
 };
 export type Tray = { x: number; z: number; w: number; d: number; /** A tray of wood into which dice are hurled from the hand, instead of a part of the table. */ rim?: boolean };
 /** Tables with cards are seen from a chair, so that the hands of the others stand in front of the player. */

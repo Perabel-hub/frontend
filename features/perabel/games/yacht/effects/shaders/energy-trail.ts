@@ -10,7 +10,7 @@ void main() {
   float side = abs(vWay.x), along = vWay.y, style = vWay.z, seed = vWay.w, a; vec3 tint = vTone.rgb;
   if (style < 0.5) {
     // A ribbon of silk: folds run along it, and its edges are brighter than its middle.
-    float fold = fxFbm(vec2(along * 5.0 - time * 1.6 + seed * 17.0, vWay.x * 1.4 + seed * 9.0)), edge = exp(-pow((side - 0.72) * 5.0, 2.0));
+    float fold = fxFbm(vec2(along * 5.0 - time * 1.6 + seed * 17.0, vWay.x * 1.4 + seed * 9.0)), edge = exp(-fxSquare((side - 0.72) * 5.0));
     a = smoothstep(1.0, 0.78, side) * (0.14 + 0.72 * fold * fold + 0.5 * edge) * smoothstep(0.0, 0.5, along);
     tint *= 0.75 + 0.8 * fold; tint += vec3(1.0) * edge * along * 0.3;
   } else if (style < 1.5) {

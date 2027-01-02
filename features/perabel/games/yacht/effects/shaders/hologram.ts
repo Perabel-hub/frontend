@@ -22,12 +22,12 @@ void main() {
   vec3 color = metal(up);
   if (way == 2) { float mixed = smoothstep(0.2, 0.8, at.x + (fxFbm(at * vec2(5.0, 2.0) + time * 0.3) - 0.5) * 0.5); color = mix(color * vec3(0.42, 0.74, 1.5), color * vec3(1.5, 0.55, 0.98), mixed); }
   if (way == 4) { float hue = at.x * 1.5 + up * 0.35 + time * 0.35; color = mix(color, color * fxSpectrum(hue) * 1.7, 0.62); }
-  if (way == 1) { float fire = fxFbm(at * vec2(16.0, 5.0) + vec2(0.0, -time * 1.4)); color += vec3(1.9, 0.42, 0.05) * pow(fire, 2.0) * heat * (0.35 + bevel); }
+  if (way == 1) { float fire = fxFbm(at * vec2(16.0, 5.0) + vec2(0.0, -time * 1.4)); color += vec3(1.9, 0.42, 0.05) * fxSquare(fire) * heat * (0.35 + bevel); }
   if (way == 3) { float live = step(0.82, fxNoise(vec2(at.x * 46.0, floor(time * 26.0)))); color += vec3(0.4, 1.3, 1.9) * live * (1.0 - smoothstep(0.0, 0.5, shown - order * 0.86 - 0.2)) + vec3(0.05, 0.3, 0.45) * bevel; }
   color += high * pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.62, 0.7)))), 26.0) * 0.9;
-  float ray = at.x + at.y * 0.16 * (pixel.x / pixel.y) * 3.0 - mix(-0.25, 1.3, shine); color += (high + 0.6) * (exp(-pow(ray * 34.0, 2.0)) * 1.7 + exp(-pow(ray * 9.0, 2.0)) * 0.35);
+  float ray = at.x + at.y * 0.16 * (pixel.x / pixel.y) * 3.0 - mix(-0.25, 1.3, shine); color += (high + 0.6) * (exp(-fxSquare(ray * 34.0)) * 1.7 + exp(-fxSquare(ray * 9.0)) * 0.35);
   // A letter that has just come is still white with heat.
-  color += (aura + 0.8) * pow(1.0 - clamp((shown - order * 0.86) / 0.3, 0.0, 1.0), 2.0) * 1.6;
+  color += (aura + 0.8) * fxSquare(1.0 - clamp((shown - order * 0.86) / 0.3, 0.0, 1.0)) * 1.6;
   vec3 wall = mix(low * 0.35, mid * 0.5, side * side) * side;
   float alpha = max(cover, smoothstep(0.0, 0.2, side)); color = mix(wall, color, cover);
   // Away it goes as grains of light, from the edges inwards

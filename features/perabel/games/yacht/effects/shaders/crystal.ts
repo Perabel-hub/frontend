@@ -33,17 +33,17 @@ export const auraFragment = /* glsl */ `
 varying vec3 n, eye, spot; uniform vec3 tone; uniform float rim, sweep, fill, half_, time; ${fxNoise}
 void main() {
   float turned = 1.0 - max(0.0, dot(normalize(n), eye)), edge = pow(turned, 2.4); vec3 q = abs(spot) / half_; float line = max(min(q.x, q.y), max(min(q.y, q.z), min(q.x, q.z)));
-  float border = smoothstep(0.8, 1.0, line), band = exp(-pow((spot.x + spot.y * 0.6 - spot.z * 0.8) / half_ - mix(-3.0, 3.0, sweep), 2.0) * 5.0) * step(0.001, sweep) * step(sweep, 0.999);
-  float a = (edge * 0.5 + border * 0.85) * rim + band * 0.75 + fill * (0.13 + border * 0.9 + edge * 0.5 + 0.22 * fxNoise(spot.xy * 5.0 + spot.z * 4.0));
+  float border = smoothstep(0.8, 1.0, line), band = exp(-fxSquare((spot.x + spot.y * 0.6 - spot.z * 0.8) / half_ - mix(-3.0, 3.0, sweep)) * 5.0) * step(0.001, sweep) * step(sweep, 0.999);
+  float a = (edge * 0.4 + border * 0.7) * rim + band * 0.75 + fill * (0.13 + border * 0.9 + edge * 0.5 + 0.22 * fxNoise(spot.xy * 5.0 + spot.z * 4.0));
   if (a < 0.003) discard;
-  gl_FragColor = vec4(mix(tone, vec3(1.8), clamp(band * 0.6 + border * 0.25, 0.0, 1.0)), a);${fxOut}
+  gl_FragColor = vec4(mix(tone, vec3(1.8), clamp(band * 0.6 + border * 0.12, 0.0, 1.0)), a);${fxOut}
 }`;
 /** The eyes of a die, which light up one after the other. */
 export const pipsFragment = /* glsl */ `
 varying vec3 spot; uniform vec3 tone; uniform float power, upto, size; uniform vec3 pips[6]; uniform int count;
 void main() {
   vec2 p = spot.xz / size; float a = 0.0, core = 0.0;
-  for (int i = 0; i < 6; i++) { if (i >= count) break; float on = clamp(upto * float(count) - float(i), 0.0, 1.0), d = length(p - pips[i].xy) / pips[i].z; core += on * smoothstep(1.0, 0.7, d); a += on * (exp(-d * d * 0.5) * 0.9 + smoothstep(1.0, 0.7, d)); }
+  for (int i = 0; i < 6; i++) { if (i >= count) break; float on = clamp(upto * float(count) - float(i), 0.0, 1.0), d = length(p - pips[i].xy) / pips[i].z; core += on * smoothstep(1.0, 0.7, d); a += on * (exp(-d * d * 1.1) * 0.5 + smoothstep(1.0, 0.7, d)); }
   a *= power; if (a < 0.003) discard;
-  gl_FragColor = vec4(mix(tone * 1.5, vec3(3.0), clamp(core * power * 0.55, 0.0, 1.0)), min(a, 1.6));${fxOut}
+  gl_FragColor = vec4(mix(tone * 1.15, vec3(2.4), clamp(core * max(power - 0.9, 0.0) * 0.5, 0.0, 1.0)), min(a, 1.6));${fxOut}
 }`;

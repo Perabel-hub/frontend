@@ -12,6 +12,7 @@ import { createStrike, type Fight } from "@/features/perabel/games/table-game/sc
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
+import type { Play, Theatre } from "@/features/perabel/games/table-game/theatre";
 import { ACROSS, DEEP, type Burst, type Cloth, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
 import { createTurnMark, glow } from "@/features/perabel/games/table/stage/marks";
@@ -20,7 +21,7 @@ import { leaf, put, slab } from "@/features/perabel/games/table/stage/shapes";
 import type { Stage, TableScene } from "@/features/perabel/games/table/stage/stage";
 import { sheet as paper, woodGrain } from "@/features/perabel/games/table/stage/textures";
 
-export type ThingsState = { things: Thing[]; bursts?: Burst[]; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: Cloth };
+export type ThingsState = { things: Thing[]; bursts?: Burst[]; cue?: unknown; dial?: DialState; active: boolean; /** Nothing on the table says whose turn it is. */ quiet?: boolean; /** Another cloth that covers the table for now. */ cloth?: Cloth };
 type Way = { from: THREE.Vector3; to: THREE.Vector3; turnFrom: THREE.Quaternion; turnTo: THREE.Quaternion; start: number; length: number; arc: number; spin?: THREE.Vector3; /** How large it is at the beginning, against its new size. */ size: number };
 type Fall = { tumble: Tumble; one: number; start: number; from: THREE.Vector3; turnFrom: THREE.Quaternion };
 type Mover = {
@@ -82,7 +83,7 @@ export function nextPick(things: Thing[], from: number | null, dx: number, dz: n
   return best;
 }
 
-export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page, stacked }: TableShape = {}): TableScene<ThingsState> {
+export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEEP, tilt, over = 0, tray, page, stacked, theatre }: TableShape = {}): TableScene<ThingsState> {
   const { scene, focus, reducedMotion, anisotropy, own, onLand, invalidate } = stage;
   const wood = madeOf(new THREE.MeshStandardMaterial({ map: woodGrain("#5b3018", "#241006", 11, 60), roughness: 0.55 }), "wood");
   const board = new THREE.Mesh(slab(ACROSS + 0.5, deep + 0.5, THICK, 0.3, 0.1), wood);
@@ -136,6 +137,39 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   const besides = page ? ACROSS / 2 + 0.25 + BETWEEN + page.w / 2 : 0;
   sheet.position.x = besides;
   sheet.visible = false;
+
+  let play: Play | null = null, closed = false;
+  const poses = new Map<string, Parameters<Theatre["hold"]>[1]>();
+  /** The shows come with the first picture, so that nothing has to be prepared in the middle of a game. */
+  if (theatre) {
+    const done = stage.wait();
+    theatre().then(({ openTheatre }) => {
+      if (closed) return;
+      play = openTheatre({
+        stage, whole,
+        lies(id) { const mover = movers.get(id); return mover ? { at: mover.holder.position, turn: mover.holder.quaternion, moving: !!mover.way || !!mover.fall } : null; },
+        hold(id, pose) { poses.set(id, pose); },
+        page: (x, z, to) => sheet.visible ? to.set((besides + x - whole.position.x) / whole.scale.x, (top.position.y - THICK - whole.position.y) / whole.scale.y, (z - whole.position.z) / whole.scale.z) : null,
+        pointed() { const at = focus.hover ?? focus.cursor; return at === null ? null : state.things[at]?.id ?? null; },
+      });
+      play.update(state.cue, true);
+    }, () => {}).finally(done);
+  }
+  /** Puts things where a show wants to see them, whatever they do by themselves. */
+  function pose() {
+    for (const [id, held] of poses) {
+      const mover = movers.get(id), body = mover?.holder.children[0];
+      if (body) {
+        if (held) {
+          const back = spun.copy(mover.holder.quaternion).invert();
+          body.position.copy(held.off).applyQuaternion(back);
+          body.quaternion.copy(back).multiply(held.turn).multiply(mover.holder.quaternion);
+          body.scale.setScalar(held.size);
+        } else { body.position.set(0, 0, 0); body.quaternion.identity(); body.scale.setScalar(1); }
+      }
+      if (!held) poses.delete(id);
+    }
+  }
 
   const open = (thing: Thing) => !!thing.pick && (state.active || !!thing.free);
   const isPointed = (thing: Thing, index: number) => open(thing) && (focus.hover === index || focus.cursor === index);
@@ -279,6 +313,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       if (next.dial && !dial) dial = createDial(stage, next.dial);
       if (dial && next.dial) whole.add(dial.root);
       dial?.update(next.dial);
+      play?.update(next.cue, first);
       const seen = new Set<string>();
       let fresh = 0;
       const thrown: Mover[] = [];
@@ -473,8 +508,16 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (mover.rise !== to || mover.way || mover.fall) busy = true;
       });
       while (knocks.length && knocks[0] <= now) { knocks.shift(); onLand(false); }
+      if (play) {
+        if (play.step(now)) busy = true;
+        pose();
+        const { x, y, z, scale } = play.view;
+        whole.position.set(x, y + jump, z);
+        whole.scale.setScalar(scale);
+      }
       return busy;
     },
+    dispose() { closed = true; play?.dispose(); play = null; },
     settle() {},
     press(at) {
       const thing = at === null ? null : state.things[at];

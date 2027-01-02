@@ -9,7 +9,7 @@ export type Sheet = {
   color: THREE.Color; power?: number; alpha?: number;
   /**
    * What only this look knows: ring [radius, thickness, luck], polygon [sides, drawn, filled], rays [how many, turned, luck, hole], sun [radius], core [radius], orbit [pieces, broken, lit side],
-   * star [-, drawn], embers and spill and beam [-, -, luck], frame [line, where the light is, filled, light], fan [blades, colours, luck, hole], aurora [colours, -, luck], bloom [petals, open], gauge [full], lock [closed, shine, strength], shade [softness].
+   * star [-, drawn], embers and spill and beam [-, -, luck], frame [line, where the light is, filled, light], fan [blades, colours, luck, hole], aurora [colours, -, luck], bloom [petals, open], gauge [full], lock [closed, shine, strength], shade [softness], room [half width and half depth of the hole, how soft its edge is].
    */
   more?: [number?, number?, number?, number?];
   /** Seen even where something stands in front of it. */
@@ -20,7 +20,7 @@ export type Sheet = {
 /** Turns a sheet so that it lies on the table with its upper edge to the far side. */
 export const lying = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
-/** Flat pictures of light, told anew for each picture of the table. They take three draw calls at most. */
+/** Flat pictures of light, told anew for each picture of the table. They take four draw calls at most. */
 export function createSheets(parent: THREE.Object3D, most: number) {
   const corners = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3), time = { value: 0 };
   const layer = (over: boolean, dark: boolean, order: number) => {
@@ -37,11 +37,11 @@ export function createSheets(parent: THREE.Object3D, most: number) {
     parent.add(mesh);
     return { mesh, shape, parts, material };
   };
-  const layers = [layer(false, false, 3), layer(true, false, 9), layer(false, true, 2)];
+  const layers = [layer(false, false, 3), layer(true, false, 9), layer(false, true, 2), layer(true, true, 1)];
   return {
     begin(now: number) { time.value = now; for (const { shape } of layers) shape.instanceCount = 0; },
     draw(look: SheetLook, at: { x: number; y: number; z: number }, { size, tall = size, turn = lying, color, power = 1, alpha = 1, more = [], over, dark }: Sheet) {
-      const { shape, parts } = layers[dark ? 2 : over ? 1 : 0], i = shape.instanceCount;
+      const { shape, parts } = layers[Number(!!dark) * 2 + Number(!!over)], i = shape.instanceCount;
       if (i >= most || alpha <= 0.003 || size <= 0) return;
       shape.instanceCount++;
       parts.place.setXYZW(i, at.x, at.y, at.z, size);

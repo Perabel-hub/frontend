@@ -81,6 +81,7 @@ vec2 bent(vec2 at) {
   return clamp(to, 0.001, 0.999);
 }
 #endif
+//bend
   uniform vec2 hiddenPixel; uniform vec3 focus, more;
 ${noise} ${placeOf} ${shadeAt} ${blurOf}
 ${THREE.ShaderChunk.tonemapping_pars_fragment}
@@ -91,6 +92,13 @@ void main() {
   if (split > 0.0) {
     vec2 part = (seat - 0.5) * split * 0.014;
     color.r = textureLod(picture, at + part, 0.0).r; color.b = textureLod(picture, at - part, 0.0).b;
+  }
+  #elif defined(BEND)
+  float part; vec2 at = bendAt(seat, part);
+  vec3 color = textureLod(picture, at, 0.0).rgb;
+  if (part > 0.001) {
+    vec2 off = (seat - 0.5) * min(part, 2.0) * 0.01;
+    color.r = textureLod(picture, clamp(at + off, 0.001, 0.999), 0.0).r; color.b = textureLod(picture, clamp(at - off, 0.001, 0.999), 0.0).b;
   }
   #else
   vec2 at = seat;
@@ -204,6 +212,13 @@ export function createPost(renderer: THREE.WebGLRenderer, graphics: Graphics, la
   }
   return {
     depth, exposure,
+    /** From now on a shader of the game bends the picture. */
+    bend(shader: string, uniforms: Record<string, THREE.IUniform>) {
+      final.fragmentShader = finalShader.replace("//bend", shader);
+      final.defines = { ...final.defines, BEND: "" };
+      Object.assign(final.uniforms, uniforms);
+      final.needsUpdate = true;
+    },
     enter(grade: Grade, air: Beams) {
       final.uniforms.shade.value.copy(tint(grade.shadows));
       final.uniforms.light.value.copy(tint(grade.lights));

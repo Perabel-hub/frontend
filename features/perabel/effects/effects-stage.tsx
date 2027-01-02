@@ -50,10 +50,11 @@ export function EffectsStage({ room, called, onClose, children }: Props) {
     return () => { gone = true; };
   }, [type, viewerId]);
   useEffect(() => {
-    if (!run || !playing || run.at >= run.shots.length - 1) return;
+    // The first state is seen on a finished table, so that nothing of the show is missed.
+    if (!run || !playing || !ready || run.at >= run.shots.length - 1) return;
     const timer = setTimeout(() => setRun((now) => now === run ? { ...run, at: run.at + 1 } : now), run.shots[run.at].wait);
     return () => clearTimeout(timer);
-  }, [run, playing]);
+  }, [run, playing, ready]);
   const game = run?.shots[run.at].game;
   const stage = useMemo(() => {
     if (!game) return null;
