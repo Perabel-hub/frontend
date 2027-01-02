@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { BoardMatch } from "@/features/perabel/games/board/board-match";
@@ -10,11 +10,17 @@ import { useOthelloSound } from "@/features/perabel/games/othello/sound/use-othe
 import { othelloEnding, useOthelloShows } from "@/features/perabel/games/othello/use-othello-shows";
 import { matchStatus } from "@/features/perabel/shared/match-players";
 import { memberName } from "@/features/perabel/shared/types";
-import { useTouchDevice } from "@/features/perabel/shared/use-touch-device";
 import "@/features/perabel/games/othello/othello.css";
 
+const upright = "(orientation: portrait)";
+function watchUpright(listener: () => void) {
+  const media = window.matchMedia(upright);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
 export function OthelloGame(props: BoardGameProps) {
-  const t = useTranslation(), still = !!useReducedMotion(), touch = useTouchDevice();
+  const t = useTranslation(), still = !!useReducedMotion(), narrow = useSyncExternalStore(watchUpright, () => window.matchMedia(upright).matches, () => false);
   const match = useBoardMatch(props), moves = stoneMoves(match), sound = useOthelloSound();
   const { game: g, room, viewerId, status } = match;
   // Whatever happened while the connection was gone is shown as it is now, and not played.
@@ -31,8 +37,8 @@ export function OthelloGame(props: BoardGameProps) {
       own={{
         table: (scene, view3d) => <OthelloTable view3d={view3d} scene={{ ...scene, sound, state: { ...scene.state, run: String(g.startedAt), link: link.times, winner } }} />,
         waiting, ending, overview,
-        // The card of a phone is too small for more than the one word.
-        turnNote: passed ? touch ? t("패스") : skipped : undefined,
+        // The card of an upright screen is too narrow for more than the one word.
+        turnNote: passed ? narrow ? t("패스") : skipped : undefined,
         shows: passed && next && <Layer>
           <p key={passed.moves} className="othello-pass" role="status">
             <i data-side={passed.side} aria-hidden="true" />{skipped}
