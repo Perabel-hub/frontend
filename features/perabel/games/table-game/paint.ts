@@ -17,6 +17,8 @@ export type Art = {
   washes?: boolean;
   /** The light around a thing that is pointed out, when it is not the usual one. */
   glow?: number;
+  /** The wood of the table and its grain, when it is not the usual one. */
+  wood?: readonly [base: string, grain: string];
 };
 export const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 export const SERIF = '"Noto Serif KR", "Batang", Georgia, "Times New Roman", serif';
