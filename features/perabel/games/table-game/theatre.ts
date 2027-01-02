@@ -16,8 +16,8 @@ export type Theatre = {
   /** Where a place on the page beside the table is, or null while the picture has no room for the page. */
   page(x: number, z: number, to: THREE.Vector3): THREE.Vector3 | null;
 };
-/** A card that takes part in a fight. */
-export type Fighter = { holder: THREE.Object3D; w: number };
+/** A card that takes part in a fight. It may still be on its way to where it will lie. */
+export type Fighter = { holder: THREE.Object3D; w: number; at: THREE.Vector3 };
 /** Something that is just being laid: where it comes from, where it will lie, and when it sets out. */
 export type Comer = { thing: Thing; holder: THREE.Object3D; from: THREE.Vector3; at: THREE.Vector3; turn: THREE.Quaternion; start: number };
 /** Moves something to its place in a way of its own. It says "land" once, in the moment when it lies there, and "over" when it is not needed any more. */

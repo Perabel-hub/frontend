@@ -43,8 +43,8 @@ export function king(kit: Kit, c: Coming): Moves {
     const storm = held(t, 700, 860, FALL, HIT) + 1.2 * held(t, HIT, HIT + 10, HIT + 120, HIT + 320);
     if (storm > 0.05) for (let i = 0; i < 3; i++) { const a = i * 2.1 + Math.floor(t / 130) * 1.9, r = (1.9 + 0.7 * Math.sin(i * 5 + Math.floor(t / 130))) * s; root.set(at.x, 0.15 + Number(t > UP && t < HIT) * 0.8, at.z); tip.set(at.x + Math.cos(a) * r, 0.06, at.z + Math.sin(a) * r); bolt(kit, root, tip, { color: col("#d8ffe8"), edge: col(i % 2 ? VIOLET : SOUL), width: 0.13 * s, alpha: storm * 0.9 * Number(t % 130 < 95), seed: i + 1 }); }
     if (t > UP && t < HIT) { shade(kit, at, 2.2 * (1 - part(t, FALL, HIT)), c, 0.3); kit.fields.draw("glow", { x: at.x, y: 1.1, z: at.z }, { size: 2.3 * s, a: col(SOUL), b: col(DEEP), power: 0.65, alpha: held(t, UP, TOP, FALL, HIT), k: [0.1] }); kit.fields.draw("rays", { x: at.x, y: 0.7, z: at.z }, { size: 3.1 * s, a: col("#b8ffd8"), b: col(DEEP), power: 0.55, alpha: held(t, 980, 1150, FALL, HIT), k: [9, t / 1700, 0.3], seed: 2 }); }
-    flash(kit, t, HIT, at, SOUL, 3.5 * s, 330, 1.9);
-    kit.lamp({ x: at.x, y: 1.5, z: at.z }, col(SOUL), 20 * lit + 95 * Number(t >= HIT) * (1 - part(t, HIT, HIT + 480)) ** 2);
+    flash(kit, t, HIT, at, SOUL, 2.8 * s, 210, 1.1);
+    kit.lamp({ x: at.x, y: 1.5, z: at.z }, col(SOUL), 18 * lit + 44 * Number(t >= HIT) * (1 - part(t, HIT, HIT + 480)) ** 2);
     kit.lamp({ x: at.x, y: 0.5, z: at.z }, col(VIOLET), 14 * held(t, 300, 620, HIT, HIT + 400), 1);
     wave(kit, t, HIT, at, 5 * s, { ms: 640, strength: 2, color: SOUL, thick: 0.16, ragged: 0.05, power: 0.5 }); wave(kit, t, HIT + 90, at, 3.4 * s, { ms: 560, strength: 0.9 });
     kit.bend.pull({ x: at.x, y: 0, z: at.z }, 3.1 * s, held(t, 120, 700, FALL, HIT) * 0.55); kit.bend.split(held(t, HIT, HIT + 10, HIT + 40, HIT + 220) * 1.3);

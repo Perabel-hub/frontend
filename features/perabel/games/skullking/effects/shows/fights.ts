@@ -17,7 +17,7 @@ const HIT = STRIKE_HIT * STRIKE_MS, by1 = v3(), turned = new THREE.Quaternion(),
 const beat = (t: number, stop: number) => t < HIT ? t : t < HIT + stop ? HIT : mix(HIT, STRIKE_MS, part(t, HIT + stop, STRIKE_MS));
 /** Each one who is caught, with the place where that happened and the way from the one who did it. */
 function targets({ by, prey }: Battle) {
-  return prey.map((one) => { const at = one.holder.position.clone(), from = by.holder.position, far = Math.hypot(at.x - from.x, at.z - from.z) || 1; return { one, at, far, x: (at.x - from.x) / far, z: (at.z - from.z) / far, way: Math.atan2(at.z - from.z, at.x - from.x), size: one.w / 1.3, here: () => Math.hypot(one.holder.position.x - at.x, one.holder.position.z - at.z) < 0.2 }; });
+  return prey.map((one) => { const at = one.at.clone(), from = by.at, far = Math.hypot(at.x - from.x, at.z - from.z) || 1; return { one, at, far, x: (at.x - from.x) / far, z: (at.z - from.z) / far, way: Math.atan2(at.z - from.z, at.x - from.x), size: one.w / 1.3, here: () => Math.hypot(one.holder.position.x - at.x, one.holder.position.z - at.z) < 0.2 }; });
 }
 type Target = ReturnType<typeof targets>[number];
 /** Somebody who was hit is thrown back, shivers and stays. */
@@ -125,7 +125,7 @@ function claw(kit: Kit, battle: Battle): Made {
         kit.fields.draw("claw", { x: at.x, y, z: at.z }, { size: 0.98 * size, turn, a: col("#02110c"), b: col("#2a8a63"), alpha: seen, k: [torn], over: true, seed: i });
         kit.fields.draw("clawheat", { x: at.x, y: y + 0.01, z: at.z }, { size: 0.98 * size, turn, a: col("#e2fff0"), b: col("#1fdc88"), power: 1.5, alpha: (1 - part(since, HIT + 60, HIT + 900) * 0.8) * seen, k: [torn, 1], over: true });
       }
-      flash(kit, since, HIT, at, "#35f29a", 1.7 * size, 200, 1.2);
+      flash(kit, since, HIT, at, "#35f29a", 1.5 * size, 150, 0.8);
       wave(kit, since, HIT, at, 2 * size, { ms: 300, strength: 0.7 });
       // A chain of light ties everyone whom he has already taken.
       if (many && since > HIT) { const next = i + 1 < marks.length && raw > (i + 1) * STRIKE_MS + 120 ? marks[i + 1].at : king, on = held(since, HIT, HIT + 120, full - i * STRIKE_MS, full - i * STRIKE_MS + 320); ribbon(kit, 16, (u, p) => { p.lerpVectors(at, next, u); p.y = 0.25 + Math.sin(Math.PI * u) * 0.35 + Math.sin(raw / 40 + u * 9) * 0.02; }, { look: "chain", color: col("#3c8f70"), edge: col("#4dffa6"), width: 0.07, alpha: on, seed: 0.3 }); if (on > 0.3 && kit.level.tier !== "low") bolt(kit, goal.set(at.x, 0.3, at.z), to.set(next.x, 0.35, next.z), { color: col("#d8ffe8"), edge: col("#25d488"), width: 0.055, alpha: on * 0.7, wild: 0.09, branches: 0, seed: i + 2 }); }
@@ -175,7 +175,7 @@ function swirl(kit: Kit, battle: Battle): Made {
 
 /** The judgement of the deep: the sea itself answers the mermaid, and everybody else is struck at once. */
 function siren(kit: Kit, battle: Battle): Made {
-  const { by, frames, land, card } = battle, marks = targets(battle), sea = card === 68 ? DUSK : LAGOON, her = by.holder.position, s = by.w / 1.3, STOP = 55, BLOW = SIREN_HIT, LONG = SIREN_MS + 1700, turn = card === 68 ? -1 : 1, calm = v3(her.x, 0, her.z), rich = kit.level.tier === "low" ? 3 : 5;
+  const { by, frames, land, card } = battle, marks = targets(battle), sea = card === 68 ? DUSK : LAGOON, her = by.holder.position, s = by.w / 1.3, STOP = 55, BLOW = SIREN_HIT, LONG = SIREN_MS + 1700, turn = card === 68 ? -1 : 1, calm = v3(by.at.x, 0, by.at.z), rich = kit.level.tier === "low" ? 3 : 5;
   const jet = (i: number) => 700 + i * Math.min(90, 260 / marks.length);
   return { length: LONG, move(raw, waiting) {
     if (waiting) return;
@@ -205,7 +205,7 @@ function siren(kit: Kit, battle: Battle): Made {
     kit.dim(held(t, 0, 520, BLOW - 20, BLOW + 30) * 0.72 + held(t, BLOW + 160, BLOW + 420, SIREN_MS + 200, LONG - 500) * 0.35);
     kit.fields.draw("pool", ground(calm), { size: 4.6, a: col(sea.deep), b: light, alpha: 1 - part(t, LONG - 800, LONG), k: [3.3 * easeOut(part(t, 0, 800), 2), turn * (1 + 3 * held(t, 300, 900, BLOW, BLOW + 500)), 0.5 + 0.9 * held(t, BLOW, BLOW + 30, BLOW + 300, BLOW + 900), gone], seed: 7 });
     kit.fields.draw("caustics", ground(calm, GROUND + 0.02), { size: 5, a: col("#ffffff"), b: light, power: 0.5, alpha: on, k: [4.3, 0.8] });
-    for (const [size, high, way, from, kind] of [[2.15, GROUND + 0.03, 1, 120, 0], [1.45, 0.62, -1.7, 300, 0], [0.95, 1.2, 2.6, 460, 0]]) kit.fields.draw("sigil", { x: her.x, y: GROUND + 0.03 + high * up, z: her.z }, { size: size * s * (1 + 0.16 * held(t, BLOW, BLOW + 30, BLOW + 60, BLOW + 400)), a: foam, b: light, power: 1, alpha: held(t, from, from + 260, BLOW + 90, BLOW + 520) * (high > 1 ? 0.6 : 0.95), k: [part(t, from, from + 430), kind, turn * way * t / 1500, 1.5 * held(t, BLOW - 200, BLOW, BLOW + 40, BLOW + 320)], seed: 2, over: high > 0.5 });
+    for (const [size, high, way, from, kind] of [[2.15, GROUND + 0.03, 1, 120, 0], [1.45, 0.62, -1.7, 300, 0], [0.95, 1.2, 2.6, 460, 0]]) kit.fields.draw("sigil", { x: her.x, y: GROUND + 0.03 + high * up, z: her.z }, { size: size * s * (1 + 0.16 * held(t, BLOW, BLOW + 30, BLOW + 60, BLOW + 400)), a: light, b: tone, power: 0.5, alpha: held(t, from, from + 260, BLOW + 90, BLOW + 520) * (high > 1 ? 0.6 : 0.95), k: [part(t, from, from + 430), kind, turn * way * t / 1500, 1.5 * held(t, BLOW - 200, BLOW, BLOW + 40, BLOW + 320)], seed: 2, over: high > 0.5 });
     for (let i = 0; i < rich; i++) { const k = i / rich, r = (1.15 + 0.45 * (i % 2)) * s; helix(kit, her, { r, high: (2.5 + 0.5 * (i % 2)) * s, turns: turn * (i % 2 ? -1 : 1) * 1.15, phase: k * 6.283 + turn * (i % 2 ? -1 : 1) * t / 230, width: (i % 2 ? 0.11 : 0.19) * s, color: i % 2 ? light : tone, edge: foam, alpha: held(t, 200 + i * 50, 520, BLOW, BLOW + 240), grow: easeOut(part(t, 200 + i * 50, 900), 2), thin: 0.42, seed: k + 0.05, count: 44 }); }
     marks.forEach((mark, i) => {
       // A jet of its own for each of them.

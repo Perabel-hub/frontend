@@ -11,7 +11,10 @@ export const meter = {
     if (!now) { reading = null; return; }
     if (!now.renderer) return;
     const { renderer: { info }, ...rest } = now;
+    // One picture is made of several passes, and all of them together count.
+    info.autoReset = false;
     reading = { ...rest, calls: info.render.calls, triangles: info.render.triangles, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs?.length ?? 0 };
+    info.reset();
   },
   read: () => reading,
 };

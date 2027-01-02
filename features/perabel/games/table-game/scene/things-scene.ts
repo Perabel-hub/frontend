@@ -401,7 +401,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const mover = movers.get(id);
         if (!strike || !mover || mover.struck === strike.id) continue;
         mover.struck = strike.id;
-        const prey = strike.on.flatMap((one) => movers.get(one) ?? []), fighter = ({ holder, thing }: Mover) => ({ holder, w: thing.w });
+        const prey = strike.on.flatMap((one) => movers.get(one) ?? []), fighter = ({ holder, thing }: Mover) => ({ holder, w: thing.w, at: restingPose(thing).at });
         if (first || reducedMotion || !prey.length) continue;
         // Nobody is in two fights at once; the newer one counts.
         for (const fight of fights) if ([mover, ...prey].some(({ holder }) => fight.involves(holder))) { fight.dispose(); fights.delete(fight); }

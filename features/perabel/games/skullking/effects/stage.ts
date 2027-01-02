@@ -77,10 +77,7 @@ export function openTheatre(theatre: Theatre): Play {
       particles.uniforms.atlas.value = atlas.texture;
       fields.warm();
       show(true);
-      const back = by.getRenderTarget();
-      by.setRenderTarget(target);
-      const done = by.compileAsync(whole, stage.camera(), whole.parent as THREE.Scene);
-      by.setRenderTarget(back);
+      const done = stage.compile(target);
       show(false);
       done.catch(() => {}).finally(() => { if (closed) return; warm = 2; stage.invalidate(); });
     } else if (warm === 2) { warm = 3; show(true); stage.invalidate(); } else if (warm === 3) { warm = 4; show(false); probe.removeFromParent(); opened(); }
