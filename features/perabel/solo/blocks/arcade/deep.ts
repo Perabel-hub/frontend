@@ -1,20 +1,16 @@
 import * as THREE from "three";
-import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
 import { box, group, lathe, put, rod, slab, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
 import { picture, seeded } from "@/features/perabel/games/table/stage/textures";
 import { weldApart } from "@/features/perabel/games/table/stage/weld";
 import { abyss } from "@/features/perabel/solo/blocks/arcade/abyss";
+import { createBed, crusted, fillWater, openWater, submerge } from "@/features/perabel/solo/blocks/arcade/brine";
 import { body, dent, fin, join, lump, stem } from "@/features/perabel/solo/blocks/arcade/models";
 import { furnish } from "@/features/perabel/solo/blocks/arcade/reef";
 import { createStuff } from "@/features/perabel/solo/blocks/arcade/stuff";
 
 export const BED = -13.6;
-const WATER = 0x0d5f7e;
-/** Bright nets that the waves far above throw on everything that lies below. */
-const net = /* glsl */ `
-float lace(vec2 p, float t) { return 1.0 - abs(noise3(vec3(p, t)) * 2.0 - 1.0); }
-float netAt(vec3 here, float t) { vec2 p = here.xz + here.y * vec2(0.3, 0.2); p += vec2(noise3(vec3(p * 0.12, t * 0.3)), noise3(vec3(p * 0.12 + 7.0, t * 0.3))) * 3.0; return pow(lace(p * 0.24, t * 0.5), 7.0) * 1.3 + pow(lace(p * 0.5 + 4.0, t * 0.7), 9.0) * 0.8; }`;
+const WATER = 0x0a5a7c;
 
 /** The floor of a warm sea: a reef, weed that sways, shoals of fish, jellyfish, and the ribs of an old ship. */
 export function createDeep(scene: THREE.Scene, detailed: boolean) {
@@ -24,15 +20,8 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   const ground = new THREE.PlaneGeometry(320, 240, 120, 90).rotateX(-Math.PI / 2).translate(0, 0, -50), lie = ground.getAttribute("position");
   for (let i = 0; i < lie.count; i++) lie.setY(i, high(lie.getX(i), lie.getZ(i)));
   ground.computeVertexNormals();
-  const ripples = picture(512, 512, c => {
-    c.fillStyle = "#e3d2a4"; c.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 32) for (const [off, color] of [[0, "#b7a47999"], [12, "#fff3cf99"]] as const) { c.strokeStyle = color; c.lineWidth = 8; c.beginPath(); for (let x = 0; x <= 512; x += 16) c.lineTo(x, y + off + Math.sin(x / 512 * Math.PI * 6 + y) * 6); c.stroke(); }
-    for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? "#ffffff30" : "#8a744a30"; c.fillRect(random() * 512, random() * 512, 2, 2); }
-  });
-  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
-  ripples.repeat.set(20, 15);
-  put(deep, ground, stuff("sand", 0xffffff, .95, { map: ripples }, { fine: .45, depth: .7 })).userData.moves = true;
-  const rock = stuff("rock", 0x8a9896, .95, {}, { fine: .8 }), corals = [0xff6f7d, 0xff9a4d, 0xb565ff, 0xffd25c, 0xff5fae, 0x5fd6c0].map(color => stuff("plaster", color, .75, {}, { fine: 3, depth: 1.4, scatter: color }));
+  put(deep, ground, createBed(detailed)).userData.moves = true;
+  const rock = crusted(stuff("rock", 0x8a9896, .95, {}, { fine: .8 })), corals = [0xff6f7d, 0xff9a4d, 0xb565ff, 0xffd25c, 0xff5fae, 0x5fd6c0].map(color => stuff("plaster", color, .75, {}, { fine: 3, depth: 1.4, scatter: color }));
   const pale = corals.map(each => { const made = each.clone() as THREE.MeshStandardMaterial; made.color.lerp(new THREE.Color(0xffffff), .55); return made; });
   const boulder = (at: Place3, size: number, wide = 1.4, fine = 14) => {
     const made = dent(lump(size, fine), spot => { const [x, y, z] = [spot.x / size, spot.y / size, spot.z / size]; return 1 + .2 * Math.sin(x * 3 + at[0]) * Math.sin(y * 4 + 1) + .1 * Math.sin(z * 6 + x * 4 + at[0]) + .045 * Math.sin(x * 13 + at[0]) * Math.sin(y * 11) * Math.sin(z * 12) - .05 * Math.abs(Math.sin(y * 7 + x * 2)); }).scale(wide, .8, 1);
@@ -161,36 +150,17 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
   });
   const { swim } = furnish({ deep, stuff, random, high, sway, detailed, rock, corals });
   const around = abyss({ deep, detailed, stuff, random, high, sway, rock, corals, boulder, coral });
-  // Bubbles rise in threads
-  const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0xe8ffff, roughness: .05, transparent: true, opacity: .42, clearcoat: 1, depthWrite: false }), 70);
-  bubbles.frustumCulled = false;
-  bubbles.userData.moves = true;
-  deep.add(bubbles);
-  // Light nets on the sand, and the bright skin of the water far above
-  const lit = ground.clone().translate(0, .06, 0);
-  const nets = put(deep, lit, new THREE.ShaderMaterial({ uniforms: { time }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    vertexShader: "varying vec3 here; void main() { vec4 p = modelMatrix * vec4(position, 1.0); here = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-    fragmentShader: `uniform float time; varying vec3 here; ${noise} ${net} void main() { gl_FragColor = vec4(vec3(0.6, 1.0, 0.92) * netAt(here, time) * 0.12 * smoothstep(90.0, 10.0, length(here.xz)), 1.0); }` }));
-  nets.userData.moves = nets.userData.unlit = true;
-  const water = put(deep, new THREE.SphereGeometry(300, 40, 24), new THREE.ShaderMaterial({ uniforms: { time }, side: THREE.BackSide, depthWrite: false,
-    vertexShader: "varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float time; varying vec3 way; ${noise} ${net} void main() {
-      vec3 w = normalize(way); float up = w.y;
-      vec3 color = mix(vec3(0.004, 0.06, 0.12), vec3(0.03, 0.3, 0.4), smoothstep(-0.12, 0.3, up)); color = mix(color, vec3(0.25, 0.8, 0.85), smoothstep(0.25, 0.85, up));
-      if (up > 0.12) { vec2 p = w.xz / up * 16.0; color += vec3(0.5, 0.9, 0.85) * netAt(vec3(p.x, 0.0, p.y), time) * smoothstep(0.12, 0.6, up) * 0.7; }
-      gl_FragColor = vec4(color, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` }));
-  water.userData.moves = true;
+  fillWater(deep, time, BED, detailed);
+  put(deep, new THREE.SphereGeometry(300, 40, 24), openWater(time)).userData.moves = true;
   weldApart(deep);
+  submerge(deep, time, detailed);
   deep.traverse(object => { object.castShadow = false; });
 
-  scene.add(new THREE.HemisphereLight(0x9af0f2, 0x2a5a66, 1.25));
-  const above = new THREE.DirectionalLight(0xc8fff4, 1.5);
+  scene.add(new THREE.HemisphereLight(0xbfeaff, 0x2c5560, 1.3));
+  const above = new THREE.DirectionalLight(0xe2fbff, 2.1);
   above.position.set(-14, 60, 18);
   scene.add(above);
-  scene.fog = new THREE.Fog(WATER, 60, 320);
+  scene.fog = new THREE.Fog(WATER, 260, 900);
   scene.background = new THREE.Color(WATER);
   function step(seconds: number) {
     time.value = seconds;
@@ -211,12 +181,6 @@ export function createDeep(scene: THREE.Scene, detailed: boolean) {
     }
     swim(seconds);
     around.swim(seconds);
-    turn.identity();
-    for (let i = 0; i < 70; i++) {
-      const line = i % 5, rise = (seconds * (.1 + line * .012) + i / 14) % 1, x = [-21, 24, 13.5, -34, 34][line], z = [-12, -13, -9, -28, -30][line];
-      bubbles.setMatrixAt(i, matrix.compose(at.set(x + Math.sin(seconds * 2 + i * 1.7) * .5 + Math.sin(i * 9) * .4, BED + rise * 40, z + Math.cos(seconds * 1.7 + i) * .5), turn, size.setScalar((.08 + i % 4 * .06) * (1 + rise))));
-    }
-    bubbles.instanceMatrix.needsUpdate = true;
   }
   step(4.2);
   return {

@@ -9,7 +9,7 @@ function hash(x: number, z: number) { let n = Math.imul(x, 374761393) + Math.imu
 function noise2(x: number, z: number) { const i = Math.floor(x), k = Math.floor(z), f = x - i, g = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return mix(mix(hash(i, k), hash(i + 1, k), u), mix(hash(i, k + 1), hash(i + 1, k + 1), u), v); }
 function fbm(x: number, z: number, many = 4) { let sum = 0, part = .5; for (let i = 0; i < many; i++) { sum += noise2(x, z) * part; [x, z] = [(x * .8 - z * .6) * 2.03 + 5.1, (x * .6 + z * .8) * 2.03 + 1.7]; part *= .5; } return sum; }
 /** Sharp crests with worn valleys between them: each finer layer shows most where the one before is high. */
-function ridged(x: number, z: number, many = 5) { let sum = 0, part = .5, weight = 1; for (let i = 0; i < many; i++) { const crest = (1 - Math.abs(noise2(x, z) * 2 - 1)) ** 2 * weight; sum += crest * part; weight = Math.min(1, crest * 1.8); [x, z] = [(x * .8 - z * .6) * 2.07 + 3.3, (x * .6 + z * .8) * 2.07 + 8.9]; part *= .5; } return sum; }
+export function ridged(x: number, z: number, many = 5) { let sum = 0, part = .5, weight = 1; for (let i = 0; i < many; i++) { const crest = (1 - Math.abs(noise2(x, z) * 2 - 1)) ** 2 * weight; sum += crest * part; weight = Math.min(1, crest * 1.8); [x, z] = [(x * .8 - z * .6) * 2.07 + 3.3, (x * .6 + z * .8) * 2.07 + 8.9]; part *= .5; } return sum; }
 
 /** The line where the land behind the beach meets the sea */
 export const coastAt = (u: number) => u < 230 ? -20 - u * u * .003 : -178.7 - (u - 230) * .55;
