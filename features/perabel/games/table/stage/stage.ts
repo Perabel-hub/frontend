@@ -326,7 +326,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       clear(scene);
       canvas.parentElement?.querySelectorAll(".table-scene-old").forEach(old => old.remove());
       for (const material of materials) material.dispose();
+      // The picture itself takes the most room, and a page may only keep a few of them.
+      renderer.setSize(1, 1, false);
       renderer.dispose();
+      // The same canvas may get another table in the same breath.
+      setTimeout(() => { if (!canvas.isConnected) renderer.forceContextLoss(); });
     },
   };
 }

@@ -12,6 +12,7 @@ const dependencies = {
   "motion/react": { motion: { div: "div" }, useReducedMotion: () => true },
   "lucide-react": { X: stub, TriangleAlert: stub },
   "@/features/perabel/shared/game-dialog.css": {},
+  "@/features/perabel/shared/game-pictures": { bannerPicture: game => `/textures/game-banners/${game}.webp` },
 };
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/perabel/shared/game-dialog.tsx", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },

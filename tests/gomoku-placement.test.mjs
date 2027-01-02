@@ -80,6 +80,7 @@ function harness(touch = true) {
     "@/features/perabel/games/table/places.css": {},
     "@/features/perabel/shared/round-menu": { RoundMenu: "round-menu" },
     "next/dynamic": { default: () => "game-guide" },
+    "@/features/perabel/room/warm-game": { playing: () => [] }, "@/features/perabel/shared/warm": { useWarm() {} },
     "@/features/perabel/shared/place-setting": { PlaceSetting: "place-setting" },
     "@/features/perabel/shared/game-settings": { GameSettings: "game-settings" },
     "@/features/perabel/shared/match-tools.css": {},

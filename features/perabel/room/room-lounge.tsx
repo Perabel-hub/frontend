@@ -3,7 +3,7 @@ import { GameCategories } from "@/features/perabel/shared/game-categories";
 import { useTranslation } from "@/features/i18n/language-provider";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PerabelHeader } from "@/features/perabel/shared/perabel-header";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -23,6 +23,8 @@ import { MobileRoomChat } from "@/features/perabel/room/mobile-room-chat";
 import { RoomChat } from "@/features/perabel/room/room-chat";
 import { RoomOptions } from "@/features/perabel/room/room-options";
 import { RoomIdentity, useRoomProfile } from "@/features/perabel/room/room-profile";
+import { useWarm } from "@/features/perabel/shared/warm";
+import { waitingFor } from "@/features/perabel/room/warm-game";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import { ConnectionDialog } from "@/features/perabel/shared/reconnect-dialog";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
@@ -90,6 +92,7 @@ export function RoomLounge({
     [reading, setReading] = useState(false);
   const reduced = useReducedMotion();
   const gameType = room.gameType ?? "gomoku";
+  useWarm(useMemo(() => waitingFor(gameType), [gameType]));
   const host = room.hostId === viewerId;
   const disabled =
     pending || status !== "connected" || room.status !== "watting";
@@ -122,11 +125,11 @@ export function RoomLounge({
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.32 }}
                 >
-                  <Image src={`/textures/game-banners/${gameType}.webp`} alt="" width={1120} height={437} unoptimized />
+                  <Image src={`/textures/game-banners/${gameType}.webp`} alt="" width={1120} height={437} unoptimized loading="eager" decoding="sync" />
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="lounge-heading-icon"><Image src={`/textures/game-previews/${gameType}.webp`} alt="" width={64} height={64} unoptimized /></span>
+            <span className="lounge-heading-icon"><Image src={`/textures/game-previews/${gameType}.webp`} alt="" width={64} height={64} unoptimized loading="eager" decoding="sync" /></span>
             <div>
               <div className="lounge-title">
                 <h1>{room.name}</h1>

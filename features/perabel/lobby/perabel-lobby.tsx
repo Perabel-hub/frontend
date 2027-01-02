@@ -12,6 +12,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { LobbyGameFilterDialog, type LobbyGameFilter } from "@/features/perabel/lobby/lobby-game-filter";
 import { useEffect, useRef, useState } from "react";
+import { useWarm } from "@/features/perabel/shared/warm";
+import { choosing } from "@/features/perabel/room/warm-game";
 import { Button } from "@/components/ui/button";
 import { useGameClient } from "@/features/perabel/shared/room-provider";
 import { CreateRoomForm } from "@/features/perabel/lobby/create-room-form";
@@ -31,6 +33,7 @@ export function PerabelLobby() {
     maintenanceMode,
   } = useGameClient();
   const router = useRouter();
+  useWarm(choosing);
   useEffect(() => {
     void client.recoverLobbyRoom();
   }, [client]);

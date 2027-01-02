@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useLanguage } from "@/features/i18n/language-provider";
-import { loadPictures } from "@/features/perabel/games/skullking/skull-pictures";
+import { useLanguage, useTranslation } from "@/features/i18n/language-provider";
+import { holdPictures, loadPictures, picturesReady } from "@/features/perabel/games/skullking/skull-pictures";
 import { SKULL_TABLE, START, TURN, dialAt, leadSuit, rank, skullHold, skullSeat, skullTrick } from "@/features/perabel/games/skullking/skull-places";
 import { skullArt, skullName } from "@/features/perabel/games/skullking/skull-art";
 import { signed, useSkullShow, type Play, type Scored, type WonTrick } from "@/features/perabel/games/skullking/skull-show";
@@ -27,8 +27,17 @@ const BURNS = { pirate: "#ff5a14", escape: "#58b8ff" };
 /** What the colour of the table is called, by suit. */
 const LED = ["빨간 판", "파란 판", "노란 판", "검은 판"];
 /** Every card is painted once, so the figures on them have to be there before the game. */
-export const prepareSkullKing = loadPictures;
 export function SkullKingGame(props: TableGameProps<unknown, unknown>) {
+  const t = useTranslation(), [ready, setReady] = useState(picturesReady);
+  useEffect(() => {
+    let open = true;
+    const release = holdPictures();
+    void loadPictures().then(() => { if (open) setReady(true); });
+    return () => { open = false; release(); };
+  }, []);
+  return ready ? <SkullKing {...props} /> : <p role="status" aria-live="polite">{t("게임 화면을 불러오는 중이에요.")}</p>;
+}
+function SkullKing(props: TableGameProps<unknown, unknown>) {
   const art = skullArt(useLanguage().locale);
   const [asking, setAsking] = useState<string | null>(null);
   const match = useTableGame<SkullView, SkullHand>(props as TableGameProps<SkullView, SkullHand>);

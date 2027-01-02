@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { BookOpenText, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/features/i18n/language-provider";
 import { useSay, type Guide } from "@/features/perabel/guide/picture";
-import { loadPictures } from "@/features/perabel/games/skullking/skull-pictures";
+import { holdPainted } from "@/features/perabel/games/table-game/paint";
+import { holdPictures, loadPictures, picturesReady } from "@/features/perabel/games/skullking/skull-pictures";
 import { gameDetails } from "@/features/perabel/shared/game-catalog";
 import { GameDialog } from "@/features/perabel/shared/game-dialog";
 import type { GameType } from "@/features/perabel/shared/types";
@@ -27,18 +28,34 @@ const guides: Record<GuideType, () => Promise<{ default: Guide }>> = {
   petris: () => import("@/features/perabel/guide/games/petris"),
 };
 
+/** Guides that have been loaded once open at once. */
+const loaded = new Map<GuideType, Guide>();
+const guideNow = (type: GuideType) => type === "skullking" && !picturesReady() ? null : loaded.get(type) ?? null;
+async function loadGuide(type: GuideType) {
+  const guide = (await guides[type]()).default;
+  loaded.set(type, guide);
+  return guide;
+}
+/** Gets a guide ready before it is opened. Returns a function that lets go of its pictures. */
+export async function warmGuide(type: GuideType) {
+  await loadGuide(type);
+  return type === "skullking" ? holdPictures() : undefined;
+}
+
 /** How a game is played: one picture with a few words at a time. */
 export function GameGuide({ type, onClose }: { type: GuideType; onClose: () => void }) {
   const t = useTranslation(), say = useSay();
-  const [guide, setGuide] = useState<Guide | null>(null), [failed, setFailed] = useState(0), [page, setPage] = useState(0);
+  const [guide, setGuide] = useState(() => guideNow(type)), [failed, setFailed] = useState(0), [page, setPage] = useState(0);
   const swipe = useRef<{ x: number; y: number } | null>(null), broken = failed % 2 === 1;
   useEffect(() => {
     if (broken) return;
     let open = true;
-    guides[type]().then((module) => { if (open) setGuide(module.default); }, () => { if (open) setFailed((times) => times + 1); });
+    loadGuide(type).then((made) => { if (open) setGuide(made); }, () => { if (open) setFailed((times) => times + 1); });
     return () => { open = false; };
   }, [type, broken]);
-  const pages = guide?.pages ?? [], last = pages.length - 1, shown = pages[page];
+  useEffect(holdPainted, []);
+  useEffect(() => type === "skullking" ? holdPictures() : undefined, [type]);
+  const pages = guide?.pages ?? [], last = pages.length - 1, shown = pages[page], next = pages[page + 1];
   const go = (to: number) => setPage(Math.max(0, Math.min(last, to)));
   useEffect(() => {
     const turn = (event: KeyboardEvent) => {
@@ -69,6 +86,8 @@ export function GameGuide({ type, onClose }: { type: GuideType; onClose: () => v
           <p>{say(shown.text)}</p>
           {page === last && guide?.credit && <small>{say(guide.credit)}</small>}
         </section>
+        {/* The next picture is painted already, so that turning the page shows it at once. */}
+        {next && <div className="game-guide-next" key={`next ${page}`} aria-hidden="true"><next.Picture /></div>}
         <nav className="game-guide-steps" aria-label={t("설명 고르기")}>{pages.map(({ title }, i) => (
           <button key={i} type="button" aria-label={`${i + 1}. ${say(title)}`} title={say(title)} aria-current={i === page ? "step" : undefined} onClick={() => go(i)}><i /></button>
         ))}</nav>

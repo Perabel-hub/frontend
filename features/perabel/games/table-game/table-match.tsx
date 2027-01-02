@@ -1,9 +1,9 @@
 "use client";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Award } from "lucide-react";
 import { Things3D } from "@/features/perabel/games/table-game/lazy-things-3d";
 import type { MatchAction } from "@/features/perabel/shared/match-actions";
-import type { Art } from "@/features/perabel/games/table-game/paint";
+import { holdPainted, type Art } from "@/features/perabel/games/table-game/paint";
 import { TablePlayers, type InfoLine } from "@/features/perabel/games/table-game/table-players";
 import { CardHand, type Hand } from "@/features/perabel/games/table-game/card-hand";
 import { ACROSS, DEEP, type Burst, type Cloth, type Dial, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
@@ -78,6 +78,7 @@ type Props = {
 export function TableMatch({ shape: { deep = DEEP, tilt, over, tray, page, stacked } = {}, hand, match, art, ground, cloth, things, bursts, dial, show, status, onPick, actions, note, info, round, summary, ranking, menu, points = true, open, plain, sign, roster, resign = true, tools, bar = true, desk: own, finale, silent }: Props) {
   const { room, game: g, t, active, ready, player, client, viewerId, connected, pending, seats } = match;
   const view3d = useView3D();
+  useEffect(holdPainted, []);
   const [desk] = useState(() => own ?? createDesk());
   const [seen, setSeen] = useState("");
   const between = g.stage === "roundEnd" && g.phase === "playing", here = `${g.id}/${g.log.at(-1)?.n}`;

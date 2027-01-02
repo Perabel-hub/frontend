@@ -3,12 +3,13 @@ import { useTranslation } from "@/features/i18n/language-provider";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { TriangleAlert, X } from "lucide-react";
+import { bannerPicture } from "@/features/perabel/shared/game-pictures";
 import { keepFront } from "@/features/perabel/shared/front-layer";
 import type { GameType } from "@/features/perabel/shared/types";
 import "@/features/perabel/shared/game-dialog.css";
 
 /** The picture of a game behind the title of a dialog. */
-export const dialogPhoto = (game: GameType) => ({ "--photo": `url("/textures/game-banners/${game}.webp")` }) as CSSProperties;
+export const dialogPhoto = (game: GameType) => ({ "--photo": `url("${bannerPicture(game)}")` }) as CSSProperties;
 
 export function GameDialog({
   title,

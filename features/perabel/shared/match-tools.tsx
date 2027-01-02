@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { BookOpenText, Clapperboard, Menu, Settings } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "@/features/i18n/language-provider";
@@ -11,6 +11,8 @@ import { RoomDrawer } from "@/features/perabel/shared/room-drawer";
 import { RoundMenu } from "@/features/perabel/shared/round-menu";
 import { GameSettings } from "@/features/perabel/shared/game-settings";
 import { GameSpectators } from "@/features/perabel/shared/game-spectators";
+import { playing } from "@/features/perabel/room/warm-game";
+import { useWarm } from "@/features/perabel/shared/warm";
 import { PlaceSetting } from "@/features/perabel/shared/place-setting";
 import type { GameRoom } from "@/features/perabel/shared/types";
 import type { View3D } from "@/features/perabel/shared/use-view-3d";
@@ -31,6 +33,8 @@ type Props = {
 export function MatchTools({ room, players, name, view3d, menu }: Props) {
   const t = useTranslation(), openEffects = useOpenEffects();
   const [open, setOpen] = useState(false), [window, setWindow] = useState<"guide" | "settings" | null>(null);
+  const type = room.gameType ?? "gomoku";
+  useWarm(useMemo(() => playing(type), [type]));
   const close = useCallback(() => setOpen(false), []);
   const contents = <>
     <div className="gm-menu-heading"><GameSpectators room={room} /></div>
@@ -61,7 +65,7 @@ export function MatchTools({ room, players, name, view3d, menu }: Props) {
         {contents}
       </div>
     </RoomDrawer>}
-    {window === "guide" && <GameGuide type={room.gameType ?? "gomoku"} onClose={() => setWindow(null)} />}
+    {window === "guide" && <GameGuide type={type} onClose={() => setWindow(null)} />}
     {window === "settings" && <GameSettings view3d={view3d} onClose={() => setWindow(null)} />}
   </>;
 }
