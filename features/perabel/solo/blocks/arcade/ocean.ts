@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { paintCube } from "@/features/perabel/solo/blocks/arcade/cube";
 import type { Mirrors } from "@/features/perabel/games/table/stage/effects/mirrors";
+import { waveCode, type Waves } from "@/features/perabel/solo/blocks/arcade/life/waves";
 import { noise } from "@/features/perabel/games/table/stage/effects/noise";
 
 /** Height of the dry beach on which the board stands, and of the sea. */
@@ -11,11 +12,21 @@ export function beach(x: number, z: number) {
   const t = Math.min(1, Math.max(0, (-20 - x * x * .003 + Math.sin(x * .06) * 2 - z) / 74)), down = t * t * (3 - 2 * t);
   return SAND - 9 * down + Math.sin(x * .19 + z * .1) * Math.sin(z * .16 - x * .05) * .32 * Math.min(1, Math.hypot(x, z - 3) / 22) * (1 - down);
 }
+/** How the sea answers to the game. `flood`: how much further a great wave carries the water up the sand, and how high the sand is still wet from it. `breaker`: a wave on its way in, with its way to the shore, its height, how far it has broken, and a number of its own. */
+export const createSwell = () => ({ flood: { value: new THREE.Vector2() }, breaker: { value: new THREE.Vector4() }, push: { value: 0 }, sparkle: { value: 0 }, bow: { value: 0 } });
+export type Swell = ReturnType<typeof createSwell>;
+/** Where the edge of the calm water runs: the sand at `x` ends there. */
+export const edgeAt = (x: number) => -20 - x * x * .003 + Math.sin(x * .06) * 2;
 /** How the sea runs up the sand and back again. `swash` tells how high the edge of the water stands at `x` (from the height of the calm sea), how far up it will come, and where it is between 0 and 1: it rushes up in the first quarter and runs off in the rest.
  *  The water, its foam and the wet sand all ask this one piece, so they always agree. */
 export const shoreline = /* glsl */ `
 float along1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash12(vec2(i, 7.0)), hash12(vec2(i + 1.0, 7.0)), f); }
 float beach(vec2 p) { float down = smoothstep(0.0, 74.0, -20.0 - p.x * p.x * 0.003 + sin(p.x * 0.06) * 2.0 - p.y); return ${SAND.toFixed(1)} - 9.0 * down + sin(p.x * 0.19 + p.y * 0.1) * sin(p.y * 0.16 - p.x * 0.05) * 0.32 * min(1.0, length(p - vec2(0.0, 3.0)) / 22.0) * (1.0 - down); }
+uniform vec2 flood;
+/** How far out at sea a place is */
+float outAt(vec2 p) { return -20.0 - p.x * p.x * 0.003 + sin(p.x * 0.06) * 2.0 - p.y; }
+/** What a great wave adds, which runs out before it reaches the things on the beach. */
+float floodAt(vec2 p) { return smoothstep(-7.0, 2.0, outAt(p)) * (0.75 + 0.4 * along1(p.x * 0.09 + 2.0)); }
 const float ROLL = 8.5;
 float turnOf(float x, float time) { return time / ROLL + along1(x * 0.021 + 3.0) * 1.3; }
 vec3 swash(float x, float time) {
@@ -85,12 +96,12 @@ const paintSkyOnce = (renderer: THREE.WebGLRenderer, detailed: boolean) => paint
   color = mix(color, vec3(0.66, 0.85, 0.92), exp(-max(w.y, 0.0) * 16.0) * 0.6);`, { sun: { value: SUN } }, detailed ? 10 : 4);
 
 /** The open sea and the sky over it. Calm water mirrors what stands on the beach, where `mirrors` are given. */
-export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean) {
-  const time = { value: 0 }, sun = { value: SUN };
+export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean, waves: Waves) {
+  const swell = createSwell(), time = { value: 0 }, sun = { value: SUN };
   const water = new THREE.ShaderMaterial({
-    uniforms: { time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 }, land: { value: null as THREE.Texture | null } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
+    uniforms: { ...waves.uniforms, ...swell, time, sun, mirrorMap: { value: null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 }, land: { value: null as THREE.Texture | null } }, transparent: true, defines: { WAVES: detailed ? 13 : 7 },
     vertexShader: /* glsl */ `
-      uniform float time; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored; ${noise} ${shoreline}
+      uniform float time; uniform mat4 mirrorMatrix; varying vec3 spot, lean; varying vec4 mirrored; uniform vec4 breaker; varying vec2 roller; ${noise} ${shoreline} ${waveCode}
       void main() {
         vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
         mirrored = mirrorMatrix * vec4(p, 1.0);
@@ -103,16 +114,23 @@ export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean) {
         // Near the beach the sea follows the swash, and each roller rises before it breaks.
         float below = ${WATER.toFixed(1)} - beach(p.xz), shallow = (1.0 - smoothstep(0.6, 3.4, below)) * (1.0 - smoothstep(150.0, 210.0, abs(p.x)));
         float phase = fract(below * 0.17 + turnOf(p.x, time)), swell = exp(-pow((phase - 0.05) * 9.0, 2.0)) * smoothstep(0.3, 1.8, below) * (1.0 - smoothstep(3.0, 7.5, below)) * (1.0 - smoothstep(150.0, 210.0, abs(p.x)));
-        p.y += high * calm * (1.0 - shallow) + swash(p.x, time).x * shallow + swell * 0.85 + sin(time * 0.33) * 0.08 * (1.0 - smoothstep(200.0, 700.0, away)); spot = p; lean = vec3(slope * calm, high * calm);
+        p.y += high * calm * (1.0 - shallow) + (swash(p.x, time).x + flood.x * floodAt(p.xz)) * shallow + swell * 0.85 + sin(time * 0.33) * 0.08 * (1.0 - smoothstep(200.0, 700.0, away)); 
+        slope *= calm;
+        // A great wave: long at its back, steep in front, and never the same height along its crest
+        float off = outAt(p.xz) - breaker.x - 9.0 * (along1(p.x * 0.021 + breaker.w) - 0.5), wide = off > 0.0 ? 15.0 : mix(7.0, 3.4, breaker.z), lift = breaker.y * exp(-off * off / (wide * wide)) * (0.55 + 0.6 * along1(p.x * 0.04 + breaker.w * 3.0)) * (1.0 - smoothstep(150.0, 210.0, abs(p.x))) * smoothstep(-6.0, 3.0, outAt(p.xz));
+        p.y += lift; slope += lift * 2.0 * off / (wide * wide) * vec2(p.x * 0.006, 1.0); roller = vec2(lift, off);
+        // Rings run out from where something has struck the water.
+        p.y += waveSum(p) * 0.4 * smoothstep(0.0, 2.0, below);
+        spot = p; lean = vec3(slope, high * calm);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float time, mirrorOn; uniform vec3 sun; uniform sampler2D land; uniform sampler2D mirrorMap; varying vec3 spot, lean; varying vec4 mirrored; ${noise} ${skyColors} ${shoreline} ${chop}
+      uniform float time, mirrorOn; uniform vec3 sun; uniform sampler2D land; uniform sampler2D mirrorMap; varying vec3 spot, lean; varying vec4 mirrored; uniform float push, sparkle; uniform vec4 breaker; varying vec2 roller; ${noise} ${skyColors} ${shoreline} ${waveCode} ${chop}
       void main() {
         vec3 to = cameraPosition - spot; float far = length(to); to /= far;
         float depth = max(0.0, spot.y - max(beach(spot.xz), texture2D(land, clamp((spot.xz + vec2(700.0, 560.0)) / vec2(1400.0, 700.0), 0.002, 0.998)).r)), out1 = smoothstep(0.0, 5.0, depth);
-        float lost; vec3 wave = chop(spot.xz, far, lost);
-        vec2 bend = wave.xy * mix(0.55, 1.25, out1) + lean.xy;
+        float lost; vec3 wave = chop(spot.xz - vec2(push * smoothstep(70.0, 8.0, length(spot.xz - vec2(0.0, -28.0))), 0.0), far, lost);
+        vec2 bend = wave.xy * mix(0.55, 1.25, out1) + lean.xy + wavePush(spot).xz * 0.7;
         vec3 up = normalize(vec3(-bend.x, 1.0, -bend.y));
         float glance = 0.02 + 0.98 * pow(1.0 - max(dot(up, to), 0.0), 5.0);
         // Waves too small to be seen still turn towards the eye: far water is deeper in colour than the sky over it.
@@ -131,10 +149,15 @@ export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean) {
         // Crests are thin: the sun shines through them.
         float crest = smoothstep(0.35, 0.95, wave.z) * 0.5 + max(lean.z, 0.0) * 0.16;
         body += vec3(0.03, 0.34, 0.28) * crest * (0.45 + 0.55 * pow(max(dot(-to, normalize(vec3(sun.x, 0.0, sun.z))), 0.0), 2.0));
+        // The thin wall of a great wave lets the light through.
+        float wall = smoothstep(0.6, 3.5, roller.x) * smoothstep(5.0, -2.0, roller.y); body = mix(body, vec3(0.02, 0.62, 0.52), wall * 0.6);
         float cover = 1.0 - (1.0 - glance) * clear;
         vec3 color = (above * glance + (1.0 - glance) * (body * (1.0 - clear))) / max(cover, 0.02);
         float light = pow(max(dot(back, sun), 0.0), mix(700.0, 220.0, smoothstep(60.0, 500.0, far)));
-        color += vec3(1.0, 0.93, 0.78) * light * 5.0;
+        color += vec3(1.0, 0.93, 0.78) * light * (5.0 + 9.0 * sparkle);
+        if (sparkle > 0.01) { // Single facets of the water flash up, each at a time of its own.
+          vec2 g = spot.xz * 0.55 + bend * 0.8, cell = floor(g); float own = hash12(cell), flash = pow(max(0.0, sin(time * (1.6 + own * 2.0) + own * 60.0)), 26.0);
+          color += vec3(1.0, 0.94, 0.8) * flash * step(0.72, hash12(cell + 17.0)) * smoothstep(0.2, 0.02, length(fract(g) - 0.5)) * sparkle * 2.6 * smoothstep(260.0, 60.0, far) * out1; }
         // White where crests break out at sea
         float fine = noise3(vec3(spot.xz * 1.3, time * 0.7)) * 0.6 + noise3(vec3(spot.xz * 3.1, time)) * 0.4;
         float caps = smoothstep(1.3, 2.6, lean.z + wave.z * 1.4 + fine * 0.8 - 0.5) * smoothstep(0.42, 0.62, fine) / (1.0 + far * 0.003);
@@ -145,7 +168,9 @@ export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean) {
         float web = netOf(run * vec2(0.55, 0.85) + loose) * 0.62 + netOf(run * vec2(1.5, 2.1) + loose * 2.0) * 0.38, trail = smoothstep(0.02, 0.1, phase) * exp(-phase * 2.6) * smoothstep(5.5, 1.0, depth) * strength;
         // The edge itself: thick while it rushes up, thin lace while it runs off
         float rush = 1.0 - smoothstep(0.16, 0.5, edge_.z), rim = smoothstep(0.34 + 0.3 * rush, 0.0, depth + (fine - 0.5) * 0.24);
-        float surf = clamp(roll * (0.75 + 0.9 * fine) + smoothstep(0.35, 0.8, web) * (trail * 1.15 + rim * 0.9) + rim * (0.3 + 0.75 * rush) * smoothstep(0.25, 0.6, fine + rush * 0.3) + caps * 0.8, 0.0, 1.0);
+        // The crest of a great wave tumbles, and a wide net of foam stays behind it.
+        float torn = smoothstep(0.25, 0.75, fine + 0.25 * sin(roller.y * 1.7 + fine * 5.0)), tall = min(1.0, roller.x * 0.45), tumble = tall * breaker.z * (smoothstep(3.0, 0.0, roller.y) * (0.45 + 0.75 * torn) + smoothstep(0.35, 0.8, web) * exp(-max(0.0, roller.y) * 0.05));
+        float surf = clamp(tumble + roll * (0.75 + 0.9 * fine) + smoothstep(0.35, 0.8, web) * (trail * 1.15 + rim * 0.9) + rim * (0.3 + 0.75 * rush) * smoothstep(0.25, 0.6, fine + rush * 0.3) + caps * 0.8, 0.0, 1.0);
         color = mix(color, vec3(0.86, 0.93, 0.96) * (0.82 + 0.22 * fine), surf * 0.94);
         float solid = smoothstep(0.0, 0.05, depth) * max(cover, surf * 0.95);
         gl_FragColor = vec4(mix(color, vec3(0.60, 0.82, 0.90), smoothstep(500.0, 1300.0, far) * 0.35), solid);
@@ -154,21 +179,25 @@ export function createOcean(renderer: THREE.WebGLRenderer, detailed: boolean) {
       }`,
   });
   const painted = paintSkyOnce(renderer, detailed), sky = new THREE.ShaderMaterial({
-    uniforms: { time, sun, painted: { value: painted.texture } }, side: THREE.BackSide, depthWrite: false,
+    uniforms: { time, sun, bow: swell.bow, painted: { value: painted.texture } }, side: THREE.BackSide, depthWrite: false,
     vertexShader: "varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform float time; uniform vec3 sun; uniform samplerCube painted; varying vec3 way;
+      uniform float time; uniform vec3 sun; uniform samplerCube painted; uniform float bow; varying vec3 way;
       void main() {
         // The clouds drift a little to and fro; the sun stays. It is far brighter than the rest, so that it glitters in everything wet.
         vec3 w = normalize(way); float a = sin(time * 0.004) * 0.12; vec3 p = vec3(w.x * cos(a) - w.z * sin(a), w.y, w.x * sin(a) + w.z * cos(a)), color = textureCube(painted, p).rgb;
         color += vec3(1.0, 0.92, 0.75) * smoothstep(0.9994, 0.9998, dot(w, sun)) * 30.0;
+        if (bow > 0.0) { // A rainbow in the haze, with red outside and a pale second one around it
+          float off = acos(clamp(dot(w, normalize(vec3(-0.04, -0.14, -1.0))), -1.0, 1.0)), at = (off - 0.4) / 0.06, two = (0.64 - off) / 0.07;
+          vec3 first = (0.5 + 0.5 * cos(6.283 * (at * 0.72 + vec3(0.28, 0.62, 0.95)))) * smoothstep(0.0, 0.25, at) * smoothstep(1.0, 0.75, at), second = (0.5 + 0.5 * cos(6.283 * (two * 0.72 + vec3(0.28, 0.62, 0.95)))) * smoothstep(0.0, 0.3, two) * smoothstep(1.0, 0.7, two);
+          color = mix(color, vec3(0.9, 0.95, 0.98), bow * 0.1 * smoothstep(0.44, 0.25, off)) + (first * 0.5 + second * 0.13) * bow * smoothstep(-0.01, 0.1, w.y) * (1.0 - 0.45 * smoothstep(0.2, 0.55, w.y)); }
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   return {
-    time, water, sky, dispose: () => painted.dispose(),
+    time, water, sky, swell, dispose: () => painted.dispose(),
     /** The calm surface mirrors the beach. */
     mirror(mirrors: Mirrors, surface: THREE.Mesh) { Object.assign(water.uniforms, mirrors.reflect(surface).uniforms); },
   };

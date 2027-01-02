@@ -71,7 +71,6 @@ export const playMessages: Record<string, readonly [string, string]> = {
 "화면 흔들림":["Screen shake","画面の揺れ"],
 "배경 움직임 줄이기":["Reduce background motion","背景の動きを減らす"],
 "기본값으로 되돌리기":["Restore defaults","初期設定に戻す"],
-"조작과 소리와 화면 효과를 처음 값으로 바꿉니다":["Controls, sound and visual effects return to their defaults","操作・サウンド・画面効果を初期設定に戻します"],
 "플레이에 반응하는 음악":["Music reacts to play","プレイに反応する音楽"],
 "경과 시간":["Elapsed","経過時間"],
 "목표 달성":["Goal reached","目標達成"],

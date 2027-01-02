@@ -89,3 +89,20 @@ test("a front of light comes, runs and is gone", () => {
   assert.equal(run(waves, 1.2), false);
   assert.equal(much(), 0);
 });
+
+test("waves that the game sends run up the beach and leave the sea as it was", () => {
+  const { createSeaShow } = load(`${blocks}arcade/sea/show`), { createSwell } = load(`${blocks}arcade/ocean`), swell = createSwell(), heard = [];
+  const life = { much: 1, still: false, heat: 0, count: () => 0, later: () => {}, waves: { send: () => {} }, motes: { add: () => {} } }, call = (name) => (...all) => heard.push([name, ...all]);
+  const show = createSeaShow(life, swell, { value: 0 }, { value: 3 }, { dolphins: { show: call("dolphins") }, whale: { call: call("whale") }, brig: { call: call("brig") }, flock: { rise: call("flock") } });
+  let most = 0, tall = 0;
+  const pass = (seconds) => { for (let t = 0; t < seconds; t += 1 / 60) { show.step(1 / 60); most = Math.max(most, swell.flood.value.x); tall = Math.max(tall, swell.breaker.value.y); } };
+  show.feel({ kind: "clear", level: 2, rows: 1, side: 0, force: 0, combo: 1 }); pass(8);
+  const small = tall;
+  assert.ok(small > .3 && most > .2);
+  show.feel({ kind: "clear", level: 4, rows: 4, side: 0, force: 0, combo: 1 }); pass(1);
+  show.feel({ kind: "clear", level: 2, rows: 1, side: 0, force: 0, combo: 2 }); pass(9);
+  assert.ok(tall > small * 5, "a small wave does not stop a great one");
+  show.feel({ kind: "perfect", level: 5, rows: 2, side: 0, force: 0, combo: 1 }); pass(80);
+  assert.ok(heard.some(([name, , many]) => name === "dolphins" && many > 3) && heard.some(([name]) => name === "flock"));
+  assert.deepEqual([swell.flood.value.x, swell.flood.value.y, swell.breaker.value.y, swell.bow.value], [0, 0, 0, 0]);
+});
