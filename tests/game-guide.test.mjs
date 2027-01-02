@@ -64,3 +64,11 @@ test('the effects volume is shared, kept on the device and taken over from Petri
   assert.equal(load({ 'perabel:blocks-controls': '{"volume":25}' }).useEffectsVolume(), 25);
   assert.equal(load({ 'perabel:effects-volume': '40', 'perabel:blocks-controls': '{"volume":25}' }).useEffectsVolume(), 40);
 });
+
+test('a popup takes presses on a page that lets them through', () => {
+  const page = read('features/perabel/solo/blocks/block-game.tsx'), dialog = read('features/perabel/shared/game-dialog.css');
+  // The PETRIS page hands every press on to the machine behind it, so its guide must not stand in there.
+  assert.ok(page.indexOf('<GameGuide') > page.indexOf('</main>'));
+  assert.match(dialog.match(/^dialog\.game-dialog \{[^}]*\}/m)[0], /pointer-events: auto/);
+  assert.match(read('features/perabel/solo/blocks/use-block-game.ts'), /busyElsewhere = [^;]*dialog\[open\]/);
+});
