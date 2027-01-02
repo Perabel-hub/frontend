@@ -134,3 +134,11 @@
 @keyframes mj-stamp { from { opacity: 0; scale: 1.5; } }
 @keyframes mj-tile { from { opacity: 0; translate: 0 -22px; } }
 @media (prefers-reduced-motion: reduce) { .mj-show, .mj-show *, .mj-show::before, .mj-waits, .mj-waits * { animation: none !important; } }
+/* On a phone that is held upright everything has to find its place above the hand. */
+@media (max-width: 600px) and (min-height: 521px) {
+  .mj-show[data-large] .mj-sheet > header { transition: opacity .25s; }
+  .mj-show[data-large][data-at="total"] .mj-sheet > header { opacity: 0; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku { grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku li { padding: 2px 8px; font-size: 14px; }
+  .mj-show[data-large][data-at="gains"] .mj-total strong { font-size: 30px; }
+}
