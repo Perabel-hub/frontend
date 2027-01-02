@@ -69,6 +69,28 @@
   .mj-yaku[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mj-show[data-at="gains"] :is(.mj-yaku, .mj-dora) { display: none; }
 }
+/* With the large picture behind it the sheet is only its writing: the ground, the tiles and every light are drawn there. */
+.mj-show[data-large]::before { display: none; }
+.mj-show[data-large] > .mj-scene { z-index: 0; }
+.mj-show .mj-scene canvas { display: block; width: 100%; height: 100%; }
+.mj-show[data-large] .mj-sheet { z-index: 1; gap: clamp(10px, 2.2dvh, 24px); width: min(920px, 100%); padding: 10px; overflow: visible; border: 0; background: none; box-shadow: none; animation: mj-fade .35s ease backwards; }
+.mj-show[data-large] :is(.mj-hand, .mj-ura) i { visibility: hidden; animation: none; }
+.mj-show[data-large] .mj-hand { --tile: clamp(19px, min(5.1vw, 7.4dvh), 54px); gap: 8px 14px; }
+.mj-show[data-large] .mj-tiles i { margin-right: 2px; }
+.mj-show[data-large] .mj-last { box-shadow: none; }
+.mj-show[data-large] .mj-dora > span { --tile: clamp(19px, 3.6dvh, 27px); font-size: 13px; text-shadow: 0 1px 4px #000; }
+.mj-show[data-large] header strong { font-size: clamp(28px, 5dvh, 44px); background: linear-gradient(#fff3c8, #e0a848 55%, #fbe2a0); background-clip: text; color: transparent; filter: drop-shadow(0 2px 3px #000a); }
+.mj-show[data-large] .mj-yaku { gap: 2px 34px; justify-self: center; width: min(540px, 100%); }
+.mj-show[data-large] .mj-yaku[data-many] { width: min(640px, 100%); }
+.mj-show[data-large] .mj-gains { justify-self: center; width: min(640px, 100%); }
+.mj-show[data-large] .mj-yaku li { padding: 5px 14px; border: 0; background: linear-gradient(90deg, #0000, #0009 18% 82%, #0000), linear-gradient(90deg, #0000, #d9a24a88 30% 70%, #0000) bottom / 100% 1px no-repeat; font: 700 clamp(17px, 2.9dvh, 23px)/1.35 "Noto Serif KR", "Batang", Georgia, serif; text-shadow: 0 1px 5px #000; }
+.mj-show[data-large] .mj-yaku li[data-seen] { animation: mj-ink .36s cubic-bezier(.2, .9, .3, 1) backwards; }
+.mj-show[data-large] .mj-total { padding: 6px 0; text-shadow: 0 2px 8px #000; }
+.mj-show[data-large] .mj-total em { font-size: clamp(24px, 4.4dvh, 38px); color: #ffb98a; }
+.mj-show[data-large] .mj-total strong { font-size: clamp(32px, 6.4dvh, 56px); background: linear-gradient(#fffbe6, #f0b84e 60%, #ffe6a6); background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 4px #000c); }
+.mj-show[data-large] .mj-gains li { border: 1px solid #d9a24a44; border-left: 4px solid var(--seat); background: linear-gradient(90deg, #0a1513e0, #0a1513a0); box-shadow: 0 4px 16px #0007; }
+.mj-show[data-large] .mj-tenpai li { padding: 8px 14px; background: linear-gradient(90deg, #0000, #000a 18% 82%, #0000); }
+@keyframes mj-ink { from { opacity: 0; translate: -18px 0; filter: blur(5px); } }
 @keyframes mj-fade { from { opacity: 0; } }
 @keyframes mj-slam { from { opacity: 0; scale: 2.6; } }
 @keyframes mj-rise { from { opacity: 0; translate: 0 26px; } }

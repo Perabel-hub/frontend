@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { clock } from "@/features/perabel/shared/effects/clock";
 import type { Graphics } from "@/features/perabel/games/table/graphics";
 import type { ActionKind, DeskState } from "@/features/perabel/games/table/desk";
 import type { Place } from "@/features/perabel/games/table/places";
@@ -277,11 +278,11 @@ export function createStage<State>(canvas: HTMLCanvasElement, options: StageOpti
       return;
     }
     const moving = view.step();
-    if (motion.step(now)) {
+    if (motion.step(clock.stamp(now))) {
       motion.clear();
       game.settle();
     }
-    const flipping = desk.step(now), busy = (game.step?.(now) ?? false) || flipping;
+    const flipping = desk.step(now), busy = (game.step?.(clock.stamp(now)) ?? false) || flipping;
     const going = moving || motion.busy || busy;
     pace(now, going);
     paint(now);

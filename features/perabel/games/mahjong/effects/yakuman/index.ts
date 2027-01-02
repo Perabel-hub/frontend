@@ -1,0 +1,15 @@
+import { chiihou } from "@/features/perabel/games/mahjong/effects/yakuman/chiihou";
+import { chinroutou } from "@/features/perabel/games/mahjong/effects/yakuman/chinroutou";
+import { chuuren } from "@/features/perabel/games/mahjong/effects/yakuman/chuuren";
+import { counted } from "@/features/perabel/games/mahjong/effects/yakuman/counted";
+import { daisangen } from "@/features/perabel/games/mahjong/effects/yakuman/daisangen";
+import { daisuushii } from "@/features/perabel/games/mahjong/effects/yakuman/daisuushii";
+import { kokushi } from "@/features/perabel/games/mahjong/effects/yakuman/kokushi";
+import { ryuuiisou } from "@/features/perabel/games/mahjong/effects/yakuman/ryuuiisou";
+import { shousuushii } from "@/features/perabel/games/mahjong/effects/yakuman/shousuushii";
+import { suuankou } from "@/features/perabel/games/mahjong/effects/yakuman/suuankou";
+import { suukantsu } from "@/features/perabel/games/mahjong/effects/yakuman/suukantsu";
+import { tenhou } from "@/features/perabel/games/mahjong/effects/yakuman/tenhou";
+import { tsuuiisou } from "@/features/perabel/games/mahjong/effects/yakuman/tsuuiisou";
+import type { Yakuman } from "@/features/perabel/games/mahjong/effects/yakuman/common";
+export const YAKUMAN: Record<string, Yakuman> = { chiihou, chinroutou, chuuren, counted, daisangen, daisuushii, kokushi, ryuuiisou, shousuushii, suuankou, suukantsu, tenhou, tsuuiisou };

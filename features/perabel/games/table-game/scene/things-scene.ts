@@ -12,6 +12,7 @@ import { createStrike, type Fight } from "@/features/perabel/games/table-game/sc
 import { createMelt, type Melt } from "@/features/perabel/games/table-game/scene/melt";
 import { createDial, type DialState } from "@/features/perabel/games/table-game/scene/dial";
 import { createBursts } from "@/features/perabel/games/table-game/scene/bursts";
+import { clock } from "@/features/perabel/shared/effects/clock";
 import type { Play, Theatre } from "@/features/perabel/games/table-game/theatre";
 import { ACROSS, DEEP, type Burst, type Cloth, type TableShape, type Thing } from "@/features/perabel/games/table-game/things";
 import { madeOf } from "@/features/perabel/games/table/stage/effects/materials";
@@ -217,7 +218,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     const old = mover.holder.children[0];
     dress(mover, thing);
     mover.holder.add(old);
-    mover.swap = { old, start: performance.now(), out: see(old), in: see(mover.holder.children[0]) };
+    mover.swap = { old, start: clock.now(), out: see(old), in: see(mover.holder.children[0]) };
     glide(mover, mover.swap, 0);
   }
   /** The old face goes up and away, and the new one comes from below and settles. */
@@ -258,7 +259,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     }
     const far = holder.position.distanceTo(at);
     mover.way = {
-      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: performance.now() + delay,
+      from: holder.position.clone(), to: at, turnFrom: holder.quaternion.clone(), turnTo: turn, size, start: clock.now() + delay,
       length: tumble ? TUMBLE_MS : MOVE_MS, arc: tumble ? 2.2 : thing.kind === "medal" ? thing.w : far > 1 ? Math.min(1.1, far * 0.2) : 0,
       // Neighbours tumble differently, but always end on the face that was thrown.
       spin: tumble ? new THREE.Vector3(1, thing.x * 0.7, 0.6 - thing.z * 0.3).normalize() : undefined,
@@ -273,7 +274,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       return { half: wide ? [w / 2, w / 4, d / 2] : [w / 2, w / 2, w / 2], from: holder.position, side: facing({ ...thing, turn: 0 }), wide, above: wide ? w / 4 : 0 };
     }), tray, thrown.reduce((seed, { thing }) => (seed * 7 + Number(thing.face?.length ?? 0) + (Number(thing.face) || 0)) % 9973, thrown[0].thing.roll ?? 1), bumps);
     if (!made) return false;
-    const start = performance.now();
+    const start = clock.now();
     knocks = made.knocks.map((at) => start + at);
     thrown.forEach((mover, one) => {
       mover.way = null;
@@ -380,7 +381,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         const old = arrived ? null : mover.thing;
         mover.thing = thing;
         if (thing.shy === undefined) mover.cower = null;
-        else if (mover.cower === null) { mover.cower = performance.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
+        else if (mover.cower === null) { mover.cower = clock.now() + thing.shy; if (first || reducedMotion) { mover.small = 1; crouch(mover); } }
         if (mover.taken) continue;
         if (rolled && tray && !reducedMotion) { thrown.push(mover); continue; }
         // What is still tumbling is not disturbed, only taken to its place afterwards.
@@ -389,7 +390,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (staged) {
           mover.entry?.dispose();
           mover.way = null;
-          const now = performance.now() + delay;
+          const now = clock.now() + delay;
           mover.entry = staged === "abyss" ? createAbyss(whole, at, turn, now, bursts.burst) : staged === "kraken" ? createKraken(whole, at, turn, now, bursts.burst) : staged === "whale" ? createWhale(whole, at, turn, now, bursts.burst) : staged === "flag" ? createFlag(whole, mover.holder.position.clone(), at, turn, now, thing.late ?? 0)
             : createEntry(staged, whole, mover.holder.position.clone(), at, turn, now, bursts.burst);
           continue;
@@ -415,9 +416,9 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         if (strike.look === "swallow") {
           // From here on the cards belong to the kraken, until the next trick takes them off the table.
           for (const one of [mover, ...prey]) { one.way = null; one.entry?.dispose(); one.entry = null; one.taken = true; }
-          fights.add(createSwallow(whole, [mover, ...prey].map(({ holder }) => holder), strike.to ?? { x: 0, z: 0 }, performance.now() + strike.wait, bursts.burst));
-        } else if (strike.look === "siren") fights.add(createSiren(whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
-        else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), performance.now() + strike.wait, bursts.burst, () => onLand(false)));
+          fights.add(createSwallow(whole, [mover, ...prey].map(({ holder }) => holder), strike.to ?? { x: 0, z: 0 }, clock.now() + strike.wait, bursts.burst));
+        } else if (strike.look === "siren") fights.add(createSiren(whole, fighter(mover), prey.map(fighter), clock.now() + strike.wait, bursts.burst, () => onLand(false)));
+        else fights.add(createStrike(strike.look, whole, fighter(mover), prey.map(fighter), clock.now() + strike.wait, bursts.burst, () => onLand(false)));
       }
       for (const [id, mover] of movers) if (!seen.has(id)) {
         for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }
@@ -543,7 +544,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
     settle() {},
     press(at) {
       const thing = at === null ? null : state.things[at];
-      if (thing?.kind === "key" && (state.active || thing.free)) pushed = { id: thing.id, held: true, until: performance.now() + TAP_MS };
+      if (thing?.kind === "key" && (state.active || thing.free)) pushed = { id: thing.id, held: true, until: clock.now() + TAP_MS };
       else if (pushed) pushed.held = false;
       invalidate();
     },

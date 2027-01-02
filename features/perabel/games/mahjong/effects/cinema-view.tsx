@@ -1,0 +1,26 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Cinema } from "@/features/perabel/games/mahjong/effects/engine/cinema";
+import type { Scene } from "@/features/perabel/games/mahjong/effects/scenes";
+import { clock } from "@/features/perabel/shared/effects/clock";
+import { useView3D } from "@/features/perabel/shared/use-view-3d";
+
+export const loadCinema = () => Promise.all([import("@/features/perabel/games/mahjong/effects/engine/cinema"), import("@/features/perabel/games/mahjong/effects/scenes")]);
+/** The large picture that lies over the table while a hand is settled. It is fetched with the first result and given back after the last one. */
+export function CinemaView({ scene, onReady }: { /** What is shown now; a new `id` begins a new picture, and the same one hears of each `moment`. */ scene: Scene | null; /** Whether this device can show it at all. */ onReady: (works: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null), cinema = useRef<Cinema | null>(null), seen = useRef(""), { quality } = useView3D(), [tools, setTools] = useState<Awaited<ReturnType<typeof loadCinema>> | null>(null);
+  useEffect(() => { let open = true; loadCinema().then((made) => { if (open) setTools(made); }, () => { if (open) onReady(false); }); return () => { open = false; }; }, [onReady]);
+  useEffect(() => {
+    const own = box.current; if (!tools || !own) return;
+    // A canvas whose picture was given back cannot be used again.
+    const canvas = own.appendChild(document.createElement("canvas"));
+    try { cinema.current = tools[0].createCinema(canvas, quality); seen.current = ""; onReady(true); } catch { onReady(false); }
+    return () => { cinema.current?.dispose(); cinema.current = null; canvas.remove(); };
+  }, [tools, quality, onReady]);
+  useEffect(() => {
+    const now = cinema.current; if (!now || !tools) return;
+    if (!scene) { seen.current = ""; now.rest(); return; }
+    if (seen.current !== scene.id) { seen.current = scene.id; let open = true; const start = clock.now(); void tools[1].prepare(scene).then((make) => { if (open && seen.current === scene.id) now.play(make, start - (scene.late ?? 0) * 1000); }, () => {}); return () => { open = seen.current === scene.id; }; }
+  }, [scene, tools]);
+  return <div ref={box} className="mj-scene" aria-hidden="true" />;
+}
