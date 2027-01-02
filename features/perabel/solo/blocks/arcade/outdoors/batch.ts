@@ -6,8 +6,8 @@ import type { Place3 } from "@/features/perabel/games/table/stage/shapes";
 type Set = { turn?: readonly [number, number, number]; size?: number | Place3; /** A colour for this piece alone, which its material is multiplied with. */ tint?: number; /** The way in which wood has grown, for a finish that is `grained` */ along?: "x" | "y" | "z" };
 const fresh = { matrix: new THREE.Matrix4(), turn: new THREE.Quaternion(), euler: new THREE.Euler(), at: new THREE.Vector3(), size: new THREE.Vector3(), tone: new THREE.Color() };
 
-/** Collects what stands still and draws all of it that has one finish with one call for each side of the place. Every piece keeps a colour of its own. */
-export function createBatch(parent: THREE.Object3D, near = 48, spare = 0) {
+/** Collects what stands still and draws all of it that has one finish with one call for each part of the place: its middle up to `near`, its sides, and what lies before `front`, so that parts out of sight cost nothing. Every piece keeps a colour of its own. */
+export function createBatch(parent: THREE.Object3D, near = 48, spare = 0, front = Infinity) {
   const parts = new Map<string, { material: THREE.Material; pieces: THREE.BufferGeometry[] }>();
   let count = 0;
   const base = new THREE.Matrix4(), local = new THREE.Matrix4();
@@ -29,7 +29,7 @@ export function createBatch(parent: THREE.Object3D, near = 48, spare = 0) {
       const scale = typeof size === "number" ? fresh.size.setScalar(size) : fresh.size.set(...size);
       matrix.multiplyMatrices(base, local.compose(fresh.at.set(x, y, z), fresh.turn.setFromEuler(fresh.euler.set(...turn)), scale));
       piece.applyMatrix4(matrix);
-      const mx = matrix.elements[12], key = `${material.id} ${Math.abs(mx) < near ? 0 : Math.sign(mx)}`, list = parts.get(key) ?? { material, pieces: [] };
+      const mx = matrix.elements[12], key = `${material.id} ${Math.abs(mx) < near ? 0 : Math.sign(mx)} ${matrix.elements[14] > front}`, list = parts.get(key) ?? { material, pieces: [] };
       parts.set(key, list); list.pieces.push(spare && !material.userData.drawn ? thinned(piece, spare) : piece);
       return batch;
     },

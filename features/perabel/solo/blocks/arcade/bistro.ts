@@ -18,7 +18,7 @@ const SUN = new THREE.Vector3(-.83, .43, .36).normalize();
 
 /** An old roastery in the morning: a counter with a machine of steel and brass, cakes under glass, shelves, tables of guests, and behind its windows the street of a town. */
 export function createBistro(scene: THREE.Scene, detailed: boolean, renderer: THREE.WebGLRenderer, _tell?: unknown, rich = detailed) {
-  const wind = createWind(), street = createStreet(scene, renderer, detailed, rich, wind, SUN), { outdoors } = street, f = createIndoors(outdoors, detailed), room = group(scene, [0, 0, 0]), batch = createBatch(room, 34, sparing(detailed, rich)), shade = shadows();
+  const wind = createWind(), street = createStreet(scene, renderer, detailed, rich, wind, SUN), { outdoors } = street, f = createIndoors(outdoors, detailed), room = group(scene, [0, 0, 0]), batch = createBatch(room, detailed ? 34 : 24, sparing(detailed, rich), 14), shade = shadows();
   // What is drunk here. A ring runs over it when something heavy falls onto the counter.
   const ring = { value: 9 }, art = picture(256, 256, c => {
     const g = c.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, "#b9773f"); g.addColorStop(.8, "#9a5c2c"); g.addColorStop(1, "#6b3a1a"); c.fillStyle = g; c.fillRect(0, 0, 256, 256); c.fillStyle = "#f7e9cf"; c.strokeStyle = "#a5652f";

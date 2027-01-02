@@ -10,7 +10,7 @@ import type { Wind } from "@/features/perabel/solo/blocks/arcade/outdoors/wind";
 const finish = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>", RINGS = 14;
 
 /** The pond: deep green water in which the sky and the maples are mirrored, rings wherever something touches it, foam below the waterfall, and carp that go their own ways. */
-export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: Heights, wind: Wind, detailed: boolean, base: number) {
+export function createPond(parent: THREE.Object3D, outdoors: Outdoors, heights: Heights, wind: Wind, detailed: boolean) {
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)), mirror = { mirrorMap: { value: null as THREE.Texture | null }, mirrorMatrix: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 } };
   const material = new THREE.ShaderMaterial({
     uniforms: { ...outdoors.uniforms, rings: { value: rings }, bed: { value: heights.map }, ...mirror }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,

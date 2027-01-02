@@ -36,11 +36,11 @@ export function createLeaves(parent: THREE.Object3D, look: THREE.Material, wind:
   return {
     /** Lets leaves fly in through the open doors: a few for one row, and for four so many that they circle around the samurai. */
     gust(rows: number) {
-      const come = Math.round([0, 7, 14, 40, 84][Math.min(4, rows)] * (detailed ? 1 : .45));
+      const come = Math.round([0, 9, 20, 54, 130][Math.min(4, rows)] * (detailed ? 1 : .45));
       circling = rows > 3 ? 4.2 : rows > 2 ? 1.6 : 0;
       for (let k = 0; k < come; k++) {
         const i = next, o = i * SIZE; next = (next + 1) % many; start(o, i);
-        const s = k % 2 ? 1 : -1; all[o + X] = s * (22 + random() * 30) - 12; all[o + Y] = 5 + random() * 24; all[o + Z] = -50 - random() * 26; all[o + VX] = (random() - .2) * 12; all[o + VY] = random() * 6; all[o + VZ] = 12 + random() * 16 + rows * 2; all[o + GUEST] = 1; all[o + LASTS] = 7 + random() * 5; all[o + BIG] *= .9;
+        const s = k % 2 ? 1 : -1; all[o + X] = s * (22 + random() * 30) - 12; all[o + Y] = 5 + random() * 24; all[o + Z] = rows > 3 ? -26 - random() * 34 : -46 - random() * 22; all[o + VX] = (random() - .2) * 12; all[o + VY] = random() * 6; all[o + VZ] = 12 + random() * 16 + rows * 2; all[o + GUEST] = 1; all[o + LASTS] = 7 + random() * 5; all[o + BIG] *= 1.15;
       }
       // What lies on the ground outside is lifted once more.
       for (let i = 0; i < many; i++) { const o = i * SIZE; if (all[o + STATE] === GROUND && random() < rows * .2) { all[o + STATE] = AIR; all[o + VY] = 4 + random() * 4 * rows; all[o + VX] = 6 + random() * 8; } }

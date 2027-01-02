@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { shade } from "@/features/perabel/games/table/stage/places/kit";
-import { box, group, lathe, put, rod, tube, type Place3 } from "@/features/perabel/games/table/stage/shapes";
+import { box, group, lathe, put, rod, tube } from "@/features/perabel/games/table/stage/shapes";
 import { picture, planks, seeded } from "@/features/perabel/games/table/stage/textures";
 import { armory } from "@/features/perabel/solo/blocks/arcade/armory";
 import { createBanners } from "@/features/perabel/solo/blocks/arcade/banner";
@@ -43,7 +43,7 @@ export function createDojo(scene: THREE.Scene, detailed: boolean, renderer: THRE
   const long = FRONT - BACK, middle = (FRONT + BACK) / 2;
   const map = planks(["#8a5630", "#7d4c29", "#945f37", "#865230"], "#2c1709", 12, 2, 1);
   map.repeat.set(2.7, 2.2);
-  const floor = put(hall, new THREE.PlaneGeometry(SIDE * 2, long, 1, 1).rotateX(-Math.PI / 2), stuff("wood", 0xffffff, .56, { map }, { fine: .55, depth: .7, mirror: .4 }), [0, 0, middle]);
+  const floor = put(hall, new THREE.PlaneGeometry(SIDE * 2, long, 1, 1).rotateX(-Math.PI / 2), stuff("wood", 0xffffff, .56, { map }, { fine: .55, depth: .7, mirror: .25 }), [0, 0, middle]);
   floor.userData.moves = true;
   const wall = stuff("paper", 0xe6d3ac, .95, {}, { fine: .4, depth: 1.4 }), beam = stuff("wood", 0x4a2b18, .6, {}, { depth: 1.5 }), post = stuff("wood", 0x5a3620, .55, {}, { upright: true, depth: 1.5 });
   // Walls, ceiling and beams

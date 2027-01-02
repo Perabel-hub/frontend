@@ -33,4 +33,4 @@ export function packed(made: THREE.BufferGeometry) {
   return made;
 }
 /** How much is left out at each level of quality */
-export const sparing = (detailed: boolean, rich: boolean) => rich ? .0007 : detailed ? .002 : .0038;
+export const sparing = (detailed: boolean, rich: boolean) => rich ? .0007 : detailed ? .002 : .005;
