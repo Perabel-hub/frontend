@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const noIndex = [{ key: "X-Robots-Tag", value: "noindex" }];
+
 const nextConfig: NextConfig = {
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
   output: "standalone",
@@ -8,6 +10,19 @@ const nextConfig: NextConfig = {
   },
   // Earlier addresses of the game, which may be in bookmarks and shared links.
   async redirects() { return ["/solo/blocks", "/solo/tetris"].map(source => ({ source, destination: "/solo/petris", permanent: true })); },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "develop\\.perabel\\.net" }],
+        headers: noIndex,
+      },
+      ...["/login", "/admin/:path*", "/rooms/:path*"].map((source) => ({
+        source,
+        headers: noIndex,
+      })),
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
