@@ -141,8 +141,15 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
   /** The shows come with the first picture, so that nothing has to be prepared in the middle of a game. */
   if (theatre) {
     const done = stage.wait();
-    theatre().then(({ openTheatre }) => {
+    theatre().then(({ openTheatre, forge }) => {
       if (closed) return;
+      if (forge) {
+        shapes.use(forge(stage));
+        for (const mover of movers.values()) dress(mover, mover.thing);
+        for (const { meshes } of piles.values()) for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); }
+        piles.clear();
+        pile();
+      }
       play = openTheatre({
         stage, whole,
         lies(id) { const mover = movers.get(id); return mover ? { at: mover.holder.position, turn: mover.holder.quaternion, moving: !!mover.way || !!mover.fall, goal: mover.way?.to ?? mover.holder.position } : null; },
@@ -163,6 +170,19 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
       });
       play.update(state.cue, true);
     }, () => {}).finally(done);
+  }
+  /** Lays everything that never moves on its own, each kind in one go. */
+  function pile() {
+    const kinds = new Map<string, Thing[]>();
+    for (const thing of state.things) if (thing.still) {
+      const key = `${faceKey(thing, thing.down)}/${thing.w}${thing.page ? "/page" : ""}`;
+      kinds.set(key, [...kinds.get(key) ?? [], thing]);
+    }
+    for (const [key, things] of kinds) {
+      if (!piles.has(key)) piles.set(key, createPile(sideOf(things[0]), shapes.parts(things[0]), 160));
+      piles.get(key)!.lay(things.map(restingPose));
+    }
+    for (const [key, made] of piles) if (!kinds.has(key)) made.lay([]);
   }
   /** Puts things where a show wants to see them, whatever they do by themselves. */
   function pose() {
@@ -415,16 +435,7 @@ export function buildThings(stage: Stage, art: Art, ground: string, { deep = DEE
         for (const fight of fights) if (fight.involves(mover.holder)) { fight.dispose(); fights.delete(fight); }
         mover.melt?.dispose(); mover.entry?.dispose(); endSwap(mover); mover.holder.removeFromParent(); movers.delete(id); }
 
-      const kinds = new Map<string, Thing[]>();
-      for (const thing of next.things) if (thing.still) {
-        const key = `${faceKey(thing, thing.down)}/${thing.w}${thing.page ? "/page" : ""}`;
-        kinds.set(key, [...kinds.get(key) ?? [], thing]);
-      }
-      for (const [key, things] of kinds) {
-        if (!piles.has(key)) piles.set(key, createPile(sideOf(things[0]), shapes.parts(things[0]), 160));
-        piles.get(key)!.lay(things.map(restingPose));
-      }
-      for (const [key, pile] of piles) if (!kinds.has(key)) pile.lay([]);
+      pile();
       shapes.tidy(next.things);
 
       const kept = cursor === null ? -1 : next.things.findIndex((thing) => thing.id === cursor && thing.pick);

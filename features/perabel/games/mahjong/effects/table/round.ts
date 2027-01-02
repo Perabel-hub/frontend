@@ -30,6 +30,8 @@ export const begin: MakeShow<Extract<TableEvent, { type: "round" }>> = (kit, { a
     if (wind) kit.sheets.draw("spill", v3(0, FELT + 0.01, 0), { size: 7, color: col(cue.wind ? "#ff9a4a" : "#9ac8ff"), alpha: held(t, 0.3, 0.8, 1.3, 2.2) * 0.4, more: [0, 0, 0.5] });
     if (moved !== null) { const u = smooth(part(t, 0.55, 1)), a = v3().copy(spot(moved, 0, 1.6, 0.5)), way = a.applyQuaternion(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), u * ((dealer - moved + 4) % 4) * Math.PI / 2)); kit.brush.draw("親", "gold", { at: way, high: 0.75, turn: kit.facing, shown: part(t, 0.45, 0.6) * 2, gone: smooth(part(t, 1.25, 1.6)), glow: 0.5 }); }
     if (again) kit.sheets.draw("orbit", v3(0, FELT + 0.05, 0), { size: 1.75, turn: flat(0, smooth(part(t, 0.4, 1.3)) * TAU), color: col("#ffd27a"), alpha: held(t, 0.4, 0.55, 1.1, 1.6), more: [16, 1, 0] });
+    // The wall comes up out of the table while the tiles are cleared away, and gets shorter as they are dealt.
+    kit.deal(part(t, DEAL.from, DEAL.from + 13 * DEAL.gap + DEAL.fly), part(t, DEAL.mix + 0.15, DEAL.from + 0.1));
     shuffle(kit, t, mixed); deal(kit, t, counts);
   } };
 };
@@ -48,7 +50,7 @@ function deal(kit: TableKit, t: number, counts: number[]) {
   for (let n = 0; n < 4; n++) {
     const seat = (kit.cue().dealer + n) % 4, own = seat === 0, count = own ? 13 : counts[seat - 1];
     for (let i = 0; i < count; i++) {
-      const start = DEAL.from + i * DEAL.gap + n * DEAL.lag, u = part(t, start, start + DEAL.fly), hop = Math.sin(Math.PI * part(t, start + DEAL.fly, start + DEAL.fly + 0.1)) * 0.06, rest = spot(seat, (i - (count - 1) / 2) * (own ? 0.55 : 0.4), own ? 5.9 : 3.95, 0.28), id = `hidden-${seat}-${i}`;
+      const start = DEAL.from + i * DEAL.gap + n * DEAL.lag, u = part(t, start, start + DEAL.fly), hop = Math.sin(Math.PI * part(t, start + DEAL.fly, start + DEAL.fly + 0.1)) * 0.06, rest = spot(seat, (i - (count - 1) / 2) * (own ? 0.55 : 0.4), own ? 5.9 : 4.3, 0.28), id = `hidden-${seat}-${i}`;
       if (!own) kit.move(id, v3(0, hop, 0), undefined, u < 1 ? 0.001 : 1);
       if (u <= 0 || u >= 1) { if (!own && u >= 1 && t < start + DEAL.fly + 0.12) kit.sheets.draw("shade", rest.clone().setY(FELT + 0.01), { size: 0.34, color: col("#000"), alpha: 0.3 * (1 - part(t, start + DEAL.fly, start + DEAL.fly + 0.12)), dark: true, more: [0.5] }); continue; }
       const e = out(u, 2); at.lerpVectors(sky, rest, e); at.y += Math.sin(Math.PI * e) * 0.75; const back = 1 - e;
@@ -70,7 +72,7 @@ export const turnTo: MakeShow<{ seat: number; from: number }> = (kit, { seat, fr
 /** What is always there: a soft edge of darkness, the light before the one whose turn it is, and the wall that runs out. */
 export function still(kit: TableKit, time: number) {
   const cue = kit.cue(), { left, turn, over } = cue;
-  kit.sheets.draw("room", v3(0, 0.05, 0), { size: 15, tall: 15, color: col("#020606"), alpha: 0.42, dark: true, over: true, more: [0.19, 0.17, 0.2] });
+  kit.sheets.draw("room", v3(0, 0.05, 0), { size: 60, tall: 60, color: col("#020606"), alpha: 0.42, dark: true, over: true, more: [0.0475, 0.0425, 0.05] });
   for (let i = 0; i < cue.indicators.length; i++) { const at = kit.place(`dora-${i}`, v3()).setY(FELT + 0.02); kit.sheets.draw("glow", at, { size: 0.52, color: col("#e0a040"), alpha: 0.22 }); }
   // The tile that was thrown last has a quiet light around it as soon as it lies.
   if (!over && cue.last && !kit.flies(cue.last.tile)) { const at = kit.goal(`tile-${cue.last.tile}`, v3(0, -9, 0)); if (at.y > 0) { kit.sheets.draw("glow", v3(at.x, FELT + 0.015, at.z), { size: 1.02, color: col("#ffc565"), alpha: 0.62 }); kit.sheets.draw("ring", v3(at.x, FELT + 0.02, at.z), { size: 0.56, color: col("#ffe3ae"), alpha: 0.3 + 0.1 * Math.sin(time * 2.4), power: 1, more: [0.9, 0.06, 0.2] }); } }
@@ -82,11 +84,13 @@ export function still(kit: TableKit, time: number) {
   return left <= 6 && kit.rich;
 }
 /** A drawn tile slides out of the wall, is turned a little on its way, and comes to rest at the right end of the hand. */
-export const draw: MakeShow<Extract<TableEvent, { type: "draw" }>> = (kit, { seat }) => {
-  const count = kit.cue().seats[seat].count, id = `hidden-${seat}-${count - 1}`, LAND = BEATS.draw, SLIDE = 0.1, wall = spot(seat, 1.1, 1.55, 0.2), pulled = spot(seat, 1.35, 1.95, 0.24);
+export const draw: MakeShow<Extract<TableEvent, { type: "draw" }>> = (kit, { seat, rinshan }) => {
+  const count = kit.cue().seats[seat].count, id = `hidden-${seat}-${count - 1}`, LAND = BEATS.draw, SLIDE = 0.1, { seat: side, at: wall } = kit.wall(rinshan), pulled = wall.clone().add(spot(side, 0, -0.3, 0.05));
   const way = (t: number, home: THREE.Vector3) => { const a = smooth(part(t, 0, SLIDE)), b = smooth(part(t, SLIDE * 0.7, LAND)), at = wall.clone().lerp(pulled, a).lerp(home, b); at.y += Math.sin(Math.PI * b) * 0.42; return at; };
+  // The player's own tile turns its face to them on its way. Nobody else's is ever shown.
+  const mine = seat ? null : kit.cue().own?.drawn ?? null;
   return { length: TIMES.draw / 1000 + 0.12, kind: "draw", draw(t) {
-    if (!seat) { const u = smooth(part(t, SLIDE * 0.7, LAND + 0.02)); if (t < LAND + 0.02) kit.tiles.draw(null, { at: way(t, v3(4.1, 0.75, 6.1)), turn: turned(0, (1 - u) * 0.35).multiply(half.setFromAxisAngle(x, mix(-Math.PI / 2, -0.5, u))), size: 0.45, alpha: part(t, 0, 0.06) }); return; }
+    if (!seat) { const u = smooth(part(t, SLIDE * 0.7, LAND + 0.02)); if (t < LAND + 0.02) kit.tiles.draw(mine, { at: way(t, v3(4.1, 0.75, 6.1)), turn: turned(0, (1 - u) * 0.35).multiply(half.setFromAxisAngle(x, mix(Math.PI / 2, mine === null ? 1.2 : -0.5, u))), size: 0.45, alpha: part(t, 0, 0.06) }); return; }
     const s = t - LAND; if (s < 0) kit.carry(id, way(t, kit.place(id, wall)), turned(0, (1 - smooth(part(t, SLIDE, LAND))) * 0.45)); else kit.move(id, v3(0, Math.abs(Math.sin(s * 26)) * 0.028 * Math.exp(-s * 15), 0));
     const at = kit.now(id); kit.sheets.draw("shade", v3(at.x, FELT + 0.012, at.z), { size: 0.45, color: col("#000"), alpha: 0.28 * (1 - part(t, LAND, LAND + 0.15)), dark: true, more: [0.5] });
   } };

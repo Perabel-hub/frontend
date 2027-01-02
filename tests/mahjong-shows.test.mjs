@@ -58,3 +58,14 @@ test("the ranking follows the winner and the points of the server", () => {
   const rows = [100, 300, 300, 200].map((score, i) => ({ id: `p${i}`, seat: i, name: "", score }));
   assert.deepEqual(placed(rows, ["p1"]).map(({ id }) => id), ["p1", "p2", "p3", "p0"]);
 });
+test("the wall on the table follows only the number of tiles that everybody sees", () => {
+  const { diceOf, wallOrder, wallLeft, wallHead, wallSpot } = load(`${at}table/wall`);
+  for (const round of ["g/1", "g/2", "abc/17"]) {
+    const dice = diceOf(round), order = wallOrder({ round, dealer: 2 });
+    assert.ok(dice.every((eyes) => eyes >= 1 && eyes <= 6)); assert.deepEqual(dice, diceOf(round));
+    assert.equal(new Set(order.map(({ seat, at, upper }) => `${seat}/${at}/${upper}`)).size, 136);
+  }
+  const { from, to, gone } = wallLeft({ left: 69, indicators: 1 }); assert.equal(to - from - 14, 69); assert.deepEqual([...gone], [130]);
+  const late = wallLeft({ left: 0, indicators: 5 }); assert.equal(late.to - late.from, 14); assert.equal(late.to, 132);
+  for (const left of [70, 35, 0]) for (const rinshan of [false, true]) assert.ok(Object.values(wallSpot(wallHead({ round: "g/1", dealer: 0, left, indicators: 2 }, rinshan))).every(Number.isFinite));
+});

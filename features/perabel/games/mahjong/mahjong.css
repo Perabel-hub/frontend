@@ -153,3 +153,6 @@
 /* The picture of a great hand has the whole screen. The own tiles and the buttons come back with the result. */
 body .gm-room-page :is(.card-hand, .table-actions) { transition: opacity .6s, translate .6s; }
 body:has(.mj-show[data-at="yakuman"]) .gm-room-page :is(.card-hand, .table-actions) { translate: 0 24px; opacity: 0; pointer-events: none; }
+/* A drawn tile comes up just when the one from the wall has reached the hand. */
+.table-match .card-hand[data-kind="tile"][data-lively="true"] .card-hand-card:not([data-selected="true"]) { animation: mj-drawn .26s .2s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes mj-drawn { from { translate: 0 -16px; opacity: 0; } }
