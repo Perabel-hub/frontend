@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import { CinemaView, loadCinema } from "@/features/perabel/games/mahjong/effects/cinema-view";
@@ -79,7 +79,6 @@ function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>
   const soon = over && now?.at === "call" && steps[step + 1]?.at === "yakuman" ? `${key}-${step + 1}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps -- as below
   const next = useMemo(() => soon ? great(steps[step + 1], soon) : null, [soon]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a picture is told once, when it begins
   const scene = useMemo((): Scene | null => {
     if (!id || !result) return null;
     const begin = steps[first], win = result.wins[begin.win];
@@ -91,7 +90,7 @@ function useScene({ key, step, now, steps, over }: ReturnType<typeof useWinShow>
       tiles: win ? [...win.tiles, ...win.melds.flatMap(({ tiles }) => tiles), win.tile] : [], yaku: win?.score.yaku ?? [], steps: parts, tier: win ? limitName(win) as Tier : "", times: win?.score.yakuman || 1, indicators, ura: win ? result.ura : [], gains: result.gains.map((gain, seat) => ({ seat, gain })),
       places: () => ({ tiles: boxes(".mj-hand i"), ura: boxes(".mj-ura i"), rows: boxes(".mj-yaku li, .mj-tenpai li"), total: boxes(".mj-total")[0] ?? null, gains: [...page()?.querySelectorAll<HTMLElement>(".mj-gains li") ?? []].map((one) => ({ seat: Number(one.dataset.seat), box: one.getBoundingClientRect() })) }),
     } };
-  }, [id]);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps -- a picture is told once, when it begins
   return [scene, next] as const;
 }
 
@@ -99,7 +98,7 @@ type Match = Pick<TableMatchState, "t" | "name" | "seats" | "game">;
 /** What lies over the table while the end of a hand is shown. It stands beside the chat and above the controls. */
 export function WinShow({ match: { t, name, seats, game }, result, show, indicators }: { match: Match; result: Result | null; show: ReturnType<typeof useWinShow>; indicators: number[] }) {
   const { now, steps, over } = show, [slot, setSlot] = useState<HTMLSpanElement | null>(null), page = slot?.closest("main"), still = useReducedMotion(), box = useRef<HTMLElement>(null);
-  const [works, setWorks] = useState(true), ready = useCallback((fine: boolean) => setWorks(fine), []), large = works && !still;
+  const [works, setWorks] = useState(true), large = works && !still;
   const label = (name: string) => name === "counted" ? t("헤아림 역만") : YAKU[name] ? t(YAKU[name]) : name, [scene, next] = useScene(show, result, indicators, label, () => box.current);
   // The points stay until the next hand is dealt.
   const moment = now ?? steps.at(-1), waiting = over && !now && game.phase === "finished";
@@ -141,5 +140,5 @@ export function WinShow({ match: { t, name, seats, game }, result, show, indicat
       </li>; })}</ul>}
     </div>;
   }
-  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} next={next} onReady={ready} />}{body}</section>, page)}</span>;
+  return <span ref={setSlot} hidden>{page && body && createPortal(<section ref={box} className="mj-show" data-at={moment?.at} data-large={large || undefined} aria-label={t("이번 국의 결과예요.")}>{large && <CinemaView scene={scene} next={next} onReady={setWorks} />}{body}</section>, page)}</span>;
 }

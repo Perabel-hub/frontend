@@ -53,7 +53,7 @@ export function MahjongGame(props: TableGameProps<unknown, unknown>) {
       end: at && { id: `${g.id}/${v.wind}/${v.dealer}/${v.honba}/${show.now!.win}`, kind: win ? win.seat === win.from ? "tsumo" : "ron" : at.type === "nine" ? "nine" : "draw", seat: win ? rel(win.seat) : 0, from: win ? rel(win.from) : 0, tile: win?.tile ?? null, again: show.now!.win },
       words: { round: `${t(WINDS[v.wind])} ${v.dealer + 1}${t("국")}`, chi: t("치"), pon: t("퐁"), kan: t("깡"), ron: t("론"), tsumo: t("쯔모"), draw: t("유국"), nine: t("구종구패") },
     };
-  }, [v, hand, g.id, stage, between, show.now, t], calm);
+  }, [v, hand, g.id, stage, between, show.step, show.now?.at, t], calm);
   useTableScore(sound, cue);
 
   const golden = new Set(v.indicators.map((tile) => doraOf(tile >> 2))), faceOf = (tile: number) => golden.has(tile >> 2) ? `${tile}*` : String(tile), labelOf = (tile: number) => golden.has(tile >> 2) ? `${t(tileName(tile))} (${t("도라")})` : t(tileName(tile));

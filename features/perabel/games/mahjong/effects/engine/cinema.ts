@@ -108,7 +108,8 @@ export function createCinema(canvas: HTMLCanvasElement, quality: Quality) {
     wave(at, radius, strength) { if (waved >= WAVES || strength <= 0.0005) return; const [x, y] = see(at); f.waves.value[waved++].set(x, y, radius / cine.high / 2, strength); },
     pull(at, radius, strength) { const [x, y] = see(at); f.pull.value.set(x, y, radius / cine.high / 2, strength); },
     split(strength) { f.split.value = Math.max(f.split.value, strength); }, hit(strength) { blow = strength; blown = cine.time; },
-    blaze(strength, tone = "#fff") { if (strength > f.flash.value) { f.flash.value = strength; f.tint.value.set(tone); } }, rays(strength, at) { f.rays.value = strength; if (at) { const [x, y] = see(at); f.rayAt.value.set(x, y); } },
+    // The picture never turns white altogether: a flash that strong hurts the eyes.
+    blaze(much, tone = "#fff") { const strength = much / (1 + much * 0.75); if (strength > f.flash.value) { f.flash.value = strength; f.tint.value.set(tone); } }, rays(strength, at) { f.rays.value = strength; if (at) { const [x, y] = see(at); f.rayAt.value.set(x, y); } },
     bloom(strength) { f.bright.value = strength; }, vignette(strength) { f.edge.value = strength; },
     spot(x, y, to) { const box = canvas.getBoundingClientRect(); return to.set(((x - box.left) / box.width * 2 - 1) * cine.wide, (1 - (y - box.top) / box.height * 2) * cine.high, 0); },
     keep(thing) { kept.push(thing); return thing; },

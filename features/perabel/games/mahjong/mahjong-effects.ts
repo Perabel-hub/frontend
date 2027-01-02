@@ -100,7 +100,7 @@ function moment(name: string, before: { left?: number }, hand: Partial<ReturnTyp
 }
 /** One hand for every yaku, so that each of their shows can be seen by itself. */
 const YAKU_HANDS: [name: string, yaku: string, han: number, kinds: number[], more?: Partial<Won>][] = [
-  ["리치", "riichi", 1, PLAIN], ["더블 리치", "doubleRiichi", 2, PLAIN], ["일발", "ippatsu", 1, PLAIN, { ron: true }], ["멘젠쯔모", "tsumo", 1, PLAIN], ["탕야오", "tanyao", 1, PLAIN], ["핑후", "pinfu", 1, PLAIN],
+  ["리치 역", "riichi", 1, PLAIN], ["더블 리치 역", "doubleRiichi", 2, PLAIN], ["일발", "ippatsu", 1, PLAIN, { ron: true }], ["멘젠쯔모", "tsumo", 1, PLAIN], ["탕야오", "tanyao", 1, PLAIN], ["핑후", "pinfu", 1, PLAIN],
   ["이페코", "iipeikou", 1, [...run(man(3)), ...run(man(3)), ...run(pin(5)), ...run(sou(6)), sou(2), sou(2)]], ["량페코", "ryanpeikou", 3, [...run(man(3)), ...run(man(3)), ...run(pin(5)), ...run(pin(5)), sou(2), sou(2)]],
   ["역패 백", "haku", 1, [...three(WHITE), ...run(man(2)), ...run(pin(4)), ...run(sou(6)), pin(8), pin(8)]], ["역패 발", "hatsu", 1, [...three(GREEN), ...run(man(2)), ...run(pin(4)), ...run(sou(6)), pin(8), pin(8)]], ["역패 중", "chun", 1, [...three(RED), ...run(man(2)), ...run(pin(4)), ...run(sou(6)), pin(8), pin(8)]],
   ["자풍", "seatWind", 1, [...three(EAST), ...run(man(2)), ...run(pin(4)), ...run(sou(6)), pin(8), pin(8)]], ["장풍", "roundWind", 1, [...three(EAST), ...run(man(2)), ...run(pin(4)), ...run(sou(6)), pin(8), pin(8)]],

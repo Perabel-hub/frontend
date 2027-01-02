@@ -23,7 +23,7 @@ export const begin: MakeShow<Extract<TableEvent, { type: "round" }>> = (kit, { a
     for (let n = 0; n < 4; n++) {
       const seat = (dealer + n) % 4, on = flash(t, 0.1 + n * 0.1, 0.5), at = spot(seat, 0, 2.9);
       kit.sheets.draw("spill", at, { size: 3.6, tall: 2.2, turn: flat(seat), color: col("#ffc980"), alpha: on * 0.75, more: [0, 0, n * 0.27] });
-      kit.brush.draw(WINDS[n], "gold", { at: spot(seat, 0, 2.55, 0.7), high: 1.15, turn: kit.facing, shown: part(t, 0.12 + n * 0.1, 0.3 + n * 0.1), gone: smooth(part(t, 0.72 + n * 0.04, 1.05)), glow: 0.5 + on, sweep: part(t, 0.3 + n * 0.1, 0.66) });
+      kit.brush.draw(WINDS[n], "gold", { at: spot(seat, 0, seat % 2 ? 3.35 : 2.6, 0.7), high: 1.15, turn: kit.facing, shown: part(t, 0.12 + n * 0.1, 0.3 + n * 0.1), gone: smooth(part(t, 0.72 + n * 0.04, 1.05)), glow: 0.5 + on, sweep: part(t, 0.3 + n * 0.1, 0.66) });
     }
     kit.brush.draw(cue.words.round, "ivory", { at: word, high: 1.45, turn: kit.facing, shown: part(t, 0.3, KNOCK + 0.04), gone: smooth(part(t, 0.85, 1.2)), sweep: part(t, KNOCK, 0.95), glow: 0.4 + flash(t, KNOCK, 0.3) });
     if (wind) kit.sheets.draw("spill", v3(0, FELT + 0.01, 0), { size: 7, color: col(cue.wind ? "#ff9a4a" : "#9ac8ff"), alpha: held(t, 0.3, 0.8, 1.3, 2.2) * 0.4, more: [0, 0, 0.5] });

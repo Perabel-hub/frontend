@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { between, burst, chance, col, cues, dust, flash, goldLeaf, held, inkDrop, into, mix, out, part, smooth, smoky, TAU, v3 } from "@/features/perabel/games/mahjong/effects/engine/kit";
 import type { MahjongCue } from "@/features/perabel/games/mahjong/effects/table/events";
-import { embers, line } from "@/features/perabel/games/mahjong/effects/table/riichi";
+import { embers } from "@/features/perabel/games/mahjong/effects/table/riichi";
 import { FELT, flat, spot, TILE, turned, type MakeShow } from "@/features/perabel/games/mahjong/effects/table/table-kit";
 
 type End = NonNullable<MahjongCue["end"]>;

@@ -142,3 +142,7 @@
   .mj-show[data-large][data-at="gains"] .mj-yaku li { padding: 2px 8px; font-size: 14px; }
   .mj-show[data-large][data-at="gains"] .mj-total strong { font-size: 30px; }
 }
+@media (max-height: 820px) and (min-height: 521px) and (min-width: 601px) {
+  .mj-show[data-large][data-at="gains"] .mj-yaku { grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+  .mj-show[data-large][data-at="gains"] .mj-yaku li { font-size: 17px; }
+}
